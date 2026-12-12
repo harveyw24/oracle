@@ -227,15 +227,8 @@ SPECS = [
         "hard",
         301,
         "florence",
-        "Hard: hard-01 with subtle chronology, boundary and cross-document defects behind benign traps",
-        [
-            "calibration_due_soon:asset1",
-            "gcp_implicit_expired:coordinator",
-            "irb_expiring",
-            "lab_certificate_other_address:central_lab",
-            "calibration_wrong_asset:asset0",
-            "training_old_version:nurse",
-        ],
+        "Hard: hard-01 with the two defects Haiku 5.5 missed in every trial, behind benign traps",
+        ["calibration_due_soon:asset1", "gcp_implicit_expired:coordinator"],
         ["name_variants:pi", "lab_alias:local_lab", "departed_staff:pharmacist", "unsigned_1572_copy"],
     ),
 ]
