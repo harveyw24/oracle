@@ -174,3 +174,25 @@ The trace compares the extracted graph with the truth graph:
 - `training.gcp_expired` (Julie Hawkins) was found.
 - Neither expected finding is a rule gap.
 - Haiku's own reading added 7 false positives.
+
+## Stage diagnosis on dev and hard (2026-12-12)
+
+`uv run python -m oracle.diagnose` runs the graph verifier on the generator's truth documents with the binder's true profile. `--extract MODEL` also extracts each binder with that model and attributes every difference to ingestion. Results from `--extract` are cached in `.cache/extract`.
+
+**Verification, given correct documents.** At first the rules found 54 of the 66 expected findings in dev and hard-01 to hard-05. They now find 66 of 66 with no extras:
+
+- Three checks had no graph rule: `delegation.authorized_after_start`, `delegation.task_outside_role` and `form1572.lab_not_listed`.
+- The IRB approval period came from the latest letter, usually an amendment, which has no expiry. It now comes from initial and continuing reviews.
+- A study without an IND had no labs, because labs came only from the 1572. Labs now come from the protocol's central lab and the filed certificates.
+- The catalog expected a lab address mismatch that no document of a non-IND binder could show.
+
+Auto profile selection still returns nothing for both non-IND binders (dev-11, hard-04). No IND number is not taken as proof of a non-IND study.
+
+**Ingestion, Terra medium (`codex:gpt-5.6-terra@medium`), hard-02 to hard-05.** About 470 Codex calls ran, two per document, plus a first hard-02 pass. Both fixes below had to land first:
+
+- The 12,000-character cap cut off the protocol's equipment and lab section.
+- Delegation tasks came back as legend text instead of codes.
+
+After both fixes, every expected finding was found: 19 of 19. Two false findings remain, both `equipment.calibration_missing` for a BP monitor, on hard-02 and hard-04. The protocol measures blood pressure at every visit, but the generated world does not list a BP monitor as required equipment. This is a realism gap between the generator's protocol text and its world, and it is still open.
+
+The other differences do not change any finding. Terra wrote training versions as "v2.0" and added the site name to job titles.

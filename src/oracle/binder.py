@@ -9,6 +9,7 @@ from functools import cached_property
 from pydantic import BaseModel
 
 from oracle.documents import (
+    TASKS,
     Address,
     DelegationEntry,
     DelegationLog,
@@ -104,6 +105,18 @@ def same_address(a: Address | None, b: Address | None) -> bool:
     number = lambda addr: next(iter(re.findall(r"\d+", addr.line or "")), None)
     zip5 = lambda addr: (addr.zip or "")[:5]
     return number(a) == number(b) and zip5(a) == zip5(b)
+
+
+TASK_CODES = {_name: code for code, _name in TASKS.items()}
+
+
+def task_code(raw: str) -> str:
+    """Logs print a code with a legend; models sometimes return the legend text instead."""
+    text = raw.strip()
+    if named := next((code for name, code in TASK_CODES.items() if name.lower() == text.lower()), None):
+        return named
+    head = text.split(maxsplit=1)[0].rstrip(".:)-").upper() if text else ""
+    return head if head in TASKS else text
 
 
 def version_key(version: str | None) -> tuple[int, ...]:
@@ -219,7 +232,11 @@ class Binder:
     def delegated(self, on: date) -> list[DelegationEntry]:
         if not self.delegation_log:
             return []
-        return [e for e in self.delegation_log[1].entries if e.name and (e.end_date is None or e.end_date >= on)]
+        return [
+            e.model_copy(update={"tasks": [task_code(t) for t in e.tasks]})
+            for e in self.delegation_log[1].entries
+            if e.name and (e.end_date is None or e.end_date >= on)
+        ]
 
     @cached_property
     def investigators(self) -> list[Person]:

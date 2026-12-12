@@ -82,6 +82,10 @@ def read_pdf(path: Path) -> str:
     return "\n".join(f"--- page {i} ---\n{text}" for i, text in enumerate(pages, 1))
 
 
+# Protocols run past 20,000 characters and name their equipment and central lab late; a 12,000 cut lost both.
+MAX_EXTRACT_CHARS = 80_000
+
+
 def fact_schema(doc_type: DocType) -> dict:
     schema = FACT_MODELS[doc_type].model_json_schema()
     schema["properties"].pop("doc_type")
@@ -101,7 +105,9 @@ def extract_document(llm: LLM, rel_path: str, text: str) -> tuple[Document | Non
         return None, f"Classification failed: {error}".splitlines()[0]
 
     model = FACT_MODELS[doc_type]
-    prompt = f"Extract the fields of this {DESCRIPTIONS[doc_type]}.\n\nFile path: {rel_path}\n\n{text[:12000]}"
+    prompt = (
+        f"Extract the fields of this {DESCRIPTIONS[doc_type]}.\n\nFile path: {rel_path}\n\n{text[:MAX_EXTRACT_CHARS]}"
+    )
     try:
         facts = model.model_validate({**llm.generate(SYSTEM, prompt, fact_schema(doc_type)), "doc_type": doc_type})
         return Document(path=rel_path, facts=facts), None
