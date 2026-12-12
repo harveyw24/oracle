@@ -22,7 +22,7 @@ What would change it: rules authored by non-programmers (then consider SHACL or 
 
 ## D4. LLMs at the edges, deterministic logic in the middle
 
-LLMs classify documents and extract fields under a JSON schema. Applicability, entity resolution, date arithmetic, version comparison, severity and ranking are deterministic. Where LLM output is messy, normalize at the boundary in code (`version_key`, `person_key`, `same_lab_name`). Do not add prompt instructions for that.
+Within the audit workflow, LLMs classify documents and extract fields under a JSON schema. Applicability, entity resolution, date arithmetic, version comparison, severity and ranking are deterministic. Where LLM output is messy, normalize at the boundary in code (`version_key`, `person_key`, `same_lab_name`). Do not add prompt instructions for that. See D12 for the chat layer.
 
 ## D5. PI identity by majority vote across records
 
@@ -49,7 +49,7 @@ A record is valid through its expiration date. It is "expired" if that date is b
 
 17 binders: 12 dev (31 expected findings), 5 holdout (17), 3 folder layouts, 4 date formats, 1 non-IND study. Holdout uses new seeds and new defect combinations.
 
-Known flaw in v1: 7 of the 38 check types appear only in holdout (`delegation.log_missing`, `irb.approval_expired`, `irb.approval_expiring_soon`, `lab.certificate_missing`, `license.missing`, `training.gcp_expiring_soon`, `training.protocol_version_outdated`), and `protocol.missing` appears nowhere. Hill climbing cannot see those failure types. Generator v2 must make dev cover every check, and holdout must test new binders, not new failure types. Generation is deterministic and committed under `data/`. Synthetic PDFs carry no visible "synthetic" banner, because it leaked into extracted text. The label lives in PDF metadata instead.
+Known flaw in v1: 7 of the 38 check types appear only in holdout (`delegation.log_missing`, `irb.approval_expired`, `irb.approval_expiring_soon`, `lab.certificate_missing`, `license.missing`, `training.gcp_expiring_soon`, `training.protocol_version_outdated`), and `protocol.missing` appears nowhere. Hill climbing cannot see those failure types. Dev should cover every check in the supported scope. The primary holdout score uses seen families in new binders. The [v2 design](v2-design.md#8-dataset-v2) adds an exploratory unseen-family slice with its own score. Generation is deterministic and committed under `data/`. The synthetic label lives in PDF metadata because visible banners leaked into extracted text.
 
 ## D10. Baselines through installed CLIs
 
@@ -58,3 +58,13 @@ There are no API keys on the development machine, so the third-party baselines r
 ## D11. Stack
 
 Python 3.14, uv, Pydantic, PyMuPDF (text with page boundaries; AGPL, swappable for pypdf), reportlab (synthetic PDFs; Typst was the research pick, but reportlab was already working), httpx to Ollama, Typer CLI, FastAPI for the UI. No LLM framework: three small adapters cover Ollama, Claude and Codex, and Bedrock Converse will be a fourth. LiteLLM is excluded (its PyPI package was compromised twice in 2026).
+
+## D12. Oracle is the chat agent and binder audit is its first workflow
+
+Chat owns the selected binder, dates, tool selection, and follow-up. The shared audit code returns structured recommendations with check IDs, subjects, severity, order, and evidence. The CLI calls that same code for independent reproduction. A chat follow-up can explain a saved result or inspect its evidence. Case labels belong to developer tooling and grading.
+
+The graph bakeoff changes how the workflow verifies facts. The chat can integrate against the existing report while that decision is open. Evaluate the audit on binder inputs and the agent on conversations that exercise workflow use and evidence.
+
+## D13. Qualify dev data before tuning the workflow or agent
+
+Treat world invariants, PDF and label review, case coverage, and exact truth replay as prerequisites to a calibrated dev baseline. Work on the verifier, chat shell, and tooling can begin using frozen fixtures. Measure one change at a time with a pinned dataset, binder set and scorecard, then record the result and decision. Use milestone holdout runs to test generalization. The [evaluation runbook](eval-runbook.md) documents the loop and the CLI backlog.

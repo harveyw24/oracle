@@ -38,12 +38,17 @@ class Ollama:
     model: str
     url: str = "http://localhost:11434"
     num_ctx: int = 16384
+    num_predict: int | None = None
+    temperature: float = 0
 
     @property
     def name(self) -> str:
         return f"ollama:{self.model}"
 
     def generate(self, system: str, prompt: str, schema: dict) -> dict:
+        options = {"temperature": self.temperature, "num_ctx": self.num_ctx}
+        if self.num_predict is not None:
+            options["num_predict"] = self.num_predict
         response = httpx.post(
             f"{self.url}/api/chat",
             json={
@@ -52,12 +57,18 @@ class Ollama:
                 "format": strict_schema(schema),
                 "stream": False,
                 "think": False,
-                "options": {"temperature": 0, "num_ctx": self.num_ctx},
+                "options": options,
             },
             timeout=600,
         )
         response.raise_for_status()
-        return json.loads(response.json()["message"]["content"])
+        payload = response.json()
+        try:
+            return json.loads(payload["message"]["content"])
+        except json.JSONDecodeError as error:
+            if payload.get("done_reason") == "length":
+                raise ValueError(f"{self.name} reached its generation limit before returning JSON") from error
+            raise
 
 
 @dataclass

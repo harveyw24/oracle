@@ -1,10 +1,10 @@
 # oracle
 
-An auditor for clinical-trial site eBinders (electronic investigator site files). Point it at a binder folder and it reports what is missing, what has expired or will expire soon, and what is inconsistent across documents, ranked by what will block site activation first.
+Oracle is a conversational agent for clinical-trial site eBinders (electronic investigator site files). A coordinator selects a binder folder and receives findings about missing, expired or expiring, and inconsistent records, ranked by what will block site activation first. The binder audit is the first workflow. It runs from the CLI today, and chat integration is on the [roadmap](docs/project/plan.md).
 
 The first regulatory profile is a US, single-site, interventional drug study under an IND. The tool is decision support for a regulatory coordinator. It is not a regulatory determination.
 
-## Architecture
+## Binder audit workflow
 
 ```
 binder/ (PDFs)
@@ -50,12 +50,13 @@ The full registry is `CHECKS` in `src/oracle/findings.py`, the single source of 
 | `src/oracle/llm.py` | `LLM` interface with Ollama, Claude CLI and Codex CLI adapters; strict JSON schemas. |
 | `src/oracle/extract.py` | PDF text, document classification, typed extraction, on-disk cache of LLM calls. |
 | `src/oracle/naive.py` | Baseline: one prompt with the whole binder and the same check catalog. |
-| `src/oracle/evaluate.py` | Scores predictions against declared defects: precision, recall, tier-weighted recall, nDCG, clean-binder false positives, extraction accuracy. |
+| `src/oracle/evaluate.py` | Replays the checker against declared defects and scores predictions for precision, recall, ranking, false positives, and document extraction accuracy. |
+| `src/oracle/agent.py` | Reusable binder audit entry point with a structured report and recommended actions. |
 | `src/oracle/synth/` | Synthetic benchmark: seeded world, truth documents, defects and traps, folder layouts, PDF renderer, binder specs. |
 | `src/oracle/web/` | Local web UI: every binder, its folder tree, inline PDFs, and ground truth behind a toggle. See its `AGENTS.md`. |
 | `data/` | The benchmark: `data/{dev,holdout}/<id>/binder/` (what the auditor sees) and `truth.json` (defects, expected findings, true facts). |
 | `docs/research/` | Domain research. `verified/` holds cited, checked notes; the top level is the original unverified pack. |
-| `docs/project/` | Plan and status, decisions, learnings, and the decision trail (`decisions.tsv`). |
+| `docs/project/` | Roadmap, evaluation runbook, results, decisions, and learnings. |
 
 ## Synthetic benchmark
 
@@ -76,6 +77,20 @@ Browse the binders at http://127.0.0.1:8000:
 uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'))"
 ```
 
-The CLI (`oracle synth | audit | eval | ui`) is being added next. See `docs/project/plan.md`.
+Audit a binder with local Ollama using the audit and activation dates for that binder:
+
+```sh
+uv run oracle audit data/dev/dev-04/binder --as-of 2026-12-10 --activation-date 2027-01-05
+```
+
+The report lists ranked findings, suggested next actions, and evidence file paths where available. Use `--json` to capture a structured report. A PDF that cannot be read or extracted makes the report incomplete and its recommendations provisional. The audit works from the binder PDFs and the supplied dates.
+
+Replay the deterministic rules on the dev cases without an extraction model:
+
+```sh
+uv run oracle eval --system oracle --split dev
+```
+
+See the [evaluation runbook](docs/project/eval-runbook.md) for one-binder debugging and the planned CLI extensions.
 
 LLM model specs are `provider:model`: `ollama:qwen3.5:9b`, `claude:sonnet`, `codex:gpt-5.6-terra`. Ollama must be running locally.

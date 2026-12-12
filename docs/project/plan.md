@@ -1,59 +1,61 @@
-# Plan and status
+# Roadmap and status
 
-Last updated: 2026-12-11. Read this first when picking up the project. `decisions.md` explains why things are the way they are; `decisions.tsv` is the dated decision trail.
+Last updated 2026-12-12. Start here, then read [decisions.md](decisions.md) and the [evaluation runbook](eval-runbook.md). Baselines and experiment outcomes go in [results.md](results.md). Record significant decisions in [decisions.tsv](decisions.tsv) and reproducible gotchas in [learnings.md](learnings.md).
 
-## Goal
+## Product
 
-An agent that takes a site eBinder folder and returns what is missing, expired or expiring, and inconsistent, ranked by what blocks site activation first. First regulatory profile: US, single-site, interventional drug study under an IND. A non-IND variant tests that the rules apply requirements conditionally.
+Oracle is a conversational agent for a site regulatory coordinator. The coordinator selects an eBinder folder and supplies the planned activation date. Oracle returns what is missing, expired or expiring soon, and inconsistent, ranked by what will block activation first. Follow-up questions can inspect evidence, explain a finding or priority, or rerun a workflow against the binder. The first profile is a US single-site interventional drug study under an IND, with a non-IND variant to exercise conditional requirements.
 
-## Definition of done for the prototype milestone
+The binder audit is the first workflow the agent can call. `oracle audit` and chat should call the same Python entry point and use the same structured findings and ranking. The conversational layer manages binder context, asks for missing inputs, chooses workflows, and explains their results. The audit owns extraction, verification, severity, and ranking. Benchmark labels are available to evaluator and developer tools. Product workflows receive the binder and audit context.
 
-1. `oracle synth` regenerates the 17 benchmark binders (12 dev, 5 holdout) byte-identically.
-2. `oracle eval --system oracle` scores precision and recall of 1.0 on all 17 binders. This proves that the rules and the declared defects agree.
-3. `oracle audit <binder>` runs end to end with a local Ollama model and prints a ranked report.
-4. `oracle eval` runs the pipeline and the naive single-prompt baselines (Ollama, Claude CLI, Codex CLI) on dev, and the numbers are recorded in `results.md`.
-5. The web UI shows every binder, its documents, and (behind a toggle) its ground truth.
+## Starting point
 
-## Status
-
-| Step | State | Where |
+| Component | State | Reference |
 |---|---|---|
-| Research: binder structure, failure modes, stack | Done, spot-checked | `docs/research/verified/` |
-| Typed document facts shared by generator and extractor | Done | `src/oracle/documents.py` |
-| Rules engine (38 checks, 4 tiers) | Done | `src/oracle/checks/`, `src/oracle/findings.py` |
-| Synthetic generator and 17 binders | Done, v1 | `src/oracle/synth/`, `data/` |
-| Rules agree with every declared defect | Verified (0 disagreements on 17 binders) | script in `decisions.tsv` row "oracle agreement" |
-| LLM adapters (Ollama, Claude CLI, Codex CLI) | Done, smoke-tested | `src/oracle/llm.py` |
-| Extraction (classify, then fill typed facts) | Done, smoke-tested on 3 docs | `src/oracle/extract.py` |
-| Naive baseline prompt | Written, not yet run | `src/oracle/naive.py` |
-| Scoring | Written, not yet run | `src/oracle/evaluate.py` |
-| CLI and eval runner (`runs/`) | **Next** | `src/oracle/cli.py` (to write) |
-| Binder viewer UI | Done, v1 (4 tests, browser-verified) | `src/oracle/web/` |
-| Synthetic realism review | Done; findings drive generator v2 | `docs/research/verified/synthetic-realism-review.md` |
+| Facts, v1 verifier, and generator | Shared typed facts, 38 checks, 17 deterministic synthetic binders. Exact truth replay agrees on 12 dev binders and 31 labels. | `src/oracle/documents.py`, `src/oracle/checks/`, `src/oracle/synth/` |
+| Binder audit workflow | Live local Ollama on dev-04 processed 37 PDFs, found both labels, and added three signature findings. Text and JSON output. | `src/oracle/agent.py`, `src/oracle/cli.py` |
+| Eval and calibration | Truth replay CLI and structured scorer available. Two local uninformed auditors ran the full v1 dev cohort. Reviewed recall was 5/31 and 6/31. The frontier, pipeline, and informed single-prompt baselines are pending. | `src/oracle/evaluate.py`, `src/oracle/naive.py`, `src/oracle/calibrate.py`, [results.md](results.md) |
+| Verification design | Temporal graph with provenance, declarative requirements, generic defects, and failure-mode registry proposed. Representation pending bakeoff. | [v2-design.md](v2-design.md) |
+| Web | FastAPI binder/PDF viewer with developer truth toggle. Agent tab is a placeholder. | `src/oracle/web/AGENTS.md` |
 
-## Direction change (2026-12-11, after user review)
+## Parallel workstreams
 
-v2 replaces hand-written checks and named defects with a declarative requirements spec over a provenance-aware temporal graph, generic defect operators, a failure-mode registry with severity classes and resolution lead times, and calibration against uninformed LLMs. Read `docs/project/v2-design.md`. Running now: the uninformed calibration on v1 dev, a representation bakeoff (`prototypes/`), the viewer's organized-folder view, and lead-time research. The items below still apply, but steps 1 and 3 wait on the bakeoff result.
+Synthetic data and evaluation validity are the critical path. Prioritize those two workstreams. The others can build against frozen fixtures and contracts while the candidate dev dataset changes.
 
-## Next, in order
+| Workstream | Start now | Handoff |
+|---|---|---|
+| **Synthetic data and labels** | Add a world-invariant validator and prove it catches known v1 incoherence on dev. Repair causal defects and IRB history. Review PDFs against independent labels and requirement sources. | Versioned dev candidate, validator output, computed coverage, and reviewed examples. |
+| **Evaluation and developer CLI** | Add a shared evaluation runner around truth replay. Fix calibration accounting using saved pilot artifacts. Add dataset validation and coverage commands and stable JSON artifacts. | Reproducible commands, shared scorecard, and an offline regression loop. Calibrate the candidate when the dataset handoff lands. |
+| **Verifier representation** | Run the typed property graph and RDF/SHACL bakeoff on the same frozen dev facts and one independently authored temporal conflict case. Build in separate prototype directories. | Both produce the same expected starter-family findings with evidence paths. Compare spec size, new-requirement changes, and explanation clarity. Adopt the representation after checking the corrected dev candidate. |
+| **Chat and workflow integration** | Define the binder/session contract and wire the existing Agent tab to the audit workflow using a stubbed audit report in tests. Reuse the viewer for evidence links. | One conversation selects a binder, collects dates, returns ranked findings, and supports evidence follow-up and re-audit. Accuracy claims wait for a calibrated eval. |
+| **Extraction diagnostics** | Design saved extracted facts and page/quote evidence using the dev-04 signature cases. Check quotes against source page text. | A failed finding can be traced from the check to the relevant extracted field and page. Use the calibrated baseline before changing extraction behavior. |
 
-1. **CLI and runner.** `oracle synth`, `oracle audit BINDER --activation-date`, `oracle eval --system {oracle,pipeline,naive} --model provider:model --split dev`, `oracle ui`. Each eval writes `runs/<timestamp>-<system>-<model>/` with one JSON per binder and a `summary.json`.
-2. **First numbers.** Oracle run (must be 1.0), pipeline on `ollama:qwen3.5:9b`, naive on `ollama:qwen3.5:9b`, `claude:haiku`, `claude:sonnet`, `claude:opus`, `codex:gpt-5.6-terra`. Record them in `results.md`. Touch holdout only at milestones.
-3. **Generator v2.** Driven by `docs/research/verified/synthetic-realism-review.md`. Do not trust holdout scores until steps a and b land.
-   a. A world-invariant validator that fails generation on incoherent timelines: no record dated after the audit date, delegation end before start, an approval dated before the version it approves, an IRB stamp on a consent the IRB never approved, a former PI signing after the new PI's approval. It must fail on today's data (dev-03, dev-07, dev-10, hold-01 to hold-04).
-   b. Rewrite the date-shifting defects causally (`irb_expired`, `irb_expiring`, `irb_old_protocol`, `protocol_sig_old_version`, `form1572_former_pi`, `training_after_delegation`, `departed_staff`) so they pass the validator.
-   c. IRB history: amendment approvals keep the continuing-review date. Fix the generator and the checker together.
-   d. Tier alignment with `failure-modes.md` once the user picks the policy (`decisions.md` D7). Add the missing "already expired at audit date" variants.
-   e. Coverage: every check in dev, the uncovered failure modes (FM-12, FM-14, FM-16 and others), co-occurrence bundles, and the missing traps (FP-04, FP-05, FP-17, FP-18, central-lab memo).
-   f. Messiness layer: scanned pages, multi-document PDFs, long protocols and brochures, mixed date formats within one binder, image signatures.
-   g. Form fidelity: Form 1572 items 10 and 11, CLIA prefix matching the lab's state, equipment named in the schedule of assessments instead of one giveaway sentence, ISO 17025 calibration fields, serial numbers in the inventory.
-   h. Scale dev to about 50 binders once a to g hold.
-4. **Evidence.** Page numbers and verbatim quotes per extracted field, checked against the page text deterministically.
-5. **Bedrock adapter** behind the same `LLM` interface. `strict_schema` already produces the closed, all-required schemas Bedrock needs.
-6. **Hill climbing.** One hypothesis per iteration on dev, logged with before and after metrics.
-7. **UI.** Run viewer (predictions against truth; `src/oracle/web/AGENTS.md` sketches the API), then the chat and audit agent tab. Small polish items: wide fact tables scroll sideways, enum values show raw, folders do not collapse.
+Keep each workstream in a separate worktree or owned file area. Give each experiment its own run directory. The dataset workstream owns regenerated PDFs and labels. Coordinate shared schema and IRB history changes with the verifier workstream before merging. Use the same data snapshot for comparisons across workstreams.
 
-## Open questions for the user
+## Milestones and dependencies
 
-- Is the 1572 coordinator nuance worth modelling? FDA's FAQ says a research coordinator who makes a direct and significant contribution should usually be on Section 6. Today only delegation-log sub-investigators must be listed.
-- Tier policy differs from the research in two places (see `decisions.md` D7). Confirm which policy the product should default to.
+### 1. Qualify the synthetic dev cases
+
+1. **Catch incoherence.** Validate event dates as of audit, interval order, approval versus approved-version dates, consent stamps against approval, and PI transitions. The old-version pairing in dev-03 and future training in dev-07 are useful early regressions. Check the clean generated world and the result after defects and traps. Keep legitimate future milestones and expiry dates valid.
+2. **Repair the causes.** Update the date-shifting and PI replacement defects with their dependent records. Resolve the shared IRB continuing-review assumption in generator and checker using the cited research. Keep pre-audit lapse, lapse before activation, expiry on activation day, and expiry after activation explicit in case coverage. See the [synthetic realism review](../research/verified/synthetic-realism-review.md).
+3. **Validate labels and exposure.** Preserve byte-identical regeneration from the same inputs and require exact truth replay. Review the strongest expected findings and the clean counterexamples against the PDFs and requirement sources. Replay combined defects to confirm each is still observable. Cover all variants of the five starter families in dev, with clean, trap, IND and non-IND cases. Record uncovered checks and add them as the supported scope expands.
+4. **Add realism and scale.** Pair clean text fixtures with scanned or image signatures, multi-document PDFs, long documents, mixed date formats, and benign explanatory records. Improve form fidelity and expand toward 50 dev binders once the validator and label review are stable. Generic graph-driven operators and full v2 generation depend on the representation choice. Realism and fidelity work can begin on the existing typed facts.
+
+### 2. Earn a repeatable calibration baseline
+
+Pin the candidate dev dataset and its intended binder list. Smoke-test the runner on a single case. Then evaluate truth replay, the end-to-end audit, an informed single-prompt baseline, and uninformed Haiku, Sonnet, and Opus. Give the uninformed auditors a binder copy and dates. First match expected labels to predictions using the label and auditor text, with a verified quote from each matched prediction. Evaluate the remaining predictions against the binder in a separate step. Use dev-03 and dev-04 as grader regressions for fabricated and swapped matches. The agreed Opus target is roughly 75% issue recall or lower on a qualified dev cohort. Check reading failures and case quality before using that target as a difficulty signal.
+
+Report coverage and run completion, issue recall, severity-correct recall for hard blockers and critical deficiencies, false blockers on clean and trap cases, evidence accuracy, ranking, and latency and cost. Use a severity confusion matrix to distinguish detection from prioritization. Record the measured baseline and run identity in [results.md](results.md). Holdout is for milestone checks. Track the seen-family holdout and the exploratory unseen-family slice as separate results.
+
+### 3. Deliver the first agent workflow end to end
+
+Connect chat to the same audit entry point as the CLI. Bind the session to a selected binder and audit context. Ask for the activation date when it is missing. Present structured findings in verifier order, link to the supporting documents, and surface incomplete extraction. On follow-up, reuse the matching run for explanations and inspect binder evidence when needed. Refresh the run when the binder or dates change. Use a product session test that selects a binder, audits it, follows an evidence link, and reruns after a change. Exercise binder switching and incomplete extraction in separate cases.
+
+### 4. Iterate with the harness
+
+Add pipeline and agent variants to the runner. Score the workflow and the conversation independently so errors can be attributed to extraction, verification, tool selection, or presentation. Give development agents a saved failing case, the runbook, and one change hypothesis. Compare each candidate with the baseline on the same dev inputs and a broader regression set. Add tools or skills when a measured failure calls for them. Initial examples are OCR for unreadable scans, targeted signature inspection for the dev-04 errors, and provenance-backed verification for conflicting records. Track accuracy and runtime or cost together. Provider expansion, including Bedrock, can proceed independently when needed for an experiment.
+
+## Policy questions
+
+- Does the initial profile need the Form 1572 coordinator nuance? Today's listing check uses delegated sub-investigators. See the [verified binder structure notes](../research/verified/ebinder-structure.md).
+- Confirm the default tier policy for laboratory certification and credentials lapsing before activation. The current registry supplies v1 policy. The v2 registry will record class, owner, lead time, and cited source.

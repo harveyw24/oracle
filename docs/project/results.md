@@ -1,0 +1,31 @@
+# Evaluation results
+
+## V1 starting point
+
+| Run | Cohort | Outcome |
+|---|---|---|
+| Deterministic regeneration | 12 v1 dev binders | 487 generated files, including truth JSON, matched the checked-in dev files byte for byte. |
+| Deterministic truth replay | 12 v1 dev binders | 31 declared findings, zero missing or unexpected findings. Reproduce with `uv run oracle eval --system oracle --split dev`. |
+| Binder audit, `ollama:qwen3.5:9b` | dev-04, 37 PDFs | Both labels found at the expected tier: unsigned Form 1572 and laboratory certificate lapsing before activation. Three extra signature findings on the protocol signature page and two CVs. [Local JSON](../../runs/prototype-dev-04.json) |
+| Uninformed Haiku, Opus judge | dev-04 | Both labels matched. One was given the wrong severity. The judge labeled 14 predictions false positives. [Local summary](../../runs/calibration-pilot/summary.json) |
+
+The initial model runs were single-binder pilots. Exact truth replay measures implementation agreement with labels. Review the case and sources to establish domain correctness.
+
+## Full local calibration on v1 dev
+
+Both Ollama auditors received the full PDF text, relative paths, and the two dates for each of the 12 v1 dev binders. The prompt supplied no check catalog or labels. The compact response schema capped reports at 16 findings with up to two document paths each. No hosted model calls were made. The 31 v1 labels include five hard blockers and eleven critical issues. The v1 case quality issues remain open.
+
+| Auditor | Binders | Reviewed issue recall | Correct issue and severity | Hard blockers found | Hard blockers with correct severity | Audit time |
+|---|---:|---:|---:|---:|---:|---:|
+| Qwen3.5 9B | 12/12 | 5/31 (16%) | 2/31 | 2/5 | 0/5 | 169 s |
+| Qwen3 8B | 12/12 | 6/31 (19%) | 2/31 | 1/5 | 1/5 | 182 s |
+
+Reviewed matches credit the same subject and defect in the actual auditor text. The Gemma 4 12B judge completed all 24 grades and credited 14 and 16 matches respectively. It invented a protocol approval mismatch in a Qwen3.5 prediction on dev-03 and assigned the CLIA finding to the unsigned Form 1572 label on dev-04. The aggregate recall figures above come from reviewing every expected label against both reports. On the saved Haiku pilot, Gemma matched the same two findings as Opus. Its final output format classified all 14 other predictions as valid unlabelled findings where Opus classified all 14 as false positives. Treat automated unmatched labels as provisional. [Raw judge scorecard](../../runs/calibration-v1-dev-local-compact/summary.json) · [Local judge cross-check](../../runs/calibration-v1-dev-local-compact/haiku-pilot-keyed-crosscheck.json)
+
+Qwen3.5 used no blocker labels and repeated 69 descriptions verbatim within binders. Qwen3 made 74 blocker claims, of which one matched a labeled hard blocker. It repeatedly treated dates after activation as dates before it. Qwen3.5 reached the 16-finding cap on 10 binders, and Qwen3 reached it on all 12. These outcomes support keeping eligibility and date checks, severity, and ranking in code. The local run measures performance of the whole-binder text protocol, with obvious output saturation and reasoning errors. The scoped frontier calibration for dataset difficulty remains pending.
+
+See the [input manifest](../../runs/calibration-v1-dev-local-compact/manifest.json), [Ollama model digests](../../runs/calibration-v1-dev-local-compact/models.json), [reviewed matches](../../runs/calibration-v1-dev-local-compact/reviewed-label-matches.json), and [reviewed breakdown](../../runs/calibration-v1-dev-local-compact/reviewed-summary.json).
+
+## Experiment record
+
+For each experiment record the hypothesis, baseline and candidate run IDs, reproduction commands, dataset and binder IDs, model and scorer settings, outcome counts and denominators, any new blocker error, a brief evidence check, and the next decision. Follow the [runbook](eval-runbook.md) for the step-by-step loop.

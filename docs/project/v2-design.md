@@ -1,6 +1,8 @@
 # v2 design: requirements as data, failure-mode registry, generic defects
 
-Status: proposal, 2026-12-11. Written after the user's review of v1. The representation (section 4) is decided by the prototype bakeoff in `prototypes/`. Everything else here is the contract those prototypes and the v2 generator build against.
+Status: proposal, 2026-12-11. Written after the user's review of v1. The prototype bakeoff in section 4 will determine the graph representation. The prototypes and the v2 generator use the rest of this document as their contract.
+
+This design covers verification inside the binder audit workflow. See the [roadmap](plan.md) and [product decision](decisions.md#d12-oracle-is-the-chat-agent-and-binder-audit-is-its-first-workflow) for the chat layer and its workflow boundary.
 
 ## 1. Why v1 is not enough
 
@@ -107,7 +109,7 @@ Each operator takes a target `(document or assertion, field)` and a subject, edi
 - `replace_status(doc, status)`
 
 A **world-invariant validator** rejects any generated binder with an impossible timeline:
-- nothing dated after the audit date;
+- no completed event dated after the audit date, with future expiry and planned milestones allowed;
 - no interval ending before it starts;
 - no approval before the version it approves;
 - no stamp without the approval it implies.
