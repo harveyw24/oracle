@@ -68,7 +68,7 @@ def test_codex_auditor_starts_in_a_pdf_only_copy(tmp_path, monkeypatch):
         assert "2027-01-05" in prompt
         assert "site's records of study approvals" in prompt
         assert "form1572.unsigned" not in prompt
-        return {"findings": []}, {"usage": {}}
+        return {"findings": []}, {"usage": {}, "commands": []}
 
     monkeypatch.setattr(CodexCli, "run_at", run_at)
     report = run_session("codex:gpt-5.6-terra", case, truth)
@@ -134,3 +134,15 @@ def test_run_budget_reserves_session_caps_until_the_limit():
     assert [budget.reserve(), budget.reserve(), budget.reserve()] == [3.0, 1.0, None]
     budget.settle(3.0, 1.2)
     assert budget.reserve() == 1.8
+
+
+def test_codex_commands_that_leave_the_binder_are_flagged():
+    from oracle.calibrate import outside_workspace
+
+    commands = [
+        '/bin/bash -lc "rg --files -g \'*.pdf\' | while read f; do ../read-binder-pdf "$f" 2>/dev/null; done"',
+        '/bin/bash -lc "cat ../../truth.json"',
+        '/bin/bash -lc "rg expected /home/someone/data"',
+        '/bin/bash -lc "ls ~"',
+    ]
+    assert outside_workspace([{"command": c} for c in commands]) == commands[1:]

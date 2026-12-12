@@ -9,6 +9,7 @@ Ollama uses a whole-binder text mode. A separate judge matches predictions to th
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -147,9 +148,9 @@ def session_command(model: str, max_usd: float = MAX_SESSION_USD) -> list[str]:
         "--tools",
         "Read,Glob,Grep",
         "--allowedTools",
-        "Read",
-        "Glob",
-        "Grep",
+        "Read(./**)",
+        "Glob(./**)",
+        "Grep(./**)",
     ]
 
 
@@ -195,7 +196,18 @@ def run_codex_auditor(model: str, source: Path, prompt: str) -> tuple[dict, dict
             "print(read_pdf(path))\n"
         )
         reader.chmod(0o700)
-        return CodexCli(model, isolated=True).run_at(binder, prompt, FINDINGS_SCHEMA, timeout=MAX_SESSION_SECONDS)
+        response, details = CodexCli(model, isolated=True).run_at(
+            binder, prompt, FINDINGS_SCHEMA, timeout=MAX_SESSION_SECONDS
+        )
+    if escapes := outside_workspace(details["commands"]):
+        raise RuntimeError(f"{model}: commands left the binder workspace: {escapes}")
+    return response, details
+
+
+def outside_workspace(commands: list[dict]) -> list[str]:
+    """Codex's read-only sandbox can read the whole disk, including answer keys, so reject any session that looked."""
+    reached = re.compile(r"""(?:^|[\s'"=<>|;&(])(?:/(?!dev/null\b)|~)|\.\.(?!/read-binder-pdf\b)""")
+    return [c["command"] for c in commands if reached.search(c["command"].replace("/bin/bash -lc", ""))]
 
 
 def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX_SESSION_USD) -> dict:
@@ -276,6 +288,7 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
         "wall_seconds": round(time.monotonic() - started, 1),
         "cost_usd": cost,
         "num_turns": payload.get("num_turns"),
+        "permission_denials": payload.get("permission_denials", []),
         "model_usage": payload.get("modelUsage"),
         "findings": payload["structured_output"]["findings"],
     }
