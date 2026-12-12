@@ -96,13 +96,13 @@ class Budget:
 
     MIN_SESSION_USD = 0.5
 
-    def __init__(self, limit: float, spent: float):
-        self.limit, self.spent, self.reserved = limit, spent, 0.0
+    def __init__(self, limit: float, spent: float, session_cap: float = MAX_SESSION_USD):
+        self.limit, self.spent, self.reserved, self.session_cap = limit, spent, 0.0, session_cap
         self.lock = threading.Lock()
 
     def reserve(self) -> float | None:
         with self.lock:
-            cap = min(MAX_SESSION_USD, self.limit - self.spent - self.reserved)
+            cap = min(self.session_cap, self.limit - self.spent - self.reserved)
             if cap < self.MIN_SESSION_USD:
                 return None
             self.reserved += cap
@@ -774,6 +774,7 @@ def main() -> None:
         default=10.0,
         help="run-wide cap on priced (claude:) auditor sessions, including sessions already in the run directory",
     )
+    parser.add_argument("--session-usd", type=float, default=MAX_SESSION_USD, help="hard cap per priced session")
     args = parser.parse_args()
 
     models = list(dict.fromkeys(model.strip() for model in args.models.split(",")))
@@ -836,11 +837,11 @@ def main() -> None:
     for model in models:
         (run_dir / model).mkdir(exist_ok=True)
     print(f"run dir: {run_dir}", flush=True)
-    budget = Budget(args.max_usd, recorded_spend(run_dir))
+    budget = Budget(args.max_usd, recorded_spend(run_dir), args.session_usd)
     pending = sum(not (run_dir / m / f"{d.name}.session.json").exists() for m in models for d in dirs)
     print(
         f"{pending} sessions pending; spent ${budget.spent:.2f} of the ${budget.limit:.2f} cap; "
-        f"each priced session is capped at ${MAX_SESSION_USD:.2f}. Codex and grader calls are not metered.",
+        f"each priced session is capped at ${args.session_usd:.2f}. Codex and grader calls are not metered.",
         flush=True,
     )
 
