@@ -162,3 +162,15 @@ The plugin's `audit_binder` tool ran once. It extracts with local `qwen3.5:9b`, 
 This was graded before the grader index fix, so the score and top blocker first may be wrong. Found and false positives are correct. One binder says nothing about the plugin's value. Total spend was $0.67 in auditor sessions and $0.06 in grading.
 
 An earlier plugin run returned no tool findings. The extractor had put the study title into `protocol_number`, so profile selection reported several protocol numbers. `graph/profiles.py` now normalizes the protocol number.
+
+## Plugin with same-model extraction and graph trace (2026-12-12)
+
+Run `runs/graph-trace-smoke`: hard-02 in its final two-defect form, `claude:claude-haiku-5-5+oracle`, with the tool also extracting with Haiku. The score was 0.667, top blocker first 0/1, F1 0.20, found 1/2 and 7 false positives. The session cost $0.27, extraction $0.08 for 122 calls over 61 PDFs, and grading $0.02. It took 168 s.
+
+The trace compares the extracted graph with the truth graph:
+
+- 14 of 105 truth records were not reproduced. 3 were missing and 11 wrong. There were no extraction errors and every document type was right.
+- `equipment.calibration_due_soon` (CFG-722) is an **extraction loss**. The rule fires on truth, but the protocol's required equipment came back as `[bp_monitor]`, so nothing fired. The same misread produced a spurious `equipment.calibration_missing` for a BP monitor.
+- `training.gcp_expired` (Julie Hawkins) was found.
+- Neither expected finding is a rule gap.
+- Haiku's own reading added 7 false positives.
