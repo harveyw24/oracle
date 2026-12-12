@@ -138,3 +138,16 @@ def audit_json(binder: Path, *options: str) -> dict:
     )
     assert result.exit_code == 0, result.output
     return json.loads(result.output)
+
+
+def test_profile_selection_ignores_a_study_title_copied_after_the_protocol_number():
+    from oracle.documents import Document, Protocol
+    from oracle.graph.profiles import ProfileId, select_profile
+
+    claims = ["CVB-222-01", "CVB-222-01: A Phase 2 Study of CVB-552"]
+    documents = [
+        Document(path=f"{n}.pdf", facts=Protocol(protocol_number=claim, ind_number="IND 123456"))
+        for n, claim in enumerate(claims)
+    ]
+
+    assert select_profile(documents, ProfileId.AUTO).profile is not None

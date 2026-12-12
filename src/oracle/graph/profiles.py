@@ -90,7 +90,7 @@ def select_profile(documents: list[Document], choice: ProfileId) -> ProfileSelec
     binder = Binder(documents)
     protocols = binder.of(Protocol)
     protocol_claims = {
-        doc.path: number.casefold()
+        doc.path: number.split(":")[0].strip().casefold()
         for doc in documents
         if (number := (getattr(doc.facts, "protocol_number", None) or "").strip())
     }
