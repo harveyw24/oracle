@@ -30,6 +30,23 @@ See the [input manifest](../../runs/calibration-v1-dev-local-compact/manifest.js
 
 GPT-5.6 Terra started in a fresh read-only Codex session and used the provided PDF reader in the `dev-04` directory. It reported both labeled issues at the expected severity and in expected order, with the reference file for each. Two additional warnings concerned dates more than 90 days after activation. The originating assistant checked the matches against the actual auditor text and the scorer verified both quotes. The headless Codex account rejected GPT-6.2 Sol and GPT-6.1 Sol as outside the accessible catalog. [Ranked answer key](../../runs/calibration-directory-reviewed-smoke/answer-keys/dev-04.json) · [Reviewed scorecard](../../runs/calibration-directory-reviewed-smoke/summary.json)
 
+## Contextual directory, Terra on five more dev binders
+
+GPT-5.6 Terra audited dev-01, dev-05, dev-07, dev-10 and dev-12 in fresh read-only Codex sessions over PDF-only binder copies, under the same protocol as the dev-04 smoke. Claude Opus 5.5 graded against the ranked answer keys. GPT-6.2 Sol is not available to the local Codex account, and a grader from a different model family also avoids self-preference. The originating session checked every claimed match against the auditor text. All 16 matches name the same subject and defect.
+
+| Binders | Issue recall | Severity agreement on matches | Class 1 found | Predictions judged false | False positives on clean dev-01 | Mean audit time |
+|---|---:|---:|---:|---:|---:|---:|
+| 5 | 16/18 (89%) | 8/16 | 2/2 | 11 | 5 | 97 s |
+| With dev-04 smoke | 18/20 (90%) | 10/18 | 3/3 | 13 | 5 | |
+
+- **Misses.** Both misses are absent documents among many present ones: the PI's CV in dev-05 and the protocol signature page in dev-10.
+- **Severity.** Terra placed 2 critical issues as blockers and 2 as important, and 1 important issue as a blocker. Our v1 tiers have known disagreements with the research. Treat these as a tier-policy question before counting them against the auditor.
+- **False positives.** Most of the false positives are renewal reminders beyond the 90-day window and missing nurse or pharmacist licenses, which the binders never file. Sponsors often do expect those licenses, so this is a policy question for domain review rather than a clear auditor error. Dev-01's "no activation letter" blocker is a false positive, because the sponsor issues that letter after the audit.
+
+**Decision.** At 90% recall from one frontier session per binder, the v1 dev cases are well above the 75% difficulty target. Make them harder before tuning the pipeline. Absent documents are the only class Terra missed. Sample size is small, at 20 labels with one run per binder.
+
+[Answer keys](../../runs/calibration-terra-dev-batch2/answer-keys/) · [Scorecard](../../runs/calibration-terra-dev-batch2/summary.json) · [Manifest](../../runs/calibration-terra-dev-batch2/manifest.json)
+
 ## Experiment record
 
 For each experiment record the hypothesis, baseline and candidate run IDs, reproduction commands, dataset and binder IDs, model and scorer settings, outcome counts and denominators, any new blocker error, a brief evidence check, and the next decision. Follow the [runbook](eval-runbook.md) for the step-by-step loop.
