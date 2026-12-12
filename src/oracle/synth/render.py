@@ -77,7 +77,8 @@ def form_1572(r: Renderer, f: Form1572) -> list:
         para("DEPARTMENT OF HEALTH AND HUMAN SERVICES — FOOD AND DRUG ADMINISTRATION", SMALL),
         para("STATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR) PART 312)", H2),
         para(
-            "Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.",
+            f"Form Approved: OMB No. 0910-0014. Expiration Date: {r.w.form1572_omb_expires:%B %-d, %Y}. "
+            "See OMB Statement on Reverse.",
             SMALL,
         ),
         kv(

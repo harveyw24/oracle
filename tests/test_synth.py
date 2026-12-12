@@ -7,7 +7,8 @@ from oracle.checks import audit
 from oracle.context import AuditContext
 from oracle.documents import Document, TrainingEntry, TrainingLog
 from oracle.synth.dataset import SPECS, make
-from oracle.synth.validate import clean_world_violations, violations
+from oracle.synth.render import render
+from oracle.synth.validate import clean_world_violations, provenance_violations, violations
 from oracle.synth.world import World, generate
 
 
@@ -38,3 +39,14 @@ def test_manifest_round_trips_without_the_name_generator():
     restored = World.model_validate_json(world.model_dump_json())
     assert restored.model_dump() == world.model_dump()
     assert restored.faker is None
+
+
+def test_provenance_flags_a_printed_date_no_fact_supplies(tmp_path):
+    truth, world = make(SPECS[0])
+    form = [d for d in truth.documents if d.facts.doc_type == "form_1572" and d.facts.signature.signed]
+    render(world, form[0], tmp_path)
+    assert provenance_violations(tmp_path, form, world) == []
+    world.form1572_omb_expires = date(2032, 1, 31)
+    assert provenance_violations(tmp_path, form, world) == [
+        f"{form[0].path}: date September 30, 2029 comes from no fact"
+    ]

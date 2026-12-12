@@ -192,6 +192,7 @@ class World(BaseModel):
     approvals: list[Approval]
     protocol_signed: dict[str, date] = Field(description="Date the PI signed each protocol version's signature page")
     form1572_signed: date
+    form1572_omb_expires: date = Field(date(2029, 9, 30), description="Form edition expiry printed in the header")
     disclosures_signed: date
     siv_date: date
     people: list[Person]

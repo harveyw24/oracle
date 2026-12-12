@@ -5,8 +5,10 @@ so a generator bug cannot hide behind a check that shares its assumption. `viola
 documents tell a possible story, whatever defects they carry.
 """
 
+import re
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from pathlib import Path
 
 from pydantic import BaseModel
 
@@ -17,10 +19,12 @@ from oracle.documents import (
     Document,
     IrbDetermination,
     IrbLetter,
+    Other,
     Protocol,
     Role,
     TrainingLog,
 )
+from oracle.extract import read_pdf
 from oracle.synth.world import GCP_YEARS, World
 
 CLEAN_MARGIN = timedelta(days=90)
@@ -159,4 +163,54 @@ def clean_world_violations(w: World) -> list[str]:
     need(len({lab.clia_number for lab in w.labs}) == len(w.labs), "two labs share a CLIA number")
     for a in w.assets:
         need(a.calibrated <= w.as_of and a.next_due > horizon, f"{a.asset_id} calibration validity")
+    return found
+
+
+PRINTED_DATES = {
+    r"\b\d{4}-\d{2}-\d{2}\b": "%Y-%m-%d",
+    r"\b\d{2}/\d{2}/\d{4}\b": "%m/%d/%Y",
+    r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}\b": (
+        "%B %d, %Y"
+    ),
+    r"\b\d{2}-(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{4}\b": "%d-%b-%Y",
+}
+PRINTED_IDS = re.compile(r"\b(?:[A-Z]{2,4}-\d{2,}(?:-\d{2})?|\d{2}D\d{7}|SN\d{8}|\d{2,3},\d{3}|25MA\d{6})\b")
+LOG_WINDOW_DAYS = 28
+
+
+def _values(value, dates: set[date], strings: set[str]) -> None:
+    if isinstance(value, dict):
+        for item in value.values():
+            _values(item, dates, strings)
+    elif isinstance(value, list | tuple):
+        for item in value:
+            _values(item, dates, strings)
+    elif isinstance(value, date):
+        dates.add(value)
+    elif isinstance(value, str):
+        strings.add(value)
+        strings.update(PRINTED_IDS.findall(value))
+
+
+def provenance_violations(binder: Path, documents: list[Document], world: World) -> list[str]:
+    """Every date and identifier printed in a PDF must come from a document fact or the manifest.
+
+    Equipment logs are the exception: their daily readings run from four weeks before the SIV to the audit date.
+    """
+    dates, strings = set(), set()
+    _values([d.facts.model_dump() for d in documents], dates, strings)
+    _values(world.model_dump(), dates, strings)
+    readings = (world.siv_date - timedelta(days=LOG_WINDOW_DAYS), world.as_of)
+    found = []
+    for doc in documents:
+        text = read_pdf(binder / doc.path)
+        log = isinstance(doc.facts, Other) and "Log" in doc.facts.description
+        for pattern, fmt in PRINTED_DATES.items():
+            for printed in re.findall(pattern, text):
+                day = datetime.strptime(printed, fmt).date()
+                if day not in dates and not (log and readings[0] <= day <= readings[1]):
+                    found.append(f"{doc.path}: date {printed} comes from no fact")
+        found += [
+            f"{doc.path}: identifier {i} comes from no fact" for i in PRINTED_IDS.findall(text) if i not in strings
+        ]
     return found
