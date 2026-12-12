@@ -206,7 +206,9 @@ def run_codex_auditor(model: str, source: Path, prompt: str) -> tuple[dict, dict
 
 def outside_workspace(commands: list[dict]) -> list[str]:
     """Codex's read-only sandbox can read the whole disk, including answer keys, so reject any session that looked."""
-    reached = re.compile(r"""(?:^|[\s'"=<>|;&(])(?:/(?!dev/null\b)|~)|\.\.(?!/read-binder-pdf\b)""")
+    reached = re.compile(
+        r"""(?:^|[\s'"=<>|;&(])(?:/(?!dev/null\b)(?=[A-Za-z0-9.]|[\s'"]|$)|~)|\.\.(?!/read-binder-pdf\b)"""
+    )
     return [c["command"] for c in commands if reached.search(c["command"].replace("/bin/bash -lc", ""))]
 
 
