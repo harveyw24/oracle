@@ -67,17 +67,17 @@ print(json.dumps(summarize(run, ["haiku"], [Path("data/dev/dev-04")]), indent=2)
 PY
 ```
 
-A fresh pilot uses Claude for both auditing and judging, with the judge configured as Opus. Record the selected model, binder cohort, and outcome with the run. Use `--run-dir` to resume the same inputs or create a fresh directory for a change.
+A fresh directory pilot opens a copied binder in a read-only Codex session. The brief explains site activation and the audit task. The staged working directory contains only the case PDFs. A page-numbered PDF reader is available to the session. The answer key is stored with the run artifacts and sent only to the grader.
 
 ```sh
 uv run python -m oracle.calibrate --help
-mkdir -p runs
-oracle_calibration_dir="$(mktemp -d runs/calibration-dev-04.XXXXXX)"
-uv run python -m oracle.calibrate --models haiku --split dev --binders dev-04 \
-  --run-dir "$oracle_calibration_dir"
+uv run python -m oracle.calibrate --split dev --keys-only --run-dir runs/calibration-v1-answer-keys
+uv run python -m oracle.calibrate --split dev --binders dev-04 \
+  --models codex:gpt-5.6-terra --judge codex:gpt-6.2-sol \
+  --run-dir runs/calibration-directory-dev-04
 ```
 
-Before a full dev run, verify that the runner can report the requested, completed, and failed cases and distinguish severity-correct from issue recall. The current pilot summary provides completed binder IDs and severity confusion counts. Treat missing cases and judgments as incomplete runs when interpreting scores.
+Each `answer-keys/<binder>.json` lists the labeled findings in expected order, with their severity, subject, issue details, and reference paths. Matching uses the key and auditor text. The grader returns a prediction ID and verbatim supporting quote for each hit. A second call adjudicates extras against the binder. Code validates the quotes and computes issue detection, severity, failure-mode coverage, ranking, and citation overlap. Treat missing sessions or judgments as incomplete. The requested GPT-6.2 Sol model was rejected by the smoke workspace's authenticated CLI catalog. The saved report and key can be reviewed in a capable session. See the [smoke result](results.md#contextual-directory-smoke).
 
 ## Full local calibration
 
@@ -86,10 +86,10 @@ With Ollama running and the three models installed, run the full dev cohort with
 ```sh
 uv run python -m oracle.calibrate --split dev \
   --models ollama:qwen3.5:9b,ollama:qwen3:8b --judge ollama:gemma4:12b \
-  --run-dir runs/calibration-v1-dev-local-compact
+  --run-dir runs/calibration-v1-dev-local-contextual
 ```
 
-Use a new run directory for a new cohort or settings. The manifest records hashes for binder inputs and the prompts. Rerunning the same command resumes pending sessions and judgments. A result counts as complete only when both artifacts exist. Local auditors have a 16-finding limit and a bounded retry for invalid JSON or output that reaches the generation limit. Review local judge matches and purported valid unlabelled findings before using them to revise labels. Reference-path overlap measures citation agreement with the truth replay at file level. Page and quote correctness need a separate check.
+Use a new run directory for a new cohort or settings. The manifest records hashes for binder inputs, answer keys, and prompts. Rerunning the same command resumes pending sessions and judgments. Ollama turns start at 2,400 output tokens and retry at 4,800 and 9,600 if the provider reports a length stop. The historical compact baseline used a 16-finding limit. Review local grader decisions before revising labels. Reference-path overlap measures citation agreement with the truth replay at file level. Page evidence needs its own check.
 
 ## Compare one change
 

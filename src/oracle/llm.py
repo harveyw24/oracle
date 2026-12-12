@@ -21,7 +21,12 @@ def strict_schema(schema: dict) -> dict:
 
     def walk(node):
         if isinstance(node, dict):
-            node = {k: walk(v) for k, v in node.items() if k not in ("default", "title")}
+            field_maps = {"$defs", "definitions", "properties", "patternProperties", "dependentSchemas"}
+            node = {
+                key: {name: walk(value) for name, value in child.items()} if key in field_maps else walk(child)
+                for key, child in node.items()
+                if key not in ("default", "title")
+            }
             if node.get("type") == "object" and "properties" in node:
                 node["additionalProperties"] = False
                 node["required"] = list(node["properties"])
@@ -31,6 +36,10 @@ def strict_schema(schema: dict) -> dict:
         return node
 
     return walk(schema)
+
+
+class GenerationLimitExceeded(ValueError):
+    pass
 
 
 @dataclass
@@ -63,11 +72,15 @@ class Ollama:
         )
         response.raise_for_status()
         payload = response.json()
+        if self.num_predict is not None and payload.get("done_reason") == "length":
+            raise GenerationLimitExceeded(f"{self.name} reached its generation limit")
         try:
             return json.loads(payload["message"]["content"])
         except json.JSONDecodeError as error:
             if payload.get("done_reason") == "length":
-                raise ValueError(f"{self.name} reached its generation limit before returning JSON") from error
+                raise GenerationLimitExceeded(
+                    f"{self.name} reached its generation limit before returning JSON"
+                ) from error
             raise
 
 
@@ -111,6 +124,7 @@ class ClaudeCli:
 @dataclass
 class CodexCli:
     model: str
+    isolated: bool = False
 
     @property
     def name(self) -> str:
@@ -118,16 +132,35 @@ class CodexCli:
 
     def generate(self, system: str, prompt: str, schema: dict) -> dict:
         with tempfile.TemporaryDirectory() as cwd:
-            schema_file, out_file = Path(cwd, "schema.json"), Path(cwd, "out.json")
+            answer, _ = self.run_at(Path(cwd), f"{system}\n\n{prompt}", schema)
+            return answer
+
+    def run_at(self, cwd: Path, prompt: str, schema: dict, *, timeout: int = 1800) -> tuple[dict, dict]:
+        with tempfile.TemporaryDirectory(prefix="oracle-codex-output-") as output_dir:
+            schema_file, out_file = Path(output_dir, "schema.json"), Path(output_dir, "out.json")
             schema_file.write_text(json.dumps(strict_schema(schema)))
+            isolation = (
+                [
+                    "--ignore-user-config",
+                    "--ignore-rules",
+                    "-c",
+                    "project_doc_max_bytes=0",
+                    "-c",
+                    'approval_policy="never"',
+                ]
+                if self.isolated
+                else []
+            )
             result = subprocess.run(
                 [
                     "codex",
                     "exec",
+                    *isolation,
                     "-m",
                     self.model,
                     "--skip-git-repo-check",
                     "--ephemeral",
+                    "--json",
                     "-s",
                     "read-only",
                     "--output-schema",
@@ -136,15 +169,30 @@ class CodexCli:
                     str(out_file),
                     "-",
                 ],
-                input=f"{system}\n\n{prompt}",
+                input=prompt,
                 capture_output=True,
                 text=True,
                 cwd=cwd,
-                timeout=1800,
+                timeout=timeout,
             )
-            if not out_file.exists():
-                raise RuntimeError(f"codex failed: {result.stderr[-800:]}")
-            return json.loads(out_file.read_text())
+            events = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
+            if result.returncode or not out_file.exists():
+                errors = [
+                    event.get("error", event.get("message")) for event in events if event["type"] == "turn.failed"
+                ]
+                raise RuntimeError(f"codex failed: {errors[-1] if errors else result.stderr[-800:]}")
+            details = {
+                "usage": next(
+                    (event["usage"] for event in reversed(events) if event["type"] == "turn.completed"), None
+                ),
+                "commands": [
+                    {"command": item["command"], "exit_code": item.get("exit_code")}
+                    for event in events
+                    if event["type"] == "item.completed"
+                    if (item := event["item"])["type"] == "command_execution"
+                ],
+            }
+            return json.loads(out_file.read_text()), details
 
 
 PROVIDERS = {"ollama": Ollama, "claude": ClaudeCli, "codex": CodexCli}

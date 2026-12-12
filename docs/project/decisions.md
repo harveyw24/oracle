@@ -53,7 +53,7 @@ Known flaw in v1: 7 of the 38 check types appear only in holdout (`delegation.lo
 
 ## D10. Baselines through installed CLIs
 
-There are no API keys on the development machine, so the third-party baselines run through the `claude` and `codex` CLIs with schema-constrained output. Both are wrapped as `LLM` adapters, so they also serve as pipeline extractors. Codex needs `-m gpt-5.6-terra`, because the configured default model is not available to this account.
+The third-party baselines run through the `claude` and `codex` CLIs with schema-constrained output. Both are wrapped as `LLM` adapters, so they also serve as pipeline extractors. Pin the model explicitly because the installed model cache and the authenticated account's accessible catalog can differ. `gpt-5.6-terra` was verified as an auditor for the directory smoke case.
 
 ## D11. Stack
 
@@ -68,3 +68,9 @@ The graph bakeoff changes how the workflow verifies facts. The chat can integrat
 ## D13. Qualify dev data before tuning the workflow or agent
 
 Treat world invariants, PDF and label review, case coverage, and exact truth replay as prerequisites to a calibrated dev baseline. Work on the verifier, chat shell, and tooling can begin using frozen fixtures. Measure one change at a time with a pinned dataset, binder set and scorecard, then record the result and decision. Use milestone holdout runs to test generalization. The [evaluation runbook](eval-runbook.md) documents the loop and the CLI backlog.
+
+## D14. Calibrate the auditor in a contextual PDF directory and verify the grader's matches
+
+Start a fresh read-only Codex session in a copied binder directory. Copy the PDFs and preserve their layout. Explain the binder's role, the coordinator's decision, the dates, and the reporting rubric. Keep the answer key with evaluation artifacts. Let the auditor browse and read records on demand. Assembled PDF text is a distinct local baseline. When Ollama reaches an output cap, retry with a larger output budget and context.
+
+Use a capable semantic grader, with GPT-6.2 Sol as the requested default. Give it an explicit priority-ordered key with stable finding indices, failure modes, subjects, issue details, expected severity, and reference files. Require a verbatim prediction quote for each claimed match. Grade remaining predictions against the documents in a separate step. Code verifies coverage and quotes, compares severity, and aggregates recall, failure-mode coverage, evidence paths, and ranking. Save the two kinds of decisions for review.

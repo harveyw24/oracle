@@ -26,6 +26,10 @@ Qwen3.5 used no blocker labels and repeated 69 descriptions verbatim within bind
 
 See the [input manifest](../../runs/calibration-v1-dev-local-compact/manifest.json), [Ollama model digests](../../runs/calibration-v1-dev-local-compact/models.json), [reviewed matches](../../runs/calibration-v1-dev-local-compact/reviewed-label-matches.json), and [reviewed breakdown](../../runs/calibration-v1-dev-local-compact/reviewed-summary.json).
 
+## Contextual directory smoke
+
+GPT-5.6 Terra started in a fresh read-only Codex session and used the provided PDF reader in the `dev-04` directory. It reported both labeled issues at the expected severity and in expected order, with the reference file for each. Two additional warnings concerned dates more than 90 days after activation. The originating assistant checked the matches against the actual auditor text and the scorer verified both quotes. The headless Codex account rejected GPT-6.2 Sol and GPT-6.1 Sol as outside the accessible catalog. [Ranked answer key](../../runs/calibration-directory-reviewed-smoke/answer-keys/dev-04.json) · [Reviewed scorecard](../../runs/calibration-directory-reviewed-smoke/summary.json)
+
 ## Experiment record
 
 For each experiment record the hypothesis, baseline and candidate run IDs, reproduction commands, dataset and binder IDs, model and scorer settings, outcome counts and denominators, any new blocker error, a brief evidence check, and the next decision. Follow the [runbook](eval-runbook.md) for the step-by-step loop.

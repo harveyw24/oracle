@@ -126,7 +126,7 @@ Operators that move one date must move its dependents or fail validation.
 
 ## 9. Calibration and grading
 
-**Calibration.** Before tuning anything, run uninformed headless sessions (Claude Haiku, Sonnet, Opus) that know nothing about this project. Each gets only a copy of the binder folder, the audit date and the activation date. An LLM judge aligns their free-text findings to expected findings. If Opus finds more than about 75%, the binders are too easy.
+**Calibration.** Before tuning, run fresh directory sessions with a PDF-only binder copy, the activation-review context, the dates, and the reporting rubric. The semantic grader matches predictions to a ranked answer key and quotes the actual prediction. Code verifies quotes and computes scores. Grade unmatched predictions against the documents separately. The Opus target is around 75% issue recall or lower on a qualified cohort. See [D14](decisions.md#d14-calibrate-the-auditor-in-a-contextual-pdf-directory-and-verify-the-graders-matches).
 
 **Grading reports a scorecard, not one number:**
 - Recall by severity class. The headline is class 1 and class 2 recall: did we catch every blocker?
