@@ -21,15 +21,15 @@ def test_binder_list_spans_both_splits(client):
 
 
 def test_document_is_served_as_pdf(client):
-    response = client.get("/api/binders/dev-04/files/03_IRB/Approval_Letter_2026-08-29.pdf")
+    response = client.get("/api/binders/dev-04/files/03_IRB/Initial_Approval_2026-05-24.pdf")
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/pdf"
     assert response.content.startswith(b"%PDF")
 
 
 def test_path_escaping_the_binder_is_refused(client):
-    inside = "01_Protocol/Protocol_ALP-228-06_v2.0.pdf"
-    escaping = "..%2F..%2Fdev-01%2Fbinder%2F01_Protocol%2FProtocol_ALP-228-06_v2.0.pdf"
+    inside = "01_Protocol/Protocol_ALP-370-05_v2.0.pdf"
+    escaping = "..%2F..%2Fdev-01%2Fbinder%2F01_Protocol%2FProtocol_ALP-370-05_v2.0.pdf"
     assert client.get(f"/api/binders/dev-01/files/{inside}").status_code == 200
     response = client.get(f"/api/binders/dev-04/files/{escaping}")
     assert response.status_code == 404
@@ -38,10 +38,13 @@ def test_path_escaping_the_binder_is_refused(client):
 
 def test_ground_truth_links_findings_to_their_documents(client):
     expected = client.get("/api/binders/dev-04/truth").json()["expected"]
-    assert [(f["tier"], f["check"], f["documents"]) for f in expected] == [
-        ("P0", "form1572.unsigned", ["05_Regulatory_Forms/FDA_1572_Smith_FINAL_signed.pdf"]),
-        ("P1", "lab.certificate_expired", ["08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"]),
+    assert [(f["tier"], f["check"]) for f in expected] == [
+        ("P0", "irb.consent_version_not_approved"),
+        ("P0", "irb.protocol_version_not_approved"),
+        ("P1", "protocol.signature_missing"),
+        ("P3", "license.expiring_soon"),
     ]
+    assert expected[3]["documents"] == ["06_Staff/Wilson_Garrett/Medical_License_Wilson.pdf"]
 
 
 def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
@@ -60,7 +63,12 @@ def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
     (out / "dev-04.judge.json").write_text(
         json.dumps(
             {
-                "expected": [{"index": 0, "prediction": None}, {"index": 1, "prediction": 0}],
+                "expected": [
+                    {"index": 0, "prediction": None},
+                    {"index": 1, "prediction": None},
+                    {"index": 2, "prediction": 0},
+                    {"index": 3, "prediction": None},
+                ],
                 "unmatched": [],
                 "judge": "saved judge",
             }
@@ -106,7 +114,7 @@ def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
         assert (saved["source"], saved["severity_correct"]) == ("saved judge", 0)
         result = client.get("/api/runs/test-run/models/codex%3Aauditor/binders/dev-04").json()
         assert result["key_source"] == "Rebuilt from benchmark fixture"
-        assert result["key"]["expected_findings"][0]["check"] == "form1572.unsigned"
+        assert result["key"]["expected_findings"][0]["check"] == "irb.consent_version_not_approved"
         assert result["predictions"][0]["description"] == "Unsigned Form FDA 1572"
         assert [(g["source"], g["found"], g["severity_correct"]) for g in result["grades"]] == [
             ("Reviewed matches", 1, 1),

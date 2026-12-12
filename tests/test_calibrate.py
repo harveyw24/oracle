@@ -13,12 +13,17 @@ def test_calibration_distinguishes_severity_errors_and_missing_cases(tmp_path):
     out.mkdir()
     write_json(
         out / "dev-04.session.json",
-        {"findings": [{"severity": "blocker", "documents": []}], "cost_usd": 0, "wall_seconds": 5},
+        {"findings": [{"severity": "warning", "documents": []}], "cost_usd": 0, "wall_seconds": 5},
     )
     write_json(
         out / "dev-04.judge.json",
         {
-            "expected": [{"index": 0, "prediction": None}, {"index": 1, "prediction": 0}],
+            "expected": [
+                {"index": 0, "prediction": None},
+                {"index": 1, "prediction": 0},
+                {"index": 2, "prediction": None},
+                {"index": 3, "prediction": None},
+            ],
             "unmatched": [],
         },
     )
@@ -27,11 +32,15 @@ def test_calibration_distinguishes_severity_errors_and_missing_cases(tmp_path):
 
     assert result["binders"] == ["dev-04"]
     assert result["missing_sessions"] == ["dev-05"]
-    assert result["recall_by_class"][2] == {"found": 1, "expected": 1, "recall": 1.0}
-    assert result["severity_correct_recall_by_class"][2] == {"found": 0, "expected": 1, "recall": 0.0}
-    assert result["severity_confusion"] == {"2->1": 1}
+    assert result["recall_by_class"][1] == {"found": 1, "expected": 2, "recall": 0.5}
+    assert result["severity_correct_recall_by_class"][1] == {"found": 0, "expected": 2, "recall": 0.0}
+    assert result["severity_confusion"] == {"1->4": 1}
     assert result["per_binder"]["dev-04"]["flagged_any_issue"] is True
-    assert result["by_failure_mode"]["lab.certificate_expired"] == {"expected": 1, "found": 1, "severity_correct": 0}
+    assert result["by_failure_mode"]["irb.consent_version_not_approved"] == {
+        "expected": 1,
+        "found": 1,
+        "severity_correct": 0,
+    }
 
 
 def test_judge_must_account_for_each_prediction_once():
@@ -91,23 +100,30 @@ def test_match_quote_must_come_from_the_selected_prediction():
 def test_grader_matches_the_ranked_key_then_grades_only_extras():
     case = Path("data/dev/dev-04")
     key = answer_key(load_truth(case))
-    assert [(row["severity"], row["priority"]) for row in key["expected_findings"]] == [("blocker", 1), ("critical", 2)]
-    assert "2026-12-26" in key["expected_findings"][1]["issue"]
-    predictions = [{"description": "Form FDA 1572 lacks the signature."}, {"description": "License renewal needed."}]
+    assert [(row["severity"], row["priority"]) for row in key["expected_findings"]] == [
+        ("blocker", 1),
+        ("blocker", 2),
+        ("critical", 3),
+        ("warning", 4),
+    ]
+    assert "2027-02-14" in key["expected_findings"][3]["issue"]
+    predictions = [{"description": "Consent version 3.0 lacks IRB approval."}, {"description": "Renew the CLIA."}]
 
     def generate(system, prompt, schema):
         if "matches" in schema["properties"]:
             assert "DOCUMENTS\n" not in prompt
             return {
                 "matches": {
-                    "0": {"prediction": 0, "quote": "lacks the signature", "reason": "Same form and issue"},
-                    "1": {"prediction": None, "quote": None, "reason": "CLIA lapse absent"},
+                    "0": {"prediction": 0, "quote": "lacks IRB approval", "reason": "Same consent and issue"},
+                    "1": {"prediction": None, "quote": None, "reason": "Protocol approval absent"},
+                    "2": {"prediction": None, "quote": None, "reason": "Signature page absent"},
+                    "3": {"prediction": None, "quote": None, "reason": "License absent"},
                 }
             }
         assert "DOCUMENTS\n" in prompt
         assert list(schema["properties"]["extras"]["properties"]) == ["1"]
-        return {"extras": {"1": {"label": "false_positive", "reason": "License remains current"}}}
+        return {"extras": {"1": {"label": "false_positive", "reason": "CLIA remains current"}}}
 
     judgment = grade(case / "binder", key, predictions, generate, attempts=1)
-    assert [row["prediction"] for row in judgment["expected"]] == [0, None]
-    assert judgment["unmatched"] == [{"prediction": 1, "label": "false_positive", "reason": "License remains current"}]
+    assert [row["prediction"] for row in judgment["expected"]] == [0, None, None, None]
+    assert judgment["unmatched"] == [{"prediction": 1, "label": "false_positive", "reason": "CLIA remains current"}]
