@@ -1,0 +1,137 @@
+import json
+from datetime import date
+from pathlib import Path
+from subprocess import TimeoutExpired
+from typing import Annotated
+
+import httpx
+import typer
+
+from oracle.agent import AuditReport, run_audit
+from oracle.context import AuditContext
+from oracle.evaluate import TruthReplay, replay_truth
+from oracle.llm import connect
+
+app = typer.Typer(help="Clinical-trial site binder auditor.", add_completion=False, no_args_is_help=True)
+
+
+@app.callback()
+def main() -> None:
+    pass
+
+
+@app.command()
+def audit(
+    binder: Annotated[Path, typer.Argument(exists=True, file_okay=False, readable=True)],
+    activation_date: Annotated[str, typer.Option(help="Planned site activation date (YYYY-MM-DD).")],
+    as_of: Annotated[str | None, typer.Option(help="Audit date (YYYY-MM-DD). Defaults to today.")] = None,
+    model: Annotated[str, typer.Option(help="Extraction model in provider:model format.")] = "ollama:qwen3.5:9b",
+    workers: Annotated[int, typer.Option(min=1, help="Concurrent extraction workers.")] = 4,
+    json_output: Annotated[bool, typer.Option("--json", help="Output a JSON report.")] = False,
+) -> None:
+    """Audit a folder of PDFs and print ranked recommendations."""
+    try:
+        context = AuditContext(
+            as_of=date.fromisoformat(as_of) if as_of is not None else date.today(),
+            activation_date=date.fromisoformat(activation_date),
+        )
+        llm = connect(model)
+    except ValueError as error:
+        raise typer.BadParameter(str(error)) from error
+
+    try:
+        report = run_audit(binder, context, llm, workers=workers)
+    except (httpx.HTTPError, OSError, RuntimeError, TimeoutExpired, ValueError) as error:
+        typer.echo(f"Audit failed: {error}", err=True)
+        raise typer.Exit(1) from error
+
+    typer.echo(report.model_dump_json(indent=2) if json_output else render_report(report))
+
+
+@app.command("eval")
+def evaluate(
+    system: Annotated[str, typer.Option(help="Evaluation system. Use oracle for truth replay.")] = "oracle",
+    split: Annotated[str, typer.Option(help="Dataset split. Use holdout only at a milestone.")] = "dev",
+    binder: Annotated[list[str] | None, typer.Option(help="Binder ID. Repeat to select several.")] = None,
+    data: Annotated[Path, typer.Option(file_okay=False, help="Dataset root.")] = Path("data"),
+    json_output: Annotated[bool, typer.Option("--json", help="Output a JSON report.")] = False,
+) -> None:
+    """Compare the checker on ground-truth facts against the declared findings."""
+    if system != "oracle":
+        raise typer.BadParameter("the available eval system is oracle", param_hint="--system")
+    if split not in ("dev", "holdout"):
+        raise typer.BadParameter("choose dev or holdout", param_hint="--split")
+    root = data / split
+    if not root.is_dir():
+        raise typer.BadParameter(f"Dataset split directory does not exist: {root}", param_hint="--data")
+    cases = {path.name: path for path in root.iterdir() if path.is_dir()}
+    selected = sorted(set(binder) if binder else cases)
+    if not selected:
+        raise typer.BadParameter(f"No binder directories found in {root}", param_hint="--data")
+    if unknown := sorted(set(selected) - cases.keys()):
+        raise typer.BadParameter(f"Unknown {split} binder IDs: {', '.join(unknown)}", param_hint="--binder")
+
+    replays: list[TruthReplay] = []
+    errors: dict[str, str] = {}
+    for name in selected:
+        try:
+            replays.append(replay_truth(cases[name]))
+        except (OSError, ValueError) as error:
+            errors[name] = str(error)
+
+    expected = sum(len(replay.expected) for replay in replays)
+    missing = sum(len(replay.missing) for replay in replays)
+    unexpected = sum(len(replay.unexpected) for replay in replays)
+    if json_output:
+        report = {
+            "system": system,
+            "split": split,
+            "data": str(data),
+            "requested_binders": selected,
+            "completed_binders": [replay.binder for replay in replays],
+            "expected": expected,
+            "missing": missing,
+            "unexpected": unexpected,
+            "errors": errors,
+            "binders": [replay.model_dump(mode="json") for replay in replays],
+        }
+        typer.echo(json.dumps(report, indent=2))
+    else:
+        typer.echo(
+            f"Truth replay ({split}): {len(replays)}/{len(selected)} binders, {expected} declared findings, "
+            f"{missing} missing, {unexpected} unexpected"
+        )
+        for replay in replays:
+            for item in replay.missing:
+                typer.echo(f"- {replay.binder}: missing {item.check} @ {item.subject}")
+            for item in replay.unexpected:
+                typer.echo(f"- {replay.binder}: unexpected {item.check} @ {item.subject}")
+        for name, error in errors.items():
+            typer.echo(f"- {name}: {error}")
+    if errors or missing or unexpected:
+        raise typer.Exit(1)
+
+
+def render_report(report: AuditReport) -> str:
+    lines = [
+        f"Binder audit for {report.context.as_of}, activation {report.context.activation_date}",
+        f"Extraction model: {report.model} | PDFs extracted: "
+        f"{report.documents_extracted}/{report.documents_extracted + len(report.extraction_errors)}",
+    ]
+    if report.extraction_errors:
+        lines.extend(["", "Incomplete audit. Recommendations are provisional. Review the extraction errors and rerun."])
+        lines.extend(f"- {path}: {reason}" for path, reason in report.extraction_errors.items())
+    if report.recommendations:
+        lines.extend(["", "Ranked recommendations"])
+    elif report.status == "complete":
+        lines.extend(["", "No findings from the implemented checks."])
+    for recommendation in report.recommendations:
+        lines.extend(
+            [
+                f"- {recommendation.priority} [{recommendation.check}] {recommendation.message}",
+                f"  Next step: {recommendation.action}",
+            ]
+        )
+        if recommendation.evidence:
+            lines.append(f"  Evidence: {', '.join(recommendation.evidence)}")
+    return "\n".join(lines)

@@ -74,7 +74,12 @@ class Extraction:
 
 def read_pdf(path: Path) -> str:
     with pymupdf.open(path) as pdf:
-        return "\n".join(f"--- page {i} ---\n{page.get_text()}" for i, page in enumerate(pdf, 1))
+        if pdf.needs_pass:
+            raise ValueError("password-protected PDF")
+        pages = [page.get_text() for page in pdf]
+    if not any(page.strip() for page in pages):
+        return ""
+    return "\n".join(f"--- page {i} ---\n{text}" for i, text in enumerate(pages, 1))
 
 
 def fact_schema(doc_type: DocType) -> dict:
@@ -89,24 +94,41 @@ def classify(llm: LLM, rel_path: str, text: str) -> DocType:
     return Classification.model_validate(llm.generate(SYSTEM, prompt, Classification.model_json_schema())).doc_type
 
 
-def extract_document(llm: LLM, binder: Path, pdf: Path) -> tuple[Document, str | None]:
-    rel_path = pdf.relative_to(binder).as_posix()
-    text = read_pdf(pdf)
-    doc_type = classify(llm, rel_path, text)
+def extract_document(llm: LLM, rel_path: str, text: str) -> tuple[Document | None, str | None]:
+    try:
+        doc_type = classify(llm, rel_path, text)
+    except (ValidationError, json.JSONDecodeError) as error:
+        return None, f"Classification failed: {error}".splitlines()[0]
+
     model = FACT_MODELS[doc_type]
     prompt = f"Extract the fields of this {DESCRIPTIONS[doc_type]}.\n\nFile path: {rel_path}\n\n{text[:12000]}"
     try:
         facts = model.model_validate({**llm.generate(SYSTEM, prompt, fact_schema(doc_type)), "doc_type": doc_type})
         return Document(path=rel_path, facts=facts), None
     except (ValidationError, json.JSONDecodeError) as error:
-        return Document(path=rel_path, facts=model()), f"{doc_type}: {error}".splitlines()[0]
+        return None, f"{doc_type} extraction failed: {error}".splitlines()[0]
 
 
 def extract_binder(llm: LLM, binder: Path, workers: int = 4) -> Extraction:
-    pdfs = sorted(binder.rglob("*.pdf"))
+    pdfs = sorted(path for path in binder.rglob("*") if path.suffix.lower() == ".pdf" and path.is_file())
+    result = Extraction(documents=[])
     with ThreadPoolExecutor(workers) as pool:
-        results = list(pool.map(lambda pdf: extract_document(llm, binder, pdf), pdfs))
-    return Extraction(
-        documents=[doc for doc, _ in results],
-        errors={doc.path: error for doc, error in results if error},
-    )
+        pending = {}
+        for pdf in pdfs:
+            rel_path = pdf.relative_to(binder).as_posix()
+            try:
+                text = read_pdf(pdf)
+            except (OSError, RuntimeError, ValueError) as error:
+                result.errors[rel_path] = f"PDF could not be read: {error}".splitlines()[0]
+                continue
+            if not text:
+                result.errors[rel_path] = "PDF has no extractable text. Supply a searchable copy or run OCR."
+                continue
+            pending[rel_path] = pool.submit(extract_document, llm, rel_path, text)
+        for rel_path, future in pending.items():
+            document, error = future.result()
+            if document is not None:
+                result.documents.append(document)
+            if error:
+                result.errors[rel_path] = error
+    return result

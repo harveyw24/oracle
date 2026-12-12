@@ -2,13 +2,17 @@
 
 import math
 from collections import Counter
+from pathlib import Path
 
 from pydantic import BaseModel
 
 from oracle.binder import lab_key, person_key, same_lab_name
+from oracle.checks import audit
+from oracle.context import AuditContext
 from oracle.documents import Document
-from oracle.findings import CHECKS, Tier
-from oracle.synth.dataset import Truth
+from oracle.findings import CHECKS, Finding, Tier
+from oracle.synth.dataset import Truth, load_truth
+from oracle.synth.defects import Expected
 
 TIER_WEIGHT = {Tier.P0: 4.0, Tier.P1: 2.5, Tier.P2: 1.5, Tier.P3: 1.0}
 
@@ -31,6 +35,31 @@ class BinderScore(BaseModel):
     tier_agreement: float | None
     doc_type_accuracy: float | None = None
     document_exact_match: float | None = None
+
+
+class TruthReplay(BaseModel):
+    binder: str
+    context: AuditContext
+    expected: list[Expected]
+    findings: list[Finding]
+    missing: list[Expected]
+    unexpected: list[Expected]
+
+
+def replay_truth(binder_dir: Path) -> TruthReplay:
+    truth = load_truth(binder_dir)
+    context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
+    findings = audit(truth.documents, context)
+    expected = Counter((item.check, item.subject) for item in truth.expected)
+    found = Counter((item.check, item.subject) for item in findings)
+    return TruthReplay(
+        binder=binder_dir.name,
+        context=context,
+        expected=truth.expected,
+        findings=findings,
+        missing=[Expected(check=check, subject=subject) for check, subject in (expected - found).elements()],
+        unexpected=[Expected(check=check, subject=subject) for check, subject in (found - expected).elements()],
+    )
 
 
 def normalize_subject(subject: str) -> str:
