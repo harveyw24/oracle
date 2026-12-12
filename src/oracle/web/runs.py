@@ -3,7 +3,10 @@ from hashlib import sha256
 from pathlib import Path
 
 from oracle.calibration_grading import answer_key
-from oracle.synth.dataset import Truth
+from oracle.context import AuditContext
+from oracle.graph.profiles import ProfileId
+from oracle.graph.trace import build_trace, diff_traces, subject_links
+from oracle.synth.dataset import Truth, load_truth
 from oracle.web.catalog import find_binder, pdf_paths
 
 TRACE_INPUT_KINDS = {"captured", "saved_brief", "unavailable"}
@@ -230,6 +233,31 @@ def trace_view(session: dict, model: str) -> dict:
     }
 
 
+def graph_view(root: Path, data_root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
+    """The graph a plugin session built, beside the same projection and rules run on the binder's truth documents."""
+    run = child(root, run_id)
+    folder = child(run, model) if run is not None else None
+    if folder is None:
+        return None
+    extracted = read_object(folder, f"{binder_id}.graph.json")
+    if not extracted:
+        return None
+    result = {"extracted": extracted, "links": subject_links(extracted["records"]), "truth": None, "diff": None}
+    binder = find_binder(data_root, binder_id)
+    if binder is None:
+        return result
+    truth = load_truth(binder)
+    choice = ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND
+    reference = build_trace(truth.documents, AuditContext.model_validate(extracted["context"]), choice)
+    expected = [{"check": item.check, "subject": item.subject} for item in truth.expected]
+    result["diff"] = diff_traces(reference, extracted, expected)
+    result["truth"] = {
+        **{key: value for key, value in reference.items() if key != "documents"},
+        "links": subject_links(reference["records"]),
+    }
+    return result
+
+
 def case_detail(root: Path, data_root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     run = child(root, run_id)
     if run is None or (overview := run_overview(run)) is None:
@@ -271,6 +299,10 @@ def case_detail(root: Path, data_root: Path, run_id: str, model: str, binder_id:
         },
         "input_mode": session.get("input_mode"),
         "wall_seconds": session.get("wall_seconds"),
+        "extraction_model": session.get("extraction_model"),
+        "tool_cost_usd": session.get("tool_cost_usd"),
+        "has_graph": child(folder, f"{binder_id}.graph.json") is not None
+        and (folder / f"{binder_id}.graph.json").is_file(),
         "grades": grades,
         "available_paths": pdf_paths(binder / "binder") if binder is not None else [],
     }

@@ -158,20 +158,35 @@ def plugin_conditions(models: list[str]) -> dict[str, str]:
     return {model: f"oracle-audit plugin {digest}" for model in models if split_condition(model)[1]}
 
 
-def plugin_mcp_config() -> str:
+def plugin_mcp_config(extraction_model: str | None = None, trace_file: Path | None = None) -> str:
     """The plugin's own MCP definition, passed explicitly because --safe-mode and --strict-mcp-config
-    otherwise hide plugin servers."""
-    return (PLUGIN_DIR / ".mcp.json").read_text().replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN_DIR))
+    otherwise hide plugin servers. The server extracts with the arm's own model and writes its graph trace."""
+    config = json.loads((PLUGIN_DIR / ".mcp.json").read_text().replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN_DIR)))
+    env = {
+        **({"ORACLE_EXTRACTION_MODEL": extraction_model} if extraction_model else {}),
+        **({"ORACLE_TRACE_FILE": str(trace_file)} if trace_file else {}),
+    }
+    if env:
+        for server in config["mcpServers"].values():
+            server["env"] = {**server.get("env", {}), **env}
+    return json.dumps(config)
 
 
-def session_command(model: str, max_usd: float = MAX_SESSION_USD, plugin: bool = False) -> list[str]:
+def session_command(
+    model: str,
+    max_usd: float = MAX_SESSION_USD,
+    plugin: bool = False,
+    *,
+    extraction_model: str | None = None,
+    trace_file: Path | None = None,
+) -> list[str]:
     """--safe-mode would hide the plugin's skill and server, so the plugin condition omits it. Settings,
     other MCP servers and (outside the plugin) slash commands stay disabled."""
     return [
         "claude",
         "-p",
         *(
-            ["--plugin-dir", str(PLUGIN_DIR), "--mcp-config", plugin_mcp_config()]
+            ["--plugin-dir", str(PLUGIN_DIR), "--mcp-config", plugin_mcp_config(extraction_model, trace_file)]
             if plugin
             else ["--safe-mode", "--disable-slash-commands"]
         ),
@@ -357,10 +372,19 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
     claude_model, plugin = split_condition(model.removeprefix("claude:"))
     with tempfile.TemporaryDirectory(prefix="eisf-") as temporary:
         workdir = Path(temporary) / "binder"
+        trace_file = Path(temporary) / "graph.json"
+        extraction_model = f"claude:{claude_model}"
+        command = session_command(
+            claude_model,
+            max_usd,
+            plugin,
+            extraction_model=extraction_model if plugin else None,
+            trace_file=trace_file if plugin else None,
+        )
         copy_binder(source, workdir)
         try:
             result = subprocess.run(
-                session_command(claude_model, max_usd, plugin),
+                command,
                 input=prompt,
                 capture_output=True,
                 text=True,
@@ -370,21 +394,25 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
             )
         except subprocess.TimeoutExpired as e:
             raise BudgetExceeded(f"{model} {binder_dir.name}: over {MAX_SESSION_SECONDS}s") from e
+        graph = json.loads(trace_file.read_text()) if plugin and trace_file.exists() else None
     payload, tool_calls = read_stream(result.stdout)
     cost = payload.get("total_cost_usd", 0)
     if cost > max_usd or payload.get("subtype") == "error_max_budget_usd":
         raise BudgetExceeded(f"{model} {binder_dir.name}: ${cost:.2f}")
     if payload.get("is_error") or "structured_output" not in payload:
         raise RuntimeError(f"{model} {binder_dir.name}: {payload.get('result') or result.stderr[-500:]}")
+    tool_cost = graph["extraction_cost_usd"] if graph else 0.0
     return {
         "binder": binder_dir.name,
         "model": model,
         "prompt": prompt,
         "input_mode": "pdf_directory",
         "condition": "oracle-plugin" if plugin else "baseline",
-        "command": session_command(claude_model, max_usd, plugin),
+        "command": command,
+        **({"extraction_model": extraction_model, "tool_cost_usd": tool_cost, "graph_trace": graph} if plugin else {}),
         "wall_seconds": round(time.monotonic() - started, 1),
-        "cost_usd": cost,
+        "cost_usd": round(cost + tool_cost, 4),
+        "session_cost_usd": cost,
         "num_turns": payload.get("num_turns"),
         "permission_denials": payload.get("permission_denials", []),
         "model_usage": payload.get("modelUsage"),
@@ -478,6 +506,8 @@ def calibrate_one(
             cost = 0.0
             try:
                 session = run_session(model, binder_dir, load_truth(binder_dir), cap)
+                if graph := session.pop("graph_trace", None):
+                    write_json(out / f"{binder_dir.name}.graph.json", graph)
                 session["findings_returned"] = len(session["findings"])
                 session["findings"] = session["findings"][:MAX_FINDINGS]
                 cost = session.get("cost_usd") or 0.0

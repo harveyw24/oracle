@@ -4,7 +4,8 @@ import json
 import os
 import subprocess
 import tempfile
-from dataclasses import dataclass
+import threading
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
@@ -204,6 +205,30 @@ class CodexCli:
                 ],
             }
             return json.loads(out_file.read_text()), details
+
+
+@dataclass
+class Metered:
+    """Sums the cost of the calls the wrapped model reports. Local models report none."""
+
+    llm: LLM
+    cost_usd: float = 0.0
+    calls: int = 0
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    @property
+    def name(self) -> str:
+        return self.llm.name
+
+    def generate(self, system: str, prompt: str, schema: dict) -> dict:
+        if isinstance(self.llm, ClaudeCli):
+            answer, cost = self.llm.run(system, prompt, schema)
+        else:
+            answer, cost = self.llm.generate(system, prompt, schema), 0.0
+        with self._lock:
+            self.cost_usd += cost
+            self.calls += 1
+        return answer
 
 
 PROVIDERS = {"ollama": Ollama, "claude": ClaudeCli, "codex": CodexCli}

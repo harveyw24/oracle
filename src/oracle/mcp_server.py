@@ -9,13 +9,15 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from oracle.agent import run_audit
+from oracle.agent import AuditReport, run_audit
 from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
-from oracle.llm import connect
+from oracle.graph.trace import build_trace
+from oracle.llm import Metered, connect
 
 PROTOCOL_VERSION = "2024-11-05"
-EXTRACTION_MODEL = os.environ.get("ORACLE_EXTRACTION_MODEL", "ollama:qwen3.5:9b")
+DEFAULT_EXTRACTION_MODEL = "ollama:qwen3.5:9b"
+HOSTED_WORKERS = 8
 TOOL = {
     "name": "audit_binder",
     "description": (
@@ -43,7 +45,12 @@ def audit_binder(root: Path, arguments: dict) -> dict:
         as_of=date.fromisoformat(arguments["as_of"]), activation_date=date.fromisoformat(arguments["activation_date"])
     )
     profile = ProfileId(arguments.get("profile", ProfileId.AUTO))
-    report = run_audit(root, context, connect(EXTRACTION_MODEL), profile=profile)
+    model = os.environ.get("ORACLE_EXTRACTION_MODEL", DEFAULT_EXTRACTION_MODEL)
+    llm = Metered(connect(model))
+    workers = 4 if model.startswith("ollama:") else HOSTED_WORKERS
+    report = run_audit(root, context, llm, workers=workers, profile=profile)
+    if trace_file := os.environ.get("ORACLE_TRACE_FILE"):
+        write_trace(Path(trace_file), report, profile, llm)
     return {
         "status": report.status,
         "issue": report.graph and (report.graph.selection.issue or report.graph.issue),
@@ -62,6 +69,21 @@ def audit_binder(root: Path, arguments: dict) -> dict:
             for item in report.recommendations
         ],
     }
+
+
+def write_trace(path: Path, report: AuditReport, profile: ProfileId, llm: Metered) -> None:
+    trace = {
+        "extraction_model": llm.name,
+        "extraction_calls": llm.calls,
+        "extraction_cost_usd": round(llm.cost_usd, 4),
+        "requested_profile": profile.value,
+        "extraction_errors": report.extraction_errors,
+        **build_trace(report.documents, report.context, profile, complete=not report.extraction_errors),
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(trace, indent=1))
+    temporary.replace(path)
 
 
 def handle(request: dict, root: Path) -> dict | None:

@@ -81,6 +81,12 @@ def evidence_paths(rule: Rule, bound: Binding) -> Iterator[str]:
             yield value
 
 
+def rule_message(rule: Rule, bound: Binding) -> str:
+    if not rule.message:
+        return CHECKS[rule.check].title
+    return rule.message.format_map({var.name: value for var, value in bound.items()})
+
+
 def verify(records: list[Record], rules: Sequence[Rule]) -> list[Finding]:
     graph = PropertyGraph(records)
     findings: dict[tuple[str, str], Finding] = {}
@@ -97,9 +103,7 @@ def verify(records: list[Record], rules: Sequence[Rule]) -> list[Finding]:
             findings[key] = Finding(
                 check=rule.check,
                 subject=subject,
-                message=rule.message.format_map({var.name: value for var, value in bound.items()})
-                if rule.message
-                else CHECKS[rule.check].title,
+                message=rule_message(rule, bound),
                 evidence=sorted(evidence),
                 blocks_on=blocks_on,
             )

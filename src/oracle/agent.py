@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field, computed_field
 
 from oracle.checks import audit
 from oracle.context import AuditContext
+from oracle.documents import Document
 from oracle.extract import extract_binder
 from oracle.findings import Finding
 from oracle.graph.profiles import ProfileId, requirement_source
@@ -74,6 +75,7 @@ class AuditReport(BaseModel):
     extraction_errors: dict[str, str]
     recommendations: list[Recommendation]
     graph: GraphCoverage | None = Field(default=None, exclude_if=lambda value: value is None)
+    documents: list[Document] = Field(default=[], exclude=True)
 
     @computed_field
     @property
@@ -101,6 +103,7 @@ def run_audit(
         documents_extracted=len(extracted.documents),
         extraction_errors=dict(sorted(extracted.errors.items())),
         graph=graph,
+        documents=extracted.documents,
         recommendations=[
             Recommendation(
                 **finding.model_dump(),

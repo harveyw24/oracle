@@ -15,7 +15,7 @@ Open http://127.0.0.1:8000. There is no build step. Edit files in `static/` and 
 
 - `catalog.py` holds the view models and pure functions that build them from `data/`. It has no FastAPI imports.
 - `app.py` holds `create_app(data_root)` and `serve(...)`. Routes stay one or two lines each.
-- `static/index.html`, `static/app.js`, and `static/app.css` are the whole frontend. It uses vanilla JS with hash routing (`#/binders`, `#/binders/<id>`, `#/binders/<id>/doc/<path>`, `#/agent`).
+- `static/index.html`, `static/app.js`, `static/app.css`, `static/model_trace.*` and `static/graph_view.*` (Ontology page and the run Graph section) are the whole frontend. It uses vanilla JS with hash routing (`#/binders`, `#/binders/<id>`, `#/binders/<id>/doc/<path>`, `#/agent`).
 
 The API:
 
@@ -27,6 +27,8 @@ The API:
 | `GET /api/binders/{id}/files/{path}` | The PDF. Paths that leave `binder/` or are not PDFs return 404. |
 | `GET /api/runs` | Saved calibration runs, auditor models, binder completion, and match counts. |
 | `GET /api/runs/{id}/models/{model}/binders/{binder}` | The ranked key, saved predictions, and grading decisions for a case. The key comes from the run snapshot when available. |
+| `GET /api/runs/{id}/models/{model}/binders/{binder}/graph` | For plugin sessions with a `<binder>.graph.json`: the extracted trace, the same projection and rules run on the truth documents, and the diff (documents, records by kind, rules, and each expected finding classed as found, extraction loss or rule gap). 404 without a trace. |
+| `GET /api/ontology` | Each requirement profile's record kinds and fields (observed on the dev truth projection plus rule matches), rules with readable clauses, and the document-type to CDISC TMF mapping. Built from the profile and rule objects, so new rules appear without UI changes. |
 
 ## Gotchas
 
