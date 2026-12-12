@@ -14,6 +14,7 @@ from oracle.documents import Document
 from oracle.synth.build import build
 from oracle.synth.defects import DEFECTS, TRAPS, Bench, Expected
 from oracle.synth.render import render
+from oracle.synth.validate import violations
 from oracle.synth.world import generate
 
 
@@ -51,7 +52,14 @@ def _spec(id, split, seed, layout, note, defects=(), traps=(), under_ind=True) -
 
 
 SPECS = [
-    _spec("dev-01", "dev", 101, "florence", "Clean IND binder"),
+    _spec(
+        "dev-01",
+        "dev",
+        101,
+        "florence",
+        "Clean IND binder with an unsigned blank 1572 template beside the signed form",
+        traps=["unsigned_1572_copy", "gcp_without_expiry:nurse"],
+    ),
     _spec(
         "dev-02",
         "dev",
@@ -59,79 +67,77 @@ SPECS = [
         "nih",
         "Clean binder full of benign traps",
         traps=[
-            "superseded_protocol",
             "name_variants:pi",
             "lab_alias:central_lab",
             "unlisted_staff_documents",
             "misleading_1572_filename",
-            "gcp_without_expiry:nurse",
+            "departed_staff:pharmacist",
         ],
     ),
-    _spec("dev-03", "dev", 103, "flat", "IRB approval covers the superseded protocol", ["irb_old_protocol"]),
+    _spec(
+        "dev-03",
+        "dev",
+        103,
+        "flat",
+        "Amendment filed with only an IRB submission receipt; sub-I CV missing",
+        ["irb_ack_only", "drop_cv:subi"],
+    ),
     _spec(
         "dev-04",
         "dev",
         104,
         "florence",
-        "Unsigned 1572 with a 'signed' filename; central lab CLIA lapsed",
-        ["unsign_1572", "lab_certificate_expired:central_lab"],
+        "Cascade: amendment 2 trained on before IRB approval; sub-I license lapsing",
+        ["amendment_pending", "license_expiring:subi"],
     ),
     _spec(
         "dev-05",
         "dev",
         105,
         "nih",
-        "Missing records: 1572, PI CV, sub-I financial disclosure",
-        ["drop_1572", "drop_cv:pi", "drop_financial_disclosure:subi"],
+        "Cascade: sub-I joined after the 1572 was signed; calibration due soon; local lab certificate elsewhere",
+        ["staff_turnover", "calibration_due_soon:asset0", "lab_certificate_other_address:local_lab"],
     ),
     _spec(
         "dev-06",
         "dev",
         106,
         "flat",
-        "Expirations: PI license, local CLIA, calibration",
-        ["license_expired:pi", "lab_certificate_expiring:local_lab", "calibration_overdue:asset0"],
+        "Implicit expiries: continuing review missing, GCP without printed expiry, local CLIA",
+        ["irb_continuing_review_missing", "gcp_implicit_expired:coordinator", "lab_certificate_expiring:local_lab"],
     ),
     _spec(
         "dev-07",
         "dev",
         107,
         "florence",
-        "Delegation and training gaps",
-        ["training_after_delegation:coordinator", "form1572_drop_subi:subi", "drop_gcp:nurse"],
+        "Protocol-named central lab absent from 1572; buried equipment without calibration",
+        ["form1572_drop_lab:central_lab", "drop_calibration:asset1", "drop_normal_ranges:local_lab"],
     ),
     _spec(
         "dev-08",
         "dev",
         108,
         "nih",
-        "Laboratory identity and normal ranges",
-        ["lab_certificate_other_address:local_lab", "drop_normal_ranges:central_lab"],
-        ["name_variants:subi"],
+        "Amendment approval omits the revised consent; old-version training; current signature page missing",
+        ["consent_amendment_not_approved", "training_old_version:nurse", "drop_protocol_sig"],
     ),
     _spec(
         "dev-09",
         "dev",
         109,
         "flat",
-        "IRB submission receipt mistaken for approval",
-        ["irb_ack_only", "drop_ib", "stale_cv:subi"],
+        "Unsigned 1572 next to a blank template; late PI authorization; sub-I disclosure missing",
+        ["unsign_1572", "delegation_authorized_late:subi", "drop_financial_disclosure:subi"],
+        ["unsigned_1572_copy"],
     ),
     _spec(
         "dev-10",
         "dev",
         110,
         "florence",
-        "Many defects across tiers",
-        [
-            "form1572_former_pi",
-            "drop_protocol_sig",
-            "gcp_expired:pharmacist",
-            "license_expiring:subi",
-            "calibration_wrong_asset:asset1",
-            "delegation_unauthorized:lab_technician",
-            "unsign_cv:subi",
-        ],
+        "Cascade: credentials collected at start-up lapse before activation",
+        ["license_expired:pi", "lab_certificate_expired:local_lab", "calibration_overdue:asset0", "gcp_expiring:nurse"],
     ),
     _spec(
         "dev-11",
@@ -140,7 +146,7 @@ SPECS = [
         "nih",
         "Non-IND study: no 1572, IB or financial disclosure required",
         ["stale_cv:pi", "drop_calibration:asset2"],
-        ["departed_staff:pharmacist", "superseded_protocol"],
+        ["departed_staff:pharmacist"],
         under_ind=False,
     ),
     _spec(
@@ -148,77 +154,84 @@ SPECS = [
         "dev",
         112,
         "flat",
-        "Consent, license state, training and IRB-on-1572 issues",
+        "Consent, license state, training, IRB-on-1572 and authorization issues",
         [
             "consent_unapproved",
             "license_wrong_state:subi",
-            "drop_protocol_training:lab_technician",
-            "calibration_due_soon:asset0",
+            "training_after_delegation:lab_technician",
             "form1572_wrong_irb",
+            "delegation_unauthorized:nurse",
         ],
+    ),
+    _spec(
+        "dev-13",
+        "dev",
+        113,
+        "nih",
+        "No IRB approval at all; sub-I license missing and CV unsigned; lab technician GCP missing",
+        ["drop_irb_approval", "drop_license:subi", "unsign_cv:subi", "drop_gcp:lab_technician"],
+    ),
+    _spec(
+        "dev-14",
+        "dev",
+        114,
+        "florence",
+        "No 1572 or IB for an IND study; calibration record for an unknown asset",
+        ["drop_1572", "drop_ib", "calibration_wrong_asset:asset0"],
+    ),
+    _spec(
+        "dev-15",
+        "dev",
+        115,
+        "flat",
+        "Former PI on 1572; no delegation log; IRB approval expiring soon; local lab certificates missing",
+        ["form1572_former_pi", "drop_delegation_log", "irb_expiring", "drop_lab_certificates:local_lab"],
     ),
     _spec(
         "hold-01",
         "holdout",
         201,
         "flat",
-        "Clean binder with traps",
-        traps=["name_variants:subi", "lab_alias:local_lab", "departed_staff:nurse"],
+        "A: clean binder with traps",
+        traps=["name_variants:subi", "lab_alias:local_lab", "unsigned_1572_copy"],
     ),
-    _spec(
-        "hold-02",
-        "holdout",
-        202,
-        "florence",
-        "Lapsed IRB approval and training",
-        ["irb_expired", "gcp_expired:coordinator", "stale_cv:subi", "drop_normal_ranges:local_lab"],
-    ),
+    _spec("hold-02", "holdout", 202, "nih", "A: clean binder"),
     _spec(
         "hold-03",
         "holdout",
         203,
         "nih",
-        "Wrong PI on 1572, old signature page, missing central lab cert",
-        ["form1572_former_pi", "protocol_sig_old_version", "drop_lab_certificates:central_lab", "gcp_expiring:nurse"],
+        "B: amendment trained on before approval; pharmacist GCP missing; calibration for an unknown asset",
+        ["amendment_pending", "drop_gcp:pharmacist", "calibration_wrong_asset:asset1"],
     ),
     _spec(
         "hold-04",
         "holdout",
         204,
         "flat",
-        "Boundary dates and version drift",
-        [
-            "license_expires_on_activation:pi",
-            "training_old_version:subi",
-            "calibration_due_soon:asset1",
-            "irb_expiring",
-        ],
-        ["misleading_1572_filename"],
+        "B: new sub-I after 1572; continuing review missing; PI license expires on activation day",
+        ["staff_turnover", "irb_continuing_review_missing", "license_expires_on_activation:pi"],
     ),
     _spec(
         "hold-05",
         "holdout",
         205,
         "florence",
-        "No delegation log and no IRB approval",
-        [
-            "drop_delegation_log",
-            "drop_irb_approval",
-            "drop_financial_disclosure:subi",
-            "license_expiring:pi",
-            "drop_license:subi",
-        ],
+        "C (unseen in dev): nurse delegated prescribing; former PI on 1572; lab certificate at another address",
+        ["task_outside_role:nurse", "form1572_former_pi", "lab_certificate_other_address:local_lab"],
     ),
 ]
 
 
 def make(spec: BinderSpec) -> tuple[Truth, World]:  # noqa: F821
     world = generate(spec.seed, under_ind=spec.under_ind)
-    bench = Bench(world=world, docs=build(world, spec.layout))
+    bench = Bench(world=world, docs=build(world, spec.layout), layout=spec.layout)
     for name, target in spec.traps:
         TRAPS[name](bench, target)
     expected = [e for name, target in spec.defects for e in DEFECTS[name](bench, target)]
     paths = [d.path for d in bench.docs]
+    if problems := violations(bench.docs, world.as_of):
+        raise ValueError(f"{spec.id}: impossible timeline: {problems}")
     if len(paths) != len(set(paths)):
         raise ValueError(f"{spec.id}: two documents share a path; one PDF would overwrite the other")
     truth = Truth(

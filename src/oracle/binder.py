@@ -159,7 +159,12 @@ class Binder:
 
     @cached_property
     def form_1572(self) -> tuple[Document, Form1572] | None:
-        return self.first(Form1572)
+        """The operative 1572: the latest signed one; an unsigned draft only when none is signed."""
+        forms = self.of(Form1572)
+        signed = [(d, f) for d, f in forms if f.signature and f.signature.signed and f.signature.signed_date]
+        if signed:
+            return max(signed, key=lambda pair: pair[1].signature.signed_date)
+        return forms[0] if forms else None
 
     @cached_property
     def delegation_log(self) -> tuple[Document, DelegationLog] | None:

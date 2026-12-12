@@ -5,7 +5,7 @@ from datetime import date
 
 from oracle.binder import Binder, person_key, same_version
 from oracle.context import AuditContext, months_before
-from oracle.documents import DelegationEntry, GcpCertificate, TrainingLog
+from oracle.documents import INVESTIGATOR_ROLES, INVESTIGATOR_TASKS, DelegationEntry, GcpCertificate, TrainingLog
 from oracle.findings import Finding
 
 
@@ -21,6 +21,22 @@ def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
                 check="delegation.pi_authorization_missing",
                 subject=subject,
                 message=f"Delegation of {entry.name} has no PI authorization",
+                evidence=[log_path],
+            )
+        elif entry.pi_authorized_on and entry.start_date and entry.start_date < entry.pi_authorized_on:
+            yield Finding(
+                check="delegation.authorized_after_start",
+                subject=subject,
+                message=f"{entry.name} starts delegated duties on {entry.start_date} but the PI authorized them on "
+                f"{entry.pi_authorized_on}",
+                evidence=[log_path],
+                blocks_on=entry.start_date,
+            )
+        if entry.role not in INVESTIGATOR_ROLES and (tasks := sorted(INVESTIGATOR_TASKS & set(entry.tasks))):
+            yield Finding(
+                check="delegation.task_outside_role",
+                subject=subject,
+                message=f"{entry.name} ({entry.role}) is delegated investigator-only task(s) {', '.join(tasks)}",
                 evidence=[log_path],
             )
         yield from _gcp(b, ctx, entry, subject)

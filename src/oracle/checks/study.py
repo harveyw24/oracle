@@ -75,7 +75,10 @@ def _irb(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
                 f"({', '.join(approved_consents) or 'none listed'})",
                 evidence=[consent_doc.path, *approval_paths],
             )
-    latest_doc, latest = max(approvals, key=lambda pair: pair[1].approval_date or pair[1].letter_date or date.min)
+    dated = [(d, f) for d, f in approvals if f.expiration_date]
+    if not dated:
+        return
+    latest_doc, latest = max(dated, key=lambda pair: pair[1].approval_date or pair[1].letter_date or date.min)
     lapse = ctx.lapse(
         latest.expiration_date,
         lapsed="irb.approval_expired",

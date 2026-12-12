@@ -42,6 +42,24 @@ class Role(StrEnum):
 
 
 INVESTIGATOR_ROLES = {Role.PRINCIPAL_INVESTIGATOR, Role.SUB_INVESTIGATOR}
+TASKS = {
+    "A": "Obtain informed consent",
+    "B": "Determine eligibility",
+    "C": "Medical history / physical exam",
+    "D": "AE assessment and causality",
+    "E": "Prescribe study drug",
+    "F": "Review lab results",
+    "G": "CRF completion",
+    "H": "Query resolution",
+    "I": "Regulatory file maintenance",
+    "J": "Vital signs",
+    "K": "Specimen collection / processing",
+    "L": "Study drug administration",
+    "M": "IP receipt, storage and accountability",
+    "N": "Randomization / IWRS",
+    "O": "Specimen shipping",
+}
+INVESTIGATOR_TASKS = {"D", "E"}
 
 
 class EquipmentKind(StrEnum):
@@ -53,6 +71,12 @@ class EquipmentKind(StrEnum):
     BP_MONITOR = "bp_monitor"
     INFUSION_PUMP = "infusion_pump"
     OTHER = "other"
+
+
+class IrbReview(StrEnum):
+    INITIAL = "initial"
+    AMENDMENT = "amendment"
+    CONTINUING_REVIEW = "continuing_review"
 
 
 class IrbDetermination(StrEnum):
@@ -117,6 +141,7 @@ class IrbLetter(BaseModel):
     doc_type: Literal[DocType.IRB_LETTER] = DocType.IRB_LETTER
     irb_name: str | None = None
     determination: IrbDetermination | None = None
+    review: IrbReview | None = None
     protocol_number: str | None = None
     approved_protocol_version: str | None = None
     approved_consent_versions: list[str] = Field(default_factory=list)
@@ -124,7 +149,9 @@ class IrbLetter(BaseModel):
     site_name: str | None = None
     letter_date: date | None = None
     approval_date: date | None = None
-    expiration_date: date | None = Field(None, description="Approval expiration or continuing review due date")
+    expiration_date: date | None = Field(
+        None, description="Approval expiration or continuing review due date, if this letter states one"
+    )
     signature: Signature | None = None
 
 
@@ -191,6 +218,7 @@ class DelegationEntry(BaseModel):
     end_date: date | None = None
     staff_signed: bool | None = None
     pi_authorized: bool | None = Field(None, description="PI initials or authorization date present for this row")
+    pi_authorized_on: date | None = Field(None, description="Date beside the PI's initials, if any")
 
 
 class DelegationLog(BaseModel):

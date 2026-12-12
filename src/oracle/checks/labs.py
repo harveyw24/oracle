@@ -9,6 +9,7 @@ from oracle.findings import Finding
 
 
 def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
+    yield from protocol_labs(b)
     if not b.form_1572:
         return
     form_path = b.form_1572[0].path
@@ -56,3 +57,16 @@ def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
                 message=f"No normal ranges for {lab.name}",
                 evidence=[form_path],
             )
+
+
+def protocol_labs(b: Binder) -> Iterator[Finding]:
+    if not (b.under_ind and b.form_1572 and b.protocol and b.protocol[1].central_laboratory):
+        return
+    central = b.protocol[1].central_laboratory
+    if not any(lab.name and same_lab_name(central, lab.name) for lab in b.form_1572[1].laboratories):
+        yield Finding(
+            check="form1572.lab_not_listed",
+            subject=f"lab:{lab_key(central)}",
+            message=f"The protocol sends samples to {central}, which is not listed in Form 1572 section 4",
+            evidence=[b.protocol[0].path, b.form_1572[0].path],
+        )

@@ -1,0 +1,480 @@
+"""Renderers for long documents: protocol, IB, consent, IRB letters, CVs and correspondence.
+
+Checked facts come only from Document.facts. Corpus prose and Faker detail add volume and
+must never state a fact a check reads.
+"""
+
+from datetime import timedelta
+
+from faker import Faker
+from reportlab.platypus import PageBreak, Spacer
+
+from oracle.documents import (
+    ConsentForm,
+    CurriculumVitae,
+    EquipmentKind,
+    InvestigatorBrochure,
+    IrbDetermination,
+    IrbLetter,
+    IrbReview,
+    Other,
+    Protocol,
+)
+from oracle.synth.corpus import passages
+from oracle.synth.pdf import BODY, H1, H2, SMALL, Renderer, grid, kv, para
+
+EQUIPMENT_PROCEDURES = {
+    EquipmentKind.ECG: (
+        "12-lead ECG",
+        "A 12-lead ECG is recorded in triplicate, approximately two minutes apart, after the participant has "
+        "rested supine for at least 10 minutes. Tracings are printed, signed and dated by an investigator.",
+    ),
+    EquipmentKind.CENTRIFUGE: (
+        "PK sample processing",
+        "Pharmacokinetic blood samples are collected into K2-EDTA tubes and centrifuged at 1500 g for 10 minutes "
+        "at 4 °C within 30 minutes of collection, using a refrigerated centrifuge.",
+    ),
+    EquipmentKind.FREEZER: (
+        "Sample storage",
+        "Plasma aliquots are frozen upright and stored at -70 °C or colder in a monitored ultra-low freezer "
+        "until batch shipment on dry ice.",
+    ),
+    EquipmentKind.REFRIGERATOR: (
+        "Study drug storage",
+        "Study drug is stored at 2-8 °C in a temperature-monitored pharmacy refrigerator. Excursions are "
+        "reported to the sponsor before any affected kit is dispensed.",
+    ),
+    EquipmentKind.SCALE: (
+        "Body weight",
+        "Body weight is measured without shoes and in light clothing on the same calibrated scale at every visit, "
+        "and is used to confirm the weight-based dose band.",
+    ),
+}
+VISITS = ["Screening", "Day 1", "Wk 2", "Wk 4", "Wk 8", "Wk 12", "Wk 16", "Wk 24", "EOS"]
+
+
+def corpus(r: Renderer, section: str, fallback: str) -> list[str]:
+    found = passages(r.w.product).get(section) or [fallback]
+    return [p.replace("{product}", r.w.product) for p in found]
+
+
+def section(r: Renderer, number: str, title: str, name: str, fallback: str) -> list:
+    return [para(f"{number} {title}", H2), *(para(p) for p in corpus(r, name, fallback))]
+
+
+def numbered(r: Renderer, name: str, fallback: str) -> list:
+    return [para(f"{i}. {item}") for i, item in enumerate(corpus(r, name, fallback), 1)]
+
+
+def fake(r: Renderer) -> Faker:
+    generator = Faker("en_US")
+    generator.seed_instance(r.rng.randrange(2**32))
+    return generator
+
+
+def protocol(r: Renderer, f: Protocol) -> list:
+    w = r.w
+    major = int(float(f.version)) if f.version else 1
+    amendment = f"Amendment {major - 1}" if major > 1 else "Original Protocol"
+    kinds = [k for k in f.required_equipment if k in EQUIPMENT_PROCEDURES]
+    rows = [
+        ["Informed consent", "X", "", "", "", "", "", "", "", ""],
+        ["Eligibility review", "X", "X", "", "", "", "", "", "", ""],
+        ["Medical history", "X", "", "", "", "", "", "", "", ""],
+        ["Physical examination", "X", "X", "", "X", "", "X", "", "X", "X"],
+        ["Vital signs", "X", "X", "X", "X", "X", "X", "X", "X", "X"],
+        *[[EQUIPMENT_PROCEDURES[k][0], "X", "X", "", "X", "", "X", "", "X", "X"] for k in kinds],
+        ["Hematology and chemistry", "X", "X", "X", "X", "X", "X", "X", "X", "X"],
+        ["Pregnancy test (WOCBP)", "X", "X", "", "X", "", "X", "", "X", "X"],
+        ["Randomization", "", "X", "", "", "", "", "", "", ""],
+        ["Dispense study drug", "", "X", "", "X", "X", "X", "X", "", ""],
+        ["Adverse events", "", "X", "X", "X", "X", "X", "X", "X", "X"],
+        ["Concomitant medications", "X", "X", "X", "X", "X", "X", "X", "X", "X"],
+    ]
+    changes = (
+        [
+            para("Summary of Changes", H2),
+            grid(
+                ["Section", "Change", "Rationale"],
+                [
+                    [
+                        "Synopsis; 6",
+                        "Clarified an exclusion criterion on prior biologic therapy",
+                        "Investigator feedback",
+                    ],
+                    ["9", "Added a visit window of ±3 days for Weeks 2 to 16", "Operational feasibility"],
+                    ["11", "Updated expedited safety reporting contacts", "Administrative"],
+                    ["Appendix A", "Revised sample shipping instructions", "Central laboratory request"],
+                ],
+            ),
+            PageBreak(),
+        ]
+        if major > 1
+        else []
+    )
+    regulatory = (
+        f"This study is conducted under IND {f.ind_number}. Before participating, each investigator signs "
+        "Form FDA 1572 and provides financial disclosure information to the sponsor."
+        if f.ind_number
+        else "This study is not conducted under an IND."
+    )
+    return [
+        para(f.sponsor or "", H2),
+        para("CLINICAL STUDY PROTOCOL", H1),
+        para(f.title or "", H2),
+        kv(
+            [
+                ("Protocol Number", f.protocol_number or ""),
+                ("Version", f"{f.version} ({amendment})"),
+                ("Version Date", r.d(f.version_date)),
+                ("Investigational Product", w.product),
+                ("Phase", f.phase or ""),
+                ("IND Number", f.ind_number or "Not applicable (study not conducted under an IND)"),
+                ("Sponsor", f.sponsor or ""),
+            ]
+        ),
+        Spacer(1, 10),
+        para("CONFIDENTIAL: This document contains confidential information belonging to the sponsor.", SMALL),
+        PageBreak(),
+        *changes,
+        para("Synopsis", H2),
+        kv(
+            [
+                ("Population", f"Adults with {w.indication}"),
+                ("Design", "Randomized 2:1, double-blind, placebo-controlled, parallel-group"),
+                ("Treatment period", "24 weeks, followed by a 4-week safety follow-up"),
+                ("Planned enrollment", f"{r.rng.choice([180, 240, 300, 360])} participants at about 40 sites"),
+            ]
+        ),
+        *section(r, "1", "Background", "background", f"{w.indication.capitalize()} remains a serious condition."),
+        *section(r, "2", "Rationale", "rationale", f"{w.product} targets a pathway relevant to the disease."),
+        *section(r, "3", "Objectives and Endpoints", "objectives", "The primary objective is efficacy at Week 24."),
+        *section(r, "4", "Study Design", "design", "Participants are randomized 2:1 to active or placebo."),
+        para("5 Study Population", H2),
+        para("5.1 Inclusion Criteria", H2),
+        *numbered(r, "inclusion", "Adults aged 18 years or older."),
+        para("5.2 Exclusion Criteria", H2),
+        *numbered(r, "exclusion", "Any condition that would interfere with participation."),
+        *section(r, "6", "Study Treatment", "treatment", f"{w.product} is supplied as tablets."),
+        *section(r, "7", "Concomitant Therapy", "prohibited", "Prohibited medications are listed in the manual."),
+        para("8 Study Procedures", H2),
+        *(para(p) for p in corpus(r, "efficacy", "Efficacy is assessed at each visit.")),
+        para(
+            "Hematology, chemistry and pregnancy tests are analyzed by the site's local laboratory, which must "
+            "be certified for the tests performed. Pharmacokinetic and biomarker samples are analyzed by the "
+            f"central laboratory, {f.central_laboratory}, according to the laboratory manual."
+        ),
+        *(para(EQUIPMENT_PROCEDURES[k][1]) for k in kinds),
+        para(
+            "Equipment used for study assessments is maintained and calibrated according to the manufacturer's "
+            "instructions. Maintenance and calibration records are filed in the investigator site file."
+        ),
+        para("9 Schedule of Assessments", H2),
+        grid(["Procedure", *VISITS], rows),
+        *section(r, "10", "Safety Reporting", "safety", "Adverse events are recorded from consent onward."),
+        *section(r, "11", "Statistical Considerations", "statistics", "The primary analysis uses ANCOVA."),
+        *section(r, "12", "Data Handling and Record Keeping", "data", "Source documents are retained."),
+        para("13 Ethics and Regulatory Considerations", H2),
+        para(
+            "The protocol, informed consent form and any amendments are reviewed and approved by the IRB before "
+            "implementation. Continuing review occurs at least annually. No participant is enrolled until written "
+            "IRB approval of the current protocol and consent form is on file. " + regulatory
+        ),
+        para(
+            "Each person performing study tasks is trained on the current protocol before performing those tasks, "
+            "and appears on the delegation log with tasks authorized by the principal investigator."
+        ),
+        para("Appendix A. Sample Handling and Shipment", H2),
+        para(
+            f"Samples for the central laboratory are labeled with kit barcodes and shipped to {f.central_laboratory} "
+            "on Monday to Wednesday only. Frozen samples ship on dry ice under IATA Packing Instruction 650."
+        ),
+    ]
+
+
+def investigator_brochure(r: Renderer, f: InvestigatorBrochure) -> list:
+    return [
+        para(r.w.sponsor, H2),
+        para("INVESTIGATOR'S BROCHURE", H1),
+        para(f.product or "", H2),
+        kv(
+            [
+                ("Edition Number", f.edition or ""),
+                ("Release Date", r.d(f.edition_date)),
+                ("Supersedes", f"Edition {int(f.edition) - 1}" if f.edition and f.edition.isdigit() else ""),
+            ]
+        ),
+        para("CONFIDENTIAL", SMALL),
+        PageBreak(),
+        *section(r, "1", "Summary of Nonclinical Studies", "nonclinical", "Nonclinical data support dosing."),
+        *section(r, "2", "Effects in Humans", "clinical", "Prior clinical experience is summarized here."),
+        para("3 Reference Safety Information", H2),
+        para(
+            "Expected adverse reactions for expedited reporting are those listed in this section. Investigators "
+            "should consult the most recent edition of this brochure."
+        ),
+    ]
+
+
+def consent(r: Renderer, f: ConsentForm) -> list:
+    w = r.w
+    stamp = (
+        f"<b>{w.irb_name.upper()} APPROVED {r.d(f.irb_approval_stamp_date)}</b>" if f.irb_approval_stamp_date else ""
+    )
+    return [
+        para(stamp, SMALL),
+        para("CONSENT TO PARTICIPATE IN A RESEARCH STUDY", H1),
+        kv(
+            [
+                ("Study Title", w.title),
+                ("Protocol", f.protocol_number or ""),
+                ("Sponsor", w.sponsor),
+                ("Consent Version", f.version or ""),
+                ("Version Date", r.d(f.version_date)),
+            ]
+        ),
+        para("Why is this study being done?", H2),
+        *(para(p) for p in corpus(r, "consent_purpose", "This study tests a new medicine.")),
+        para("What are the risks and possible benefits?", H2),
+        *(para(p) for p in corpus(r, "consent_risks", "The study drug may cause side effects.")),
+        para("Your rights and privacy", H2),
+        *(para(p) for p in corpus(r, "consent_rights", "Taking part is voluntary.")),
+        para(
+            f"If you have questions about your rights as a research participant, contact {w.irb_name}.",
+        ),
+        Spacer(1, 8),
+        kv([("Participant signature", "_______________________"), ("Date", "__________")]),
+        kv([("Person obtaining consent", "_______________________"), ("Date", "__________")]),
+    ]
+
+
+def irb_letter(r: Renderer, f: IrbLetter) -> list:
+    w = r.w
+    header = [
+        para(f.irb_name or "", H2),
+        para(r.address(w.irb_address), SMALL),
+        Spacer(1, 8),
+        kv(
+            [
+                ("Date", r.d(f.letter_date)),
+                ("Investigator", f.investigator_name or ""),
+                ("Institution", f.site_name or ""),
+                ("Protocol", f"{f.protocol_number}: {w.title}"),
+                ("Sponsor", w.sponsor),
+            ]
+        ),
+    ]
+    if f.determination != IrbDetermination.APPROVED:
+        what = "amendment" if f.review == IrbReview.AMENDMENT else "submission"
+        body = [
+            para("ACKNOWLEDGEMENT OF SUBMISSION", H1),
+            para(
+                f"This letter confirms receipt of your {what}. It has been assigned to the next convened board "
+                "meeting. <b>This is not an approval.</b> Changes may not be implemented until written approval "
+                "is issued."
+            ),
+        ]
+        return header + body + r.signature(f.signature, "IRB Analyst")
+    items = [["Protocol", f.approved_protocol_version or ""]] + [
+        ["Informed Consent Form", v] for v in f.approved_consent_versions
+    ]
+    items += [["Recruitment materials", "Flyer and screening script"], ["Investigator's Brochure", "Acknowledged"]]
+    title, opening = {
+        IrbReview.INITIAL: ("NOTICE OF INITIAL APPROVAL", "The IRB conducted initial review of this research"),
+        IrbReview.AMENDMENT: ("NOTICE OF APPROVAL: MODIFICATION", "The IRB reviewed the requested modification"),
+        IrbReview.CONTINUING_REVIEW: ("NOTICE OF CONTINUING REVIEW APPROVAL", "The IRB conducted continuing review"),
+    }.get(f.review, ("NOTICE OF IRB APPROVAL", "The IRB reviewed this research"))
+    dates = [("Approval Date", r.d(f.approval_date))]
+    if f.expiration_date:
+        dates.append(("Approval Expires / Continuing Review Due", r.d(f.expiration_date)))
+    expiry_note = (
+        "This approval does not change the expiration date of the study's current approval period."
+        if not f.expiration_date
+        else "Submit continuing review materials at least 45 days before the expiration date. If approval "
+        "lapses, all research activities must stop."
+    )
+    body = [
+        para(title, H1),
+        para(f"{opening} and <b>approved</b> it on {r.d(f.approval_date)}. The following items were approved:"),
+        grid(["Document", "Version"], items),
+        kv(dates),
+        para(expiry_note),
+        para("Investigator responsibilities", H2),
+        para(
+            "Use only the currently approved consent form. Report unanticipated problems within 10 business days. "
+            "Obtain IRB approval before implementing any change, except where necessary to eliminate an immediate "
+            "hazard to participants. Retain this letter in the regulatory binder."
+        ),
+    ]
+    return header + body + r.signature(f.signature, "IRB Chair / Designee")
+
+
+POSITIONS = {
+    "Principal Investigator": ["Attending Physician", "Assistant Professor of Medicine", "Clinical Fellow", "Resident"],
+    "Sub Investigator": ["Attending Physician", "Clinical Fellow", "Resident", "Hospitalist"],
+    "Coordinator": ["Clinical Research Coordinator", "Research Assistant", "Data Coordinator"],
+    "Nurse": ["Research Nurse", "Staff Nurse", "Charge Nurse"],
+    "Pharmacist": ["Investigational Drug Pharmacist", "Clinical Pharmacist", "Pharmacy Resident"],
+    "Lab Technician": ["Medical Laboratory Scientist", "Phlebotomist", "Laboratory Assistant"],
+}
+JOURNALS = ["J Clin Oncol", "Lancet", "N Engl J Med", "JAMA Netw Open", "BMJ Open", "Clin Trials", "Ann Intern Med"]
+
+
+def citation(rng, faker: Faker, author: str, year: int) -> str:
+    topic = rng.choice(["heart failure", "type 2 diabetes", "psoriasis", "migraine", "lymphoma", "colitis"])
+    pages = rng.randint(100, 2000)
+    return (
+        f"{faker.last_name()} {faker.random_uppercase_letter()}, {author}, et al. "
+        f"{faker.catch_phrase().capitalize()} in adults with {topic}. {rng.choice(JOURNALS)}. "
+        f"{year - rng.randint(1, 15)};{rng.randint(10, 390)}:{pages}-{pages + rng.randint(5, 14)}."
+    )
+
+
+def cv(r: Renderer, f: CurriculumVitae) -> list:
+    w, rng, faker = r.w, r.rng, fake(r)
+    year = w.as_of.year
+    position = f.current_position or "Staff"
+    physician = "MD" in f.degrees
+    start = year - rng.randint(1, 6)
+    history = [[f"{start}-present", w.site_name, position]]
+    for title in POSITIONS.get(position, ["Staff"])[1:]:
+        length = rng.randint(2, 5)
+        history.append(
+            [
+                f"{start - length}-{start}",
+                f"{faker.last_name()} {rng.choice(['Medical Center', 'Hospital', 'Health'])}",
+                title,
+            ]
+        )
+        start -= length
+    graduated = start - rng.randint(0, 2)
+    education = [
+        [str(graduated - 4 * i), degree, f"University of {faker.state()}"]
+        for i, degree in enumerate(reversed(f.degrees))
+    ]
+    trials = [
+        [
+            f"{year - rng.randint(1, 9)}",
+            f"Phase {rng.choice(['1', '2', '2', '3', '3'])}",
+            rng.choice(["Oncology", "Cardiology", "Endocrinology", "Neurology", "Dermatology", "Gastroenterology"]),
+            rng.choice(["Sub-Investigator", "Coordinator", "Study Nurse", "Pharmacist"])
+            if not physician
+            else rng.choice(["Principal Investigator", "Sub-Investigator"]),
+        ]
+        for _ in range(rng.randint(3, 8))
+    ]
+    author = f"{f.person_name.split()[-1]} {f.person_name[0]}" if f.person_name else ""
+    publications = [
+        citation(rng, faker, author, year) for _ in range(rng.randint(4, 12) if physician else rng.randint(0, 2))
+    ]
+    contact = f"{w.site_name}, {r.address(w.site_address)} · {faker.free_email()}"
+    body = [
+        para("CURRICULUM VITAE", H1),
+        para(f.person_name or "", H2),
+        para(contact, SMALL),
+        kv([("Current Position", f"{position}, {w.site_name}"), ("Degrees", ", ".join(f.degrees))]),
+        para("Education", H2),
+        grid(["Year", "Degree", "Institution"], education),
+        para("Professional Experience", H2),
+        grid(["Years", "Institution", "Position"], history),
+        para("Clinical Research Experience", H2),
+        grid(["Year", "Phase", "Therapeutic Area", "Role"], sorted(trials, reverse=True)),
+    ]
+    if physician:
+        body += [
+            para("Board Certification", H2),
+            para(rng.choice(["American Board of Internal Medicine", "American Board of Family Medicine"])),
+        ]
+    if publications:
+        body += [para("Selected Publications", H2), *(para(f"{i}. {p}", BODY) for i, p in enumerate(publications, 1))]
+    body += [
+        para("Professional Memberships", H2),
+        para(
+            rng.choice(
+                [
+                    "Association of Clinical Research Professionals",
+                    "Society of Clinical Research Associates",
+                    "American Medical Association",
+                ]
+            )
+        ),
+        Spacer(1, 10),
+        para("I certify that this curriculum vitae is a current and accurate statement of my qualifications.", SMALL),
+        *r.signature(f.signature),
+    ]
+    return body
+
+
+def _monitoring_report(r: Renderer) -> list:
+    w = r.w
+    attendees = [[p.formal, p.role.value.replace("_", " ").title()] for p in w.people[: max(4, len(w.people) - 2)]]
+    return [
+        para(w.sponsor, H2),
+        para("SITE INITIATION VISIT REPORT", H1),
+        kv([("Protocol", w.protocol_number), ("Site", w.site_name), ("Visit date", r.d(w.siv_date))]),
+        para("Attendees", H2),
+        grid(["Name", "Role"], attendees),
+        para("Topics covered", H2),
+        para(
+            "Protocol overview and amendment history; eligibility; informed consent process; investigational product "
+            "receipt, storage and accountability; safety reporting; EDC and query workflow; laboratory kits and "
+            "sample shipping; regulatory binder review."
+        ),
+        para("Regulatory binder", H2),
+        para(
+            "The monitor reviewed the regulatory binder with the coordinator. Outstanding items will be tracked "
+            "through the site activation checklist and confirmed before the activation notice is issued."
+        ),
+    ]
+
+
+def _temperature_log(r: Renderer) -> list:
+    rows = []
+    day = r.w.siv_date - timedelta(days=28)
+    while day <= r.w.as_of:
+        if day.weekday() < 5:
+            reading = round(r.rng.uniform(3.1, 6.4), 1)
+            rows.append(
+                [r.d(day), f"{reading} °C", f"{round(reading - 0.6, 1)} °C", f"{round(reading + 0.9, 1)} °C", "OK"]
+            )
+        day += timedelta(days=1)
+    return [
+        para("TEMPERATURE LOG: PHARMACY REFRIGERATOR (2-8 °C)", H1),
+        grid(["Date", "Current", "Min", "Max", "Status"], rows),
+    ]
+
+
+def _empty_log(title: str, columns: list[str]) -> list:
+    return [para(title, H1), grid(columns, [[""] * len(columns) for _ in range(18)])]
+
+
+def other(r: Renderer, f: Other) -> list:
+    w = r.w
+    kind = f.description or ""
+    builders = {
+        "SIV Report": lambda: _monitoring_report(r),
+        "Temperature Log": lambda: _temperature_log(r),
+        "Screening and Enrollment Log": lambda: _empty_log(
+            "SCREENING AND ENROLLMENT LOG", ["Screen #", "Initials", "Date", "Eligible", "Rand #", "Reason"]
+        ),
+        "Protocol Deviation Log": lambda: _empty_log(
+            "PROTOCOL DEVIATION LOG", ["#", "Date", "Participant", "Description", "Reported to IRB"]
+        ),
+    }
+    if kind in builders:
+        return builders[kind]()
+    text = {
+        "SIV Agenda": f"Site initiation visit for protocol {w.protocol_number} held on {r.d(w.siv_date)}. "
+        "Agenda: protocol overview, IP handling, safety reporting, EDC training.",
+        "Sponsor Welcome Letter": f"Thank you for participating in the {w.product} program. Your study "
+        "manager will contact you regarding next steps.",
+        "IRB Registration and Roster": f"{w.irb_name} is registered with OHRP (IORG{r.rng.randint(1000, 9999):07d}). "
+        "Membership roster available on request.",
+        "Monitoring Visit Schedule": "Interim monitoring visits are planned every 6-8 weeks after first enrollment.",
+        "Note to File - Electronic Records": "The site maintains this regulatory binder electronically. Certified "
+        "copies replace paper originals per the site's certified-copy SOP. Originals of wet-ink signatures are "
+        "retained in the site's central records room.",
+        "IP Shipment Notice": f"The initial investigational product shipment for protocol {w.protocol_number} will "
+        "be released after the sponsor issues the site activation notice. Confirm receipt in IWRS within 24 hours.",
+    }.get(kind, kind)
+    return [para(kind, H1), para(text)]

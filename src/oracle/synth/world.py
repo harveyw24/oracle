@@ -63,7 +63,6 @@ INDICATIONS = [
     ("LMP-610", "heart failure with preserved ejection fraction"),
     ("KBS-77", "moderate ulcerative colitis"),
 ]
-STAFF_ROLES = [Role.COORDINATOR, Role.NURSE, Role.PHARMACIST, Role.LAB_TECHNICIAN]
 ROLE_CREDENTIAL = {
     Role.PRINCIPAL_INVESTIGATOR: "MD",
     Role.SUB_INVESTIGATOR: "MD",
@@ -157,7 +156,9 @@ class World:
     site_address: Address
     irb_name: str
     irb_address: Address
+    irb_initial_date: date
     irb_approval_date: date
+    irb_continuing_review_date: date | None
     siv_date: date
     people: list[Person]
     labs: list[Lab]
@@ -195,6 +196,13 @@ class World:
     def current_consent(self) -> tuple[str, date]:
         return self.consent_versions[-1]
 
+    @property
+    def irb_expires(self) -> date:
+        return (self.irb_continuing_review_date or self.irb_initial_date) + timedelta(days=364)
+
+    def version_on(self, versions: list[tuple[str, date]], day: date) -> str:
+        return [v for v, issued in versions if issued <= day][-1]
+
 
 def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) -> World:
     rng = random.Random(seed)
@@ -205,8 +213,12 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
     city, state, zip_code = rng.choice(SITE_CITIES)
     code, indication = rng.choice(INDICATIONS)
     sponsor = rng.choice(SPONSORS)
-    v1 = as_of - timedelta(days=rng.randint(260, 380))
-    v2 = as_of - timedelta(days=rng.randint(100, 170))
+    initial = as_of - timedelta(days=rng.choice([rng.randint(150, 225), rng.randint(375, 520)]))
+    v1 = initial - timedelta(days=rng.randint(20, 45))
+    v2 = initial + timedelta(days=rng.randint(40, (as_of - initial).days - 75))
+    amendment_approval = v2 + timedelta(days=rng.randint(14, 30))
+    review_due = initial + timedelta(days=364)
+    continuing_review = review_due - timedelta(days=rng.randint(10, 40)) if review_due < as_of else None
     siv = as_of - timedelta(days=rng.randint(5, 20))
     irb_name, irb_address = rng.choice(CENTRAL_IRBS)
 
@@ -224,7 +236,14 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
             delegation_start=siv + timedelta(days=rng.randint(0, 2)),
         )
 
-    roles = [Role.PRINCIPAL_INVESTIGATOR] + [Role.SUB_INVESTIGATOR] * rng.randint(1, 2) + STAFF_ROLES
+    roles = (
+        [Role.PRINCIPAL_INVESTIGATOR]
+        + [Role.SUB_INVESTIGATOR] * rng.randint(2, 3)
+        + [Role.COORDINATOR] * 2
+        + [Role.NURSE] * rng.randint(2, 3)
+        + [Role.PHARMACIST]
+        + [Role.LAB_TECHNICIAN] * rng.randint(1, 2)
+    )
     local_lab = Lab(
         name=f"{city} {rng.choice(['Medical Center', 'University Hospital', 'Regional'])} Clinical Laboratory",
         address=Address(line=f"{rng.randint(100, 1999)} {fake.street_name()}", city=city, state=state, zip=zip_code),
@@ -293,7 +312,9 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         site_address=Address(line=f"{rng.randint(10, 999)} {fake.street_name()}", city=city, state=state, zip=zip_code),
         irb_name=irb_name,
         irb_address=irb_address,
-        irb_approval_date=v2 + timedelta(days=rng.randint(14, 40)),
+        irb_initial_date=initial,
+        irb_approval_date=amendment_approval,
+        irb_continuing_review_date=continuing_review,
         siv_date=siv,
         people=[person(role) for role in roles],
         labs=[local_lab, central_lab],

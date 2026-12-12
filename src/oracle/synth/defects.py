@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 
 from pydantic import BaseModel
 
-from oracle.binder import lab_key, person_key
+from oracle.binder import lab_key, person_key, version_key
 from oracle.documents import (
     Address,
     ConsentForm,
@@ -26,16 +26,19 @@ from oracle.documents import (
     InvestigatorBrochure,
     IrbDetermination,
     IrbLetter,
+    IrbReview,
     LabCertificate,
     LabNormalRanges,
     MedicalLicense,
     Protocol,
     ProtocolSignaturePage,
     Role,
+    Signature,
     TrainingEntry,
     TrainingLog,
 )
-from oracle.synth.world import Lab, Person, World
+from oracle.synth.layouts import LAYOUTS
+from oracle.synth.world import ROLE_TASKS, Lab, Person, World
 
 
 class Expected(BaseModel):
@@ -47,6 +50,10 @@ class Expected(BaseModel):
 class Bench:
     world: World
     docs: list[Document]
+    layout: str
+
+    def path(self, slot: str, **fields) -> str:
+        return LAYOUTS[self.layout][slot].format(**fields)
 
     def all[T: BaseModel](self, model: type[T], where: Callable[[T], bool] = lambda f: True) -> list[Document]:
         return [d for d in self.docs if isinstance(d.facts, model) and where(d.facts)]
@@ -70,6 +77,27 @@ class Bench:
 
     def asset(self, target: str):
         return self.world.assets[int(target.removeprefix("asset"))]
+
+
+def current[T: BaseModel](b: Bench, model: type[T]) -> T:
+    version = "protocol_version" if model is ProtocolSignaturePage else "version"
+    return max((d.facts for d in b.all(model)), key=lambda f: version_key(getattr(f, version)))
+
+
+def irb_letter(b: Bench, review: IrbReview) -> Document:
+    found = b.all(IrbLetter, lambda f: f.review == review)
+    assert len(found) == 1, f"expected one {review} letter, found {len(found)}"
+    return found[0]
+
+
+def review_expiry_letter(b: Bench) -> IrbLetter:
+    return max((d.facts for d in b.all(IrbLetter, lambda f: f.expiration_date)), key=lambda f: f.approval_date)
+
+
+def operative_1572(b: Bench) -> Document:
+    signed = b.all(Form1572, lambda f: f.signature.signed)
+    assert len(signed) == 1, f"expected one signed Form1572, found {len(signed)}"
+    return signed[0]
 
 
 def is_person(p: Person) -> Callable:
@@ -110,44 +138,40 @@ def drop_irb_approval(b: Bench, _: str) -> list[Expected]:
 
 @defect
 def irb_ack_only(b: Bench, _: str) -> list[Expected]:
-    letter = b.one(IrbLetter)
+    doc = irb_letter(b, IrbReview.AMENDMENT)
+    letter = doc.facts
     letter.determination = IrbDetermination.SUBMISSION_ACKNOWLEDGED
     letter.approval_date = letter.expiration_date = None
     letter.approved_protocol_version, letter.approved_consent_versions = None, []
-    doc = b.all(IrbLetter)[0]
-    doc.path = doc.path.replace("Approval_Letter", "Submission_Receipt").replace(
-        "Approval Letter", "Submission Receipt"
+    doc.path = doc.path.replace("Amendment_Approval", "Amendment_Submission").replace(
+        "Amendment Approval", "Amendment Submission"
     )
-    return expect("irb.approval_missing")
+    return expect("irb.protocol_version_not_approved") + expect("irb.consent_version_not_approved")
 
 
 @defect
 def irb_old_protocol(b: Bench, _: str) -> list[Expected]:
-    b.one(IrbLetter).approved_protocol_version = b.world.protocol_versions[0][0]
+    irb_letter(b, IrbReview.AMENDMENT).facts.approved_protocol_version = b.world.protocol_versions[0][0]
     return expect("irb.protocol_version_not_approved")
 
 
 @defect
 def consent_unapproved(b: Bench, _: str) -> list[Expected]:
-    consent = b.one(ConsentForm)
+    consent = current(b, ConsentForm)
     consent.version, consent.irb_approval_stamp_date = "3.0", None
     consent.version_date = b.world.as_of - timedelta(days=12)
     return expect("irb.consent_version_not_approved")
 
 
 @defect
-def irb_expired(b: Bench, _: str) -> list[Expected]:
-    letter = b.one(IrbLetter)
-    letter.approval_date = letter.letter_date = b.world.activation_date - timedelta(days=360)
-    letter.expiration_date = b.world.activation_date - timedelta(days=4)
+def irb_continuing_review_missing(b: Bench, _: str) -> list[Expected]:
+    b.drop(IrbLetter, lambda f: f.review == IrbReview.CONTINUING_REVIEW)
     return expect("irb.approval_expired")
 
 
 @defect
 def irb_expiring(b: Bench, _: str) -> list[Expected]:
-    letter = b.one(IrbLetter)
-    letter.expiration_date = b.world.activation_date + timedelta(days=35)
-    letter.approval_date = letter.letter_date = letter.expiration_date - timedelta(days=364)
+    review_expiry_letter(b).expiration_date = b.world.activation_date + timedelta(days=35)
     return expect("irb.approval_expiring_soon")
 
 
@@ -159,9 +183,9 @@ def drop_1572(b: Bench, _: str) -> list[Expected]:
 
 @defect
 def unsign_1572(b: Bench, _: str) -> list[Expected]:
-    form = b.one(Form1572)
+    doc = operative_1572(b)
+    form = doc.facts
     form.signature.signed, form.signature.signed_date, form.signature.signer = False, None, None
-    doc = b.all(Form1572)[0]
     path = PurePosixPath(doc.path)
     doc.path = str(path.with_name(f"{path.stem}_FINAL_signed.pdf"))
     return expect("form1572.unsigned")
@@ -171,7 +195,7 @@ def unsign_1572(b: Bench, _: str) -> list[Expected]:
 def form1572_former_pi(b: Bench, _: str) -> list[Expected]:
     fake = b.world.faker
     former = f"{fake.first_name()} {fake.last_name()}"
-    form = b.one(Form1572)
+    form = operative_1572(b).facts
     form.investigator_name, form.signature.signer = f"{former}, MD", former
     return expect("pi.identity_mismatch")
 
@@ -179,26 +203,21 @@ def form1572_former_pi(b: Bench, _: str) -> list[Expected]:
 @defect
 def form1572_drop_subi(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    form = b.one(Form1572)
+    form = operative_1572(b).facts
     form.sub_investigators = [n for n in form.sub_investigators if person_key(n) != person_key(p.name)]
     return expect("form1572.subinvestigator_not_listed", subject(p))
 
 
 @defect
 def form1572_wrong_irb(b: Bench, _: str) -> list[Expected]:
-    b.one(Form1572).irb.name = f"{b.world.site_name} Institutional Review Board"
+    operative_1572(b).facts.irb.name = f"{b.world.site_name} Institutional Review Board"
     return expect("form1572.irb_mismatch")
 
 
 @defect
 def drop_protocol_sig(b: Bench, _: str) -> list[Expected]:
-    b.drop(ProtocolSignaturePage)
-    return expect("protocol.signature_missing")
-
-
-@defect
-def protocol_sig_old_version(b: Bench, _: str) -> list[Expected]:
-    b.one(ProtocolSignaturePage).protocol_version = b.world.protocol_versions[0][0]
+    version = b.world.current_protocol[0]
+    b.drop(ProtocolSignaturePage, lambda f: f.protocol_version == version)
     return expect("protocol.signature_missing")
 
 
@@ -290,7 +309,8 @@ def _delegation_row(b: Bench, p: Person) -> DelegationEntry:
 @defect
 def delegation_unauthorized(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    _delegation_row(b, p).pi_authorized = False
+    row = _delegation_row(b, p)
+    row.pi_authorized, row.pi_authorized_on = False, None
     return expect("delegation.pi_authorization_missing", subject(p))
 
 
@@ -343,8 +363,9 @@ def training_old_version(b: Bench, target: str) -> list[Expected]:
 @defect
 def training_after_delegation(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    for row in _training_rows(b, p):
-        row.training_date = p.delegation_start + timedelta(days=9)
+    first_training = min(row.training_date for row in _training_rows(b, p))
+    row = _delegation_row(b, p)
+    row.start_date = row.pi_authorized_on = first_training - timedelta(days=9)
     return expect("training.after_delegation_start", subject(p))
 
 
@@ -440,36 +461,171 @@ def calibration_wrong_asset(b: Bench, target: str) -> list[Expected]:
     return expect("equipment.id_mismatch", f"equipment:{cal.asset_id}")
 
 
-# Traps: benign variation that must not produce findings
+@defect
+def consent_amendment_not_approved(b: Bench, _: str) -> list[Expected]:
+    letter = irb_letter(b, IrbReview.AMENDMENT).facts
+    letter.approved_consent_versions = [b.world.consent_versions[0][0]]
+    current(b, ConsentForm).irb_approval_stamp_date = None
+    return expect("irb.consent_version_not_approved")
 
 
-@trap
-def superseded_protocol(b: Bench, _: str) -> None:
-    w = b.world
-    old_version, old_date = w.protocol_versions[0]
-    current = b.all(Protocol)[0]
-    old = current.facts.model_copy(update={"version": old_version, "version_date": old_date})
-    b.docs.append(Document(path=current.path.replace(f"{w.current_protocol[0]}", old_version), facts=old))
-    letter_doc = b.all(IrbLetter)[0]
-    first_approval = letter_doc.facts.model_copy(
-        deep=True,
-        update={
-            "approved_protocol_version": old_version,
-            "approved_consent_versions": [w.consent_versions[0][0]],
-            "approval_date": old_date + timedelta(days=30),
-            "letter_date": old_date + timedelta(days=30),
-            "expiration_date": old_date + timedelta(days=394),
-        },
+@defect
+def gcp_implicit_expired(b: Bench, target: str) -> list[Expected]:
+    p = b.person(target)
+    cert = b.one(GcpCertificate, is_person(p))
+    cert.provider, cert.course = "NIDA Clinical Trials Network", "Good Clinical Practice"
+    cert.expiration_date = None
+    cert.completion_date = b.world.activation_date - timedelta(days=3 * 365 + 20)
+    return expect("training.gcp_expired", subject(p))
+
+
+@defect
+def form1572_drop_lab(b: Bench, target: str) -> list[Expected]:
+    lab = b.lab(target)
+    form = operative_1572(b).facts
+    form.laboratories = [site for site in form.laboratories if site.name != lab.name]
+    return expect("form1572.lab_not_listed", f"lab:{lab_key(lab.name)}")
+
+
+@defect
+def task_outside_role(b: Bench, target: str) -> list[Expected]:
+    p = b.person(target)
+    row = _delegation_row(b, p)
+    row.tasks = sorted({*row.tasks, "E"})
+    return expect("delegation.task_outside_role", subject(p))
+
+
+@defect
+def delegation_authorized_late(b: Bench, target: str) -> list[Expected]:
+    p = b.person(target)
+    row = _delegation_row(b, p)
+    row.pi_authorized_on = min(row.start_date + timedelta(days=6), b.world.as_of)
+    return expect("delegation.authorized_after_start", subject(p))
+
+
+# Cascades: one event that leaves several linked gaps
+
+
+@defect
+def staff_turnover(b: Bench, _: str) -> list[Expected]:
+    """A sub-investigator joins after the 1572 was signed; the paperwork only partly follows."""
+    w, fake = b.world, b.world.faker
+    joined = w.as_of - timedelta(days=6)
+    p = Person(
+        first=fake.first_name(),
+        middle=fake.first_name(),
+        last=fake.last_name(),
+        role=Role.SUB_INVESTIGATOR,
+        license_number=f"{w.site_address.state}-{fake.random_int(100000, 999999)}",
+        license_expires=w.activation_date + timedelta(days=400),
+        gcp_completed=w.as_of - timedelta(days=200),
+        cv_signed=joined - timedelta(days=3),
+        delegation_start=joined,
     )
-    first_approval.signature.signed_date = first_approval.approval_date
-    b.docs.append(
+    names = {"first": p.first, "last": p.last}
+    b.docs += [
         Document(
-            path=letter_doc.path.replace(
-                letter_doc.facts.letter_date.isoformat(), first_approval.letter_date.isoformat()
+            path=b.path("cv", **names),
+            facts=CurriculumVitae(
+                person_name=f"{p.first} {p.middle[0]}. {p.last}",
+                degrees=["MD"],
+                current_position="Sub Investigator",
+                signature=Signature(signed=True, signer=p.name, signed_date=p.cv_signed),
             ),
-            facts=first_approval,
+        ),
+        Document(
+            path=b.path("license", **names),
+            facts=MedicalLicense(
+                person_name=p.formal,
+                license_number=p.license_number,
+                state=w.site_address.state,
+                status="Active",
+                issue_date=p.license_expires - timedelta(days=365 * 4),
+                expiration_date=p.license_expires,
+            ),
+        ),
+        Document(
+            path=b.path("gcp", **names),
+            facts=GcpCertificate(
+                person_name=p.name,
+                course="Good Clinical Practice (ICH E6) - Basic",
+                provider="CITI Program",
+                completion_date=p.gcp_completed,
+                expiration_date=p.gcp_completed + timedelta(days=3 * 365),
+            ),
+        ),
+    ]
+    b.one(DelegationLog).entries.append(
+        DelegationEntry(
+            name=p.formal,
+            role=Role.SUB_INVESTIGATOR,
+            tasks=ROLE_TASKS[Role.SUB_INVESTIGATOR],
+            start_date=joined,
+            staff_signed=True,
+            pi_authorized=True,
+            pi_authorized_on=w.as_of - timedelta(days=1),
         )
     )
+    signed_doc = operative_1572(b)
+    draft = signed_doc.facts.model_copy(deep=True)
+    draft.sub_investigators.append(p.formal)
+    draft.signature = Signature(signed=False)
+    stem = PurePosixPath(signed_doc.path)
+    b.docs.append(Document(path=str(stem.with_name(f"{stem.stem}_revised_for_signature.pdf")), facts=draft))
+    who = f"person:{person_key(p.name)}"
+    return [
+        Expected(check=check, subject=who)
+        for check in [
+            "form1572.subinvestigator_not_listed",
+            "financial_disclosure.missing",
+            "delegation.authorized_after_start",
+            "training.protocol_missing",
+        ]
+    ]
+
+
+@defect
+def amendment_pending(b: Bench, _: str) -> list[Expected]:
+    """The sponsor issued a new amendment; the site trained on it before the IRB approved it."""
+    w = b.world
+    issued = w.as_of - timedelta(days=24)
+    protocol_doc = max(b.all(Protocol), key=lambda d: version_key(d.facts.version))
+    protocol = protocol_doc.facts.model_copy(update={"version": "3.0", "version_date": issued})
+    consent_doc = max(b.all(ConsentForm), key=lambda d: version_key(d.facts.version))
+    consent = consent_doc.facts.model_copy(
+        update={"version": "3.0", "version_date": issued + timedelta(days=3), "irb_approval_stamp_date": None}
+    )
+    receipt = irb_letter(b, IrbReview.AMENDMENT).facts.model_copy(
+        deep=True,
+        update={
+            "determination": IrbDetermination.SUBMISSION_ACKNOWLEDGED,
+            "letter_date": w.as_of - timedelta(days=12),
+            "approval_date": None,
+            "expiration_date": None,
+            "approved_protocol_version": None,
+            "approved_consent_versions": [],
+        },
+    )
+    receipt.signature = Signature(signed=True, signer="IRB Analyst", signed_date=receipt.letter_date)
+    b.docs += [
+        Document(path=b.path("protocol", protocol=w.protocol_number, version="3.0"), facts=protocol),
+        Document(path=b.path("icf", version="3.0"), facts=consent),
+        Document(
+            path=b.path("irb", irb_doc="Amendment_2_Submission", day=receipt.letter_date.isoformat()),
+            facts=receipt,
+        ),
+    ]
+    b.one(TrainingLog).entries += [
+        TrainingEntry(name=p.name, protocol_version="3.0", training_date=w.as_of - timedelta(days=4)) for p in w.people
+    ]
+    return (
+        expect("irb.protocol_version_not_approved")
+        + expect("irb.consent_version_not_approved")
+        + expect("protocol.signature_missing")
+    )
+
+
+# Traps: benign variation that must not produce findings
 
 
 @trap
@@ -516,7 +672,7 @@ def unlisted_staff_documents(b: Bench, _: str) -> None:
 def departed_staff(b: Bench, target: str) -> None:
     p = b.person(target)
     row = _delegation_row(b, p)
-    row.end_date = b.world.siv_date + timedelta(days=1)
+    row.end_date = row.start_date + timedelta(days=1)
     b.drop(GcpCertificate, is_person(p))
 
 
@@ -530,6 +686,15 @@ def gcp_without_expiry(b: Bench, target: str) -> None:
 
 @trap
 def misleading_1572_filename(b: Bench, _: str) -> None:
-    doc = b.all(Form1572)[0]
+    doc = operative_1572(b)
     path = PurePosixPath(doc.path)
     doc.path = str(path.with_name(f"{path.stem}_DRAFT_v2.pdf"))
+
+
+@trap
+def unsigned_1572_copy(b: Bench, _: str) -> None:
+    signed_doc = operative_1572(b)
+    copy = signed_doc.facts.model_copy(deep=True)
+    copy.signature = Signature(signed=False)
+    stem = PurePosixPath(signed_doc.path)
+    b.docs.append(Document(path=str(stem.with_name(f"{stem.stem}_blank_template.pdf")), facts=copy))
