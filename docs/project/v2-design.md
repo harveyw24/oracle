@@ -63,7 +63,7 @@ Two prototypes implement the same five starter families (section 6) on the v1 tr
 
 **Decision rule:** pick the one whose new-requirement diff is smallest and whose explanations are clearest. Ties go to A, because it keeps one language and one type system.
 
-**Outcome (2026-12-12):** the bakeoff was cancelled to conserve budget. Neither prototype reached disk before both agents stopped. Adopt A and build it directly as the v2 engine. Revisit B only if A's requirement spec grows hard to read.
+**Status (2026-12-12):** the user resumed the bakeoff. The initial shared-spec experiment and its limitations are recorded in [the prototype runbook](../../prototypes/graph_bakeoff/README.md). Representation selection remains open pending independent authoring and the corrected dev dataset.
 
 ## 5. Severity and priority
 
