@@ -1,12 +1,16 @@
-"""A coherent, seeded study world from which every binder document is derived."""
+"""The world manifest: the seeded ground truth that every binder document is rendered from.
+
+World-level defects edit the manifest before documents are built. Record-level defects edit documents
+afterwards, so a document that disagrees with the manifest is a record problem by construction.
+"""
 
 import random
-from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from faker import Faker
+from pydantic import BaseModel, ConfigDict, Field
 
-from oracle.documents import Address, EquipmentKind, Role
+from oracle.documents import Address, EquipmentKind, IrbDetermination, IrbReview, Role
 
 SITE_CITIES = [
     ("Boston", "MA", "02114"),
@@ -88,19 +92,35 @@ EQUIPMENT_DESCRIPTIONS = {
     EquipmentKind.BP_MONITOR: ("Welch Allyn Connex vital signs monitor", "BPM"),
     EquipmentKind.INFUSION_PUMP: ("Baxter Sigma Spectrum infusion pump", "INF"),
 }
+GCP_PROVIDERS = [
+    ("CITI Program", "Good Clinical Practice (ICH E6) - Basic", True),
+    ("CITI Program", "GCP Refresher Course", True),
+    ("NIDA Clinical Trials Network", "Good Clinical Practice", False),
+    ("ACRP", "Introduction to ICH GCP E6(R3)", False),
+]
+GCP_YEARS = 3
 
 
-@dataclass
-class Person:
+class Person(BaseModel):
     first: str
     middle: str
     last: str
     role: Role
     license_number: str | None
+    license_state: str | None
+    license_issued: date | None
     license_expires: date | None
+    gcp_provider: str
+    gcp_course: str
     gcp_completed: date
+    gcp_expires: date | None = Field(description="Printed expiry; None when the provider prints only completion")
     cv_signed: date
+    tasks: list[str]
     delegation_start: date
+    delegation_end: date | None = None
+    pi_authorized_on: date | None
+    trainings: list[tuple[str, date]] = Field(description="Protocol version and date of each training session")
+    attended_siv: bool = True
 
     @property
     def name(self) -> str:
@@ -115,31 +135,44 @@ class Person:
         return self.role in (Role.PRINCIPAL_INVESTIGATOR, Role.SUB_INVESTIGATOR)
 
 
-@dataclass
-class Lab:
+class Lab(BaseModel):
     name: str
     address: Address
     clia_number: str
     clia_effective: date
+    clia_expires: date
     cap_number: str | None
+    cap_effective: date | None
+    normals_effective: date
     analytes: list[str]
 
-    @property
-    def clia_expires(self) -> date:
-        return self.clia_effective + timedelta(days=730 - 1)
 
-
-@dataclass
-class Asset:
+class Asset(BaseModel):
     asset_id: str
     kind: EquipmentKind
     description: str
     serial: str
     calibrated: date
+    next_due: date
 
 
-@dataclass
-class World:
+class Approval(BaseModel):
+    review: IrbReview
+    determination: IrbDetermination = IrbDetermination.APPROVED
+    letter_date: date
+    expires: date | None
+    protocol_version: str | None
+    consent_versions: list[str]
+    signer: str = "IRB Chair"
+
+    @property
+    def approved(self) -> bool:
+        return self.determination == IrbDetermination.APPROVED
+
+
+class World(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
     seed: int
     as_of: date
     activation_date: date
@@ -156,15 +189,16 @@ class World:
     site_address: Address
     irb_name: str
     irb_address: Address
-    irb_initial_date: date
-    irb_approval_date: date
-    irb_continuing_review_date: date | None
+    approvals: list[Approval]
+    protocol_signed: dict[str, date] = Field(description="Date the PI signed each protocol version's signature page")
+    form1572_signed: date
+    disclosures_signed: date
     siv_date: date
     people: list[Person]
     labs: list[Lab]
     assets: list[Asset]
     date_style: str
-    faker: Faker = field(repr=False)
+    faker: Faker | None = Field(None, exclude=True, repr=False)
 
     @property
     def title(self) -> str:
@@ -196,12 +230,20 @@ class World:
     def current_consent(self) -> tuple[str, date]:
         return self.consent_versions[-1]
 
-    @property
-    def irb_expires(self) -> date:
-        return (self.irb_continuing_review_date or self.irb_initial_date) + timedelta(days=364)
+    def approval(self, review: IrbReview) -> Approval:
+        found = [a for a in self.approvals if a.review == review]
+        assert len(found) == 1, f"expected one {review} approval, found {len(found)}"
+        return found[0]
 
-    def version_on(self, versions: list[tuple[str, date]], day: date) -> str:
-        return [v for v, issued in versions if issued <= day][-1]
+    def consent_stamp(self, version: str) -> date | None:
+        """Sites stamp each consent version with the first IRB approval that covers it."""
+        return min(
+            (a.letter_date for a in self.approvals if a.approved and version in a.consent_versions), default=None
+        )
+
+
+def version_on(versions: list[tuple[str, date]], day: date) -> str:
+    return [v for v, issued in versions if issued <= day][-1]
 
 
 def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) -> World:
@@ -224,16 +266,35 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
 
     def person(role: Role) -> Person:
         investigator = role in (Role.PRINCIPAL_INVESTIGATOR, Role.SUB_INVESTIGATOR)
+        first, middle, last = fake.first_name(), fake.first_name(), fake.last_name()
+        license_number = f"{state}-{rng.randint(100000, 999999)}" if investigator else None
+        license_expires = activation + timedelta(days=rng.randint(200, 700)) if investigator else None
+        gcp_completed = as_of - timedelta(days=rng.randint(60, 900))
+        cv_signed = as_of - timedelta(days=rng.randint(20, 500))
+        start = siv + timedelta(days=rng.randint(0, 2))
+        provider, course, prints_expiry = random.Random(f"{seed}:{first} {last}").choice(GCP_PROVIDERS)
         return Person(
-            first=fake.first_name(),
-            middle=fake.first_name(),
-            last=fake.last_name(),
+            first=first,
+            middle=middle,
+            last=last,
             role=role,
-            license_number=f"{state}-{rng.randint(100000, 999999)}" if investigator else None,
-            license_expires=activation + timedelta(days=rng.randint(200, 700)) if investigator else None,
-            gcp_completed=as_of - timedelta(days=rng.randint(60, 900)),
-            cv_signed=as_of - timedelta(days=rng.randint(20, 500)),
-            delegation_start=siv + timedelta(days=rng.randint(0, 2)),
+            license_number=license_number,
+            license_state=state if investigator else None,
+            license_issued=(
+                license_expires - timedelta(days=365 * random.Random(f"{first} {last}").randint(10, 22))
+                if investigator
+                else None
+            ),
+            license_expires=license_expires,
+            gcp_provider=provider,
+            gcp_course=course,
+            gcp_completed=gcp_completed,
+            gcp_expires=gcp_completed + timedelta(days=GCP_YEARS * 365) if prints_expiry else None,
+            cv_signed=cv_signed,
+            tasks=ROLE_TASKS[role],
+            delegation_start=start,
+            pi_authorized_on=start,
+            trainings=[("2.0", siv)],
         )
 
     roles = (
@@ -248,8 +309,11 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         name=f"{city} {rng.choice(['Medical Center', 'University Hospital', 'Regional'])} Clinical Laboratory",
         address=Address(line=f"{rng.randint(100, 1999)} {fake.street_name()}", city=city, state=state, zip=zip_code),
         clia_number=f"{rng.randint(10, 52):02d}D{rng.randint(1000000, 9999999)}",
-        clia_effective=as_of - timedelta(days=rng.randint(100, 500)),
+        clia_effective=(local_effective := as_of - timedelta(days=rng.randint(100, 500))),
+        clia_expires=local_effective + timedelta(days=729),
         cap_number=str(rng.randint(1000000, 9999999)),
+        cap_effective=local_effective + timedelta(days=30),
+        normals_effective=local_effective + timedelta(days=60),
         analytes=[
             "Hemoglobin",
             "Hematocrit",
@@ -269,8 +333,11 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         name=central_name,
         address=central_address,
         clia_number=f"{rng.randint(10, 52):02d}D{rng.randint(1000000, 9999999)}",
-        clia_effective=as_of - timedelta(days=rng.randint(100, 500)),
+        clia_effective=(central_effective := as_of - timedelta(days=rng.randint(100, 500))),
+        clia_expires=central_effective + timedelta(days=729),
         cap_number=None,
+        cap_effective=None,
+        normals_effective=central_effective + timedelta(days=120),
         analytes=["HbA1c", "Lipid panel", "hs-CRP", "PK plasma concentration", "Anti-drug antibodies"],
     )
     kinds = rng.sample(
@@ -292,9 +359,31 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
                 kind=kind,
                 description=description,
                 serial=f"SN{rng.randint(10000000, 99999999)}",
-                calibrated=as_of - timedelta(days=rng.randint(20, 180)),
+                calibrated=(calibrated := as_of - timedelta(days=rng.randint(20, 180))),
+                next_due=calibrated + timedelta(days=365),
             )
         )
+    protocol_versions = [("1.0", v1), ("2.0", v2)]
+    consent_versions = [("1.0", v1 + timedelta(days=10)), ("2.0", v2 + timedelta(days=7))]
+
+    def approval(review: IrbReview, day: date, expires: date | None) -> Approval:
+        return Approval(
+            review=review,
+            letter_date=day,
+            expires=expires,
+            protocol_version=version_on(protocol_versions, day),
+            consent_versions=[version_on(consent_versions, day)],
+        )
+
+    approvals = [
+        approval(IrbReview.INITIAL, initial, initial + timedelta(days=364)),
+        approval(IrbReview.AMENDMENT, amendment_approval, None),
+    ]
+    if continuing_review:
+        approvals.append(
+            approval(IrbReview.CONTINUING_REVIEW, continuing_review, continuing_review + timedelta(days=364))
+        )
+    approvals.sort(key=lambda a: a.letter_date)
     return World(
         seed=seed,
         as_of=as_of,
@@ -305,16 +394,17 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         protocol_number=f"{code.split('-')[0]}-{rng.randint(200, 399)}-{rng.randint(1, 9):02d}",
         ind_number=f"{rng.randint(100, 165)},{rng.randint(100, 999)}" if under_ind else None,
         phase=rng.choice(["2", "2", "3"]),
-        protocol_versions=[("1.0", v1), ("2.0", v2)],
-        consent_versions=[("1.0", v1 + timedelta(days=10)), ("2.0", v2 + timedelta(days=7))],
+        protocol_versions=protocol_versions,
+        consent_versions=consent_versions,
         ib_edition=(str(rng.randint(3, 9)), as_of - timedelta(days=rng.randint(90, 300))),
         site_name=rng.choice(SITE_NAMES).format(city=city),
         site_address=Address(line=f"{rng.randint(10, 999)} {fake.street_name()}", city=city, state=state, zip=zip_code),
         irb_name=irb_name,
         irb_address=irb_address,
-        irb_initial_date=initial,
-        irb_approval_date=amendment_approval,
-        irb_continuing_review_date=continuing_review,
+        approvals=approvals,
+        protocol_signed={"1.0": initial - timedelta(days=10), "2.0": siv - timedelta(days=3)},
+        form1572_signed=amendment_approval + timedelta(days=5),
+        disclosures_signed=amendment_approval + timedelta(days=7),
         siv_date=siv,
         people=[person(role) for role in roles],
         labs=[local_lab, central_lab],

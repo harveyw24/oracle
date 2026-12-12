@@ -2,6 +2,7 @@
 
 data/<split>/<binder_id>/binder/   the PDFs an auditor sees
 data/<split>/<binder_id>/truth.json  world dates, applied defects, expected findings, true facts
+data/<split>/<binder_id>/manifest.json  the world after world-level defects: the ground truth documents render from
 """
 
 import shutil
@@ -12,10 +13,10 @@ from pydantic import BaseModel
 
 from oracle.documents import Document
 from oracle.synth.build import build
-from oracle.synth.defects import DEFECTS, TRAPS, Bench, Expected
+from oracle.synth.defects import DEFECTS, TRAPS, WORLD_DEFECTS, WORLD_TRAPS, Bench, Expected
 from oracle.synth.render import render
-from oracle.synth.validate import violations
-from oracle.synth.world import generate
+from oracle.synth.validate import clean_world_violations, violations
+from oracle.synth.world import World, generate
 
 
 class BinderSpec(BaseModel):
@@ -223,12 +224,29 @@ SPECS = [
 ]
 
 
-def make(spec: BinderSpec) -> tuple[Truth, World]:  # noqa: F821
+def make(spec: BinderSpec) -> tuple[Truth, World]:
+    unknown = {n for n, _ in spec.defects} - WORLD_DEFECTS.keys() - DEFECTS.keys()
+    unknown |= {n for n, _ in spec.traps} - WORLD_TRAPS.keys() - TRAPS.keys()
+    if unknown:
+        raise ValueError(f"{spec.id}: unknown defects or traps {sorted(unknown)}")
     world = generate(spec.seed, under_ind=spec.under_ind)
-    bench = Bench(world=world, docs=build(world, spec.layout), layout=spec.layout)
+    if problems := clean_world_violations(world):
+        raise ValueError(f"{spec.id}: clean world breaks invariants: {problems}")
+    bench = Bench(world=world, docs=[], layout=spec.layout)
+    expected: dict[int, list[Expected]] = {i: [] for i in range(len(spec.defects))}
     for name, target in spec.traps:
-        TRAPS[name](bench, target)
-    expected = [e for name, target in spec.defects for e in DEFECTS[name](bench, target)]
+        if name in WORLD_TRAPS:
+            WORLD_TRAPS[name](bench, target)
+    for i, (name, target) in enumerate(spec.defects):
+        if name in WORLD_DEFECTS:
+            expected[i] += WORLD_DEFECTS[name](bench, target)
+    bench.docs = build(world, spec.layout)
+    for name, target in spec.traps:
+        if name in TRAPS:
+            TRAPS[name](bench, target)
+    for i, (name, target) in enumerate(spec.defects):
+        if name in DEFECTS:
+            expected[i] += DEFECTS[name](bench, target)
     paths = [d.path for d in bench.docs]
     if problems := violations(bench.docs, world.as_of):
         raise ValueError(f"{spec.id}: impossible timeline: {problems}")
@@ -238,7 +256,7 @@ def make(spec: BinderSpec) -> tuple[Truth, World]:  # noqa: F821
         spec=spec,
         as_of=world.as_of,
         activation_date=world.activation_date,
-        expected=expected,
+        expected=[e for found in expected.values() for e in found],
         documents=sorted(bench.docs, key=lambda d: d.path),
     )
     return truth, world
@@ -251,6 +269,7 @@ def write(spec: BinderSpec, root: Path) -> Truth:
     for doc in truth.documents:
         render(world, doc, folder / "binder")
     (folder / "truth.json").write_text(truth.model_dump_json(indent=1))
+    (folder / "manifest.json").write_text(world.model_dump_json(indent=1))
     return truth
 
 

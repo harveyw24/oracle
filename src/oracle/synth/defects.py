@@ -1,4 +1,8 @@
-"""Defects and traps. A defect edits the truth documents and returns the findings it must cause.
+"""Defects and traps. A defect returns the findings it must cause.
+
+A world defect edits the manifest before documents are built: the fact itself is wrong, such as an expired
+license or a missing approval, and every document reports it faithfully. A record defect edits documents
+after they are built: the world is fine but the binder is missing, unsigned or contradicts it.
 
 Targets name a world entity: pi, subi, coordinator, nurse, pharmacist, lab_technician,
 local_lab, central_lab, or asset0..asset3.
@@ -11,12 +15,11 @@ from pathlib import PurePosixPath
 
 from pydantic import BaseModel
 
-from oracle.binder import lab_key, person_key, version_key
+from oracle.binder import lab_key, person_key
 from oracle.documents import (
     Address,
     ConsentForm,
     CurriculumVitae,
-    DelegationEntry,
     DelegationLog,
     Document,
     EquipmentCalibration,
@@ -30,15 +33,13 @@ from oracle.documents import (
     LabCertificate,
     LabNormalRanges,
     MedicalLicense,
-    Protocol,
     ProtocolSignaturePage,
     Role,
     Signature,
-    TrainingEntry,
     TrainingLog,
 )
 from oracle.synth.layouts import LAYOUTS
-from oracle.synth.world import ROLE_TASKS, Lab, Person, World
+from oracle.synth.world import GCP_YEARS, ROLE_TASKS, Approval, Lab, Person, World
 
 
 class Expected(BaseModel):
@@ -79,21 +80,6 @@ class Bench:
         return self.world.assets[int(target.removeprefix("asset"))]
 
 
-def current[T: BaseModel](b: Bench, model: type[T]) -> T:
-    version = "protocol_version" if model is ProtocolSignaturePage else "version"
-    return max((d.facts for d in b.all(model)), key=lambda f: version_key(getattr(f, version)))
-
-
-def irb_letter(b: Bench, review: IrbReview) -> Document:
-    found = b.all(IrbLetter, lambda f: f.review == review)
-    assert len(found) == 1, f"expected one {review} letter, found {len(found)}"
-    return found[0]
-
-
-def review_expiry_letter(b: Bench) -> IrbLetter:
-    return max((d.facts for d in b.all(IrbLetter, lambda f: f.expiration_date)), key=lambda f: f.approval_date)
-
-
 def operative_1572(b: Bench) -> Document:
     signed = b.all(Form1572, lambda f: f.signature.signed)
     assert len(signed) == 1, f"expected one signed Form1572, found {len(signed)}"
@@ -109,18 +95,22 @@ def subject(p: Person) -> str:
 
 
 STUDY = "study"
+WORLD_DEFECTS: dict[str, Callable[[Bench, str], list[Expected]]] = {}
 DEFECTS: dict[str, Callable[[Bench, str], list[Expected]]] = {}
+WORLD_TRAPS: dict[str, Callable[[Bench, str], None]] = {}
 TRAPS: dict[str, Callable[[Bench, str], None]] = {}
 
 
-def defect(fn):
-    DEFECTS[fn.__name__] = fn
-    return fn
+def registers(table: dict, name: str | None = None):
+    def add(fn):
+        table[name or fn.__name__] = fn
+        return fn
+
+    return add
 
 
-def trap(fn):
-    TRAPS[fn.__name__] = fn
-    return fn
+defect, world_defect = registers(DEFECTS), registers(WORLD_DEFECTS)
+trap, world_trap = registers(TRAPS), registers(WORLD_TRAPS)
 
 
 def expect(check: str, subject: str = STUDY) -> list[Expected]:
@@ -138,43 +128,36 @@ def drop_irb_approval(b: Bench, _: str) -> list[Expected]:
     return expect("irb.approval_missing")
 
 
-@defect
+@world_defect
 def irb_ack_only(b: Bench, _: str) -> list[Expected]:
-    doc = irb_letter(b, IrbReview.AMENDMENT)
-    letter = doc.facts
-    letter.determination = IrbDetermination.SUBMISSION_ACKNOWLEDGED
-    letter.approval_date = letter.expiration_date = None
-    letter.approved_protocol_version, letter.approved_consent_versions = None, []
-    current(b, ConsentForm).irb_approval_stamp_date = None
-    doc.path = doc.path.replace("Amendment_Approval", "Amendment_Submission").replace(
-        "Amendment Approval", "Amendment Submission"
-    )
+    amendment = b.world.approval(IrbReview.AMENDMENT)
+    amendment.determination = IrbDetermination.SUBMISSION_ACKNOWLEDGED
+    amendment.protocol_version, amendment.consent_versions = None, []
     return expect("irb.protocol_version_not_approved") + expect("irb.consent_version_not_approved")
 
 
-@defect
+@world_defect
 def irb_old_protocol(b: Bench, _: str) -> list[Expected]:
-    irb_letter(b, IrbReview.AMENDMENT).facts.approved_protocol_version = b.world.protocol_versions[0][0]
+    b.world.approval(IrbReview.AMENDMENT).protocol_version = b.world.protocol_versions[0][0]
     return expect("irb.protocol_version_not_approved")
 
 
-@defect
+@world_defect
 def consent_unapproved(b: Bench, _: str) -> list[Expected]:
-    consent = current(b, ConsentForm)
-    consent.version, consent.irb_approval_stamp_date = "3.0", None
-    consent.version_date = b.world.as_of - timedelta(days=12)
+    b.world.consent_versions.append(("3.0", b.world.as_of - timedelta(days=12)))
     return expect("irb.consent_version_not_approved")
 
 
-@defect
+@world_defect
 def irb_continuing_review_missing(b: Bench, _: str) -> list[Expected]:
-    b.drop(IrbLetter, lambda f: f.review == IrbReview.CONTINUING_REVIEW)
+    b.world.approvals.remove(b.world.approval(IrbReview.CONTINUING_REVIEW))
     return expect("irb.approval_expired")
 
 
-@defect
+@world_defect
 def irb_expiring(b: Bench, _: str) -> list[Expected]:
-    review_expiry_letter(b).expiration_date = b.world.activation_date + timedelta(days=35)
+    latest = max((a for a in b.world.approvals if a.expires), key=lambda a: a.letter_date)
+    latest.expires = b.world.activation_date + timedelta(days=35)
     return expect("irb.approval_expiring_soon")
 
 
@@ -248,10 +231,10 @@ def unsign_cv(b: Bench, target: str) -> list[Expected]:
     return expect("cv.unsigned", subject(p))
 
 
-@defect
+@world_defect
 def stale_cv(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    b.one(CurriculumVitae, is_person(p)).signature.signed_date = b.world.activation_date - timedelta(days=365 * 2 + 160)
+    p.cv_signed = b.world.activation_date - timedelta(days=365 * 2 + 160)
     return expect("cv.stale", subject(p))
 
 
@@ -262,33 +245,32 @@ def drop_license(b: Bench, target: str) -> list[Expected]:
     return expect("license.missing", subject(p))
 
 
-@defect
+@world_defect
 def license_expired(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    b.one(MedicalLicense, is_person(p)).expiration_date = b.world.activation_date - timedelta(days=6)
+    p.license_expires = b.world.activation_date - timedelta(days=6)
     return expect("license.expired", subject(p))
 
 
-@defect
+@world_defect
 def license_expiring(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    b.one(MedicalLicense, is_person(p)).expiration_date = b.world.activation_date + timedelta(days=40)
+    p.license_expires = b.world.activation_date + timedelta(days=40)
     return expect("license.expiring_soon", subject(p))
 
 
-@defect
+@world_defect
 def license_expires_on_activation(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    b.one(MedicalLicense, is_person(p)).expiration_date = b.world.activation_date
+    p.license_expires = b.world.activation_date
     return expect("license.expiring_soon", subject(p))
 
 
-@defect
+@world_defect
 def license_wrong_state(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    license = b.one(MedicalLicense, is_person(p))
-    license.state = "NJ" if b.world.site_address.state != "NJ" else "NY"
-    license.license_number = f"25MA{license.license_number.split('-')[-1]}"
+    p.license_state = "NJ" if b.world.site_address.state != "NJ" else "NY"
+    p.license_number = f"25MA{p.license_number.split('-')[-1]}"
     return expect("license.state_mismatch", subject(p))
 
 
@@ -305,15 +287,10 @@ def drop_delegation_log(b: Bench, _: str) -> list[Expected]:
     return expect("delegation.log_missing")
 
 
-def _delegation_row(b: Bench, p: Person) -> DelegationEntry:
-    return next(e for e in b.one(DelegationLog).entries if person_key(e.name) == person_key(p.name))
-
-
-@defect
+@world_defect
 def delegation_unauthorized(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    row = _delegation_row(b, p)
-    row.pi_authorized, row.pi_authorized_on = False, None
+    p.pi_authorized_on = None
     return expect("delegation.pi_authorization_missing", subject(p))
 
 
@@ -324,26 +301,22 @@ def drop_gcp(b: Bench, target: str) -> list[Expected]:
     return expect("training.gcp_missing", subject(p))
 
 
-@defect
+def _gcp_valid_until(p: Person, day) -> None:
+    p.gcp_completed, p.gcp_expires = day - timedelta(days=GCP_YEARS * 365), day
+
+
+@world_defect
 def gcp_expired(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    cert = b.one(GcpCertificate, is_person(p))
-    cert.expiration_date = b.world.as_of - timedelta(days=50)
-    cert.completion_date = cert.expiration_date - timedelta(days=3 * 365)
+    _gcp_valid_until(p, b.world.as_of - timedelta(days=50))
     return expect("training.gcp_expired", subject(p))
 
 
-@defect
+@world_defect
 def gcp_expiring(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    cert = b.one(GcpCertificate, is_person(p))
-    cert.expiration_date = b.world.activation_date + timedelta(days=21)
-    cert.completion_date = cert.expiration_date - timedelta(days=3 * 365)
+    _gcp_valid_until(p, b.world.activation_date + timedelta(days=21))
     return expect("training.gcp_expiring_soon", subject(p))
-
-
-def _training_rows(b: Bench, p: Person) -> list[TrainingEntry]:
-    return [e for e in b.one(TrainingLog).entries if person_key(e.name) == person_key(p.name)]
 
 
 @defect
@@ -354,21 +327,18 @@ def drop_protocol_training(b: Bench, target: str) -> list[Expected]:
     return expect("training.protocol_missing", subject(p))
 
 
-@defect
+@world_defect
 def training_old_version(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    for row in _training_rows(b, p):
-        row.protocol_version = b.world.protocol_versions[0][0]
-        row.training_date = b.world.protocol_versions[0][1] + timedelta(days=30)
+    version, issued = b.world.protocol_versions[0]
+    p.trainings = [(version, issued + timedelta(days=30)) for _ in p.trainings]
     return expect("training.protocol_version_outdated", subject(p))
 
 
-@defect
+@world_defect
 def training_after_delegation(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    first_training = min(row.training_date for row in _training_rows(b, p))
-    row = _delegation_row(b, p)
-    row.start_date = row.pi_authorized_on = first_training - timedelta(days=9)
+    p.delegation_start = p.pi_authorized_on = min(day for _, day in p.trainings) - timedelta(days=9)
     return expect("training.after_delegation_start", subject(p))
 
 
@@ -386,21 +356,21 @@ def drop_lab_certificates(b: Bench, target: str) -> list[Expected]:
     return expect("lab.certificate_missing", f"lab:{lab_key(lab.name)}")
 
 
-@defect
+def _clia_expires(lab: Lab, day) -> None:
+    lab.clia_expires, lab.clia_effective = day, day - timedelta(days=729)
+
+
+@world_defect
 def lab_certificate_expired(b: Bench, target: str) -> list[Expected]:
     lab = b.lab(target)
-    clia = next(c for c in _lab_certs(b, lab) if c.certifier == "CLIA")
-    clia.expiration_date = b.world.activation_date - timedelta(days=10)
-    clia.effective_date = clia.expiration_date - timedelta(days=729)
+    _clia_expires(lab, b.world.activation_date - timedelta(days=10))
     return expect("lab.certificate_expired", f"lab:{lab_key(lab.name)}")
 
 
-@defect
+@world_defect
 def lab_certificate_expiring(b: Bench, target: str) -> list[Expected]:
     lab = b.lab(target)
-    clia = next(c for c in _lab_certs(b, lab) if c.certifier == "CLIA")
-    clia.expiration_date = b.world.activation_date + timedelta(days=55)
-    clia.effective_date = clia.expiration_date - timedelta(days=729)
+    _clia_expires(lab, b.world.activation_date + timedelta(days=55))
     return expect("lab.certificate_expiring_soon", f"lab:{lab_key(lab.name)}")
 
 
@@ -440,20 +410,22 @@ def drop_calibration(b: Bench, target: str) -> list[Expected]:
     return expect("equipment.calibration_missing", f"equipment:{asset.kind}")
 
 
-@defect
+def _calibration_due(b: Bench, target: str, day):
+    asset = b.asset(target)
+    asset.next_due, asset.calibrated = day, day - timedelta(days=365)
+    return asset
+
+
+@world_defect
 def calibration_overdue(b: Bench, target: str) -> list[Expected]:
-    cal = _calibration(b, target)
-    cal.next_due_date = b.world.activation_date - timedelta(days=12)
-    cal.calibration_date = cal.next_due_date - timedelta(days=365)
-    return expect("equipment.calibration_overdue", f"equipment:{cal.asset_id}")
+    asset = _calibration_due(b, target, b.world.activation_date - timedelta(days=12))
+    return expect("equipment.calibration_overdue", f"equipment:{asset.asset_id}")
 
 
-@defect
+@world_defect
 def calibration_due_soon(b: Bench, target: str) -> list[Expected]:
-    cal = _calibration(b, target)
-    cal.next_due_date = b.world.activation_date + timedelta(days=25)
-    cal.calibration_date = cal.next_due_date - timedelta(days=365)
-    return expect("equipment.calibration_due_soon", f"equipment:{cal.asset_id}")
+    asset = _calibration_due(b, target, b.world.activation_date + timedelta(days=25))
+    return expect("equipment.calibration_due_soon", f"equipment:{asset.asset_id}")
 
 
 @defect
@@ -464,21 +436,17 @@ def calibration_wrong_asset(b: Bench, target: str) -> list[Expected]:
     return expect("equipment.id_mismatch", f"equipment:{cal.asset_id}")
 
 
-@defect
+@world_defect
 def consent_amendment_not_approved(b: Bench, _: str) -> list[Expected]:
-    letter = irb_letter(b, IrbReview.AMENDMENT).facts
-    letter.approved_consent_versions = [b.world.consent_versions[0][0]]
-    current(b, ConsentForm).irb_approval_stamp_date = None
+    b.world.approval(IrbReview.AMENDMENT).consent_versions = [b.world.consent_versions[0][0]]
     return expect("irb.consent_version_not_approved")
 
 
-@defect
+@world_defect
 def gcp_implicit_expired(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    cert = b.one(GcpCertificate, is_person(p))
-    cert.provider, cert.course = "NIDA Clinical Trials Network", "Good Clinical Practice"
-    cert.expiration_date = None
-    cert.completion_date = b.world.activation_date - timedelta(days=3 * 365 + 20)
+    p.gcp_provider, p.gcp_course, p.gcp_expires = "NIDA Clinical Trials Network", "Good Clinical Practice", None
+    p.gcp_completed = b.world.activation_date - timedelta(days=GCP_YEARS * 365 + 20)
     return expect("training.gcp_expired", subject(p))
 
 
@@ -490,92 +458,53 @@ def form1572_drop_lab(b: Bench, target: str) -> list[Expected]:
     return expect("form1572.lab_not_listed", f"lab:{lab_key(lab.name)}")
 
 
-@defect
+@world_defect
 def task_outside_role(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    row = _delegation_row(b, p)
-    row.tasks = sorted({*row.tasks, "E"})
+    p.tasks = sorted({*p.tasks, "E"})
     return expect("delegation.task_outside_role", subject(p))
 
 
-@defect
+@world_defect
 def delegation_authorized_late(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    row = _delegation_row(b, p)
-    row.pi_authorized_on = min(row.start_date + timedelta(days=6), b.world.as_of)
+    p.pi_authorized_on = min(p.delegation_start + timedelta(days=6), b.world.as_of)
     return expect("delegation.authorized_after_start", subject(p))
 
 
 # Cascades: one event that leaves several linked gaps
 
 
-@defect
+@world_defect
 def staff_turnover(b: Bench, _: str) -> list[Expected]:
     """A sub-investigator joins after the 1572 was signed; the paperwork only partly follows."""
     w, fake = b.world, b.world.faker
     joined = w.as_of - timedelta(days=6)
+    first, middle, last = fake.first_name(), fake.first_name(), fake.last_name()
+    license_expires = w.activation_date + timedelta(days=400)
+    gcp_completed = w.as_of - timedelta(days=200)
     p = Person(
-        first=fake.first_name(),
-        middle=fake.first_name(),
-        last=fake.last_name(),
+        first=first,
+        middle=middle,
+        last=last,
         role=Role.SUB_INVESTIGATOR,
         license_number=f"{w.site_address.state}-{fake.random_int(100000, 999999)}",
-        license_expires=w.activation_date + timedelta(days=400),
-        gcp_completed=w.as_of - timedelta(days=200),
+        license_state=w.site_address.state,
+        license_issued=license_expires - timedelta(days=365 * 12),
+        license_expires=license_expires,
+        gcp_provider="CITI Program",
+        gcp_course="Good Clinical Practice (ICH E6) - Basic",
+        gcp_completed=gcp_completed,
+        gcp_expires=gcp_completed + timedelta(days=GCP_YEARS * 365),
         cv_signed=joined - timedelta(days=3),
+        tasks=ROLE_TASKS[Role.SUB_INVESTIGATOR],
         delegation_start=joined,
+        pi_authorized_on=w.as_of - timedelta(days=1),
+        trainings=[],
+        attended_siv=False,
     )
-    names = {"first": p.first, "last": p.last}
-    b.docs += [
-        Document(
-            path=b.path("cv", **names),
-            facts=CurriculumVitae(
-                person_name=f"{p.first} {p.middle[0]}. {p.last}",
-                degrees=["MD"],
-                current_position="Sub Investigator",
-                signature=Signature(signed=True, signer=p.name, signed_date=p.cv_signed),
-            ),
-        ),
-        Document(
-            path=b.path("license", **names),
-            facts=MedicalLicense(
-                person_name=p.formal,
-                license_number=p.license_number,
-                state=w.site_address.state,
-                status="Active",
-                issue_date=p.license_expires - timedelta(days=365 * 12),
-                expiration_date=p.license_expires,
-            ),
-        ),
-        Document(
-            path=b.path("gcp", **names),
-            facts=GcpCertificate(
-                person_name=p.name,
-                course="Good Clinical Practice (ICH E6) - Basic",
-                provider="CITI Program",
-                completion_date=p.gcp_completed,
-                expiration_date=p.gcp_completed + timedelta(days=3 * 365),
-            ),
-        ),
-    ]
-    b.one(DelegationLog).entries.append(
-        DelegationEntry(
-            name=p.formal,
-            role=Role.SUB_INVESTIGATOR,
-            tasks=ROLE_TASKS[Role.SUB_INVESTIGATOR],
-            start_date=joined,
-            staff_signed=True,
-            pi_authorized=True,
-            pi_authorized_on=w.as_of - timedelta(days=1),
-        )
-    )
-    signed_doc = operative_1572(b)
-    draft = signed_doc.facts.model_copy(deep=True)
-    draft.sub_investigators.append(p.formal)
-    draft.signature = Signature(signed=False)
-    stem = PurePosixPath(signed_doc.path)
-    b.docs.append(Document(path=str(stem.with_name(f"{stem.stem}_revised_for_signature.pdf")), facts=draft))
-    who = f"person:{person_key(p.name)}"
+    w.people.append(p)
+    who = subject(p)
     return [
         Expected(check=check, subject=who)
         for check in [
@@ -587,40 +516,41 @@ def staff_turnover(b: Bench, _: str) -> list[Expected]:
     ]
 
 
-@defect
+@registers(DEFECTS, "staff_turnover")
+def staff_turnover_paperwork(b: Bench, _: str) -> list[Expected]:
+    """The signed 1572 predates the new sub-investigator; a revision awaits signature and the disclosure is missing."""
+    newcomer = b.world.people[-1]
+    signed_doc = operative_1572(b)
+    draft = signed_doc.facts.model_copy(deep=True)
+    draft.signature = Signature(signed=False)
+    form = signed_doc.facts
+    form.sub_investigators = [n for n in form.sub_investigators if person_key(n) != person_key(newcomer.name)]
+    stem = PurePosixPath(signed_doc.path)
+    b.docs.append(Document(path=str(stem.with_name(f"{stem.stem}_revised_for_signature.pdf")), facts=draft))
+    b.drop(FinancialDisclosure, is_person(newcomer))
+    return []
+
+
+@world_defect
 def amendment_pending(b: Bench, _: str) -> list[Expected]:
     """The sponsor issued a new amendment; the site trained on it before the IRB approved it."""
     w = b.world
     issued = w.as_of - timedelta(days=24)
-    protocol_doc = max(b.all(Protocol), key=lambda d: version_key(d.facts.version))
-    protocol = protocol_doc.facts.model_copy(update={"version": "3.0", "version_date": issued})
-    consent_doc = max(b.all(ConsentForm), key=lambda d: version_key(d.facts.version))
-    consent = consent_doc.facts.model_copy(
-        update={"version": "3.0", "version_date": issued + timedelta(days=3), "irb_approval_stamp_date": None}
+    w.protocol_versions.append(("3.0", issued))
+    w.consent_versions.append(("3.0", issued + timedelta(days=3)))
+    w.approvals.append(
+        Approval(
+            review=IrbReview.AMENDMENT,
+            determination=IrbDetermination.SUBMISSION_ACKNOWLEDGED,
+            letter_date=w.as_of - timedelta(days=12),
+            expires=None,
+            protocol_version=None,
+            consent_versions=[],
+            signer="IRB Analyst",
+        )
     )
-    receipt = irb_letter(b, IrbReview.AMENDMENT).facts.model_copy(
-        deep=True,
-        update={
-            "determination": IrbDetermination.SUBMISSION_ACKNOWLEDGED,
-            "letter_date": w.as_of - timedelta(days=12),
-            "approval_date": None,
-            "expiration_date": None,
-            "approved_protocol_version": None,
-            "approved_consent_versions": [],
-        },
-    )
-    receipt.signature = Signature(signed=True, signer="IRB Analyst", signed_date=receipt.letter_date)
-    b.docs += [
-        Document(path=b.path("protocol", protocol=w.protocol_number, version="3.0"), facts=protocol),
-        Document(path=b.path("icf", version="3.0"), facts=consent),
-        Document(
-            path=b.path("irb", irb_doc="Amendment_2_Submission", day=receipt.letter_date.isoformat()),
-            facts=receipt,
-        ),
-    ]
-    b.one(TrainingLog).entries += [
-        TrainingEntry(name=p.name, protocol_version="3.0", training_date=w.as_of - timedelta(days=4)) for p in w.people
-    ]
+    for p in w.people:
+        p.trainings.append(("3.0", w.as_of - timedelta(days=4)))
     return (
         expect("irb.protocol_version_not_approved")
         + expect("irb.consent_version_not_approved")
@@ -671,20 +601,22 @@ def unlisted_staff_documents(b: Bench, _: str) -> None:
     b.docs.append(Document(path=str(folder / f"{last}_{first}_GCP_2022.pdf"), facts=gcp))
 
 
-@trap
+@world_trap
 def departed_staff(b: Bench, target: str) -> None:
     p = b.person(target)
-    row = _delegation_row(b, p)
-    row.end_date = row.start_date + timedelta(days=1)
-    b.drop(GcpCertificate, is_person(p))
+    p.delegation_end = p.delegation_start + timedelta(days=1)
 
 
-@trap
+@registers(TRAPS, "departed_staff")
+def departed_staff_records(b: Bench, target: str) -> None:
+    b.drop(GcpCertificate, is_person(b.person(target)))
+
+
+@world_trap
 def gcp_without_expiry(b: Bench, target: str) -> None:
     p = b.person(target)
-    cert = b.one(GcpCertificate, is_person(p))
-    cert.expiration_date, cert.provider = None, "NIDA Clinical Trials Network"
-    cert.completion_date = b.world.activation_date - timedelta(days=30 * 30)
+    p.gcp_expires, p.gcp_provider = None, "NIDA Clinical Trials Network"
+    p.gcp_completed = b.world.activation_date - timedelta(days=30 * 30)
 
 
 @trap

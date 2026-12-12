@@ -1,5 +1,5 @@
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -7,7 +7,8 @@ from oracle.checks import audit
 from oracle.context import AuditContext
 from oracle.documents import Document, TrainingEntry, TrainingLog
 from oracle.synth.dataset import SPECS, make
-from oracle.synth.validate import violations
+from oracle.synth.validate import clean_world_violations, violations
+from oracle.synth.world import World, generate
 
 
 @pytest.mark.parametrize("spec", SPECS, ids=lambda spec: spec.id)
@@ -22,3 +23,18 @@ def test_validator_rejects_training_after_the_audit_date():
     log = TrainingLog(entries=[TrainingEntry(name="Ann Lee", protocol_version="2.0", training_date=date(2026, 12, 20))])
     problems = violations([Document(path="training.pdf", facts=log)], as_of=date(2026, 12, 10))
     assert problems == ["training.pdf: entries[0].training_date 2026-12-20 is after the audit date 2026-12-10"]
+
+
+def test_clean_world_rejects_a_license_that_lapses_at_activation():
+    world = generate(7)
+    pi = world.pi
+    pi.license_expires = world.activation_date
+    assert clean_world_violations(world) == [f"{pi.name} license validity"]
+
+
+def test_manifest_round_trips_without_the_name_generator():
+    world = generate(7)
+    world.people[0].trainings.append(("3.0", world.as_of - timedelta(days=4)))
+    restored = World.model_validate_json(world.model_dump_json())
+    assert restored.model_dump() == world.model_dump()
+    assert restored.faker is None

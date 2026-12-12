@@ -1,12 +1,29 @@
-"""World invariants: a generated binder must tell a possible story, whatever defects it carries."""
+"""Generator invariants.
+
+`clean_world_violations` states what an unmodified manifest must satisfy, independently of the audit checks,
+so a generator bug cannot hide behind a check that shares its assumption. `violations` checks that the final
+documents tell a possible story, whatever defects they carry.
+"""
 
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, timedelta
 
 from pydantic import BaseModel
 
 from oracle.binder import same_version
-from oracle.documents import ConsentForm, Document, IrbDetermination, IrbLetter, Protocol, TrainingLog
+from oracle.documents import (
+    INVESTIGATOR_TASKS,
+    ConsentForm,
+    Document,
+    IrbDetermination,
+    IrbLetter,
+    Protocol,
+    Role,
+    TrainingLog,
+)
+from oracle.synth.world import GCP_YEARS, World
+
+CLEAN_MARGIN = timedelta(days=90)
 
 FUTURE_FIELDS = {"expiration_date", "next_due_date", "end_date"}
 INTERVALS = [
@@ -97,3 +114,49 @@ def violations(documents: list[Document], as_of: date) -> list[str]:
 
 def _facts[T: BaseModel](documents: list[Document], model: type[T]) -> list[T]:
     return [d.facts for d in documents if isinstance(d.facts, model)]
+
+
+def clean_world_violations(w: World) -> list[str]:
+    found = []
+
+    def need(ok: bool, message: str) -> None:
+        if not ok:
+            found.append(message)
+
+    horizon = w.activation_date + CLEAN_MARGIN
+    protocols, consents = dict(w.protocol_versions), dict(w.consent_versions)
+    current_protocol, current_consent = w.protocol_versions[-1][0], w.consent_versions[-1][0]
+    need(w.siv_date < w.as_of < w.activation_date, "SIV, audit date and activation are out of order")
+
+    for a in w.approvals:
+        need(a.approved, f"{a.review} letter is not an approval")
+        need(a.letter_date <= w.as_of, f"{a.review} approval is dated after the audit")
+        need(protocols[a.protocol_version] <= a.letter_date, f"{a.review} approves an unissued protocol")
+        need(all(consents[v] <= a.letter_date for v in a.consent_versions), f"{a.review} approves an unissued consent")
+    need(any(a.protocol_version == current_protocol for a in w.approvals), "current protocol is not approved")
+    need(w.consent_stamp(current_consent) is not None, "current consent is not approved")
+    need(max(a.expires for a in w.approvals if a.expires) > horizon, "IRB approval lapses near activation")
+    need(set(w.protocol_signed) == set(protocols), "a protocol version has no signature page")
+    need(all(protocols[v] <= day <= w.as_of for v, day in w.protocol_signed.items()), "protocol signed out of order")
+    need(w.form1572_signed <= w.as_of and w.disclosures_signed <= w.as_of, "1572 or disclosures signed after audit")
+
+    need([p.role for p in w.people].count(Role.PRINCIPAL_INVESTIGATOR) == 1, "not exactly one PI")
+    need(len({p.name for p in w.people}) == len(w.people), "two people share a name")
+    for p in w.people:
+        trained = [day for version, day in p.trainings if version == current_protocol]
+        need(trained and all(day <= p.delegation_start for day in trained), f"{p.name} untrained at delegation")
+        need(p.pi_authorized_on == p.delegation_start, f"{p.name} authorized on a different day than start")
+        need(p.delegation_start <= w.as_of and p.delegation_end is None, f"{p.name} delegation window")
+        need(p.is_investigator or not INVESTIGATOR_TASKS & set(p.tasks), f"{p.name} holds investigator tasks")
+        need(p.cv_signed <= w.as_of and w.activation_date - p.cv_signed < timedelta(days=730), f"{p.name} CV age")
+        valid_until = p.gcp_completed + timedelta(days=GCP_YEARS * 365)
+        need(p.gcp_expires in (None, valid_until) and valid_until > horizon, f"{p.name} GCP validity")
+        if p.is_investigator:
+            need(p.license_state == w.site_address.state, f"{p.name} licensed in another state")
+            need(p.license_issued < w.as_of and p.license_expires > horizon, f"{p.name} license validity")
+    for lab in w.labs:
+        need(lab.clia_effective <= w.as_of and lab.clia_expires > horizon, f"{lab.name} CLIA validity")
+    need(len({lab.clia_number for lab in w.labs}) == len(w.labs), "two labs share a CLIA number")
+    for a in w.assets:
+        need(a.calibrated <= w.as_of and a.next_due > horizon, f"{a.asset_id} calibration validity")
+    return found

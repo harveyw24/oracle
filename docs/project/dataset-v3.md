@@ -1,6 +1,6 @@
 # Dataset v3 design
 
-Status: 2026-12-12, proposed. Builds on [dataset v2](dataset-v2.md). Sonnet 5.5 found all 18 labelled issues in five v2 binders. It also reported 37 valid findings that no label covered, and most of those came from generator artifacts. v3 has two aims. First, make the ground truth complete enough that "no other issues" is a claim we can test. Second, make the hard part finding the main blocker, not spotting any single defect.
+Status: 2026-12-12. Step 1 landed (manifest and clean-world invariants); the rest is proposed. Builds on [dataset v2](dataset-v2.md). Sonnet 5.5 found all 18 labelled issues in five v2 binders. It also reported 37 valid findings that no label covered, and most of those came from generator artifacts. v3 has two aims. First, make the ground truth complete enough that "no other issues" is a claim we can test. Second, make the hard part finding the main blocker, not spotting any single defect.
 
 ## 1. The world manifest is the ground truth
 
@@ -92,11 +92,19 @@ Existing cascades: `staff_turnover`, `amendment_pending`.
 
 If v3 is still easy for frontier auditors, vary the study type: IND drug, IDE device, non-IND (exempt) and investigator-initiated studies. Applicability is the first thing an auditor must infer from the binder. A model that has learned one study's checklist then has to work out the rules again for each study.
 
+## Step 1 outcome
+
+- `World` is now the manifest: a Pydantic model written to `data/<split>/<id>/manifest.json`, beside `truth.json` and outside the `binder/` folder auditors receive. It holds every fact the documents print, including per-person license state and dates, GCP provider and printed expiry, tasks, PI authorization date, training sessions, the IRB approval history and each signature date.
+- Defects run in two stages. 26 world defects and two world traps edit the manifest before `build`; record defects and traps edit documents after. The two cascades have a part in each stage.
+- `clean_world_violations` checks 20 invariants on every unmodified manifest, with a 90-day margin past activation, and `make` refuses a world that breaks one.
+- Regenerating all 20 binders left every PDF and `truth.json` byte-identical except dev-12. There `consent_unapproved` used to rewrite the v2.0 consent in place as v3.0; it now adds consent v3.0 beside the approved v2.0. Truth replay stays exact.
+- The catalog moved to step 3, where its first consumer (catalog-derived expected findings) lands.
+
 ## Order of work
 
-1. Manifest model, catalog and clean-world invariants. Port `World` and the defects, and keep v2 truth replay exact during the port.
+1. Done: manifest model and clean-world invariants, with `World` and the defects ported.
 2. Provenance check on rendered PDFs.
-3. Catalog-derived expected findings, cross-checked against `CHECKS`.
+3. Catalog and catalog-derived expected findings, cross-checked against `CHECKS`.
 4. Scoring: weighted recall, top-1 root, precision, F1 and the adjudication ledger.
 5. Chained changes, distractors and sourced exemptions.
 6. Contract and budget document types, sponsor policy, then study types.

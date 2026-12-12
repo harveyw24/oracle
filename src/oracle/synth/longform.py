@@ -444,7 +444,7 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
 
 def _monitoring_report(r: Renderer) -> list:
     w = r.w
-    attendees = [[p.formal, p.role.value.replace("_", " ").title()] for p in w.people]
+    attendees = [[p.formal, p.role.value.replace("_", " ").title()] for p in w.people if p.attended_siv]
     return [
         para(w.sponsor, H2),
         para("SITE INITIATION VISIT REPORT", H1),
