@@ -7,7 +7,8 @@ in columns, edges between them, and chips that carry a requirement (schema: tier
 from pathlib import PurePosixPath
 
 from oracle.graph.catalog_requirements import LAB_DIRECTOR, PI, SUB, catalog
-from oracle.graph.profiles import ProfileId
+from oracle.graph.codify import rule_text
+from oracle.graph.profiles import PROFILES, ProfileId
 
 STAFF = ("coordinator", "nurse", "pharmacist", "lab_technician", "regulatory_coordinator")
 GROUPS = (
@@ -204,6 +205,7 @@ def doc_label(path: str) -> str:
 class Board:
     def __init__(self, mode: str, profile: ProfileId) -> None:
         self.mode = mode
+        self.profile = profile
         self.items = catalog(profile)
         self.sections: list[dict] = []
         self.nodes: dict[str, dict] = {}
@@ -413,6 +415,7 @@ class Board:
             "chips": chips,
             "counts": self.items["counts"],
             "defaults": self.items["defaults"],
+            "rules": rule_code(self.profile),
             **extra,
         }
 
@@ -432,6 +435,13 @@ class Verdicts:
                 self.bad.setdefault((check, e["target"]), []).append(
                     {"check": check, "message": e["attrs"].get("message", ""), "evidence": paths}
                 )
+
+
+def rule_code(profile: ProfileId) -> dict[str, list[str]]:
+    code: dict[str, list[str]] = {}
+    for rule in PROFILES[profile].rules:
+        code.setdefault(rule.check, []).append(rule_text(rule))
+    return code
 
 
 def role_text(slot: dict) -> str:
@@ -565,6 +575,7 @@ def site_binder(graph: dict, profile: ProfileId) -> dict:
             "context": graph["context"],
             "events": graph["events"],
             "intervals": graph.get("intervals", []),
+            "records": graph.get("records", []),
         }
     )
 

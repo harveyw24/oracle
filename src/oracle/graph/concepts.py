@@ -34,7 +34,8 @@ from oracle.documents import (
     TrainingLog,
 )
 from oracle.findings import CHECKS, Tier
-from oracle.graph.contract import Match, Rule
+from oracle.graph.codify import record_text
+from oracle.graph.contract import Match, Record, Rule
 from oracle.graph.ontology import clause_matches
 from oracle.graph.profiles import PROFILES, ProfileId, requirement_source
 from oracle.graph.projection import asset, project, version
@@ -704,7 +705,8 @@ def instance(documents: list[Document], ctx: AuditContext, trace: dict | None = 
         for older, newer in zip(versions, versions[1:], strict=False):
             g.edge("supersedes", newer["id"], older["id"])
 
-    add_requirements(g, documents, ctx, trace)
+    records = project(documents, ctx) if documents else []
+    add_requirements(g, records, trace)
     events = timeline(g, ctx)
     spans = intervals(g, ctx)
     for edge in g.edges:
@@ -721,6 +723,7 @@ def instance(documents: list[Document], ctx: AuditContext, trace: dict | None = 
         "edges": g.edges,
         "events": events,
         "intervals": spans,
+        "records": [record_text(r) for r in records],
     }
 
 
@@ -732,11 +735,10 @@ def subject_node(g: Graph, subject: str) -> str:
     return g.node(subject, cls, subject.split(":", 1)[-1])
 
 
-def add_requirements(g: Graph, documents: list[Document], ctx: AuditContext, trace: dict) -> None:
+def add_requirements(g: Graph, records: list[Record], trace: dict) -> None:
     chosen = trace["selection"]["profile"]
     rules = PROFILES[ProfileId(chosen)].rules if chosen else PROFILES[ProfileId.US_IND].rules
     by_check = {row["check"]: row for row in trace["rules"]}
-    records = project(documents, ctx) if documents else []
     for rule in rules:
         row = by_check.get(rule.check, {})
         firings = {f["subject"]: f for f in row.get("firings", [])}
