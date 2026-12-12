@@ -17,7 +17,9 @@ from oracle.binder import lab_key, person_key, version_key
 from oracle.context import AuditContext
 from oracle.documents import DocType, Document, Facts
 from oracle.findings import CHECKS
+from oracle.graph.concepts import schema
 from oracle.graph.ontology import ontology
+from oracle.graph.profiles import ProfileId
 from oracle.synth.dataset import Truth, binder_dirs, load_truth
 from oracle.web.ontology_graph import profile_graph
 
@@ -380,4 +382,5 @@ def ontology_view(data_root: Path) -> dict:
     view = ontology(sample)
     for profile in view["profiles"]:
         profile["graph"] = profile_graph(profile["id"])
+        profile["schema"] = schema(ProfileId(profile["id"]))
     return view

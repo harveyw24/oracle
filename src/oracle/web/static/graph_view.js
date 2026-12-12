@@ -34,20 +34,28 @@ function sourceLink(source) {
     : h("span", { class: "mono small", title: source }, source.split("#")[0].split("/").pop() + (source.includes("#") ? ` #${source.split("#")[1]}` : ""));
 }
 
-function ontologyView(ontology, profileId) {
+function ontologyView(ontology, profileId, route, binders, runs) {
   const profile = ontology.profiles.find((row) => row.id === profileId) ?? ontology.profiles[0];
-  return h("div", { class: "page ontology" },
-    h("header", { class: "page-head" }, h("h1", {}, "Ontology"),
-      h("p", { class: "muted" }, "What the audit tool builds from a binder's typed documents and the rules it evaluates on them.")),
+  const tabs = h("nav", { class: "run-controls", "aria-label": "Ontology view" },
+    h("a", { href: `#/ontology/${profile.id}`, class: `run-button ${route ? "" : "selected"}` }, "Schema"),
+    h("a", { href: "#/ontology/binder/hard-03", class: `run-button ${route ? "selected" : ""}` }, "Binder"));
+  const head = h("header", { class: "page-head" }, h("h1", {}, "Ontology"),
+    h("p", { class: "muted" }, "The domain as typed nodes and relations, with the temporal constraints that requirements enforce. Rules still run on flat records; this is the Concepts layer."));
+  if (route) {
+    const navigate = (next) => { location.hash = `#/ontology/binder/${encodeURIComponent(next.binder)}/${encodeURIComponent(next.source)}/${next.focus ? encodeURIComponent(next.focus) : ""}`; };
+    return h("div", { class: "page ontology" }, head, tabs, h("section", { class: "run-card" }, binderPage(binders, runs, profile.schema, route, navigate)));
+  }
+  return h("div", { class: "page ontology" }, head, tabs,
     h("nav", { class: "run-controls", "aria-label": "Requirement profile" }, ontology.profiles.map((row) => h("a", {
       href: `#/ontology/${row.id}`, class: `run-button ${row.id === profile.id ? "selected" : ""}`,
     }, `${row.id} v${row.version}`))),
     h("section", { class: "run-card" },
-      h("h2", {}, profile.id), h("p", {}, profile.description),
+      h("p", {}, profile.description),
       h("dl", { class: "meta" }, meta("Version", profile.version), meta("Under IND", profile.under_ind ? "Yes" : "No"),
-        meta("Rules", profile.rules.length), meta("Record kinds", profile.records.length))),
-    h("h2", { class: "run-section-title" }, "Requirement graph"),
-    h("section", { class: "run-card" }, ontologyGraph(profile)),
+        meta("Requirements", profile.rules.length), meta("Classes", profile.schema.nodes.filter((n) => n.group !== "requirements").length),
+        meta("Relations", profile.schema.relations.length), meta("Temporal constraints", profile.schema.temporal.length))),
+    h("h2", { class: "run-section-title" }, "Schema"),
+    h("section", { class: "run-card" }, schemaView(profile)),
     referenceTables(profile, ontology),
   );
 }

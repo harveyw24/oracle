@@ -22,7 +22,9 @@ The entities are Study, Site, ProtocolVersion, ConsentVersion, IbEdition, Irb, I
 
 The relations are `approves`, `acknowledges`, `lists` (1572 to person, lab or IRB), `delegated`, `authorized_by`, `trained_on`, `holds`, `certifies`, `ranges_for`, `calibrates`, `requires` (protocol to lab, asset kind or procedure), `supersedes` and `asserted_by` (any fact to its document).
 
-Today the projection emits flat record kinds that join on shared string values. The proposal makes entities nodes and relations typed edges carrying attributes. The graph a reviewer sees then reads as the domain: Kayla Smith is `trained_on` v1.0, while v2.0 `supersedes` v1.0.
+The Concepts layer now exists as `src/oracle/graph/concepts.py`: the schema (node classes in five groups, typed relations with attributes, temporal constraints between relation attributes, one requirement node per rule check) and an instance builder that turns a binder's documents into typed nodes and edges, marks each requirement violated or satisfied, and lists dated events. The dashboard's Ontology page shows both (`/api/ontology`, `/api/data/{split}/{binder}/concepts`, `/api/runs/{run}/models/{model}/binders/{binder}/concepts`). Rules still run on the flat records below; the concept graph is a view of the same domain and does not change findings.
+
+The projection emits flat record kinds that join on shared string values. The proposal makes entities nodes and relations typed edges carrying attributes. The graph a reviewer sees then reads as the domain: Kayla Smith is `trained_on` v1.0, while v2.0 `supersedes` v1.0.
 
 ### Requirements
 

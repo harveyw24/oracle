@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from oracle.synth.dataset import load_truth
-from oracle.web import catalog, runs
+from oracle.web import catalog, concepts_view, runs
 from oracle.web.catalog import BinderDetail, BinderSummary, GroundTruth
 
 STATIC = Path(__file__).parent / "static"
@@ -57,6 +57,20 @@ def create_app(data_root: Path, runs_root: Path | None = None) -> FastAPI:
         result = runs.graph_view(run_dir, data_root, run_id, model, binder_id)
         if result is None:
             raise HTTPException(404, "No graph trace for this case")
+        return result
+
+    @app.get("/api/runs/{run_id}/models/{model}/binders/{binder_id}/concepts")
+    def evaluation_concepts(run_id: str, model: str, binder_id: str) -> dict:
+        result = concepts_view.run_concepts(run_dir, data_root, run_id, model, binder_id)
+        if result is None:
+            raise HTTPException(404, "No graph trace for this case")
+        return result
+
+    @app.get("/api/data/{split}/{binder_id}/concepts")
+    def dataset_concepts(split: str, binder_id: str) -> dict:
+        result = concepts_view.dataset_concepts(data_root, split, binder_id)
+        if result is None:
+            raise HTTPException(404, f"No binder {split}/{binder_id}")
         return result
 
     @app.get("/api/ontology")
