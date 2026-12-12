@@ -29,13 +29,21 @@ An agent that takes a site eBinder folder and returns what is missing, expired o
 | Scoring | Written, not yet run | `src/oracle/evaluate.py` |
 | CLI and eval runner (`runs/`) | **Next** | `src/oracle/cli.py` (to write) |
 | Binder viewer UI | In progress (background agent) | `src/oracle/web/` |
-| Synthetic realism review | In progress (background agent) | `docs/research/verified/synthetic-realism-review.md` |
+| Synthetic realism review | Done; findings drive generator v2 | `docs/research/verified/synthetic-realism-review.md` |
 
 ## Next, in order
 
 1. **CLI and runner.** `oracle synth`, `oracle audit BINDER --activation-date`, `oracle eval --system {oracle,pipeline,naive} --model provider:model --split dev`, `oracle ui`. Each eval writes `runs/<timestamp>-<system>-<model>/` with one JSON per binder and a `summary.json`.
 2. **First numbers.** Oracle run (must be 1.0), pipeline on `ollama:qwen3.5:9b`, naive on `ollama:qwen3.5:9b`, `claude:haiku`, `claude:sonnet`, `claude:opus`, `codex:gpt-5.6-terra`. Record them in `results.md`. Touch holdout only at milestones.
-3. **Generator v2.** First rebalance coverage so every check type appears in dev (see `decisions.md` D9). Then apply the top items from the realism review. Candidates already known: realistic document length (long protocol and IB) so the naive baseline is not flattered, scanned or image-only pages, multi-document PDFs, IRB continuing-review history, notes-to-file that explain an apparent gap, and the remaining uncovered failure modes and traps from `failure-modes.md`.
+3. **Generator v2.** Driven by `docs/research/verified/synthetic-realism-review.md`. Do not trust holdout scores until steps a and b land.
+   a. A world-invariant validator that fails generation on incoherent timelines: no record dated after the audit date, delegation end before start, an approval dated before the version it approves, an IRB stamp on a consent the IRB never approved, a former PI signing after the new PI's approval. It must fail on today's data (dev-03, dev-07, dev-10, hold-01 to hold-04).
+   b. Rewrite the date-shifting defects causally (`irb_expired`, `irb_expiring`, `irb_old_protocol`, `protocol_sig_old_version`, `form1572_former_pi`, `training_after_delegation`, `departed_staff`) so they pass the validator.
+   c. IRB history: amendment approvals keep the continuing-review date. Fix the generator and the checker together.
+   d. Tier alignment with `failure-modes.md` once the user picks the policy (`decisions.md` D7). Add the missing "already expired at audit date" variants.
+   e. Coverage: every check in dev, the uncovered failure modes (FM-12, FM-14, FM-16 and others), co-occurrence bundles, and the missing traps (FP-04, FP-05, FP-17, FP-18, central-lab memo).
+   f. Messiness layer: scanned pages, multi-document PDFs, long protocols and brochures, mixed date formats within one binder, image signatures.
+   g. Form fidelity: Form 1572 items 10 and 11, CLIA prefix matching the lab's state, equipment named in the schedule of assessments instead of one giveaway sentence, ISO 17025 calibration fields, serial numbers in the inventory.
+   h. Scale dev to about 50 binders once a to g hold.
 4. **Evidence.** Page numbers and verbatim quotes per extracted field, checked against the page text deterministically.
 5. **Bedrock adapter** behind the same `LLM` interface. `strict_schema` already produces the closed, all-required schemas Bedrock needs.
 6. **Hill climbing.** One hypothesis per iteration on dev, logged with before and after metrics.

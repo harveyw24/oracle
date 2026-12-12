@@ -218,6 +218,9 @@ def make(spec: BinderSpec) -> tuple[Truth, World]:  # noqa: F821
     for name, target in spec.traps:
         TRAPS[name](bench, target)
     expected = [e for name, target in spec.defects for e in DEFECTS[name](bench, target)]
+    paths = [d.path for d in bench.docs]
+    if len(paths) != len(set(paths)):
+        raise ValueError(f"{spec.id}: two documents share a path; one PDF would overwrite the other")
     truth = Truth(
         spec=spec,
         as_of=world.as_of,

@@ -8,3 +8,5 @@
 - **Combining defects can make one unobservable.** Example: with no IRB approval at all, a consent-version mismatch has nothing to compare against. Do not combine `irb_ack_only` or `drop_irb_approval` with `consent_unapproved` in one binder. The oracle agreement check catches this.
 - **Codex CLI default model may be unavailable.** `~/.codex/models_cache.json` lists usable slugs.
 - **`claude -p --json-schema` returns the object under `structured_output`.** Run it from a temporary directory so the project's CLAUDE.md does not leak into the baseline.
+- **Filenames keyed on last name collide.** Two staff named Harris overwrote each other's PDFs in hold-04 and corrupted holdout truth. `dataset.make` now refuses duplicate paths.
+- **Defects that shift one date break the timeline around it.** Moving an IRB approval earlier made it predate the protocol version it approves. Coherence needs a validator over the whole world, not care in each defect.
