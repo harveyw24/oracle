@@ -133,6 +133,8 @@ def expect(check: str, subject: str = STUDY) -> list[Expected]:
 @defect
 def drop_irb_approval(b: Bench, _: str) -> list[Expected]:
     b.drop(IrbLetter)
+    for consent in b.all(ConsentForm):
+        consent.facts.irb_approval_stamp_date = None
     return expect("irb.approval_missing")
 
 
@@ -143,6 +145,7 @@ def irb_ack_only(b: Bench, _: str) -> list[Expected]:
     letter.determination = IrbDetermination.SUBMISSION_ACKNOWLEDGED
     letter.approval_date = letter.expiration_date = None
     letter.approved_protocol_version, letter.approved_consent_versions = None, []
+    current(b, ConsentForm).irb_approval_stamp_date = None
     doc.path = doc.path.replace("Amendment_Approval", "Amendment_Submission").replace(
         "Amendment Approval", "Amendment Submission"
     )

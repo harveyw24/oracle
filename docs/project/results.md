@@ -47,6 +47,23 @@ GPT-5.6 Terra audited dev-01, dev-05, dev-07, dev-10 and dev-12 in fresh read-on
 
 [Answer keys](../../runs/calibration-terra-dev-batch2/answer-keys/) · [Scorecard](../../runs/calibration-terra-dev-batch2/summary.json) · [Manifest](../../runs/calibration-terra-dev-batch2/manifest.json)
 
+## Haiku 4.5 on v1 and v2 dev
+
+Terra may be out of credits, so Claude Haiku 4.5 audited both datasets in fresh read-only directory sessions. Claude Sonnet 5.5 graded the results. Counts below are issue recall after the originating session reviewed the matches. Sonnet credited the right number of issues per binder but swapped which prediction matched which label in four binders, so per-family and severity numbers from its scorecard are unreliable.
+
+| Dataset | Binders | Issues found | Cost | Mean audit time |
+|---|---:|---:|---:|---:|
+| v1 dev-01, 03, 04, 05, 07, 10, 12 | 7 | 13/21 (62%) | $1.56 | |
+| v2 dev-01, 03 to 10 | 9 | 17/29 (59%) | $2.55 | 90 s |
+
+Haiku finds much less than Terra did on v1 (90%), so Haiku is a weak difficulty yardstick. On v2 it found every IRB version-chain issue (7/7) and the roots of both cascades. It missed every buried requirement (central lab absent from the 1572, scale with no calibration), the GCP certificate with no printed expiry, both late PI authorizations, a missing CV and normal ranges among 60 documents, and most warnings.
+
+Haiku also caught a generator bug. In dev-03 the v2.0 consent carried an IRB approval stamp dated the day the amendment was only acknowledged. The timeline validator now rejects a consent stamp that matches no IRB approval of that version, and `irb_ack_only` and `drop_irb_approval` clear the stamps.
+
+**Decision.** The IRB version-chain family is still easy, because the receipt says "This is not an approval" in bold. A frontier model is needed to decide whether v2 meets the 75% target overall.
+
+Run directories: `runs/calibration-v1-haiku` (main worktree), `runs/calibration-v2-haiku` and `runs/calibration-v2-haiku-batch` (harder-binders worktree).
+
 ## Experiment record
 
 For each experiment record the hypothesis, baseline and candidate run IDs, reproduction commands, dataset and binder IDs, model and scorer settings, outcome counts and denominators, any new blocker error, a brief evidence check, and the next decision. Follow the [runbook](eval-runbook.md) for the step-by-step loop.

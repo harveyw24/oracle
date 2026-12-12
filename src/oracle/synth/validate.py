@@ -75,8 +75,16 @@ def violations(documents: list[Document], as_of: date) -> list[str]:
                     found.append(
                         f"{doc.path}: approves {kind} {version} on {f.approval_date}, before it was issued {issue}"
                     )
-        if isinstance(f, ConsentForm) and (issue := before_issue("consent", f.version, f.irb_approval_stamp_date)):
-            found.append(f"{doc.path}: approval stamp {f.irb_approval_stamp_date} precedes version date {issue}")
+        if isinstance(f, ConsentForm) and f.irb_approval_stamp_date:
+            if issue := before_issue("consent", f.version, f.irb_approval_stamp_date):
+                found.append(f"{doc.path}: approval stamp {f.irb_approval_stamp_date} precedes version date {issue}")
+            if not any(
+                letter.approval_date == f.irb_approval_stamp_date
+                and any(same_version(f.version, v) for v in letter.approved_consent_versions)
+                for letter in _facts(documents, IrbLetter)
+                if letter.determination == IrbDetermination.APPROVED
+            ):
+                found.append(f"{doc.path}: approval stamp {f.irb_approval_stamp_date} matches no IRB approval of it")
         if isinstance(f, TrainingLog):
             for row in f.entries:
                 if issue := before_issue("protocol", row.protocol_version, row.training_date):
