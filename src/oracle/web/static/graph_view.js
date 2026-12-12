@@ -1,4 +1,3 @@
-const RULE_KEYS = new Set(["check", "tier", "title", "subject", "clauses", "evidence", "requires_ind", "message", "blocks_on", "source", "reads"]);
 const CAUSES = {
   ok: ["Found", "good"],
   extraction: ["Extraction loss", "bad"],
@@ -35,30 +34,6 @@ function sourceLink(source) {
     : h("span", { class: "mono small", title: source }, source.split("#")[0].split("/").pop() + (source.includes("#") ? ` #${source.split("#")[1]}` : ""));
 }
 
-function ruleRow(rule) {
-  const extra = Object.entries(rule).filter(([key, value]) => !RULE_KEYS.has(key) && value !== null && value !== undefined);
-  return [
-    h("span", { class: "mono" }, rule.check),
-    tierBadge(rule.tier),
-    h("div", {}, rule.title, rule.requires_ind ? [" ", flag("IND only", "ind")] : null),
-    h("div", {}, h("div", { class: "small muted" }, `Subject ${rule.subject}`), clauseList(rule.clauses),
-      rule.message ? h("div", { class: "small muted" }, `Message: ${rule.message}`) : null,
-      rule.evidence.length ? h("div", { class: "small muted" }, `Evidence: ${rule.evidence.join(", ")}`) : null,
-      extra.length ? h("dl", { class: "kv" }, extra.flatMap(([key, value]) => [h("dt", {}, humanize(key)), h("dd", {}, show(value))])) : null),
-    sourceLink(rule.source),
-  ];
-}
-
-function recordKindCard(kind) {
-  return h("details", { class: "graph-kind" },
-    h("summary", {}, h("strong", { class: "mono" }, kind.kind), h("span", { class: "small muted" }, ` ${kind.fields.length} fields · read by ${kind.reads.length} rule${kind.reads.length === 1 ? "" : "s"}`)),
-    runTable(["Field", "Type", "Presence", "Example", "Rules using it"], kind.fields.map((field) => [
-      h("span", { class: "mono" }, field.name), field.types.join(" | ") || "—", field.optional ? "optional" : "always",
-      h("span", { class: "mono small" }, show(field.example)), h("span", { class: "small" }, field.used_by_rules.join(", ") || "—"),
-    ])),
-  );
-}
-
 function ontologyView(ontology, profileId) {
   const profile = ontology.profiles.find((row) => row.id === profileId) ?? ontology.profiles[0];
   return h("div", { class: "page ontology" },
@@ -71,18 +46,9 @@ function ontologyView(ontology, profileId) {
       h("h2", {}, profile.id), h("p", {}, profile.description),
       h("dl", { class: "meta" }, meta("Version", profile.version), meta("Under IND", profile.under_ind ? "Yes" : "No"),
         meta("Rules", profile.rules.length), meta("Record kinds", profile.records.length))),
-    h("h2", { class: "run-section-title" }, "Rules"),
-    h("section", { class: "run-card" }, runTable(["Check", "Tier", "Requirement", "Pattern", "Source"], profile.rules.map(ruleRow))),
-    h("h2", { class: "run-section-title" }, "Record kinds the projection produces"),
-    h("p", { class: "small muted" }, "Observed by projecting the dev binders' truth documents, plus every kind and field the rules match."),
-    h("section", { class: "run-card graph-kinds" }, profile.records.map(recordKindCard)),
-    h("h2", { class: "run-section-title" }, "Document types and CDISC TMF terms"),
-    h("section", { class: "run-card" },
-      h("p", { class: "small muted" }, `Taxonomy ${ontology.taxonomy.version} · `, h("a", { href: ontology.taxonomy.source, target: "_blank", rel: "noreferrer" }, "CDISC TMF terminology")),
-      runTable(["Document type", "TMF term codes"], ontology.document_types.map((row) => [
-        h("span", { class: "mono" }, row.doc_type),
-        row.tmf_terms.length ? row.tmf_terms.map((code) => h("span", { class: "chip" }, code)) : h("span", { class: "muted" }, "No mapped term"),
-      ]))),
+    h("h2", { class: "run-section-title" }, "Requirement graph"),
+    h("section", { class: "run-card" }, ontologyGraph(profile)),
+    referenceTables(profile, ontology),
   );
 }
 

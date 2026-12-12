@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from oracle.web import runs
 from oracle.web.app import create_app
 
 DATA = Path(__file__).parents[2] / "data"
@@ -192,3 +193,36 @@ def test_evaluation_case_exposes_allowlisted_model_trace_and_legacy_input(tmp_pa
     with TestClient(create_app(DATA, tmp_path)) as client:
         result = client.get("/api/runs/legacy-run/models/model/binders/dev-04").json()
         assert result["trace"]["turns"][0]["input_kind"] == "saved_brief"
+
+
+def test_ontology_graph_links_rules_documents_and_entities():
+    with TestClient(create_app(DATA)) as client:
+        profiles = {p["id"]: p["graph"] for p in client.get("/api/ontology").json()["profiles"]}
+    ind = {n["id"]: n for n in profiles["us-ind"]["nodes"]}
+    assert "doc:financial_disclosure" in ind and ind["doc:financial_disclosure"]["ind_only"]
+    assert "doc:investigator_brochure" not in {n["id"] for n in profiles["us-non-ind"]["nodes"]}
+    edges = {(e["source"], e["target"], e["kind"]) for e in profiles["us-ind"]["edges"]}
+    assert ("rule:cv.stale", "doc:cv", "checks") in edges
+    assert ("entity:pi", "doc:cv", "relates") in edges
+
+
+def test_trace_steps_summarize_tools_and_parse_truncated_results():
+    row = {"priority": "P1", "check": "cv.stale", "subject": "person:a", "message": "Old"}
+    inner = json.dumps({"findings": [row, row]})[:-12]
+    calls = [
+        {
+            "tool": "Read",
+            "input": {"file_path": "/x/binder/03_1572.pdf"},
+            "result": json.dumps([{"type": "text", "text": "PDF file read"}, {"type": "document"}]),
+        },
+        {
+            "tool": "mcp__oracle__audit_binder",
+            "input": {"profile": "auto"},
+            "result": json.dumps([{"type": "text", "text": inner}])[:90],
+        },
+    ]
+    steps = runs.trace_steps({"tool_calls": calls})
+    assert [s["summary"] for s in steps] == ["Read 03_1572.pdf", "audit_binder(profile=auto)"]
+    assert steps[0]["result"]["kind"] == "pdf"
+    assert steps[1]["result"]["kind"] in {"findings", "text"}
+    assert runs.trace_steps({"commands": [{"command": "ls", "exit_code": 0}]})[0]["tool"] == "shell"

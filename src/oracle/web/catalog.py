@@ -19,6 +19,7 @@ from oracle.documents import DocType, Document, Facts
 from oracle.findings import CHECKS
 from oracle.graph.ontology import ontology
 from oracle.synth.dataset import Truth, binder_dirs, load_truth
+from oracle.web.ontology_graph import profile_graph
 
 D = DocType
 
@@ -376,4 +377,7 @@ def ontology_view(data_root: Path) -> dict:
     for binder in binder_dirs(data_root, "dev"):
         truth = load_truth(binder)
         sample.append((truth.documents, AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)))
-    return ontology(sample)
+    view = ontology(sample)
+    for profile in view["profiles"]:
+        profile["graph"] = profile_graph(profile["id"])
+    return view

@@ -1,4 +1,5 @@
 import json
+import re
 from hashlib import sha256
 from pathlib import Path
 
@@ -10,6 +11,7 @@ from oracle.synth.dataset import Truth, load_truth
 from oracle.web.catalog import find_binder, pdf_paths
 
 TRACE_INPUT_KINDS = {"captured", "saved_brief", "unavailable"}
+RESULT_LIMIT = 2000
 
 
 def child(root: Path, name: str) -> Path | None:
@@ -233,6 +235,86 @@ def trace_view(session: dict, model: str) -> dict:
     }
 
 
+def loose_text(raw: str) -> str:
+    """Saved tool results are cut at a fixed length, so the JSON may end mid-string."""
+    try:
+        blocks = json.loads(raw)
+    except ValueError:
+        blocks = None
+    if isinstance(blocks, list):
+        return "\n".join(b["text"] for b in blocks if isinstance(b, dict) and isinstance(b.get("text"), str))
+    parts = []
+    for chunk in re.findall(r'"text": "((?:[^"\\]|\\.)*)(?:"|$)', raw):
+        chunk = chunk.rstrip("\\")
+        try:
+            parts.append(json.loads(f'"{chunk}"'))
+        except ValueError:
+            parts.append(chunk)
+    return "\n".join(parts) if parts else raw
+
+
+FINDING_ROW = re.compile(
+    r'"priority": "(P\d)", "check": "([^"]*)", "subject": "([^"]*)", "message": "((?:[^"\\]|\\.)*)"'
+)
+
+
+def tool_result(tool: str, raw: object) -> dict:
+    if not isinstance(raw, str):
+        return {"kind": "json", "value": raw}
+    text = loose_text(raw)
+    truncated = len(raw) >= RESULT_LIMIT
+    if tool.endswith("audit_binder"):
+        rows = [
+            {"priority": p, "check": c, "subject": s, "message": json.loads(f'"{m}"')}
+            for p, c, s, m in FINDING_ROW.findall(text)
+        ]
+        if rows:
+            return {"kind": "findings", "findings": rows, "truncated": truncated}
+    if '"type": "document"' in raw:
+        return {"kind": "pdf", "text": text}
+    try:
+        value = json.loads(text)
+    except ValueError:
+        return {"kind": "text", "text": text, "truncated": truncated}
+    return {"kind": "json", "value": value, "truncated": truncated}
+
+
+def tool_summary(tool: str, args: object) -> str:
+    args = args if isinstance(args, dict) else {}
+    target = args.get("file_path") or args.get("pattern") or args.get("command") or args.get("path")
+    if tool in {"Read", "Glob", "Grep", "Bash"} and isinstance(target, str):
+        return f"{tool} {target if tool in {'Bash', 'Grep'} else target.rsplit('/', 1)[-1]}"
+    name = tool.rsplit("__", 1)[-1]
+    inner = ", ".join(f"{key}={value}" for key, value in args.items())
+    return f"{name}({inner})"
+
+
+def trace_steps(session: dict) -> list[dict]:
+    calls = session.get("tool_calls")
+    if isinstance(calls, list) and calls:
+        return [
+            {
+                "tool": call.get("tool") or "tool",
+                "summary": tool_summary(call.get("tool") or "tool", call.get("input")),
+                "input": call.get("input"),
+                "result": tool_result(call.get("tool") or "", call.get("result")) if "result" in call else None,
+            }
+            for call in calls
+            if isinstance(call, dict)
+        ]
+    return [
+        {
+            "tool": "shell",
+            "summary": re.sub(r"\s+", " ", str(call.get("command", ""))).strip(),
+            "input": {"command": call.get("command")},
+            "exit_code": call.get("exit_code"),
+            "result": None,
+        }
+        for call in session.get("commands") or []
+        if isinstance(call, dict)
+    ]
+
+
 def graph_view(root: Path, data_root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     """The graph a plugin session built, beside the same projection and rules run on the binder's truth documents."""
     run = child(root, run_id)
@@ -297,6 +379,10 @@ def case_detail(root: Path, data_root: Path, run_id: str, model: str, binder_id:
             "turns": trace_view(session, model)["turns"]
             + (trace_view(judgment, judgment.get("judge") or "Judge")["turns"] if judgment else [])
         },
+        "prompt": session.get("prompt"),
+        "steps": trace_steps(session),
+        "cli": "claude" if session.get("tool_calls") else "codex" if session.get("commands") else None,
+        "usage": {key: session.get(key) for key in ("cost_usd", "num_turns", "usage") if session.get(key) is not None},
         "input_mode": session.get("input_mode"),
         "wall_seconds": session.get("wall_seconds"),
         "extraction_model": session.get("extraction_model"),

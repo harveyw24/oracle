@@ -644,7 +644,7 @@ function runCaseView(result, run, model) {
       result.wall_seconds == null ? null : h("span", { class: "muted small" }, `${result.wall_seconds} s audit`),
       result.extraction_model ? h("span", { class: "muted small" }, `Tool extraction ${result.extraction_model} · ${usd(result.tool_cost_usd)}`) : null,
     ),
-    result.trace ? modelTraceView(result.trace) : null,
+    modelTraceView(result),
     result.has_graph ? graphSection(run.id, model.name, result.binder) : null,
     result.grades.length ? h("div", { class: "run-score-grid" }, result.grades.map((grade) =>
       h("section", { class: "run-card" }, h("h2", {}, scoreSource(grade.source)),
@@ -668,24 +668,7 @@ function runCaseView(result, run, model) {
           );
         })) : h("p", { class: "muted" }, keyRows ? "No labeled issues." : "Answer key unavailable for this run."),
       ),
-      h("section", { class: "run-card" },
-        h("h2", {}, "Auditor findings"),
-        result.predictions?.length ? h("ol", { class: "run-findings" }, result.predictions.map((row, i) =>
-          h("li", { id: `prediction-${i}` }, h("div", { class: "finding-head" }, severityBadge(row.severity), h("strong", {}, row.title ?? `Prediction ${i + 1}`)),
-            h("p", {}, row.description), runEvidence(result, row.documents ?? [])),
-        )) : h("p", { class: "muted" }, result.predictions ? "The auditor returned no findings." : "Audit pending."),
-      ),
     ),
-    result.grades.map((grade) => h("details", { class: "run-card run-decisions" },
-      h("summary", {}, `Grading decisions · ${scoreSource(grade.source)}`),
-      h("ul", {}, grade.matches.map((row) => h("li", {},
-        h("strong", {}, labels.get(row.index)?.title ?? `Expected finding ${row.index + 1}`),
-        ` · ${row.prediction == null ? "Missed" : `Prediction ${row.prediction + 1}`}`,
-        row.quote ? h("blockquote", {}, row.quote) : null, row.reason ? h("div", {}, row.reason) : null,
-      )), grade.extras.map((row) => h("li", {}, h("strong", {}, `Prediction ${row.prediction + 1} · ${humanize(row.label)}`),
-        row.reason ? h("div", {}, row.reason) : null,
-      ))),
-    )),
   );
 }
 
