@@ -73,11 +73,15 @@ A fresh directory pilot opens a copied binder in a read-only Codex session. The 
 uv run python -m oracle.calibrate --help
 uv run python -m oracle.calibrate --split dev --keys-only --run-dir runs/calibration-v1-answer-keys
 uv run python -m oracle.calibrate --split dev --binders dev-04 \
-  --models codex:gpt-5.6-terra --judge codex:gpt-6.2-sol \
+  --models codex:gpt-5.6-terra --judge codex:gpt-5.6-sol \
   --run-dir runs/calibration-directory-dev-04
 ```
 
-Each `answer-keys/<binder>.json` lists the labeled findings in expected order, with their severity, subject, issue details, and reference paths. Matching uses the key and auditor text. The grader returns a prediction ID and verbatim supporting quote for each hit. A second call adjudicates extras against the binder. Code validates the quotes and computes issue detection, severity, failure-mode coverage, ranking, and citation overlap. Treat missing sessions or judgments as incomplete. The requested GPT-6.2 Sol model was rejected by the smoke workspace's authenticated CLI catalog. The saved report and key can be reviewed in a capable session. See the [smoke result](results.md#contextual-directory-smoke).
+Each `answer-keys/<binder>.json` lists the labeled findings in expected order, with their severity, subject, issue details, and reference paths. Matching uses the key and auditor text. The grader returns a prediction ID and verbatim supporting quote for each hit. A second call adjudicates extras against the binder. Code validates the quotes and computes the five headline numbers per model: the blocker-weighted score, top blocker first, F1, issues found over expected, and false positives. `summary.json` keeps the raw counts behind them. Treat missing sessions or judgments as incomplete. Only the `gpt-5.6-*` Codex slugs are reachable on this account. `--judge` defaults to `codex:gpt-5.6-sol`.
+
+A Codex session is rejected if any logged command reaches outside its binder copy (`outside_workspace`). The account has a usage limit. When it is hit, every remaining session fails with a reset time, and rerunning the same command later resumes. Luna returns 429 when two of its sessions run at once, so run it with `--workers 1`. The manifest pins the model list, so give each model its own run directory to run them in parallel.
+
+The dashboard reads `runs/` beside the `data/` folder it serves. A dashboard started from another worktree does not show this worktree's runs.
 
 ## Full local calibration
 
@@ -95,7 +99,7 @@ Use a new run directory for a new cohort or settings. The manifest records hashe
 
 1. Record the hypothesis, failing case and finding, baseline run, dataset identity, and proposed change. Classify the failure as data or labels, reading or extraction, resolution or checks, or chat and workflow use.
 2. Run the baseline and candidate on the same binder snapshot. Hold grader and run settings fixed except for the variable under test. For a dataset or scorer change, rerun the baseline on the revised inputs. Preserve both outputs. Use a fresh extraction when measuring runtime and record whether caching was enabled.
-3. Check the targeted case, exact truth replay, and the relevant dev regression set. Compare severity-correct blocker and critical-issue recall, false blocker counts, ranking, evidence accuracy, and latency and cost where measured. Report missing measurements explicitly. Run the full dev set before promoting a change to the baseline.
+3. Check the targeted case, exact truth replay, and the relevant dev regression set. Compare the five headline numbers, evidence accuracy, and latency and cost where measured. Report missing measurements explicitly. Run the full dev set before promoting a change to the baseline.
 4. In [results.md](results.md), record run IDs, commands, model and settings, binder set, changed metric counts and denominators, new misses or false blockers, and the keep or revert decision. Promote a change only after examining critical regressions and documenting any accepted tradeoff.
 
 ## CLI backlog

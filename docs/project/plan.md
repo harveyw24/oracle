@@ -2,6 +2,10 @@
 
 Last updated 2026-12-12. Start here, then read [decisions.md](decisions.md) and the [evaluation runbook](eval-runbook.md). Baselines and experiment outcomes go in [results.md](results.md). Record significant decisions in [decisions.tsv](decisions.tsv) and reproducible gotchas in [learnings.md](learnings.md).
 
+## Current focus
+
+Dataset v3 is in progress on the `harder-binders` branch (worktree `oracle-harder`). Steps 1 to 4 have landed: the world manifest, the provenance check, catalog-derived expected findings, and five-number scoring. For the state and the next steps, read the [Next session section of dataset-v3.md](dataset-v3.md#next-session). New calibration runs default to Codex `gpt-5.6-luna` and `gpt-5.6-terra` auditors, with a `gpt-5.6-sol` judge.
+
 ## Product
 
 Oracle is a conversational agent for a site regulatory coordinator. The coordinator selects an eBinder folder and supplies the planned activation date. Oracle returns what is missing, expired or expiring soon, and inconsistent, ranked by what will block activation first. Follow-up questions can inspect evidence, explain a finding or priority, or rerun a workflow against the binder. The first profile is a US single-site interventional drug study under an IND, with a non-IND variant to exercise conditional requirements.
@@ -44,9 +48,9 @@ Keep each workstream in a separate worktree or owned file area. Give each experi
 
 ### 2. Earn a repeatable calibration baseline
 
-Pin the candidate dev dataset and its intended binder list. Smoke-test the runner on a single case. Then evaluate truth replay, the end-to-end audit, an informed single-prompt baseline, and contextual directory auditors. Give each directory auditor a fresh PDF-only binder copy, the situation, dates, and the reporting rubric. Use GPT-6.2 Sol or another verified capable grader to match the priority-ordered key to predictions, with a verified quote from each matched prediction. Evaluate the remaining predictions against the binder in a separate step. Use dev-03 and dev-04 as grader regressions for fabricated and swapped matches. The agreed Opus target is roughly 75% issue recall or lower on a qualified dev cohort. Check reading failures and case quality before using that target as a difficulty signal.
+Pin the candidate dev dataset and its intended binder list. Smoke-test the runner on a single case. Then evaluate truth replay, the end-to-end audit, an informed single-prompt baseline, and contextual directory auditors. Give each directory auditor a fresh PDF-only binder copy, the situation, dates, and the reporting rubric. Use GPT-5.6 Sol or another verified capable grader to match the priority-ordered key to predictions, with a verified quote from each matched prediction. Evaluate the remaining predictions against the binder in a separate step. Use dev-03 and dev-04 as grader regressions for fabricated and swapped matches. The agreed Opus target is roughly 75% issue recall or lower on a qualified dev cohort. Check reading failures and case quality before using that target as a difficulty signal.
 
-Report coverage and run completion, issue recall, severity-correct recall for hard blockers and critical deficiencies, false blockers on clean and trap cases, evidence accuracy, ranking, and latency and cost. Use a severity confusion matrix to distinguish detection from prioritization. Record the measured baseline and run identity in [results.md](results.md). Holdout is for milestone checks. Track the seen-family holdout and the exploratory unseen-family slice as separate results.
+Report coverage and run completion, then the five headline numbers: the blocker-weighted score, top blocker first, F1, issues found over expected, and false positives. Add latency and cost where they are measured. Severity agreement is not scored. Record the measured baseline and run identity in [results.md](results.md). Holdout is for milestone checks. Track the seen-family holdout and the exploratory unseen-family slice as separate results.
 
 ### 3. Deliver the first agent workflow end to end
 

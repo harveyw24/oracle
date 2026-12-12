@@ -1,6 +1,6 @@
 # Dataset v3 design
 
-Status: 2026-12-12. Step 1 landed (manifest and clean-world invariants); the rest is proposed. Builds on [dataset v2](dataset-v2.md). Sonnet 5.5 found all 18 labelled issues in five v2 binders. It also reported 37 valid findings that no label covered, and most of those came from generator artifacts. v3 has two aims. First, make the ground truth complete enough that "no other issues" is a claim we can test. Second, make the hard part finding the main blocker, not spotting any single defect.
+Status: 2026-12-12. Steps 1 to 4 landed on the `harder-binders` branch; steps 5 and 6 are proposed. See [Next session](#next-session). Builds on [dataset v2](dataset-v2.md). Sonnet 5.5 found all 18 labelled issues in five v2 binders. It also reported 37 valid findings that no label covered, and most of those came from generator artifacts. v3 has two aims. First, make the ground truth complete enough that "no other issues" is a claim we can test. Second, make the hard part finding the main blocker, not spotting any single defect.
 
 ## 1. The world manifest is the ground truth
 
@@ -100,8 +100,26 @@ If v3 is still easy for frontier auditors, vary the study type: IND drug, IDE de
 ## Order of work
 
 1. Done: manifest model and clean-world invariants, with `World` and the defects ported.
-2. Provenance check on rendered PDFs.
-3. Catalog and catalog-derived expected findings, cross-checked against `CHECKS`.
-4. Scoring: weighted recall, top-1 root, precision, F1 and the adjudication ledger.
+2. Done: provenance check on rendered PDFs (`provenance_violations`, run by `write`).
+3. Done: catalog-derived expected findings (`synth/catalog.py`), cross-checked against declared findings and `CHECKS` in `tests/test_synth.py`.
+4. Done: five-number scoring and the adjudication ledger (`data/adjudications.tsv`, header only so far). The dashboard shows the five numbers.
 5. Chained changes, distractors and sourced exemptions.
 6. Contract and budget document types, sponsor policy, then study types.
+
+## Next session
+
+State on 2026-12-12, branch `harder-binders` in the `oracle-harder` worktree. Main still holds v1 data and is used by another session.
+
+1. **Finish the Codex dev sweep.** It stopped at the Codex usage limit. Rerun both commands to resume; finished sessions are kept.
+
+   ```sh
+   uv run python -m oracle.calibrate --models codex:gpt-5.6-luna --workers 1 --run-dir runs/calibration-v3-dev-luna
+   uv run python -m oracle.calibrate --models codex:gpt-5.6-terra --workers 3 --run-dir runs/calibration-v3-dev-terra
+   ```
+
+   Luna has 8 of 15 sessions and 2 graded. Terra has 13 of 15 sessions and 12 graded. Terra's dev-02 and dev-04 will rerun: dev-02 really left the workspace, and dev-04 hit a guard false positive that is now fixed. Partial results are in [results.md](results.md#codex-dev-sweep-five-number-scoring-2026-12-12).
+2. **Adjudicate unlabelled findings.** The judge called 12 of terra's findings valid but unlabelled (`valid_unlabeled_findings` in the run's `summary.json`). Triage each into `data/adjudications.tsv` as a generator bug, a missing label, noise, or a false positive. Fix generator bugs and add missing labels before trusting the false-positive count.
+3. **Step 5, aimed at top blocker first.** Terra put a lesser issue first in 7 of 11 binders, and Sonnet 5.5 saturated recall on v2. Build competing blockers with different lead times, chained changes, unreferenced distractors, and near-miss traps such as a missing sponsor activation letter, which cannot exist before activation and which both Codex models ranked first on dev-12. Exemptions need a cited source first.
+4. **Then step 6** (contract and budget documents, sponsor policy, study types) and, when the branch is stable, merge `harder-binders` into main.
+
+To browse runs, start the dashboard from this worktree on another port: `uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'), port=8001)"`.
