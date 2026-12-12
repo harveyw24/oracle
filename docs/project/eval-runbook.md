@@ -81,6 +81,8 @@ Each `answer-keys/<binder>.json` lists the labeled findings in expected order, w
 
 A Codex session is rejected if any logged command reaches outside its binder copy (`outside_workspace`). The account has a usage limit. When it is hit, every remaining session fails with a reset time, and rerunning the same command later resumes. Luna returns 429 when two of its sessions run at once, so run it with `--workers 1`. The manifest pins the model list, so give each model its own run directory to run them in parallel.
 
+The manifest also pins the judge. To regrade saved sessions with another judge, copy the `*.session.json` files into a new run directory and pass `--judge`, for example `--judge claude:claude-opus-5-5`. Claude auditor sessions save every tool call with a truncated result (`tool_calls`). Check that each `file_path` is inside the temporary binder copy.
+
 The dashboard reads `runs/` beside the `data/` folder it serves. A dashboard started from another worktree does not show this worktree's runs.
 
 ## Full local calibration

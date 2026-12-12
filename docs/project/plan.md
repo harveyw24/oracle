@@ -4,7 +4,7 @@ Last updated 2026-12-12. Start here, then read [decisions.md](decisions.md) and 
 
 ## Current focus
 
-Dataset v3 is in progress on the `harder-binders` branch (worktree `oracle-harder`). Steps 1 to 4 have landed: the world manifest, the provenance check, catalog-derived expected findings, and five-number scoring. For the state and the next steps, read the [Next session section of dataset-v3.md](dataset-v3.md#next-session). New calibration runs default to Codex `gpt-5.6-luna` and `gpt-5.6-terra` auditors, with a `gpt-5.6-sol` judge.
+Dataset v3 is in progress on the `harder-binders` branch (worktree `oracle-harder`). Steps 1 to 4 have landed: the world manifest, the provenance check, catalog-derived expected findings, and five-number scoring. For the state and the next steps, read the [Next session section of dataset-v3.md](dataset-v3.md#next-session). The latest full sweep used Haiku 5.5 graded by Opus 5.5. The immediate next step is fixing the generator artifacts it surfaced. Codex `gpt-5.6-luna` with a `gpt-5.6-sol` judge remains available when the Codex usage limit allows.
 
 ## Product
 

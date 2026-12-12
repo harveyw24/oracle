@@ -114,3 +114,15 @@ Runs `runs/calibration-v3-dev-terra` and `runs/calibration-v3-dev-luna`, judge `
 | luna | 2 | 0.897 | 1/2 | 0.800 | 10/11 | 4 |
 
 Terra dev-02 and dev-04 were rejected by the workspace guard. dev-02 ran `find ..`. dev-04 is a guard false positive on `sed 's/ /__SP__/g'`. Terra also has 12 findings the judge called valid but unlabelled, which need adjudication before its false-positive count is trusted.
+
+## Haiku 5.5 dev sweep, Opus judge (2026-12-12)
+
+Run `runs/calibration-v3-dev-haiku-opus`, auditor `claude:claude-haiku-5-5`, judge `claude:claude-opus-5-5`, all 15 dev binders. Auditor cost $4.10 ($0.22 to $0.31 a binder). Judge calls are not metered.
+
+| Auditor | Binders | Score | Top blocker first | F1 | Found | False positives |
+|---|---|---|---|---|---|---|
+| haiku 5.5 | 15 | 0.995 | 10/13 | 0.298 | 46/47 | 206 |
+
+Haiku returned 15 to 23 findings per binder. The only miss was one dev-11 issue. Top-1 misses were dev-07, dev-11 and dev-12. In dev-07 the first finding was a real generator artifact (a license issued before the MD). The judge labelled 32 unmatched findings valid but unlabelled: license before degree (10), enrollment change missing from the Summary of Changes (8), CV chronology, and consent route or risks against the protocol or IB. All 912 Haiku tool calls stayed inside the temporary binder copy, with no permission denials.
+
+**Decision.** Recall alone no longer separates auditors. Fix the generator artifacts first, because they create unlabelled true findings and can take the first slot. Then build step 5 around top blocker first.

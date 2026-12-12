@@ -110,16 +110,15 @@ If v3 is still easy for frontier auditors, vary the study type: IND drug, IDE de
 
 State on 2026-12-12, branch `harder-binders` in the `oracle-harder` worktree. Main still holds v1 data and is used by another session.
 
-1. **Finish the Codex dev sweep.** It stopped at the Codex usage limit. Rerun both commands to resume; finished sessions are kept.
+1. **Fix the generator artifacts that Haiku surfaced.** Haiku 5.5, graded by Opus 5.5, reported 32 findings the judge called valid but unlabelled (`runs/calibration-v3-dev-haiku-opus`, `valid_unlabeled_findings` in `summary.json`). They are mostly generator bugs, and in dev-07 one of them took Haiku's first slot:
+   - a license issued before the holder's MD (10 findings);
+   - a protocol v2.0 enrollment change missing from the Summary of Changes (8);
+   - CV roles or certifications dated before the degree or experience they rely on;
+   - consent route and risks that disagree with the protocol or IB.
 
-   ```sh
-   uv run python -m oracle.calibrate --models codex:gpt-5.6-luna --workers 1 --run-dir runs/calibration-v3-dev-luna
-   uv run python -m oracle.calibrate --models codex:gpt-5.6-terra --workers 3 --run-dir runs/calibration-v3-dev-terra
-   ```
-
-   Luna has 8 of 15 sessions and 2 graded. Terra has 13 of 15 sessions and 12 graded. Terra's dev-02 and dev-04 will rerun: dev-02 really left the workspace, and dev-04 hit a guard false positive that is now fixed. Partial results are in [results.md](results.md#codex-dev-sweep-five-number-scoring-2026-12-12).
-2. **Adjudicate unlabelled findings.** The judge called 12 of terra's findings valid but unlabelled (`valid_unlabeled_findings` in the run's `summary.json`). Triage each into `data/adjudications.tsv` as a generator bug, a missing label, noise, or a false positive. Fix generator bugs and add missing labels before trusting the false-positive count.
-3. **Step 5, aimed at top blocker first.** Terra put a lesser issue first in 7 of 11 binders, and Sonnet 5.5 saturated recall on v2. Build competing blockers with different lead times, chained changes, unreferenced distractors, and near-miss traps such as a missing sponsor activation letter, which cannot exist before activation and which both Codex models ranked first on dev-12. Exemptions need a cited source first.
+   Add each as a clean-world invariant in `synth/validate.py`, fix the generator, regenerate, and confirm `git status` shows only the intended diffs. Record anything that is really a missing label in `data/adjudications.tsv`. The pharmacist delegation and GCP findings in dev-02 and dev-11 need a requirement decision first.
+2. **Regrade after the fix.** Rerun Haiku and Opus on the regenerated binders in a new run directory. The binder hashes change, so the old directory refuses them. Then resume the Codex luna sweep (`runs/calibration-v3-dev-luna`, 8 of 15 sessions, 2 graded, `--workers 1`) if a Codex comparison is still wanted. Terra was replaced by Haiku and its partial run is not being resumed.
+3. **Step 5, aimed at top blocker first.** Haiku found 46 of 47 issues but returned about 19 findings per binder (F1 0.30). Volume buys it recall, and it still put a lesser issue first in 3 of 13 binders. Build competing blockers with different lead times, chained changes, unreferenced distractors, and near-miss traps such as a missing sponsor activation letter, which cannot exist before activation and which both Codex models ranked first on dev-12. Exemptions need a cited source first.
 4. **Then step 6** (contract and budget documents, sponsor policy, study types) and, when the branch is stable, merge `harder-binders` into main.
 
-To browse runs, start the dashboard from this worktree on another port: `uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'), port=8001)"`.
+To browse runs, start the dashboard from this worktree on another port: `uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'), port=8001)"`. Each binder page shows the model trace: the auditor's prompt, findings, and tool calls or shell commands, then the judge's inputs and outputs for runs graded after `1925333`.
