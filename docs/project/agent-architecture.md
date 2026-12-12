@@ -167,4 +167,4 @@ Steps 1 to 5 can proceed now against frozen fixtures, alongside dataset qualific
 - **Harness.** Pydantic AI. Local models for development, Bedrock for rigorous testing.
 - **Hosting.** Bedrock on AWS is approved. The current binders are synthetic.
 - **v1 scope.** Identify issues and name the owner of each. No drafted requests.
-- **Open.** Should coordinators see the open-review observations, or only the team, until their accuracy is measured?
+- **Open review.** Observations stay internal. Only the team sees them, as registry backlog, until their accuracy is measured.
