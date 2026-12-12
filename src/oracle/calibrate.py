@@ -367,7 +367,6 @@ def calibrate_one(
 
 CLASS_WEIGHT = {1: 8, 2: 4, 3: 2, 4: 1}
 ADJUDICATIONS = Path("data/adjudications.tsv")
-DATASET_GAPS = {"valid_unlabeled", "missing_label", "generator_bug"}
 
 
 def load_adjudications(path: Path = ADJUDICATIONS) -> dict[tuple[str, str, str], str]:
@@ -390,16 +389,12 @@ def headline(truth: Truth, findings: list[dict], judgment: dict, labels: list[st
         weight = CLASS_WEIGHT[row["class"]]
         score["weight_expected"] += weight
         score["weight_found"] += weight * (verdict["prediction"] is not None)
-        if row["class"] <= 2:
-            score["main_expected"] += 1
-            score["main_found"] += verdict["prediction"] is not None
     if rows:
         top = min(row["class"] for row, _ in rows)
         score["binders_with_issues"] += 1
         score["top1_hits"] += any(v["prediction"] == 0 for row, v in rows if row["class"] == top)
     score["true_positives"] += len({v["prediction"] for _, v in rows if v["prediction"] is not None})
     score["false_positives"] += labels.count("false_positive")
-    score["dataset_gaps"] += sum(label in DATASET_GAPS for label in labels)
     return score
 
 
@@ -510,14 +505,12 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path =
         precision = rate(scores["true_positives"], scores["true_positives"] + scores["false_positives"])
         summary[model] = {
             "headline": {
-                "weighted_recall": rate(scores["weight_found"], scores["weight_expected"]),
-                "main_issue_recall": rate(scores["main_found"], scores["main_expected"]),
-                "top1_root": rate(scores["top1_hits"], scores["binders_with_issues"]),
-                "precision": precision,
-                "recall": recall,
+                "score": rate(scores["weight_found"], scores["weight_expected"]),
+                "top_blocker_first": rate(scores["top1_hits"], scores["binders_with_issues"]),
                 "f1": round(2 * precision * recall / (precision + recall), 3) if precision and recall else None,
+                "found": sum(hits.values()),
+                "expected": sum(totals.values()),
                 "false_positives": scores["false_positives"],
-                "dataset_gaps": scores["dataset_gaps"],
             },
             "requested_binders": [d.name for d in dirs],
             "binders": done,
@@ -653,10 +646,11 @@ def main() -> None:
         run_dir / "summary.json", {"judge": args.judge, "wall_seconds_this_invocation": elapsed, "models": summary}
     )
     for model, s in summary.items():
-        cost = f"auditor cost ${s['cost_usd']:.2f}" if s["cost_usd"] is not None else "auditor cost unavailable"
+        h = s["headline"]
         print(
-            f"{model}: recall {s['recall']} ({s['found']}/{s['expected']}) over {len(s['binders'])} binders, "
-            f"FP {s['false_positives']}, valid_unlabeled {s['valid_unlabeled']}, {cost}"
+            f"{model} over {len(s['binders'])} binders: score {h['score']}, "
+            f"top blocker first {h['top_blocker_first']}, F1 {h['f1']}, "
+            f"found {h['found']}/{h['expected']}, false positives {h['false_positives']}"
         )
     if stop.is_set():
         raise SystemExit("stopped by the cost or time guard")

@@ -160,4 +160,4 @@ def test_headline_weights_blockers_and_checks_the_first_finding():
     score = headline(truth, [{}], judgment, ["false_positive", "valid_unlabeled", "duplicate"])
     assert score["top1_hits"] == 1
     assert score["weight_found"] == {1: 8, 2: 4, 3: 2, 4: 1}[top]
-    assert (score["true_positives"], score["false_positives"], score["dataset_gaps"]) == (1, 1, 1)
+    assert (score["true_positives"], score["false_positives"]) == (1, 1)

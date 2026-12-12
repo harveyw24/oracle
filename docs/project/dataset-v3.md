@@ -41,18 +41,15 @@ Manifest
 
 ## 2. Scoring
 
-The headline metric is **weighted recall of blocker and critical issues**. Recall is reported per binder and pooled, together with **top-1 root**: whether the auditor's first item is the root issue of the binder's highest-priority chain.
+Each run reports five numbers per model:
 
-We also report **precision** and **F1** over all findings. Precision is only meaningful once unlabelled findings are judged, because a valid finding with no label is not a false positive. Each unlabelled finding is triaged into one of four classes:
+- **Score**: recall weighted toward blockers, with class weights 8, 4, 2 and 1 from blocker down to warning.
+- **Top blocker first**: the share of binders whose first finding is one of their highest-class expected issues.
+- **F1** over all findings.
+- **Issues found** over issues expected.
+- **False positives**.
 
-- a generator bug, to be fixed;
-- a missing label, to be added to the manifest;
-- acceptable noise, kept and not counted;
-- a false positive, counted.
-
-Decisions are recorded in `data/adjudications.tsv`, keyed by binder and finding text, so the triage carries over between runs. Missing labels count against the dataset, not the auditor.
-
-False negatives weigh more than false positives in the headline score. Precision is reported beside it, because each false positive costs a coordinator time to verify.
+Severity agreement is not scored. The only severity signal is whether the most urgent issue comes first. A valid finding with no label is not a false positive. Unlabelled findings are triaged as a generator bug, a missing label, acceptable noise or a false positive, and only false positives count. Decisions are recorded in `data/adjudications.tsv`, keyed by binder and finding text, so the triage carries over between runs. Missing labels count against the dataset, not the auditor.
 
 ## 3. Cases
 

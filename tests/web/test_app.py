@@ -100,7 +100,7 @@ def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
                         "expected": 2,
                         "recall_by_class": {"2": {"found": 1, "expected": 1}},
                         "severity_confusion": {"2->1": 1},
-                        "headline": {"weighted_recall": 0.8, "top1_root": 1.0},
+                        "headline": {"score": 0.8, "top_blocker_first": 1.0},
                         "per_binder": {"dev-04": {"expected": 2, "found": 1, "top1_hit": True, "false_positives": 3}},
                     }
                 },
@@ -114,7 +114,7 @@ def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
         reviewed, saved = overview["scores"]
         assert (reviewed["source"], reviewed["severity_correct"]) == ("Reviewed matches", 1)
         assert (saved["source"], saved["severity_correct"]) == ("saved judge", 0)
-        assert saved["headline"] == {"weighted_recall": 0.8, "top1_root": 1.0}
+        assert saved["headline"] == {"score": 0.8, "top_blocker_first": 1.0}
         assert (overview["cases"][0]["top1_hit"], overview["cases"][0]["false_positives"]) == (True, 3)
         result = client.get("/api/runs/test-run/models/codex%3Aauditor/binders/dev-04").json()
         assert result["key_source"] == "Rebuilt from benchmark fixture"

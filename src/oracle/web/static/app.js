@@ -486,14 +486,11 @@ function percent(value) {
 
 function headlineKpis(head) {
   return h("dl", { class: "run-kpis meta" },
-    meta("Blocker-weighted recall", h("strong", {}, percent(head.weighted_recall))),
-    meta("Main-issue recall", percent(head.main_issue_recall)),
-    meta("Top-1 is a main blocker", percent(head.top1_root)),
-    meta("Precision", percent(head.precision)),
-    meta("Recall", percent(head.recall)),
+    meta("Score", h("strong", {}, percent(head.score))),
+    meta("Top blocker first", percent(head.top_blocker_first)),
     meta("F1", head.f1 ?? "—"),
+    meta("Issues found", scoreRatio(head.found, head.expected)),
     meta("False positives", head.false_positives),
-    meta("Dataset gaps", head.dataset_gaps),
   );
 }
 
@@ -522,10 +519,10 @@ function runIndex(runs) {
         return h("div", { class: "run-model-row" },
           h("div", {}, h("strong", {}, model.name),
             h("div", { class: "small muted" }, `${model.graded} of ${model.requested} binders graded`)),
-          h("div", { class: "run-index-score", title: head ? "Blocker-weighted recall" : "Issue recall" },
-            h("strong", {}, head ? percent(head.weighted_recall) : score ? ratioPercent(score.found, score.expected) : "—"),
+          h("div", { class: "run-index-score", title: head ? "Score" : "Issue recall" },
+            h("strong", {}, head ? percent(head.score) : score ? ratioPercent(score.found, score.expected) : "—"),
             h("span", { class: "small muted" }, head
-              ? `top-1 ${percent(head.top1_root)} · F1 ${head.f1} · ${scoreSource(score.source)}`
+              ? `top blocker first ${percent(head.top_blocker_first)} · F1 ${head.f1} · ${head.found} of ${head.expected} issues · ${head.false_positives} false positives`
               : score ? `${score.found} of ${score.expected} issues · ${scoreSource(score.source)}`
               : "No score yet")),
           h("a", { href: runHash(run.id, model.name), class: "run-button" }, "View results"),
@@ -536,6 +533,8 @@ function runIndex(runs) {
 }
 
 function modelScorecard(score) {
+  if (score.headline) return h("section", { class: "run-card model-scorecard" },
+    h("h2", {}, scoreSource(score.source)), headlineKpis(score.headline));
   const { by_class: tiers, evidence_and_ranking: evidence, extra_findings: extras } = score;
   const metrics = [];
   if (evidence.matches_with_reference_paths) metrics.push(meta("Reference files cited",
@@ -546,7 +545,6 @@ function modelScorecard(score) {
   const tierRows = Object.entries(tiers).filter(([, row]) => row.expected > 0);
   return h("section", { class: "run-card model-scorecard" },
     h("h2", {}, scoreSource(score.source)),
-    score.headline ? headlineKpis(score.headline) : null,
     h("dl", { class: "run-kpis meta" },
       meta("Issue recall", h("strong", {}, ratioPercent(score.found, score.expected))),
       meta("Issues found", scoreRatio(score.found, score.expected)),
