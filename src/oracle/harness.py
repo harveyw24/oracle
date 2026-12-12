@@ -53,6 +53,14 @@ INSTRUCTIONS = """You audit a US clinical-trial site regulatory binder for activ
    Drop a check finding only when the documents contradict it."""
 
 
+def instructions_for(world_model: bool) -> str:
+    if not world_model:
+        return INSTRUCTIONS
+    from oracle.ontology.render import render
+
+    return f"{INSTRUCTIONS}\n\n{render()}"
+
+
 class Issue(BaseModel):
     title: str = Field(description="One sentence naming the person, record or version affected")
     severity: Literal["blocker", "critical", "important", "warning"]
@@ -226,7 +234,9 @@ def pydantic_model(spec: str, effort: str | None):
     raise ValueError(f"the PydanticAI loop takes ollama: or codex: models, got {spec!r}")
 
 
-def run_pydantic(binder: Binder, model, prompt: str, *, effort: str | None, request_limit: int) -> dict:
+def run_pydantic(
+    binder: Binder, model, prompt: str, *, effort: str | None, request_limit: int, instructions: str = INSTRUCTIONS
+) -> dict:
     from pydantic_ai import Agent, capture_run_messages
     from pydantic_ai.messages import ModelMessagesTypeAdapter, ToolCallPart, ToolReturnPart
     from pydantic_ai.models import Model
@@ -236,7 +246,7 @@ def run_pydantic(binder: Binder, model, prompt: str, *, effort: str | None, requ
 
     llm, settings = (model, ModelSettings()) if isinstance(model, Model) else pydantic_model(model, effort)
     agent = Agent(
-        llm, deps_type=Binder, output_type=Answer, instructions=INSTRUCTIONS, toolsets=[FunctionToolset(TOOLS)]
+        llm, deps_type=Binder, output_type=Answer, instructions=instructions, toolsets=[FunctionToolset(TOOLS)]
     )
     error, result = None, None
     with capture_run_messages() as captured:
@@ -276,7 +286,9 @@ def binder_args(binder: Binder) -> list[str]:
     ]  # fmt: skip
 
 
-def run_claude(binder: Binder, model: str, prompt: str, *, max_usd: float, timeout: int) -> dict:
+def run_claude(
+    binder: Binder, model: str, prompt: str, *, max_usd: float, timeout: int, instructions: str = INSTRUCTIONS
+) -> dict:
     from oracle.calibrate import clean_env, read_stream
 
     with tempfile.TemporaryDirectory(prefix="oracle-agent-") as temporary:
@@ -289,7 +301,7 @@ def run_claude(binder: Binder, model: str, prompt: str, *, max_usd: float, timeo
             "claude", "-p",
             "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {"oracle": server}}),
             "--setting-sources", "", "--no-session-persistence", "--disable-slash-commands",
-            "--system-prompt", INSTRUCTIONS,
+            "--system-prompt", instructions,
             "--model", model,
             "--output-format", "stream-json", "--verbose",
             "--json-schema", json.dumps(Answer.model_json_schema()),
@@ -317,21 +329,26 @@ def run_claude(binder: Binder, model: str, prompt: str, *, max_usd: float, timeo
 
 def run_session(
     binder: Binder, model, task: str, *, effort: str | None = None, request_limit: int = 40, max_usd: float = 1.0,
-    timeout: int = 1800,
+    timeout: int = 1800, world_model: bool = False,
 ) -> dict:  # fmt: skip
     """One agent session over a binder, in the shape calibrate saves for every auditor."""
     prompt = prompt_for(binder.context, task)
+    instructions = instructions_for(world_model)
     started = time.monotonic()
     if isinstance(model, str) and model.startswith("claude:"):
-        outcome = run_claude(binder, model.removeprefix("claude:"), prompt, max_usd=max_usd, timeout=timeout)
+        outcome = run_claude(
+            binder, model.removeprefix("claude:"), prompt, max_usd=max_usd, timeout=timeout, instructions=instructions
+        )
     else:
-        outcome = run_pydantic(binder, model, prompt, effort=effort, request_limit=request_limit)
+        outcome = run_pydantic(
+            binder, model, prompt, effort=effort, request_limit=request_limit, instructions=instructions
+        )
         if binder.meter:
             outcome["extraction"] = {"calls": binder.meter.calls, "cost_usd": round(binder.meter.cost_usd, 4)}
     extraction_cost = outcome.get("extraction", {}).get("cost_usd", 0.0)
     return {
         "prompt": prompt,
-        "condition": "oracle-agent",
+        "condition": "oracle-agent+onto" if world_model else "oracle-agent",
         "extraction_model": binder.extraction_model,
         "wall_seconds": round(time.monotonic() - started, 1),
         "tool_cost_usd": extraction_cost,
