@@ -195,3 +195,21 @@ def test_claude_stream_pairs_tool_calls_with_results_and_returns_the_final_paylo
     payload, calls = read_stream("\n".join(json.dumps(line) for line in lines))
     assert payload["structured_output"] == {"findings": []}
     assert calls == [{"tool": "Read", "input": {"file_path": "x.pdf"}, "result": "page 1"}]
+
+
+def test_grader_lists_the_answer_key_by_index_not_priority(tmp_path):
+    key = {
+        "expected_findings": [
+            {"index": 1, "priority": 1, "issue": "Unsigned Form FDA 1572"},
+            {"index": 0, "priority": 2, "issue": "Expired CLIA certificate"},
+        ]
+    }
+    prompts = []
+
+    def generate(system, prompt, schema):
+        prompts.append(prompt)
+        miss = {"prediction": None, "quote": None, "reason": "absent"}
+        return {"matches": {"0": miss, "1": miss}}
+
+    grade(tmp_path, key, [{"title": "Something else"}], generate, attempts=1, review_extras=False)
+    assert prompts[0].index("Expired CLIA certificate") < prompts[0].index("Unsigned Form FDA 1572")

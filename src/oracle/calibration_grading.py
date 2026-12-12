@@ -19,7 +19,7 @@ of the predicted severity. A reversed date relationship, a different subject or 
 does not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports
 the match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One
 prediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by
-each expected finding's index. The expected list is in priority order and each item has a stable index."""
+each expected finding's index field. The expected list is ordered by index; its priority field gives the rank."""
 
 EXTRA_SYSTEM = """Review the specified unmatched audit predictions against the binder documents and the answer key.
 For each target prediction, use valid_unlabeled for a supported material issue outside the answer key, duplicate
@@ -114,7 +114,9 @@ def grade(
     review_extras: bool = True,
 ) -> dict:
     numbered = [{"index": i, **row} for i, row in enumerate(predictions)]
-    context = f"ANSWER KEY\n{json.dumps(key, indent=2)}\n\nPREDICTIONS\n{json.dumps(numbered, indent=2)}"
+    # The key is stored in priority order; judges key decisions by list position, so list it by index.
+    by_index = {**key, "expected_findings": sorted(key["expected_findings"], key=lambda row: row["index"])}
+    context = f"ANSWER KEY\n{json.dumps(by_index, indent=2)}\n\nPREDICTIONS\n{json.dumps(numbered, indent=2)}"
     expected_indices = {row["index"] for row in key["expected_findings"]}
     matches = []
     if expected_indices and predictions:
