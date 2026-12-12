@@ -1,0 +1,52 @@
+from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from oracle.synth.dataset import load_truth
+from oracle.web import catalog
+from oracle.web.catalog import BinderDetail, BinderSummary, GroundTruth
+
+STATIC = Path(__file__).parent / "static"
+
+
+def create_app(data_root: Path) -> FastAPI:
+    app = FastAPI(title="oracle")
+
+    def binder_dir(binder_id: str) -> Path:
+        found = catalog.find_binder(data_root, binder_id)
+        if found is None:
+            raise HTTPException(404, f"No binder {binder_id}")
+        return found
+
+    @app.get("/api/binders")
+    def binders() -> list[BinderSummary]:
+        return catalog.list_binders(data_root)
+
+    @app.get("/api/binders/{binder_id}")
+    def binder(binder_id: str) -> BinderDetail:
+        return catalog.detail(binder_dir(binder_id))
+
+    @app.get("/api/binders/{binder_id}/truth")
+    def truth(binder_id: str) -> GroundTruth:
+        return catalog.ground_truth(load_truth(binder_dir(binder_id)))
+
+    @app.get("/api/binders/{binder_id}/files/{path:path}")
+    def document(binder_id: str, path: str) -> FileResponse:
+        pdf = catalog.resolve_document(binder_dir(binder_id), path)
+        if pdf is None:
+            raise HTTPException(404, "No such document in this binder")
+        return FileResponse(pdf, media_type="application/pdf")
+
+    @app.get("/", include_in_schema=False)
+    def index() -> FileResponse:
+        return FileResponse(STATIC / "index.html")
+
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    return app
+
+
+def serve(data_root: Path, host: str = "127.0.0.1", port: int = 8000) -> None:
+    uvicorn.run(create_app(data_root), host=host, port=port)

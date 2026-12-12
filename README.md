@@ -52,7 +52,7 @@ The full registry is `CHECKS` in `src/oracle/findings.py`, the single source of 
 | `src/oracle/naive.py` | Baseline: one prompt with the whole binder and the same check catalog. |
 | `src/oracle/evaluate.py` | Scores predictions against declared defects: precision, recall, tier-weighted recall, nDCG, clean-binder false positives, extraction accuracy. |
 | `src/oracle/synth/` | Synthetic benchmark: seeded world, truth documents, defects and traps, folder layouts, PDF renderer, binder specs. |
-| `src/oracle/web/` | Local web UI for browsing binders (in progress). |
+| `src/oracle/web/` | Local web UI: every binder, its folder tree, inline PDFs, and ground truth behind a toggle. See its `AGENTS.md`. |
 | `data/` | The benchmark: `data/{dev,holdout}/<id>/binder/` (what the auditor sees) and `truth.json` (defects, expected findings, true facts). |
 | `docs/research/` | Domain research. `verified/` holds cited, checked notes; the top level is the original unverified pack. |
 | `docs/project/` | Plan and status, decisions, learnings, and the decision trail (`decisions.tsv`). |
@@ -68,6 +68,12 @@ Because each defect declares its expected findings, running the rules on the tru
 ```bash
 uv sync
 uv run python -c "from pathlib import Path; from oracle.synth.dataset import SPECS, write; [write(s, Path('data')) for s in SPECS]"
+```
+
+Browse the binders at http://127.0.0.1:8000:
+
+```bash
+uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'))"
 ```
 
 The CLI (`oracle synth | audit | eval | ui`) is being added next. See `docs/project/plan.md`.

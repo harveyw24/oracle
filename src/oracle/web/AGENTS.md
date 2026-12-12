@@ -1,0 +1,43 @@
+# oracle.web
+
+A local viewer for the synthetic eBinder benchmark. It lists every binder in `data/`, shows each binder's folder tree with an inline PDF viewer, and has a Ground truth toggle that reveals injected defects, traps, expected findings, and each document's true facts. It is a dev tool today and will become the product UI, so ground truth stays behind the toggle.
+
+## Run
+
+```sh
+uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'))"
+uv run pytest tests/web -q
+```
+
+Open http://127.0.0.1:8000. There is no build step. Edit files in `static/` and reload the page.
+
+## Structure
+
+- `catalog.py` holds the view models and pure functions that build them from `data/`. It has no FastAPI imports.
+- `app.py` holds `create_app(data_root)` and `serve(...)`. Routes stay one or two lines each.
+- `static/index.html`, `static/app.js`, and `static/app.css` are the whole frontend. It uses vanilla JS with hash routing (`#/binders`, `#/binders/<id>`, `#/binders/<id>/doc/<path>`, `#/agent`).
+
+The API:
+
+| Route | Returns |
+| --- | --- |
+| `GET /api/binders` | `BinderSummary` list. Feeds both the sidebar and the overview table. |
+| `GET /api/binders/{id}` | `BinderDetail`, the header plus the folder tree read from the PDFs on disk. |
+| `GET /api/binders/{id}/truth` | `GroundTruth`, with defects, traps, ranked expected findings with likely documents, and facts by path. |
+| `GET /api/binders/{id}/files/{path}` | The PDF. Paths that leave `binder/` or are not PDFs return 404. |
+
+## Gotchas
+
+- The folder tree comes from the files on disk, not from `truth.json`. Binders without ground truth, such as real ones later, still browse.
+- `EVIDENCE_TYPES` in `catalog.py` maps a check id, or its family prefix, to document types. A document counts as evidence when its type matches and its subject (person, lab, or asset, keyed by `oracle.binder.person_key` and `lab_key`) is the finding's subject or it has no subject. The mapping is a review aid, not a scorer. Absence findings (`*.missing`) usually link to no document.
+- Nothing is cached server-side. Regenerating `data/` shows up on the next page load. The browser caches each API response per page load.
+- The `flat` layout puts every PDF in folder `.`. The tree shows those PDFs with no folder header.
+- Starlette decodes `%2F` in the file path before routing. `resolve_document` checks the resolved path, which is what makes traversal safe. Keep that check if you change the route.
+
+## Next sessions
+
+- **Run viewer.** Eval runs write `runs/<run_id>/<binder_id>.json`. Add `GET /api/runs` and `GET /api/runs/{run_id}/binders/{id}` that return predicted findings in the same shape as `ExpectedFinding`, so the truth panel's finding list can render both. Put the run selector in the top bar next to the Ground truth toggle, and add the run id to the hash route rather than to global state.
+- **Agent.** The Agent tab is a placeholder in `agentPanel()`. Give it its own API prefix (`/api/agent/...`). Keep it able to open a document through the existing `#/binders/<id>/doc/<path>` route instead of building a second viewer.
+- Keep the frontend framework-free and build-free until a real need forces a change. Add a view as one render function that returns elements built with `h(...)`. Never use `innerHTML` with data, because document text is untrusted input.
+- Ground truth must never leak into the default view. Only the overview table and the sidebar finding counts show truth-derived numbers, because they describe dataset coverage.
+- Test through `TestClient` against the real `data/` folder, and assert literal paths and values.

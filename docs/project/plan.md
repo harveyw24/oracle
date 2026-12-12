@@ -28,7 +28,7 @@ An agent that takes a site eBinder folder and returns what is missing, expired o
 | Naive baseline prompt | Written, not yet run | `src/oracle/naive.py` |
 | Scoring | Written, not yet run | `src/oracle/evaluate.py` |
 | CLI and eval runner (`runs/`) | **Next** | `src/oracle/cli.py` (to write) |
-| Binder viewer UI | In progress (background agent) | `src/oracle/web/` |
+| Binder viewer UI | Done, v1 (4 tests, browser-verified) | `src/oracle/web/` |
 | Synthetic realism review | Done; findings drive generator v2 | `docs/research/verified/synthetic-realism-review.md` |
 
 ## Next, in order
@@ -47,7 +47,7 @@ An agent that takes a site eBinder folder and returns what is missing, expired o
 4. **Evidence.** Page numbers and verbatim quotes per extracted field, checked against the page text deterministically.
 5. **Bedrock adapter** behind the same `LLM` interface. `strict_schema` already produces the closed, all-required schemas Bedrock needs.
 6. **Hill climbing.** One hypothesis per iteration on dev, logged with before and after metrics.
-7. **UI.** Run viewer (predictions against truth), then the chat and audit agent tab.
+7. **UI.** Run viewer (predictions against truth; `src/oracle/web/AGENTS.md` sketches the API), then the chat and audit agent tab. Small polish items: wide fact tables scroll sideways, enum values show raw, folders do not collapse.
 
 ## Open questions for the user
 
