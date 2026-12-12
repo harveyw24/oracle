@@ -31,6 +31,10 @@ An agent that takes a site eBinder folder and returns what is missing, expired o
 | Binder viewer UI | Done, v1 (4 tests, browser-verified) | `src/oracle/web/` |
 | Synthetic realism review | Done; findings drive generator v2 | `docs/research/verified/synthetic-realism-review.md` |
 
+## Direction change (2026-12-11, after user review)
+
+v2 replaces hand-written checks and named defects with a declarative requirements spec over a provenance-aware temporal graph, generic defect operators, a failure-mode registry with severity classes and resolution lead times, and calibration against uninformed LLMs. Read `docs/project/v2-design.md`. Running now: the uninformed calibration on v1 dev, a representation bakeoff (`prototypes/`), the viewer's organized-folder view, and lead-time research. The items below still apply, but steps 1 and 3 wait on the bakeoff result.
+
 ## Next, in order
 
 1. **CLI and runner.** `oracle synth`, `oracle audit BINDER --activation-date`, `oracle eval --system {oracle,pipeline,naive} --model provider:model --split dev`, `oracle ui`. Each eval writes `runs/<timestamp>-<system>-<model>/` with one JSON per binder and a `summary.json`.
