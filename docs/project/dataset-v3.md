@@ -95,7 +95,7 @@ If v3 is still easy for frontier auditors, vary the study type: IND drug, IDE de
 ## Step 1 outcome
 
 - `World` is now the manifest: a Pydantic model written to `data/<split>/<id>/manifest.json`, beside `truth.json` and outside the `binder/` folder auditors receive. It holds every fact the documents print, including per-person license state and dates, GCP provider and printed expiry, tasks, PI authorization date, training sessions, the IRB approval history and each signature date.
-- Defects run in two stages. 25 world defects and 2 world traps edit the manifest before `build`; 22 record defects and 6 record traps edit documents after. The two cascades have a part in each stage.
+- Defects run in two stages. 25 world defects and 2 world traps edit the manifest before `build`; 22 record defects and 6 record traps edit documents after. `staff_turnover` and the `departed_staff` trap have a part in each stage; `amendment_pending` is now purely a world change.
 - `clean_world_violations` checks 24 invariants on every unmodified manifest, with a 90-day margin past activation, and `make` refuses a world that breaks one.
 - Regenerating all 20 binders left every PDF and `truth.json` byte-identical except dev-12. There `consent_unapproved` used to rewrite the v2.0 consent in place as v3.0; it now adds consent v3.0 beside the approved v2.0. Truth replay stays exact.
 - The catalog moved to step 3, where its first consumer (catalog-derived expected findings) lands.
