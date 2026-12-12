@@ -100,7 +100,20 @@ GCP_PROVIDERS = [
 ]
 GCP_YEARS = 3
 TRAINING_YEARS = 3
-PHONE_SPANS = ((200, 989), (1000, 9999))
+AREA_CODES = {
+    "Boston": 617,
+    "Philadelphia": 215,
+    "Nashville": 615,
+    "Houston": 713,
+    "Ann Arbor": 734,
+    "Seattle": 206,
+    "Durham": 919,
+    "Columbus": 614,
+    "Denver": 303,
+    "Atlanta": 404,
+    "Rochester": 507,
+    "Baltimore": 410,
+}
 EXPECTED_REACTIONS = (
     "headache, nausea, fatigue, diarrhea, upper respiratory tract infection and transient elevation of liver "
     "transaminases"
@@ -437,6 +450,6 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         assets=assets,
         date_style=rng.choice(["iso", "us", "long", "dmy"]),
         planned_enrollment=random.Random(f"{seed}:enrollment").choice([180, 240, 300, 360]),
-        study_phone="({}) 555-{}".format(*(random.Random(f"{seed}:phone").randint(*span) for span in PHONE_SPANS)),
+        study_phone=f"({AREA_CODES[city]}) 555-{random.Random(f'{seed}:phone').randint(1000, 9999)}",
         faker=fake,
     )
