@@ -3,7 +3,20 @@ from pathlib import Path
 
 import pytest
 
-from oracle.calibrate import FINDINGS_SCHEMA, Budget, check_judgment, generate_local, run_session, summarize, write_json
+from oracle.calibrate import (
+    FINDINGS_SCHEMA,
+    PLUGIN_DIR,
+    PLUGIN_TOOLS,
+    Budget,
+    check_judgment,
+    generate_local,
+    plugin_conditions,
+    run_session,
+    session_command,
+    split_condition,
+    summarize,
+    write_json,
+)
 from oracle.calibration_grading import answer_key, check_matches, expected_rows, grade
 from oracle.llm import CodexCli, GenerationLimitExceeded, Ollama, strict_schema
 from oracle.synth.dataset import load_truth
@@ -195,3 +208,39 @@ def test_claude_stream_pairs_tool_calls_with_results_and_returns_the_final_paylo
     payload, calls = read_stream("\n".join(json.dumps(line) for line in lines))
     assert payload["structured_output"] == {"findings": []}
     assert calls == [{"tool": "Read", "input": {"file_path": "x.pdf"}, "result": "page 1"}]
+
+
+def test_plugin_condition_changes_only_plugin_flags():
+    base = session_command("claude-haiku-5-5")
+    plugin = session_command("claude-haiku-5-5", plugin=True)
+
+    assert split_condition("claude-haiku-5-5+oracle") == ("claude-haiku-5-5", True)
+    assert split_condition("claude-haiku-5-5") == ("claude-haiku-5-5", False)
+    assert plugin[plugin.index("--plugin-dir") + 1] == str(PLUGIN_DIR)
+    assert (PLUGIN_DIR / ".claude-plugin" / "plugin.json").is_file()
+    assert "--safe-mode" in base and "--safe-mode" not in plugin
+    assert "--disable-slash-commands" in base and "--disable-slash-commands" not in plugin
+    assert "--strict-mcp-config" in base and "--strict-mcp-config" in plugin
+    assert str(PLUGIN_DIR) in plugin[plugin.index("--mcp-config") + 1]
+    assert [a for a in plugin if a in PLUGIN_TOOLS] == PLUGIN_TOOLS
+    own = {"--plugin-dir", str(PLUGIN_DIR), "--mcp-config", plugin[plugin.index("--mcp-config") + 1], *PLUGIN_TOOLS}
+    shared = [a for a in plugin if a not in own]
+    assert shared == [a for a in base if a not in {"--safe-mode", "--disable-slash-commands"}]
+    assert base[base.index("--tools") + 1] == plugin[plugin.index("--tools") + 1] == "Read,Glob,Grep"
+
+
+def test_plugin_manifest_records_condition():
+    assert plugin_conditions(["claude:claude-haiku-5-5"]) == {}
+    assert list(plugin_conditions(["claude:claude-haiku-5-5", "claude:claude-haiku-5-5+oracle"])) == [
+        "claude:claude-haiku-5-5+oracle"
+    ]
+
+
+def test_mcp_server_lists_and_rejects_unknown_tool(tmp_path):
+    from oracle.mcp_server import handle
+
+    tools = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, tmp_path)["result"]["tools"]
+    assert [t["name"] for t in tools] == ["audit_binder"]
+    call = {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "other"}}
+    assert handle(call, tmp_path)["result"]["isError"] is True
+    assert handle({"jsonrpc": "2.0", "method": "notifications/initialized"}, tmp_path) is None
