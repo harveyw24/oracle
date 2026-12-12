@@ -1,6 +1,6 @@
 # Agent architecture
 
-Status: draft proposal, 2026-12-12. Builds on [D12](decisions.md#d12-oracle-is-the-chat-agent-and-binder-audit-is-its-first-workflow) (chat agent with the binder audit as its first workflow) and the [v2 verification design](v2-design.md). Items marked **spike** need a measured prototype before adoption.
+Status: accepted direction, 2026-12-12. Harness, hosting and v1 scope decided (section 10). Builds on [D12](decisions.md#d12-oracle-is-the-chat-agent-and-binder-audit-is-its-first-workflow) (chat agent with the binder audit as its first workflow) and the [v2 verification design](v2-design.md). Items marked **spike** need a measured prototype before adoption.
 
 ## 1. Principle
 
@@ -89,7 +89,6 @@ The tools are narrow and typed. Each returns structured data plus finding IDs. N
 | `query_facts(subject?, predicate?, document?)` | Assertions with provenance | Structured filters, not free Cypher/SPARQL |
 | `what_if(run, activation_date)` | Re-evaluates with new dates, returns finding diff | Reuses extraction, so it costs no LLM calls |
 | `compare_runs(a, b)` | Resolved, new and changed findings | After the coordinator uploads fixes |
-| `draft_request(finding_ids)` | Draft message to the owner (IRB, sponsor, staff) | Later. Never sends. |
 
 `what_if` and `compare_runs` are the features coordinators cannot get from a static checklist. "If activation slips to March, what changes?" and "did the new 1572 fix it?" are both answered by code in seconds.
 
@@ -107,7 +106,7 @@ The CLI keeps `oracle audit --json` as the canonical output. The panel and chat 
 
 ## 6. Harness
 
-Recommendation: a thin, model-agnostic tool loop in our own code, with Pydantic AI as the first candidate. **Spike** this against the Claude Agent SDK on one scripted conversation before committing.
+Decided: Pydantic AI for the chat agent and the extraction agent. Local Ollama models run development and conversation tests. Bedrock is used for rigorous evals and deployment.
 
 | Option | For | Against |
 |---|---|---|
@@ -154,7 +153,7 @@ The model matrix runs the read and audit layers across the section 7 candidates 
 
 1. **Provenance in extraction.** Add `(page, quote)` per field and a quote verifier. Use the dev-04 signature misreads as the regression. This unblocks evidence links, read verification and `needs_review`.
 2. **Run store and run identity.** `oracle audit` writes an immutable run, and repeated calls return it.
-3. **Chat tools over the current v1 report.** Implement `audit`, `get_finding`, `read_evidence` and `what_if` against today's checks. Run the harness spike here, wired to the existing Agent tab.
+3. **Chat tools over the current v1 report.** Implement `audit`, `get_finding`, `read_evidence` and `what_if` against today's checks with Pydantic AI, wired to the existing Agent tab.
 4. **Findings panel and evidence highlighting** in the viewer.
 5. **Conversation eval** with five scripted cases.
 6. **Swap verification to the v2 registry** after the bakeoff. Tools and UI are unchanged because they consume `Finding`.
@@ -163,8 +162,9 @@ The model matrix runs the read and audit layers across the section 7 candidates 
 
 Steps 1 to 5 can proceed now against frozen fixtures, alongside dataset qualification.
 
-## 10. Open questions for the owner
+## 10. Decisions and open questions
 
-- **Deployment and data.** Binders contain staff PII (license numbers, addresses) but rarely patient PHI. Is Bedrock in the user's AWS account acceptable for hosted calls, or must everything stay local?
-- **Who acts on findings.** Should `draft_request` exist at all in v1, or is a ranked list with owners enough?
-- **Open review.** Should unverified observations be shown to coordinators, or only to us as registry backlog, until their precision is measured?
+- **Harness.** Pydantic AI. Local models for development, Bedrock for rigorous testing.
+- **Hosting.** Bedrock on AWS is approved. The current binders are synthetic.
+- **v1 scope.** Identify issues and name the owner of each. No drafted requests.
+- **Open.** Should coordinators see the open-review observations, or only the team, until their accuracy is measured?
