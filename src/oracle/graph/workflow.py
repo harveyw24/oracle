@@ -1,9 +1,11 @@
+from typing import NamedTuple
+
 from pydantic import BaseModel
 
 from oracle.context import AuditContext
 from oracle.documents import Document
 from oracle.findings import Finding
-from oracle.graph.contract import Absent
+from oracle.graph.contract import Absent, Rule
 from oracle.graph.engine import verify
 from oracle.graph.profiles import TAXONOMY_VERSION, ProfileId, ProfileSelection, select_profile
 from oracle.graph.projection import project
@@ -19,23 +21,22 @@ class GraphCoverage(BaseModel):
     issue: str | None = None
 
 
-def verify_binder(
-    documents: list[Document],
-    context: AuditContext,
-    choice: ProfileId,
-    *,
-    extraction_complete: bool = True,
-) -> tuple[list[Finding], GraphCoverage]:
+class Plan(NamedTuple):
+    coverage: GraphCoverage
+    rules: tuple[Rule, ...]
+
+
+def plan_rules(documents: list[Document], choice: ProfileId, *, extraction_complete: bool = True) -> Plan:
     selection = select_profile(documents, choice)
     coverage = GraphCoverage(selection=selection)
     if selection.profile is None:
-        return [], coverage
+        return Plan(coverage, ())
 
     rules = selection.profile.rules
     if not documents:
         coverage.deferred_checks = sorted({rule.check for rule in rules})
         coverage.issue = "No document facts were available for verification."
-        return [], coverage
+        return Plan(coverage, ())
 
     evaluated = rules
     if not extraction_complete:
@@ -51,4 +52,17 @@ def verify_binder(
     checks = {rule.check for rule in evaluated}
     coverage.evaluated_checks = sorted(checks)
     coverage.deferred_checks = sorted({rule.check for rule in rules} - checks)
-    return verify(project(documents, context), evaluated), coverage
+    return Plan(coverage, evaluated)
+
+
+def verify_binder(
+    documents: list[Document],
+    context: AuditContext,
+    choice: ProfileId,
+    *,
+    extraction_complete: bool = True,
+) -> tuple[list[Finding], GraphCoverage]:
+    coverage, rules = plan_rules(documents, choice, extraction_complete=extraction_complete)
+    if not rules:
+        return [], coverage
+    return verify(project(documents, context), rules), coverage

@@ -17,6 +17,7 @@ from oracle.binder import lab_key, person_key, version_key
 from oracle.context import AuditContext
 from oracle.documents import DocType, Document, Facts
 from oracle.findings import CHECKS
+from oracle.graph.ontology import ontology
 from oracle.synth.dataset import Truth, binder_dirs, load_truth
 
 D = DocType
@@ -367,3 +368,12 @@ def resolve_document(binder_dir: Path, relative: str) -> Path | None:
     if target.is_relative_to(root) and target.is_file() and target.suffix == ".pdf":
         return target
     return None
+
+
+def ontology_view(data_root: Path) -> dict:
+    """Record kinds and fields are observed by projecting the dev binders' truth documents."""
+    sample = []
+    for binder in binder_dirs(data_root, "dev"):
+        truth = load_truth(binder)
+        sample.append((truth.documents, AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)))
+    return ontology(sample)

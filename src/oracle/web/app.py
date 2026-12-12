@@ -52,6 +52,17 @@ def create_app(data_root: Path, runs_root: Path | None = None) -> FastAPI:
             raise HTTPException(404, "No such evaluation case")
         return result
 
+    @app.get("/api/runs/{run_id}/models/{model}/binders/{binder_id}/graph")
+    def evaluation_graph(run_id: str, model: str, binder_id: str) -> dict:
+        result = runs.graph_view(run_dir, data_root, run_id, model, binder_id)
+        if result is None:
+            raise HTTPException(404, "No graph trace for this case")
+        return result
+
+    @app.get("/api/ontology")
+    def ontology() -> dict:
+        return catalog.ontology_view(data_root)
+
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
         return FileResponse(STATIC / "index.html")

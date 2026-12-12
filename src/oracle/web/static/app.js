@@ -13,6 +13,7 @@ const state = {
   runId: null,
   runModel: null,
   runBinder: null,
+  ontologyProfile: null,
   truth: localStorage.getItem("truth") === "on",
   view: localStorage.getItem("view") === "organized" ? "organized" : "filed",
   folders: new Map(),
@@ -44,6 +45,7 @@ const api = {
   binder: (id) => fetchJson(`/api/binders/${id}`),
   truth: (id) => fetchJson(`/api/binders/${id}/truth`),
   fileUrl: (id, path) => `/api/binders/${id}/files/${path.split("/").map(encodeURIComponent).join("/")}`,
+  ontology: () => fetchJson("/api/ontology"),
   runs: () => fetchJson("/api/runs", true),
   runCase: (run, model, binder) => fetchJson(
     `/api/runs/${encodeURIComponent(run)}/models/${encodeURIComponent(model)}/binders/${encodeURIComponent(binder)}`, true,
@@ -79,7 +81,8 @@ function binderHash(id, path = null) {
 
 function parseHash() {
   const [, section = "binders", id = null, kind, ...rest] = location.hash.split("/");
-  state.section = ["agent", "runs"].includes(section) ? section : "binders";
+  state.section = ["agent", "runs", "ontology"].includes(section) ? section : "binders";
+  state.ontologyProfile = state.section === "ontology" && id ? decodeURIComponent(id) : null;
   state.binderId = state.section === "binders" ? id : null;
   state.docPath = state.section === "binders" && kind === "doc" ? decodeURIComponent(rest.join("/")) : null;
   state.runId = state.section === "runs" && id ? decodeURIComponent(id) : null;
@@ -109,6 +112,14 @@ async function render() {
   try {
     if (state.section === "agent") {
       content.replaceChildren(agentPanel());
+      return;
+    }
+    if (state.section === "ontology") {
+      const ontology = await api.ontology();
+      if (version !== renderVersion) return;
+      side.replaceChildren();
+      content.replaceChildren(ontologyView(ontology, state.ontologyProfile));
+      delete content.dataset.binderId;
       return;
     }
     if (state.section === "runs") {
@@ -604,7 +615,7 @@ function runPage(runs, run, model, result) {
         "aria-current": m.name === model?.name ? "page" : null,
       }, m.name)),
     ) : null,
-    result ? runCaseView(result) : model ? modelResults(run, model) : runIndex(runs),
+    result ? runCaseView(result, run, model) : model ? modelResults(run, model) : runIndex(runs),
   );
 }
 
@@ -621,7 +632,7 @@ function severityBadge(severity) {
   return tierBadge({ blocker: "P0", critical: "P1", important: "P2", warning: "P3" }[severity], humanize(severity ?? "unknown"));
 }
 
-function runCaseView(result) {
+function runCaseView(result, run, model) {
   const primary = result.grades[0];
   const labels = new Map(result.key?.expected_findings.map((row) => [row.index, row]) ?? []);
   const accepted = new Map(primary?.matches.map((row) => [row.index, row.prediction]) ?? []);
@@ -631,8 +642,10 @@ function runCaseView(result) {
       h("a", { href: binderHash(result.binder), class: "run-button" }, "Open binder"),
       result.input_mode ? h("span", { class: "muted small" }, `Input ${humanize(result.input_mode)}`) : null,
       result.wall_seconds == null ? null : h("span", { class: "muted small" }, `${result.wall_seconds} s audit`),
+      result.extraction_model ? h("span", { class: "muted small" }, `Tool extraction ${result.extraction_model} · ${usd(result.tool_cost_usd)}`) : null,
     ),
     result.trace ? modelTraceView(result.trace) : null,
+    result.has_graph ? graphSection(run.id, model.name, result.binder) : null,
     result.grades.length ? h("div", { class: "run-score-grid" }, result.grades.map((grade) =>
       h("section", { class: "run-card" }, h("h2", {}, scoreSource(grade.source)),
         h("dl", { class: "meta" },

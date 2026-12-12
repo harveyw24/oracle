@@ -103,7 +103,7 @@ Each run reports five scores:
 
 It also reports auditor cost, grading cost and seconds per binder. Severity agreement is not scored.
 
-To compare raw Claude with Oracle's additions, add `+oracle` to a `claude:` model spec. That session gets the same prompt and binder plus the `plugins/oracle-audit` plugin: a skill describing the requirement ontology and an MCP tool, `audit_binder`, that runs the deterministic audit.
+To compare raw Claude with Oracle's additions, add `+oracle` to a `claude:` model spec. That session gets the same prompt and binder plus the `plugins/oracle-audit` plugin: a skill describing the requirement ontology and an MCP tool, `audit_binder`, that runs the deterministic audit. The tool extracts with the arm's own model (calibrate sets `ORACLE_EXTRACTION_MODEL`, for example `claude:claude-haiku-5-5`), adds its extraction cost to the session as `tool_cost_usd`, and writes the documents, records, rule firings and findings it produced to `<binder>.graph.json` beside the session (`ORACLE_TRACE_FILE`). The dashboard shows that graph against the truth documents' graph, and an Ontology page lists the profiles, record kinds, rules and TMF mapping.
 
 ## Key design decisions
 
