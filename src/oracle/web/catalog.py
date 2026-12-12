@@ -1,21 +1,77 @@
-"""What the viewer shows about a binder, built from the files on disk and its truth.json.
+"""What the viewer shows about a binder, built from the files on disk and a document's facts.
 
-The folder tree comes from the PDFs themselves, so it keeps working for binders without ground truth.
-Everything derived from truth.json beyond the header lives in `GroundTruth`.
+The as-filed tree comes from the PDFs themselves. The organized tree and the document table come from
+each document's facts, which today are the ground-truth facts and later will be the extractor's output.
+Everything else derived from truth.json beyond the header lives in `GroundTruth`.
 """
 
-from datetime import date
+from collections import defaultdict
+from datetime import date, timedelta
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
 
-from oracle.binder import lab_key, person_key
-from oracle.documents import DocType, Document
+from oracle.binder import lab_key, person_key, version_key
+from oracle.context import AuditContext
+from oracle.documents import DocType, Document, Facts
 from oracle.findings import CHECKS
 from oracle.synth.dataset import Truth, binder_dirs, load_truth
 
 D = DocType
+
+
+class Section(StrEnum):
+    """The canonical eBinder sections, in binder order (docs/research/verified/ebinder-structure.md section 2.2)."""
+
+    PROTOCOL = "Protocol and amendments"
+    BROCHURE = "Investigator's Brochure"
+    IRB = "IRB and ethics"
+    CONSENT = "Informed consent"
+    FDA_FORMS = "FDA forms and investigator statement"
+    FINANCIAL_DISCLOSURE = "Financial disclosure"
+    PERSONNEL = "Study personnel"
+    DELEGATION = "Delegation and training"
+    LABORATORY = "Laboratory"
+    EQUIPMENT = "Equipment"
+    CORRESPONDENCE = "Correspondence"
+
+
+SECTIONS: dict[DocType, Section] = {
+    D.PROTOCOL: Section.PROTOCOL,
+    D.PROTOCOL_SIGNATURE_PAGE: Section.PROTOCOL,
+    D.INVESTIGATOR_BROCHURE: Section.BROCHURE,
+    D.IRB_LETTER: Section.IRB,
+    D.CONSENT_FORM: Section.CONSENT,
+    D.FORM_1572: Section.FDA_FORMS,
+    D.FINANCIAL_DISCLOSURE: Section.FINANCIAL_DISCLOSURE,
+    D.CV: Section.PERSONNEL,
+    D.MEDICAL_LICENSE: Section.PERSONNEL,
+    D.GCP_CERTIFICATE: Section.PERSONNEL,
+    D.DELEGATION_LOG: Section.DELEGATION,
+    D.TRAINING_LOG: Section.DELEGATION,
+    D.LAB_CERTIFICATE: Section.LABORATORY,
+    D.LAB_NORMAL_RANGES: Section.LABORATORY,
+    D.EQUIPMENT_INVENTORY: Section.EQUIPMENT,
+    D.EQUIPMENT_CALIBRATION: Section.EQUIPMENT,
+    D.OTHER: Section.CORRESPONDENCE,
+}
+UNCLASSIFIED = "Unclassified"
+
+VERSION_FIELDS = ("version", "edition", "protocol_version")
+EFFECTIVE_FIELDS = (
+    "effective_date",
+    "approval_date",
+    "issue_date",
+    "completion_date",
+    "calibration_date",
+    "irb_approval_stamp_date",
+    "edition_date",
+    "version_date",
+    "letter_date",
+)
+EXPIRY_FIELDS = ("expiration_date", "next_due_date")
 
 EVIDENCE_TYPES: dict[str, set[DocType]] = {
     "irb": {D.IRB_LETTER},
@@ -55,14 +111,43 @@ class BinderSummary(BaseModel):
     defects: list[str]
 
 
-class Folder(BaseModel):
+class Signing(StrEnum):
+    SIGNED = "signed"
+    UNSIGNED = "unsigned"
+    NOT_APPLICABLE = "not_applicable"
+
+
+class Status(StrEnum):
+    CURRENT = "current"
+    EXPIRING = "expiring"
+    EXPIRED = "expired"
+    SUPERSEDED = "superseded"
+
+
+class DocumentRow(BaseModel):
+    """One row of the document table. Every field but the path is None when the document has no facts."""
+
     path: str
-    documents: list[str]
+    doc_type: DocType | None = None
+    version: str | None = None
+    signature: Signing | None = None
+    effective: date | None = None
+    expires: date | None = None
+    status: Status | None = None
+
+
+class Folder(BaseModel):
+    name: str
+    documents: list[str] = []
+    folders: list[Folder] = []
 
 
 class BinderDetail(BaseModel):
     summary: BinderSummary
-    folders: list[Folder]
+    facts_source: str
+    documents: dict[str, DocumentRow]
+    filed: Folder
+    organized: Folder
 
 
 class Injection(BaseModel):
@@ -111,20 +196,135 @@ def list_binders(data_root: Path) -> list[BinderSummary]:
     return [summarize(load_truth(d)) for d in binder_dirs(data_root, "all")]
 
 
-def folders(binder_root: Path) -> list[Folder]:
-    by_folder: dict[str, list[str]] = {}
-    for pdf in sorted(binder_root.rglob("*.pdf")):
-        path = pdf.relative_to(binder_root)
-        by_folder.setdefault(path.parent.as_posix(), []).append(path.as_posix())
-    return [Folder(path=folder, documents=docs) for folder, docs in sorted(by_folder.items())]
+def pdf_paths(binder_root: Path) -> list[str]:
+    return [pdf.relative_to(binder_root).as_posix() for pdf in sorted(binder_root.rglob("*.pdf"))]
+
+
+def filed(paths: list[str]) -> Folder:
+    """The folder tree as the site filed it. A flat binder is a root with documents and no folders."""
+    root = Folder(name="")
+    for path in paths:
+        folder = root
+        for part in path.split("/")[:-1]:
+            folder = next((f for f in folder.folders if f.name == part), None) or _append(folder, part)
+        folder.documents.append(path)
+    return root
+
+
+def _append(parent: Folder, name: str) -> Folder:
+    parent.folders.append(child := Folder(name=name))
+    return child
+
+
+def subfolder(facts: Facts) -> tuple[str, str] | None:
+    """(grouping key, folder name) for documents filed per person or per lab, as in the canonical layout."""
+    if SECTIONS[facts.doc_type] is Section.PERSONNEL and (name := getattr(facts, "person_name", None)):
+        key = person_key(name)
+        return key, ", ".join(part.capitalize() for part in reversed(key.split("-")))
+    if SECTIONS[facts.doc_type] is Section.LABORATORY:
+        lab = getattr(facts, "laboratory", None)
+        if name := getattr(facts, "laboratory_name", None) or (lab and lab.name):
+            return lab_key(name), name
+    return None
+
+
+def organized(paths: list[str], facts: dict[str, Facts]) -> Folder:
+    """Every document placed into its canonical section by type. Documents without facts go to Unclassified."""
+    sections = {section: Folder(name=f"{number:02d} {section}") for number, section in enumerate(Section, 1)}
+    unclassified = Folder(name=UNCLASSIFIED)
+    groups: dict[tuple[Section, str], Folder] = {}
+    type_order = list(DocType)
+    for path in sorted(paths, key=lambda p: (type_order.index(facts[p].doc_type) if p in facts else 0, p)):
+        if path not in facts:
+            unclassified.documents.append(path)
+            continue
+        section = SECTIONS[facts[path].doc_type]
+        folder = sections[section]
+        if group := subfolder(facts[path]):
+            key, name = group
+            if (section, key) not in groups:
+                groups[(section, key)] = _append(folder, name)
+            folder = groups[(section, key)]
+        folder.documents.append(path)
+    for folder in sections.values():
+        folder.folders.sort(key=lambda f: f.name.lower())
+    return Folder(name="", folders=[*sections.values(), *([unclassified] if unclassified.documents else [])])
+
+
+def _first(facts: Facts, fields: tuple[str, ...]) -> Any:
+    return next((value for field in fields if (value := getattr(facts, field, None))), None)
+
+
+def effective(facts: Facts) -> date | None:
+    signature = getattr(facts, "signature", None)
+    return _first(facts, EFFECTIVE_FIELDS) or (signature and signature.signed_date)
+
+
+def signing(facts: Facts) -> Signing:
+    if "signature" not in type(facts).model_fields:
+        return Signing.NOT_APPLICABLE
+    return Signing.SIGNED if facts.signature and facts.signature.signed else Signing.UNSIGNED
+
+
+def superseded(facts: dict[str, Facts]) -> set[str]:
+    """Paths replaced by a later version or a more recent document of the same kind for the same subject."""
+    lineages: dict[tuple, list[tuple[tuple, str]]] = defaultdict(list)
+    for path, f in facts.items():
+        lineage = (f.doc_type, subject(f), getattr(f, "certifier", None), getattr(f, "determination", None))
+        recency = (version_key(_first(f, VERSION_FIELDS)), effective(f) or date.min)
+        lineages[lineage].append((recency, path))
+    return {path for group in lineages.values() for recency, path in group if recency < max(group)[0]}
+
+
+def status(expires: date | None, ctx: AuditContext, *, is_superseded: bool = False) -> Status:
+    """Uses the thresholds of `AuditContext.lapse`: a record that lapses before planned activation is expired."""
+    if is_superseded:
+        return Status.SUPERSEDED
+    if expires is None:
+        return Status.CURRENT
+    if expires < ctx.activation_date:
+        return Status.EXPIRED
+    if expires < ctx.activation_date + timedelta(days=ctx.warning_days):
+        return Status.EXPIRING
+    return Status.CURRENT
+
+
+def document_rows(paths: list[str], facts: dict[str, Facts], ctx: AuditContext) -> dict[str, DocumentRow]:
+    old = superseded({p: facts[p] for p in paths if p in facts})
+    rows = {}
+    for path in paths:
+        if (f := facts.get(path)) is None:
+            rows[path] = DocumentRow(path=path)
+            continue
+        expires = _first(f, EXPIRY_FIELDS)
+        rows[path] = DocumentRow(
+            path=path,
+            doc_type=f.doc_type,
+            version=_first(f, VERSION_FIELDS),
+            signature=signing(f),
+            effective=effective(f),
+            expires=expires,
+            status=status(expires, ctx, is_superseded=path in old),
+        )
+    return rows
 
 
 def detail(binder_dir: Path) -> BinderDetail:
-    return BinderDetail(summary=summarize(load_truth(binder_dir)), folders=folders(binder_dir / "binder"))
+    truth = load_truth(binder_dir)
+    paths = pdf_paths(binder_dir / "binder")
+    # Ground-truth facts are a dev aid. Swap this line for the extractor's documents and nothing else changes.
+    facts, facts_source = {doc.path: doc.facts for doc in truth.documents}, "ground truth"
+    ctx = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
+    return BinderDetail(
+        summary=summarize(truth),
+        facts_source=facts_source,
+        documents=document_rows(paths, facts, ctx),
+        filed=filed(paths),
+        organized=organized(paths, facts),
+    )
 
 
-def document_subject(doc: Document) -> str | None:
-    facts = doc.facts
+def subject(facts: Facts) -> str | None:
     if name := getattr(facts, "person_name", None):
         return f"person:{person_key(name)}"
     lab = getattr(facts, "laboratory", None)
@@ -135,9 +335,11 @@ def document_subject(doc: Document) -> str | None:
     return None
 
 
-def evidence(check: str, subject: str, documents: list[Document]) -> list[str]:
+def evidence(check: str, finding_subject: str, documents: list[Document]) -> list[str]:
     types = EVIDENCE_TYPES.get(check) or EVIDENCE_TYPES.get(check.split(".")[0], set())
-    return [doc.path for doc in documents if doc.facts.doc_type in types and document_subject(doc) in (None, subject)]
+    return [
+        doc.path for doc in documents if doc.facts.doc_type in types and subject(doc.facts) in (None, finding_subject)
+    ]
 
 
 def ground_truth(truth: Truth) -> GroundTruth:

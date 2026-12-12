@@ -1,8 +1,19 @@
 const TIERS = ["P0", "P1", "P2", "P3"];
 const SPLITS = ["dev", "holdout"];
-const ACRONYMS = { irb: "IRB", ind: "IND", pi: "PI", cv: "CV", gcp: "GCP", id: "ID", ib: "IB", fdf: "FDF" };
+const ACRONYMS = { irb: "IRB", ind: "IND", pi: "PI", cv: "CV", gcp: "GCP", id: "ID", ib: "IB", fdf: "FDF", ecg: "ECG", bp: "BP" };
+const LAYOUTS = { florence: "Numbered folders", nih: "NIH-style tabs", flat: "No folders" };
+const VIEWS = { organized: "Organized", filed: "As filed" };
+const SIGNATURES = { signed: "Signed", unsigned: "Unsigned", not_applicable: "n/a" };
+const ENUM_VALUE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
 
-const state = { section: "binders", binderId: null, docPath: null, truth: localStorage.getItem("truth") === "on" };
+const state = {
+  section: "binders",
+  binderId: null,
+  docPath: null,
+  truth: localStorage.getItem("truth") === "on",
+  view: localStorage.getItem("view") === "filed" ? "filed" : "organized",
+  collapsed: new Set(),
+};
 const cache = new Map();
 
 function h(tag, attrs = {}, ...children) {
@@ -65,12 +76,18 @@ function parseHash() {
 }
 
 async function render() {
+  if (!location.hash && localStorage.getItem("lastBinders")) {
+    location.replace(localStorage.getItem("lastBinders"));
+    return;
+  }
   parseHash();
+  if (state.section === "binders") localStorage.setItem("lastBinders", location.hash || "#/binders");
   document.body.dataset.section = state.section;
   document.body.classList.toggle("truth-on", state.truth);
   for (const link of document.querySelectorAll(".sections a")) {
     link.classList.toggle("active", link.dataset.section === state.section);
   }
+  document.querySelector('.sections a[data-section="binders"]').href = localStorage.getItem("lastBinders") ?? "#/binders";
   const content = document.getElementById("content");
   try {
     if (state.section === "agent") {
@@ -79,7 +96,7 @@ async function render() {
     }
     const binders = await api.binders();
     const sameBinder = content.dataset.binderId === String(state.binderId);
-    const scrolled = [".tree", ".truth"].map((sel) => [sel, document.querySelector(sel)?.scrollTop ?? 0]);
+    const scrolled = [".browser", ".truth"].map((sel) => [sel, document.querySelector(sel)?.scrollTop ?? 0]);
     document.getElementById("sidebar").replaceChildren(sidebar(binders));
     content.replaceChildren(state.binderId ? await binderView(state.binderId) : overview(binders));
     content.dataset.binderId = state.binderId;
@@ -87,6 +104,7 @@ async function render() {
       const el = document.querySelector(sel);
       if (el) el.scrollTop = top;
     }
+    document.querySelector(".doc-row.active")?.scrollIntoView({ block: "nearest" });
   } catch (error) {
     content.replaceChildren(h("div", { class: "empty" }, `Could not load: ${error.message}`));
   }
@@ -146,7 +164,7 @@ function overview(binders) {
             h("td", {}, h("span", { class: `split split-${b.split}` }, b.split)),
             h("td", { class: "mono" }, b.id),
             h("td", {}, b.note),
-            h("td", {}, b.layout),
+            h("td", {}, LAYOUTS[b.layout] ?? b.layout),
             h("td", {}, b.under_ind ? "Yes" : "No"),
             TIERS.map((t) => countCell(b.findings_by_tier[t], t)),
             h("td", { class: "num" }, findingCount(b)),
@@ -168,7 +186,7 @@ async function binderView(id) {
   const s = detail.summary;
   return h(
     "div",
-    { class: "binder" },
+    { class: `binder ${state.docPath ? "reading" : "browsing"}` },
     h(
       "header",
       { class: "binder-head" },
@@ -176,13 +194,14 @@ async function binderView(id) {
       h(
         "dl",
         { class: "meta" },
-        meta("Layout", s.layout),
+        meta("Filed as", LAYOUTS[s.layout] ?? s.layout),
         meta("Regulation", s.under_ind ? "IND study" : "Non-IND study"),
         meta("Audit date", s.as_of),
         meta("Planned activation", s.activation_date),
+        meta("Types and status from", h("span", { class: "source", title: "Document types, dates and status come from these facts" }, detail.facts_source)),
       ),
     ),
-    h("div", { class: "binder-body" }, folderTree(detail, truth), viewer(id), truth ? truthPanel(id, truth) : null),
+    h("div", { class: "binder-body" }, browser(detail, truth), state.docPath ? viewer(id) : null, truth ? truthPanel(id, truth) : null),
   );
 }
 
@@ -190,42 +209,104 @@ function meta(label, value) {
   return h("div", {}, h("dt", {}, label), h("dd", {}, value));
 }
 
-function folderTree(detail, truth) {
+async function switchView(view) {
+  state.view = view;
+  localStorage.setItem("view", view);
+  const [detail, truth] = await Promise.all([api.binder(state.binderId), state.truth ? api.truth(state.binderId) : null]);
+  document.querySelector(".browser").replaceWith(browser(detail, truth));
+  document.querySelector(".doc-row.active")?.scrollIntoView({ block: "nearest" });
+}
+
+function browser(detail, truth) {
   const tiersByDoc = new Map();
   for (const finding of truth?.expected ?? []) {
     for (const path of finding.documents) {
       if (!tiersByDoc.has(path) || finding.tier < tiersByDoc.get(path)) tiersByDoc.set(path, finding.tier);
     }
   }
-  const shown = new Set();
-  const rows = [];
-  for (const folder of detail.folders) {
-    const parts = folder.path === "." ? [] : folder.path.split("/");
-    parts.forEach((name, depth) => {
-      const prefix = parts.slice(0, depth + 1).join("/");
-      if (shown.has(prefix)) return;
-      shown.add(prefix);
-      rows.push(h("div", { class: "folder", style: `--depth:${depth}` }, name));
-    });
-    for (const path of folder.documents) {
-      const tier = tiersByDoc.get(path);
-      const docType = truth?.facts[path]?.doc_type;
-      rows.push(
-        h(
-          "a",
-          {
-            href: binderHash(detail.summary.id, path),
-            class: `doc ${path === state.docPath ? "active" : ""}`,
-            style: `--depth:${parts.length}`,
-            title: path,
-          },
-          h("span", { class: "doc-name" }, basename(path)),
-          docType ? h("span", { class: "doc-tags" }, h("span", { class: "doc-type" }, humanize(docType)), tier ? tierBadge(tier) : null) : null,
+  const root = detail[state.view];
+  const ctx = { detail, tiersByDoc, prefix: `${detail.summary.id}:${state.view}` };
+  const flat = state.view === "filed" && !root.folders.length;
+  return h(
+    "section",
+    { class: "browser" },
+    h(
+      "div",
+      { class: "browser-bar" },
+      h(
+        "div",
+        { class: "segmented", role: "tablist" },
+        Object.entries(VIEWS).map(([view, label]) =>
+          h("button", { type: "button", role: "tab", "aria-selected": String(view === state.view), class: view === state.view ? "active" : null, onclick: () => switchView(view) }, label),
         ),
-      );
-    }
-  }
-  return h("nav", { class: "tree" }, rows);
+      ),
+      h("span", { class: "muted small" }, `${Object.keys(detail.documents).length} documents`),
+    ),
+    flat ? h("div", { class: "notice" }, "Filed with no folders. Every document sits at the top level of the binder. Switch to Organized to see them by section.") : null,
+    h(
+      "div",
+      { class: "doc-grid" },
+      h("div", { class: "row grid-head" }, ["Name", "Type", "Version", "Signature", "Effective", "Expires / due", "Status"].map((c, i) => h("span", { class: `c${i}` }, c))),
+      root.documents.map((path) => docRow(ctx, path, 0)),
+      root.folders.map((folder) => folderNode(ctx, folder, folder.name, 0)),
+    ),
+  );
+}
+
+function folderDocs(folder) {
+  return [...folder.documents, ...folder.folders.flatMap(folderDocs)];
+}
+
+function folderNode(ctx, folder, key, depth) {
+  const docs = folderDocs(folder);
+  const head = [
+    h("span", { class: "c0 folder-name" }, h("span", { class: "chevron" }), h("span", { class: "folder-icon" }), folder.name, h("span", { class: "folder-count" }, docs.length)),
+    h("span", { class: "c6" }, attention(docs.map((p) => ctx.detail.documents[p].status))),
+  ];
+  if (!docs.length) return h("div", { class: "row folder-row empty-folder", style: `--depth:${depth}`, title: "Nothing filed in this section" }, head);
+  const id = `${ctx.prefix}:${key}`;
+  return h(
+    "details",
+    {
+      class: "folder",
+      open: !state.collapsed.has(id),
+      ontoggle: (e) => (e.currentTarget.open ? state.collapsed.delete(id) : state.collapsed.add(id)),
+    },
+    h("summary", { class: "row folder-row", style: `--depth:${depth}` }, head),
+    folder.documents.map((path) => docRow(ctx, path, depth + 1)),
+    folder.folders.map((sub) => folderNode(ctx, sub, `${key}/${sub.name}`, depth + 1)),
+  );
+}
+
+function attention(statuses) {
+  const counts = ["expired", "expiring"].map((s) => [s, statuses.filter((x) => x === s).length]).filter(([, n]) => n);
+  return counts.map(([s, n]) => h("span", { class: `chip chip-${s}` }, `${n} ${s}`));
+}
+
+function docRow(ctx, path, depth) {
+  const row = ctx.detail.documents[path];
+  const tier = ctx.tiersByDoc.get(path);
+  return h(
+    "a",
+    { href: binderHash(ctx.detail.summary.id, path), class: `row doc-row ${path === state.docPath ? "active" : ""}`, style: `--depth:${depth}`, title: path },
+    h("span", { class: "c0 doc-name" }, h("span", { class: "file-icon" }), h("span", { class: "doc-label" }, basename(path).replace(/\.pdf$/i, "")), tier ? tierBadge(tier) : null),
+    h("span", { class: "c1" }, row.doc_type ? humanize(row.doc_type) : h("span", { class: "muted" }, "Unknown")),
+    h("span", { class: "c2" }, row.version ?? ""),
+    h("span", { class: `c3 sig sig-${row.signature}` }, row.signature ? SIGNATURES[row.signature] : ""),
+    h("span", { class: "c4 date" }, row.effective ?? ""),
+    h("span", { class: "c5 date" }, row.expires ?? ""),
+    h("span", { class: "c6" }, row.status ? statusChip(row, ctx.detail.summary) : null),
+  );
+}
+
+function statusChip(row, summary) {
+  const why = {
+    expired: row.expires < summary.as_of ? `Expired ${row.expires}` : `Lapses ${row.expires}, before planned activation on ${summary.activation_date}`,
+    expiring: `Expires ${row.expires}, within 90 days of planned activation on ${summary.activation_date}`,
+    superseded: "A later version, or a more recent document of the same kind for the same subject, is in the binder",
+    current: row.expires ? `Valid through ${row.expires}` : "No expiry",
+  }[row.status];
+  return h("span", { class: `chip chip-${row.status}`, title: why }, humanize(row.status));
 }
 
 function viewer(id) {
@@ -234,7 +315,12 @@ function viewer(id) {
   return h(
     "section",
     { class: "viewer" },
-    h("div", { class: "viewer-bar" }, h("span", { class: "mono" }, state.docPath), h("a", { href: url, target: "_blank" }, "Open in new tab")),
+    h(
+      "div",
+      { class: "viewer-bar" },
+      h("span", { class: "mono" }, state.docPath),
+      h("span", { class: "viewer-actions" }, h("a", { href: url, target: "_blank" }, "Open in new tab"), h("a", { href: binderHash(id), title: "Close the document and show the full table" }, "Close")),
+    ),
     h("iframe", { src: `${url}#navpanes=0&view=FitH`, title: state.docPath }),
   );
 }
@@ -296,11 +382,12 @@ function isAddress(value) {
 }
 
 function factValue(value) {
-  if (value === null || value === "") return h("span", { class: "muted" }, "—");
+  if (value === null || value === "") return h("span", { class: "muted" }, "none");
   if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (typeof value === "string" && ENUM_VALUE.test(value)) return humanize(value);
   if (Array.isArray(value)) {
     if (!value.length) return h("span", { class: "muted" }, "none");
-    return value.every(isRecord) ? factTable(value) : value.map(String).join(", ");
+    return value.every(isRecord) ? recordList(value) : value.map((v) => (typeof v === "string" && ENUM_VALUE.test(v) ? humanize(v) : String(v))).join(", ");
   }
   if (isRecord(value)) {
     return isAddress(value) ? Object.values(value).filter(Boolean).join(", ") : factList(value);
@@ -308,17 +395,15 @@ function factValue(value) {
   return String(value);
 }
 
-function factTable(rows) {
-  const keys = [...new Set(rows.flatMap(Object.keys))];
+function recordList(records) {
   return h(
-    "div",
-    { class: "fact-table-wrap" },
-    h(
-      "table",
-      { class: "fact-table" },
-      h("thead", {}, h("tr", {}, keys.map((k) => h("th", {}, humanize(k))))),
-      h("tbody", {}, rows.map((row) => h("tr", {}, keys.map((k) => h("td", {}, factValue(row[k] ?? null)))))),
-    ),
+    "ol",
+    { class: "records" },
+    records.map((record, i) => {
+      const [[firstKey, first], ...rest] = Object.entries(record);
+      const titled = typeof first === "string" && first;
+      return h("li", {}, h("div", { class: "record-title" }, titled ? first : `${i + 1}`), factList(Object.fromEntries(titled ? rest : [[firstKey, first], ...rest])));
+    }),
   );
 }
 
