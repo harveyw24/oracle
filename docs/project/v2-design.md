@@ -21,6 +21,8 @@ Domain correctness of the spec is checked by people: the cited research and a re
 
 ## 3. Graph model
 
+Use the shared taxonomy for entity types and relationships. The selected requirement profile defines the constraints to evaluate. The study graph holds binder assertions, including protocol-specific obligations. The verifier traverses that graph and returns the matched evidence or the expected relationship it could not establish. Graph representation is an implementation choice behind this workflow. [Ontology-backed audit workflow](agent-architecture.md#the-ontology-backed-audit-workflow)
+
 **Nodes.**
 - *Study entities:* Study, Site, ProtocolVersion, ConsentVersion, IB edition.
 - *Parties:* Person; Organization (sponsor, IRB, laboratory).

@@ -15,7 +15,7 @@ The binder audit is the first workflow the agent can call. `oracle audit` and ch
 | Facts, v1 verifier, and generator | Shared typed facts, 38 checks, 17 deterministic synthetic binders. Exact truth replay agrees on 12 dev binders and 31 labels. | `src/oracle/documents.py`, `src/oracle/checks/`, `src/oracle/synth/` |
 | Binder audit workflow | Live local Ollama on dev-04 processed 37 PDFs, found both labels, and added three signature findings. Text and JSON output. | `src/oracle/agent.py`, `src/oracle/cli.py` |
 | Eval and calibration | Truth replay, ranked answer key export, and contextual Codex directory audit available. The directory smoke case found both labels at the expected severity. Two prior local whole-text auditors ran the full v1 dev cohort. The repeatable frontier, pipeline, and informed single-prompt baselines are pending. | `src/oracle/evaluate.py`, `src/oracle/naive.py`, `src/oracle/calibrate.py`, [results.md](results.md) |
-| Verification design | Temporal graph with provenance, declarative requirements, generic defects, and failure-mode registry proposed. Representation pending bakeoff. | [v2-design.md](v2-design.md) |
+| Verification design | Shared taxonomy, versioned requirement profiles, and a temporal study graph with provenance. Both backends matched the in-scope labels on the frozen development snapshot. | [v2-design.md](v2-design.md), [bakeoff runbook](../../prototypes/graph_bakeoff/README.md) |
 | Agent architecture | Draft: chat tools, run store, provenance, presentation, model roles. | [agent-architecture.md](agent-architecture.md) |
 | Web | FastAPI binder and PDF viewer with a developer truth toggle. Evaluation Runs shows ranked keys, predictions, and saved or reviewed grades. The Agent tab is a placeholder. | `src/oracle/web/AGENTS.md` |
 
@@ -55,6 +55,8 @@ Connect chat to the same audit entry point as the CLI. Bind the session to a sel
 ### 4. Iterate with the harness
 
 Add pipeline and agent variants to the runner. Score the workflow and the conversation independently so errors can be attributed to extraction, verification, tool selection, or presentation. Give development agents a saved failing case, the runbook, and one change hypothesis. Compare each candidate with the baseline on the same dev inputs and a broader regression set. Add tools or skills when a measured failure calls for them. Initial examples are OCR for unreadable scans, targeted signature inspection for the dev-04 errors, and provenance-backed verification for conflicting records. Track accuracy and runtime or cost together. Provider expansion, including Bedrock, can proceed independently when needed for an experiment.
+
+Use the same base model and audit report to test what taxonomy and requirement lookups add to the conversation. Measure evidence selection, explanations, and handling of unknowns on a protocol-dependent requirement. [Agent eval design](agent-architecture.md#measure-what-the-ontology-adds-to-the-agent)
 
 ## Policy questions
 

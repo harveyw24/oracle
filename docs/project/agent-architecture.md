@@ -37,6 +37,22 @@ Chat agent (Sonnet)  ── tools ──►  Audit service  ──►  Run store
 
 **Open review** is an optional, separately labelled pass. A strong model reads the inventory and the findings, then lists possible issues the registry does not cover. Its output is "observations, unverified". These are never merged into the ranked list. They feed the registry backlog after a person reviews them. This is where the uninformed-model calibration result becomes a product feature, not just a dataset difficulty check.
 
+### The ontology-backed audit workflow
+
+- **Shared taxonomy.** Use stable identifiers, definitions, and aliases for documents, study entities, and relationships. Map site documents to the provisional CDISC Investigator Site File Reference Model and its TMF equivalents where they fit. Use CDISC USDM and ICH M11 to guide mappings for structured study and protocol concepts. Record the source version for each mapping. [CDISC site and trial master file models](https://www.cdisc.org/tmf) · [CDISC USDM](https://www.cdisc.org/ddf) · [ICH M11](https://ich.org/guidelines/m11/)
+- **Requirement profile.** A versioned set of applicability conditions, graph patterns, policy sources, and finding metadata for a scope such as US single-site IND activation. Build profiles offline from reviewed sources. Models can propose mappings or rules during authoring. The registry holds the reviewed rules used in each run.
+- **Study graph.** Claims extracted from the binder about this study, its protocol versions, and site records. Include study-specific obligations, such as equipment required by the current protocol, with their source page and quote. Preserve conflicting and superseded claims so the verifier can distinguish them.
+
+Ingest the binder and identify the study context from its documents and coordinator input. Load the applicable profile and taxonomy, then project the typed facts into the study graph. Evaluate the applicable rules and save the profile version, coverage, findings, and evidence in the audit run. Track which protocol obligations were checked, which have inconclusive evidence, and which the verifier does not yet support. Surface an unclear profile as a coverage issue.
+
+The agent invokes the audit and receives structured findings. It can look up requirements, follow evidence to source pages, and request targeted extraction or a recheck when evidence is unclear. It explains why issues matter in activation order and what evidence would resolve them. The verifier owns the recorded findings and their order. A skill can help the agent explain a remediation process when the registry and evidence support it.
+
+For example, a protocol can require a refrigerated centrifuge. The verifier follows that obligation to the site's equipment inventory and checks whether a calibration record covers the matching asset through planned activation. The agent can show which protocol passage creates the obligation and what record the site needs to supply or confirm.
+
+### Measure what the ontology adds to the agent
+
+Start with one protocol-dependent requirement on qualified development cases. Run the same base model with the same question, binder, saved audit, and evidence tools. Add taxonomy and requirement lookups to one condition. Compare whether the agent identifies the obligation, follows the right evidence, handles unreadable inputs, and explains an action consistent with the saved finding. Record tool calls, grounding errors, and cost. Evaluate graph verification separately against independently reviewed labels.
+
 ## 3. Data shapes
 
 ```python
