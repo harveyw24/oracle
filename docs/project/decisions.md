@@ -1,0 +1,60 @@
+# Major decisions
+
+Each entry states the decision, the reason, and what would change it. The dated trail is in `decisions.tsv`.
+
+## D1. One typed fact model per document type, shared by generator and extractor
+
+`src/oracle/documents.py` defines a Pydantic model per document type (Form 1572, IRB letter, CV, and so on). The generator renders these facts into PDFs and stores them as ground truth. The extractor asks an LLM to fill the same models from PDF text.
+
+Why: the eval can run the rules on perfect facts (the "oracle" system) and on LLM-extracted facts (the "pipeline" system). The gap between the two runs is the extraction error, and per-document comparison against truth shows exactly which field the LLM got wrong. A miss is always attributable to extraction or to reasoning.
+
+## D2. Rules are plain Python functions over a resolved binder, not an ontology or graph database
+
+`Binder` (`src/oracle/binder.py`) indexes documents by type and resolves people, labs and equipment across documents. Checks in `src/oracle/checks/` are pure functions from `(Binder, AuditContext)` to findings, grouped by domain: study, investigators, staff, labs, equipment.
+
+Why: every check is closed-world ("this document should exist"), temporal ("expires before activation") or a cross-document join ("1572 lab matches certificate"). OWL is open-world, so it cannot conclude that a document is missing. SHACL is closed-world but pushes date comparisons into SPARQL strings. Kuzu, the embedded graph database, was archived in October 2025. At 20 to 40 documents and about 40 checks, typed Python is the simplest thing that is fully testable. See `docs/research/verified/stack-evaluation.md`.
+
+What would change it: rules authored by non-programmers (then consider SHACL or a YAML rule DSL), or cross-study and cross-site graphs with thousands of entities (then a graph store).
+
+## D3. The check registry is the single source of severity policy
+
+`CHECKS` in `src/oracle/findings.py` lists every check id with its tier and title. Findings carry only the check id; the tier comes from the registry. The eval, the naive baseline prompt and the UI all read the same table.
+
+## D4. LLMs at the edges, deterministic logic in the middle
+
+LLMs classify documents and extract fields under a JSON schema. Applicability, entity resolution, date arithmetic, version comparison, severity and ranking are deterministic. Where LLM output is messy, normalize at the boundary in code (`version_key`, `person_key`, `same_lab_name`). Do not add prompt instructions for that.
+
+## D5. PI identity by majority vote across records
+
+The PI is the name most records agree on (1572, delegation log, protocol signature page, IRB letter). Any dissenting record produces one `pi.identity_mismatch`. A wrong name on one form therefore yields one root-cause finding, not a cascade of "missing CV for the wrong person".
+
+## D6. Defects are declared with their expected findings, and the rules are checked against them
+
+Each defect in `src/oracle/synth/defects.py` edits truth documents and returns the findings it must cause. The expected findings come from the defect, not from running the rules. Agreement between the two is a test, not a tautology. Traps edit documents in benign ways and must cause nothing.
+
+## D7. Tier policy (product choice, not regulation)
+
+P0 regulatory gate, P1 sponsor activation gate, P2 fix before first participant, P3 warning or hygiene. Two places where the research tiers differently:
+
+- Laboratory certificate lapsed: we use P1, while the research says pre-first-patient with sponsors often gating on it.
+- Credential lapsing between audit and activation: we treat this as "expired" (same tier as already expired) because it will block on activation day. The research grades it one level lower.
+
+CV currency and signature are sponsor conventions, not FDA requirements, so they are P3 and configurable (`AuditContext.cv_max_age_months`). Licenses are sponsor and IRB requirements, not regulation, so they are P1, not P0.
+
+## D8. Expiry semantics
+
+A record is valid through its expiration date. It is "expired" if that date is before planned activation, and "expiring soon" if it falls within `warning_days` (default 90) after activation. A license expiring on activation day is therefore valid that day and only "expiring soon". The holdout tests this boundary.
+
+## D9. Benchmark shape
+
+17 binders: 12 dev (31 expected findings), 5 holdout (17), 3 folder layouts, 4 date formats, 1 non-IND study. Holdout uses new seeds and new defect combinations.
+
+Known flaw in v1: 7 of the 38 check types appear only in holdout (`delegation.log_missing`, `irb.approval_expired`, `irb.approval_expiring_soon`, `lab.certificate_missing`, `license.missing`, `training.gcp_expiring_soon`, `training.protocol_version_outdated`), and `protocol.missing` appears nowhere. Hill climbing cannot see those failure types. Generator v2 must make dev cover every check, and holdout must test new binders, not new failure types. Generation is deterministic and committed under `data/`. Synthetic PDFs carry no visible "synthetic" banner, because it leaked into extracted text. The label lives in PDF metadata instead.
+
+## D10. Baselines through installed CLIs
+
+There are no API keys on the development machine, so the third-party baselines run through the `claude` and `codex` CLIs with schema-constrained output. Both are wrapped as `LLM` adapters, so they also serve as pipeline extractors. Codex needs `-m gpt-5.6-terra`, because the configured default model is not available to this account.
+
+## D11. Stack
+
+Python 3.14, uv, Pydantic, PyMuPDF (text with page boundaries; AGPL, swappable for pypdf), reportlab (synthetic PDFs; Typst was the research pick, but reportlab was already working), httpx to Ollama, Typer CLI, FastAPI for the UI. No LLM framework: three small adapters cover Ollama, Claude and Codex, and Bedrock Converse will be a fourth. LiteLLM is excluded (its PyPI package was compromised twice in 2026).
