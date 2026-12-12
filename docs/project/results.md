@@ -103,3 +103,14 @@ Rescoring the earlier sessions under the same metrics: Sonnet 5.5 on five v2 bin
 **Dataset gaps.** One valid-unlabelled finding (Terra, dev-05: no license verification for non-physician clinical staff) versus 37 for Sonnet on pre-fix binders. The artifact fixes held.
 
 **Decision.** Scoring works end to end. The Codex models do not saturate the headline: top-1 root is 1/2 and the late-authorization family is still missed. Sonnet 5.5 did saturate recall and top-1 on v2, so the next difficulty work should target the top-1 root (competing blockers with different lead times, pending items that look like blockers) rather than detection.
+
+## Codex dev sweep, five-number scoring (2026-12-12)
+
+Runs `runs/calibration-v3-dev-terra` and `runs/calibration-v3-dev-luna`, judge `codex:gpt-5.6-sol`. The Codex usage limit stopped both runs partway.
+
+| Auditor | Binders graded | Score | Top blocker first | F1 | Found | False positives |
+|---|---|---|---|---|---|---|
+| terra | 12 | 0.748 | 4/11 | 0.602 | 26/39 | 19 |
+| luna | 2 | 0.897 | 1/2 | 0.800 | 10/11 | 4 |
+
+Terra dev-02 and dev-04 were rejected by the workspace guard. dev-02 ran `find ..`. dev-04 is a guard false positive on `sed 's/ /__SP__/g'`. Terra also has 12 findings the judge called valid but unlabelled, which need adjudication before its false-positive count is trusted.
