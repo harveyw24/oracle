@@ -480,6 +480,23 @@ function ratioPercent(found, expected) {
   return found == null || !expected ? "—" : `${Math.round(100 * found / expected)}%`;
 }
 
+function percent(value) {
+  return value == null ? "—" : `${Math.round(100 * value)}%`;
+}
+
+function headlineKpis(head) {
+  return h("dl", { class: "run-kpis meta" },
+    meta("Blocker-weighted recall", h("strong", {}, percent(head.weighted_recall))),
+    meta("Main-issue recall", percent(head.main_issue_recall)),
+    meta("Top-1 is a main blocker", percent(head.top1_root)),
+    meta("Precision", percent(head.precision)),
+    meta("Recall", percent(head.recall)),
+    meta("F1", head.f1 ?? "—"),
+    meta("False positives", head.false_positives),
+    meta("Dataset gaps", head.dataset_gaps),
+  );
+}
+
 function scoreSource(source) {
   return source === "review in originating assistant session" ? "Assistant review" : source;
 }
@@ -500,14 +517,16 @@ function runIndex(runs) {
         h("span", { class: `run-status ${status === "Complete" ? "complete" : ""}` }, status),
       ),
       run.models.map((model) => {
-        const score = model.scores?.[0];
+        const score = model.scores?.find((row) => row.headline) ?? model.scores?.[0];
+        const head = score?.headline;
         return h("div", { class: "run-model-row" },
           h("div", {}, h("strong", {}, model.name),
             h("div", { class: "small muted" }, `${model.graded} of ${model.requested} binders graded`)),
-          h("div", { class: "run-index-score", title: "Issue recall" },
-            h("strong", {}, score ? ratioPercent(score.found, score.expected) : "—"),
-            h("span", { class: "small muted" }, score
-              ? `${score.found} of ${score.expected} issues · ${scoreSource(score.source)}`
+          h("div", { class: "run-index-score", title: head ? "Blocker-weighted recall" : "Issue recall" },
+            h("strong", {}, head ? percent(head.weighted_recall) : score ? ratioPercent(score.found, score.expected) : "—"),
+            h("span", { class: "small muted" }, head
+              ? `top-1 ${percent(head.top1_root)} · F1 ${head.f1} · ${scoreSource(score.source)}`
+              : score ? `${score.found} of ${score.expected} issues · ${scoreSource(score.source)}`
               : "No score yet")),
           h("a", { href: runHash(run.id, model.name), class: "run-button" }, "View results"),
         );
@@ -527,6 +546,7 @@ function modelScorecard(score) {
   const tierRows = Object.entries(tiers).filter(([, row]) => row.expected > 0);
   return h("section", { class: "run-card model-scorecard" },
     h("h2", {}, scoreSource(score.source)),
+    score.headline ? headlineKpis(score.headline) : null,
     h("dl", { class: "run-kpis meta" },
       meta("Issue recall", h("strong", {}, ratioPercent(score.found, score.expected))),
       meta("Issues found", scoreRatio(score.found, score.expected)),
@@ -550,11 +570,12 @@ function modelResults(run, model) {
     model.scores?.length ? h("div", { class: "run-score-grid" }, model.scores.map(modelScorecard))
       : h("p", { class: "notice run-card" }, "No graded score yet. Open an audited binder to see the saved findings."),
     h("h2", { class: "run-section-title" }, "Binder results"),
-    runTable(["Binder", "Status", "Saved matches", ...(showReview ? ["Reviewed matches"] : []), "Predictions"],
+    runTable(["Binder", "Status", "Saved matches", ...(showReview ? ["Reviewed matches"] : []), "Top-1", "False positives", "Predictions"],
       model.cases.map((row) => [
         h("a", { class: "mono", href: runHash(run.id, model.name, row.id) }, row.id),
         row.status, scoreRatio(row.found, row.expected),
-        ...(showReview ? [scoreRatio(row.reviewed_found, row.expected)] : []), row.predictions ?? "—",
+        ...(showReview ? [scoreRatio(row.reviewed_found, row.expected)] : []),
+        row.top1_hit == null ? "—" : row.top1_hit ? "Hit" : "Miss", row.false_positives ?? "—", row.predictions ?? "—",
       ])),
   );
 }

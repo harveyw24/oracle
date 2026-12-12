@@ -66,6 +66,7 @@ def scorecards(report: dict, review: dict, judge: str | None) -> list[dict]:
                 "source": judge or "Saved grading",
                 "found": report["found"],
                 "expected": report["expected"],
+                "headline": report.get("headline"),
                 "severity_correct": severity_correct,
                 "by_class": by_class,
                 "evidence_and_ranking": report.get("evidence_and_ranking", {}),
@@ -117,6 +118,8 @@ def run_overview(path: Path) -> dict | None:
                     "found": row.get("found"),
                     "reviewed_found": sum(i is not None for i in matches) if matches is not None else None,
                     "predictions": row.get("predictions"),
+                    "top1_hit": row.get("top1_hit"),
+                    "false_positives": row.get("false_positives"),
                 }
             )
         models.append(
