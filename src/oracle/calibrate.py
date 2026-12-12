@@ -658,7 +658,7 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path =
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--models", default="codex:gpt-5.6-terra", help="comma-separated auditor model specs")
-    parser.add_argument("--split", default="dev", choices=["dev", "holdout"])
+    parser.add_argument("--split", default="dev", choices=["dev", "holdout", "hard"])
     parser.add_argument("--binders", default="", help="comma-separated binder ids; default all in the split")
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--run-dir", type=Path, help="resume a run; default a new runs/calibration-<timestamp>")

@@ -221,6 +221,22 @@ SPECS = [
         "C (unseen in dev): nurse delegated prescribing; former PI on 1572; lab certificate at another address",
         ["task_outside_role:nurse", "form1572_former_pi", "lab_certificate_other_address:local_lab"],
     ),
+    _spec("hard-01", "hard", 301, "florence", "Hard: clean base world for hard-02"),
+    _spec(
+        "hard-02",
+        "hard",
+        301,
+        "florence",
+        "Hard: hard-01 with subtle chronology, boundary and cross-document defects behind benign traps",
+        [
+            "delegation_authorized_late:subi",
+            "form1572_drop_lab:central_lab",
+            "calibration_due_soon:asset1",
+            "training_after_delegation:lab_technician",
+            "license_expires_on_activation:pi",
+        ],
+        ["name_variants:pi", "lab_alias:local_lab", "departed_staff:pharmacist", "unsigned_1572_copy"],
+    ),
 ]
 
 
@@ -280,5 +296,5 @@ def load_truth(binder_dir: Path) -> Truth:
 
 
 def binder_dirs(root: Path, split: str) -> list[Path]:
-    splits = ["dev", "holdout"] if split == "all" else [split]
+    splits = ["dev", "holdout", "hard"] if split == "all" else [split]
     return sorted(p for s in splits for p in (root / s).glob("*") if (p / "truth.json").exists())
