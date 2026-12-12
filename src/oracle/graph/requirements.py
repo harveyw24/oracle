@@ -31,6 +31,10 @@ site_state = Var("site_state")
 states = Var("states")
 determinations = Var("determinations")
 irb_names = Var("irb_names")
+authorized_on = Var("authorized_on")
+role = Var("role")
+tasks = Var("tasks")
+form_path = Var("form_path")
 
 study = match("study")
 investigator = match("investigator", subject=subject, name=name)
@@ -261,6 +265,27 @@ RULES = (
         message="{name} trained on protocol version {versions}. The current version is {version_label}",
     ),
     Rule(
+        "delegation.authorized_after_start",
+        subject,
+        (
+            match("delegate", subject=subject, name=name, start=start, authorized_on=authorized_on, path=path),
+            Compare(">", authorized_on, start),
+        ),
+        (path,),
+        message="{name} starts delegated duties on {start} but the PI authorized them on {authorized_on}",
+        blocks_on=start,
+    ),
+    Rule(
+        "delegation.task_outside_role",
+        subject,
+        (
+            match("delegate", subject=subject, name=name, investigator=False, role=role, path=path),
+            match("investigator_tasks", subject=subject, tasks=tasks),
+        ),
+        (path,),
+        message="{name} ({role}) is delegated investigator-only task(s) {tasks}",
+    ),
+    Rule(
         "training.after_delegation_start",
         subject,
         (
@@ -271,6 +296,18 @@ RULES = (
         (path, related),
         message="{name} began delegated duties on {start}. The earliest training record is dated {trained}",
         blocks_on=start,
+    ),
+    Rule(
+        "form1572.lab_not_listed",
+        subject,
+        (
+            match("protocol_lab", subject=subject, name=name, path=path),
+            match("form", path=form_path),
+            absent(match("listed_lab", subject=subject)),
+        ),
+        (path, form_path),
+        requires_ind=True,
+        message="The protocol sends samples to {name}, which is not listed in Form 1572 section 4",
     ),
     Rule(
         "lab.certificate_missing",

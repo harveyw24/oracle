@@ -10,18 +10,13 @@ from oracle.findings import Finding
 
 def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
     yield from protocol_labs(b)
-    if not b.form_1572:
-        return
-    form_path = b.form_1572[0].path
     certs = [(d, f) for d, f in b.of(LabCertificate) if f.laboratory]
     normals = b.of(LabNormalRanges)
-    for lab in b.form_1572[1].laboratories:
-        if not lab.name:
-            continue
+    for form_path, lab in b.labs:
         subject = f"lab:{lab_key(lab.name)}"
         by_name = [(d, f) for d, f in certs if same_lab_name(lab.name, f.laboratory.name)]
         by_address = [(d, f) for d, f in certs if same_address(lab.address, f.laboratory.address)]
-        matched = [pair for pair in by_name if pair in by_address]
+        matched = by_name if lab.address is None else [pair for pair in by_name if pair in by_address]
         if matched:
             for doc, cert in matched:
                 lapse = ctx.lapse(

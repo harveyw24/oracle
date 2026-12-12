@@ -4,6 +4,8 @@ from datetime import date, timedelta
 from oracle.binder import Binder, lab_key, person_key, same_address, same_lab_name, version_key
 from oracle.context import AuditContext, months_before
 from oracle.documents import (
+    INVESTIGATOR_ROLES,
+    INVESTIGATOR_TASKS,
     ConsentForm,
     CurriculumVitae,
     Document,
@@ -14,6 +16,7 @@ from oracle.documents import (
     InvestigatorBrochure,
     IrbDetermination,
     IrbLetter,
+    IrbReview,
     LabCertificate,
     LabNormalRanges,
     MedicalLicense,
@@ -86,7 +89,9 @@ def study_records(binder: Binder) -> Iterator[Record]:
             or "none listed",
             irb_names=", ".join(sorted({letter.irb_name for _, letter in approvals if letter.irb_name})),
         )
-        doc, letter = max(approvals, key=lambda pair: pair[1].approval_date or pair[1].letter_date or date.min)
+        # Amendments do not restart the approval period; only initial and continuing reviews set it.
+        periods = [pair for pair in approvals if pair[1].review != IrbReview.AMENDMENT] or approvals
+        doc, letter = max(periods, key=lambda pair: pair[1].approval_date or pair[1].letter_date or date.min)
         yield fact("latest_approval", expires=letter.expiration_date, path=doc.path, subject="study")
     if binder.pi_name:
         yield fact("canonical_pi", person=person_key(binder.pi_name), name=binder.pi_name)
@@ -178,9 +183,14 @@ def staff_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
             subject=subject,
             name=entry.name,
             authorized=bool(entry.pi_authorized),
+            authorized_on=entry.pi_authorized_on if entry.pi_authorized else None,
             start=entry.start_date,
+            investigator=entry.role in INVESTIGATOR_ROLES,
+            role=entry.role,
             path=path,
         )
+        if reserved := sorted(INVESTIGATOR_TASKS & set(entry.tasks)):
+            yield fact("investigator_tasks", subject=subject, tasks=", ".join(reserved))
         certs = []
         for doc, cert in binder.of(GcpCertificate):
             if cert.person_name and person_key(cert.person_name) == key:
@@ -210,16 +220,13 @@ def staff_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
 
 
 def laboratory_records(binder: Binder) -> Iterator[Record]:
-    if not binder.form_1572:
-        return
-    doc, form = binder.form_1572
+    if binder.protocol and (central := binder.protocol[1].central_laboratory):
+        yield fact("protocol_lab", subject=f"lab:{lab_key(central)}", name=central, path=binder.protocol[0].path)
     certificates = [(d, cert) for d, cert in binder.of(LabCertificate) if cert.laboratory]
     ranges = binder.of(LabNormalRanges)
-    for index, lab in enumerate(form.laboratories):
-        if not lab.name:
-            continue
+    for index, (source, lab) in enumerate(binder.labs):
         subject = f"lab:{lab_key(lab.name)}"
-        yield fact("listed_lab", lab=index, subject=subject, name=lab.name, path=doc.path)
+        yield fact("listed_lab", lab=index, subject=subject, name=lab.name, path=source)
         by_name = [(d, cert) for d, cert in certificates if same_lab_name(lab.name, cert.laboratory.name)]
         by_address = [(d, cert) for d, cert in certificates if same_address(lab.address, cert.laboratory.address)]
         candidates = by_name or by_address
@@ -231,17 +238,17 @@ def laboratory_records(binder: Binder) -> Iterator[Record]:
                 name=candidates[0][1].laboratory.name or "an unnamed laboratory",
                 mismatch="address" if by_name else "name",
             )
-        for cert_doc, cert in by_name:
-            if (cert_doc, cert) in by_address:
-                yield fact(
-                    "lab_certificate",
-                    lab=index,
-                    subject=subject,
-                    name=lab.name,
-                    certifier=cert.certifier or "Lab",
-                    expires=cert.expiration_date,
-                    path=cert_doc.path,
-                )
+        confirmed = by_name if lab.address is None else [pair for pair in by_name if pair in by_address]
+        for cert_doc, cert in confirmed:
+            yield fact(
+                "lab_certificate",
+                lab=index,
+                subject=subject,
+                name=lab.name,
+                certifier=cert.certifier or "Lab",
+                expires=cert.expiration_date,
+                path=cert_doc.path,
+            )
         for ranges_doc, record in ranges:
             if same_lab_name(lab.name, record.laboratory_name):
                 yield fact("lab_normal_ranges", lab=index, path=ranges_doc.path)

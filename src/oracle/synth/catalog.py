@@ -148,7 +148,8 @@ def expected_findings(world: World, documents: list[Document], ctx: AuditContext
         if not certs:
             flag("lab.certificate_missing", subject)
         else:
-            if any(cert.laboratory.address != lab.address for cert in certs):
+            # Only a 1572 prints the lab's own address, so without one a moved certificate is not observable.
+            if w.ind_number and any(cert.laboratory.address != lab.address for cert in certs):
                 flag("lab.identity_mismatch", subject)
             lapse(lab.clia_expires, "lab.certificate_expired", "lab.certificate_expiring_soon", subject)
         if not [f for f in of(LabNormalRanges) if lab_key(f.laboratory_name) == lab_key(lab.name)]:

@@ -231,6 +231,52 @@ SPECS = [
         ["calibration_due_soon:asset1", "gcp_implicit_expired:coordinator"],
         ["name_variants:pi", "lab_alias:local_lab", "departed_staff:pharmacist", "unsigned_1572_copy"],
     ),
+    _spec(
+        "hard-03",
+        "hard",
+        302,
+        "nih",
+        "Hard: timing at the edges; late PI authorization, license lapsing on activation day, training after "
+        "delegation, central lab missing from the 1572",
+        [
+            "delegation_authorized_late:subi",
+            "license_expires_on_activation:pi",
+            "training_after_delegation:nurse",
+            "form1572_drop_lab:central_lab",
+        ],
+        [
+            "gcp_without_expiry:coordinator",
+            "misleading_1572_filename",
+            "unlisted_staff_documents",
+            "name_variants:subi",
+        ],
+    ),
+    _spec(
+        "hard-04",
+        "hard",
+        303,
+        "flat",
+        "Hard: non-IND study, so no 1572, IB or financial disclosure is due; amendment trained on before approval; "
+        "central lab certificate expired; missing normal ranges; nurse delegated an investigator task",
+        [
+            "amendment_pending",
+            "lab_certificate_expired:central_lab",
+            "drop_normal_ranges:local_lab",
+            "task_outside_role:nurse",
+        ],
+        ["name_variants:pi", "departed_staff:pharmacist", "gcp_without_expiry:coordinator"],
+        under_ind=False,
+    ),
+    _spec(
+        "hard-05",
+        "hard",
+        304,
+        "florence",
+        "Hard: one event cascades; new sub-I after the 1572, IRB approval lapsing before activation, calibration "
+        "filed for the wrong asset, pharmacist GCP expiring",
+        ["staff_turnover", "irb_expiring", "calibration_wrong_asset:asset2", "gcp_expiring:pharmacist"],
+        ["lab_alias:local_lab", "unsigned_1572_copy", "departed_staff:coordinator", "name_variants:pi"],
+    ),
 ]
 
 

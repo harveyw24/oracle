@@ -15,6 +15,7 @@ from oracle.documents import (
     Document,
     Form1572,
     IrbLetter,
+    LabCertificate,
     NamedSite,
     Protocol,
     ProtocolSignaturePage,
@@ -200,6 +201,20 @@ class Binder:
     @property
     def site_state(self) -> str | None:
         return self.site.address.state if self.site and self.site.address else None
+
+    @cached_property
+    def labs(self) -> list[tuple[str, NamedSite]]:
+        if self.form_1572:
+            doc, form = self.form_1572
+            return [(doc.path, lab) for lab in form.laboratories if lab.name]
+        # Without a 1572 the study's labs are the protocol's central lab and the labs whose certificates are filed.
+        labs: dict[str, tuple[str, NamedSite]] = {}
+        if self.protocol and (central := self.protocol[1].central_laboratory):
+            labs[lab_key(central)] = (self.protocol[0].path, NamedSite(name=central))
+        for doc, cert in self.of(LabCertificate):
+            if cert.laboratory and cert.laboratory.name:
+                labs.setdefault(lab_key(cert.laboratory.name), (doc.path, NamedSite(name=cert.laboratory.name)))
+        return list(labs.values())
 
     def delegated(self, on: date) -> list[DelegationEntry]:
         if not self.delegation_log:
