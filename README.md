@@ -51,7 +51,8 @@ There are two verifiers behind the same report:
 | `src/oracle/binder.py`, `context.py` | Resolve documents into a binder: people, labs, version comparison, PI by majority vote. Audit and activation dates, and expiry classification. |
 | `src/oracle/checks/`, `findings.py` | Rule verifier, check registry, tiers and ranking. |
 | `src/oracle/graph/` | Graph verifier: requirement profiles, projection, rule patterns, profile selection. |
-| `src/oracle/agent.py`, `cli.py` | Audit entry point shared by the CLI and the future chat agent, and the `oracle` commands. |
+| `src/oracle/agent.py`, `cli.py`, `mcp_server.py` | Audit entry point shared by the CLI, the future chat agent and the MCP tool; the `oracle` commands. |
+| `plugins/oracle-audit/` | Claude Code plugin: the binder-audit skill and the `audit_binder` MCP server. |
 | `src/oracle/synth/` | Synthetic benchmark generator (see below). |
 | `src/oracle/evaluate.py` | Truth replay: runs a verifier on truth documents and compares with the declared findings. |
 | `src/oracle/calibrate.py`, `calibration_grading.py` | Agent evaluation: runs an auditor model on a binder copy and grades it against the answer key. |
@@ -102,7 +103,7 @@ Each run reports five scores:
 
 It also reports auditor cost, grading cost and seconds per binder. Severity agreement is not scored.
 
-The planned comparison gives raw Claude or Codex and Oracle's agent the same prompt and binder. Oracle's version adds skills and tools such as the ontology plugin, which is in progress.
+To compare raw Claude with Oracle's additions, add `+oracle` to a `claude:` model spec. That session gets the same prompt and binder plus the `plugins/oracle-audit` plugin: a skill describing the requirement ontology and an MCP tool, `audit_binder`, that runs the deterministic audit.
 
 ## Key design decisions
 

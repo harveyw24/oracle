@@ -147,3 +147,18 @@ Smoke on dev-07 with Haiku 5.5: $0.20 auditor, $0.02 grading, 141 s. Before this
 Haiku never found the centrifuge calibration that lapses between activation and the next due date (4 of 4 trials). It missed the coordinator's GCP, which prints only a completion date, in 2 of 3 trials. It ranked the departed pharmacist's ended delegation first in 3 of 4 trials. That is a trap: the pharmacist left, and the binder keeps the record. Hard-01, the clean world, drew 10 false positives in r1, before the phone-number fix. The most common were consent text that omits protocol procedures, a short Investigator's Brochure, and typed signatures.
 
 Spend for this section: about $1.40 in Haiku sessions and under $0.20 in grading.
+
+## Ontology plugin smoke (2026-12-12)
+
+Run `runs/plugin-smoke` in the subagent worktree. It used hard-02 as of `a0fecb5`, the five-defect r1 variant, with Haiku 5.5 and the same prompt in both conditions.
+
+| Condition | Score | Top blocker first | F1 | Found | False positives | Auditor $ | Seconds |
+|---|---|---|---|---|---|---|---|
+| baseline | 0.917 | 1/1 | 0.436 | 4/5 | 7 | 0.21 | 147 |
+| +oracle | 0.583 | 0/1 | 0.400 | 3/5 | 7 | 0.21 | 242 |
+
+The plugin's `audit_binder` tool ran once. It extracts with local `qwen3.5:9b`, which takes about 2.5 minutes, then applies the graph verifier. It returned 2 of the 5 expected findings and some extraction noise. Haiku appeared to rely on the tool output and read less of the binder.
+
+This was graded before the grader index fix, so the score and top blocker first may be wrong. Found and false positives are correct. One binder says nothing about the plugin's value. Total spend was $0.67 in auditor sessions and $0.06 in grading.
+
+An earlier plugin run returned no tool findings. The extractor had put the study title into `protocol_number`, so profile selection reported several protocol numbers. `graph/profiles.py` now normalizes the protocol number.
