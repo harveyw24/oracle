@@ -701,6 +701,7 @@ def instance(documents: list[Document], ctx: AuditContext, trace: dict | None = 
 
     add_requirements(g, documents, ctx, trace)
     events = timeline(g, ctx)
+    spans = intervals(g, ctx)
     for edge in g.edges:
         edge["label"] = edge_label(edge)
     return {
@@ -714,6 +715,7 @@ def instance(documents: list[Document], ctx: AuditContext, trace: dict | None = 
         "nodes": list(g.nodes.values()),
         "edges": g.edges,
         "events": events,
+        "intervals": spans,
     }
 
 
@@ -753,6 +755,55 @@ def add_requirements(g: Graph, documents: list[Document], ctx: AuditContext, tra
         if row.get("evaluated"):
             for subject in sorted(applicable_subjects(rule, records) - firings.keys()):
                 g.edge("satisfied_for", node, subject_node(g, subject))
+
+
+def intervals(g: Graph, ctx: AuditContext) -> list[dict]:
+    """Time-indexed facts as periods, as FHIR PractitionerRole.period does: credentials, approvals and delegations."""
+    activation = ctx.activation_date.isoformat()
+    warning = (ctx.activation_date + timedelta(days=ctx.warning_days)).isoformat()
+    nodes, spans, delegated = g.nodes, [], {}
+
+    def span(lane: str, kind: str, node: str, label: str, start: str | None, end: str | None) -> None:
+        spans.append(
+            {
+                "lane": lane,
+                "kind": kind,
+                "node": node,
+                "label": label,
+                "start": start,
+                "end": end,
+                "bad": bool(end) and end < activation,
+                "warn": bool(end) and end < warning,
+            }
+        )
+
+    for edge in g.edges:
+        a, src, dst = edge["attrs"], edge["source"], edge["target"]
+        if edge["rel"] == "approves" and a.get("sets_period") and a.get("expires"):
+            span("IRB", "approval_period", src, f"{nodes[dst]['label']} approval", a.get("approval_date"), a["expires"])
+        elif edge["rel"] == "holds" and a.get("expires"):
+            gcp = nodes[dst]["class"] == "doc:gcp_certificate"
+            span(
+                "Credentials",
+                "gcp_expiry" if gcp else "license_expiry",
+                src,
+                f"{nodes[src]['label']}: {'GCP' if gcp else 'license'}",
+                a.get("completed"),
+                a["expires"],
+            )
+        elif edge["rel"] == "certifies" and a.get("expires"):
+            span("Credentials", "lab_cert_expiry", dst, f"{nodes[dst]['label']}: certificate", None, a["expires"])
+        elif edge["rel"] == "calibrates" and a.get("due"):
+            span("Equipment", "calibration_due", dst, f"{nodes[dst]['label']}: calibration", a.get("date"), a["due"])
+        elif edge["rel"] == "delegated" and a.get("start"):
+            first, last = delegated.get(src, (a["start"], a.get("end")))
+            delegated[src] = (
+                min(first, a["start"]),
+                None if a.get("end") is None or last is None else max(last, a["end"]),
+            )
+    for who, (start, end) in delegated.items():
+        span("Delegation", "delegation_period", who, f"{nodes[who]['label']}: delegated", start, end)
+    return spans
 
 
 def timeline(g: Graph, ctx: AuditContext) -> list[dict]:

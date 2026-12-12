@@ -11,12 +11,14 @@ from oracle.graph.trace import build_trace
 from oracle.synth.dataset import load_truth
 from oracle.web.catalog import find_binder
 from oracle.web.runs import child, read_object
+from oracle.web.site_view import site_binder
 
 SPLITS = {"dev", "holdout", "hard"}
 
 
 def with_assignment(graph: dict) -> dict:
-    return {**graph, "assignment": assignment(graph)}
+    board = site_binder(graph, ProfileId(graph["profile"] or ProfileId.US_IND.value))
+    return {**graph, "assignment": assignment(graph), "board": board}
 
 
 def truth_graph(binder_dir: Path) -> dict:

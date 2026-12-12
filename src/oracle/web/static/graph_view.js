@@ -43,7 +43,7 @@ function ontologyView(ontology, profileId, route, binders, runs) {
     h("p", { class: "muted" }, "The domain as typed nodes and relations, with the temporal constraints that requirements enforce. Rules still run on flat records; this is the Concepts layer."));
   if (route) {
     const navigate = (next) => { location.hash = `#/ontology/binder/${encodeURIComponent(next.binder)}/${encodeURIComponent(next.source)}/${next.focus ? encodeURIComponent(next.focus) : ""}`; };
-    return h("div", { class: "page ontology" }, head, tabs, h("section", { class: "run-card" }, binderPage(binders, runs, profile.schema, route, navigate)));
+    return h("div", { class: "page ontology" }, head, tabs, h("section", { class: "run-card" }, binderPage(binders, runs, route, navigate)));
   }
   return h("div", { class: "page ontology" }, head, tabs,
     h("nav", { class: "run-controls", "aria-label": "Requirement profile" }, ontology.profiles.map((row) => h("a", {
@@ -55,7 +55,7 @@ function ontologyView(ontology, profileId, route, binders, runs) {
         meta("Requirements checked", profile.catalog.counts.checked), meta("Planned", profile.catalog.counts.planned), meta("Classes", profile.schema.nodes.filter((n) => n.group !== "requirements").length),
         meta("Relations", profile.schema.relations.length), meta("Temporal constraints", profile.schema.temporal.length))),
     h("h2", { class: "run-section-title" }, "Schema"),
-    h("section", { class: "run-card" }, schemaBoard(profile)),
+    h("section", { class: "run-card" }, schemaView(profile)),
     referenceTables(profile, ontology),
   );
 }

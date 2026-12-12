@@ -23,6 +23,7 @@ from oracle.graph.ontology import ontology
 from oracle.graph.profiles import ProfileId
 from oracle.synth.dataset import Truth, binder_dirs, load_truth
 from oracle.web.ontology_graph import profile_graph
+from oracle.web.site_view import site_schema
 
 D = DocType
 
@@ -385,4 +386,5 @@ def ontology_view(data_root: Path) -> dict:
         profile["graph"] = profile_graph(profile["id"])
         profile["schema"] = schema(ProfileId(profile["id"]))
         profile["catalog"] = catalog(ProfileId(profile["id"]))
+        profile["board"] = site_schema(ProfileId(profile["id"]))
     return view
