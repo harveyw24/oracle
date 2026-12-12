@@ -225,3 +225,27 @@ hard-06 (IND, flat): 1572 for another protocol and signed by the coordinator, a 
 hard-07 (non-IND, nih): approval for another site, amendment conditionally approved, central lab ranges filed under another lab, consent without a version date. Traps: sub-investigator and nurse name variants, a departed pharmacist, GCP without an expiry, a superseded ranges sheet.
 
 `uv run python -m oracle.diagnose` finds 77 of 77 on dev and hard with no extras (66 before). Regenerating dev, holdout and hard-01 to hard-05 leaves `git status` clean.
+
+## Our agent against native Haiku (2026-12-12)
+
+Run `runs/agent-v1-haiku`: hard-03 and hard-05, one trial each, graded by Sonnet 5.5. Both arms got the same chat prompt.
+
+- **Baseline (`claude:claude-haiku-5-5`):** native `claude -p` with Read, Glob and Grep on the binder folder.
+- **Agent (`agent:claude:claude-haiku-5-5`):** `oracle.harness` with our instructions and tools (run_checks, get_facts, inspect_entity, get_requirements, search_documents, list_documents, read_document). The tools are served over MCP to a Claude CLI session that has no built-in tools. Extraction also uses Haiku.
+
+| Arm | Score | Top blocker first | F1 | Found | False positives | $ per binder | Seconds |
+|---|---|---|---|---|---|---|---|
+| baseline | 0.968 | 1/2 | 0.60 | 10/11 | 11 | 0.22 | 110 |
+| agent | 1.000 | 2/2 | 0.88 | 11/11 | 3 | 0.09 | 77 |
+
+The agent's $0.09 is $0.08 of Haiku extraction for about 120 calls, plus a $0.01 session. Extraction is cached, so a repeat run on the same binder costs about $0.01.
+
+The agent's three false positives:
+
+- Justin Harding, the unlisted-staff trap.
+- A BP monitor with no calibration. This is the generator gap where the protocol measures blood pressure but the world requires no monitor. The agent did not drop it, although its instructions say to verify.
+- A model-only "continuing review due" item that repeats `irb.approval_expiring_soon`.
+
+The baseline missed the late PI authorization on hard-03 and buried it at rank 6. Its false positives were mostly decoys and conventions, for example the 1572 file name containing "DRAFT", typed signatures and missing staff licenses.
+
+Two binders and one trial each is a signal, not a result. The next round adds hard-02, hard-04, hard-06 and hard-07.
