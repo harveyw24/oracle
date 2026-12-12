@@ -29,3 +29,4 @@
 - **The dashboard reads `runs/` from the checkout it was started in.** The dashboard on port 8000 serves the main checkout, so worktree runs need their own server on another port.
 - **`pkill -f` or `pgrep -f` with a pattern from your own command line matches your own shell.** Killing a calibration run that way killed the calling shell and left `claude -p` children running. Find the run's PID first, or match the interpreter path (`[.]venv/bin/python -m oracle.calibrate`).
 - **A weak auditor can reach full recall by reporting everything.** Haiku 5.5 returned about 19 findings per binder and matched 46 of 47 labels with precision near 0.18. Read recall next to F1 and top blocker first.
+- Graph audit treats a missing IND number as unknown. Use an explicit profile for a confirmed non-IND study. Truth replay supplies the declared scope from the fixture so the verifier can be measured independently of profile selection.

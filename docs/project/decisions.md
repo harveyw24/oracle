@@ -8,7 +8,7 @@ Each entry states the decision, the reason, and what would change it. The dated 
 
 Why: the eval can run the rules on perfect facts (the "oracle" system) and on LLM-extracted facts (the "pipeline" system). The gap between the two runs is the extraction error, and per-document comparison against truth shows exactly which field the LLM got wrong. A miss is always attributable to extraction or to reasoning.
 
-## D2. Rules are plain Python functions over a resolved binder, not an ontology or graph database
+## D2. V1 rules are Python functions over a resolved binder
 
 `Binder` (`src/oracle/binder.py`) indexes documents by type and resolves people, labs and equipment across documents. Checks in `src/oracle/checks/` are pure functions from `(Binder, AuditContext)` to findings, grouped by domain: study, investigators, staff, labs, equipment.
 
@@ -74,3 +74,9 @@ Treat world invariants, PDF and label review, case coverage, and exact truth rep
 Start a fresh read-only Codex session in a copied binder directory. Copy the PDFs and preserve their layout. Explain the binder's role, the coordinator's decision, the dates, and the reporting rubric. Keep the answer key with evaluation artifacts. Let the auditor browse and read records on demand. Assembled PDF text is a distinct local baseline. When Ollama reaches an output cap, retry with a larger output budget and context.
 
 Use a capable semantic grader, with GPT-6.2 Sol as the requested default. Give it an explicit priority-ordered key with stable finding indices, failure modes, subjects, issue details, expected severity, and reference files. Require a verbatim prediction quote for each claimed match. Grade remaining predictions against the documents in a separate step. Code verifies coverage and quotes, compares severity, and aggregates recall, failure-mode coverage, evidence paths, and ranking. Save the two kinds of decisions for review.
+
+## D15. Oracle uses a shared taxonomy and graph-backed verification
+
+Use published definitions where they fit. Load a reviewed requirement profile for the study context and build a graph from the binder's evidence, including protocol-specific obligations. The verifier traverses the graph and returns structured findings. The agent can inspect requirements and evidence, request rechecks, and explain priorities and remediation. [Ontology-backed audit workflow](agent-architecture.md#the-ontology-backed-audit-workflow)
+
+The audit and agent depend on shared concepts and evidence. Choose the graph implementation on its ability to express requirements, evaluate them, and explain the results.

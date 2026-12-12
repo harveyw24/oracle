@@ -21,6 +21,8 @@ Domain correctness of the spec is checked by people: the cited research and a re
 
 ## 3. Graph model
 
+Use the shared taxonomy for entity types and relationships. The selected requirement profile defines the constraints to evaluate. The study graph holds binder assertions, including protocol-specific obligations. The verifier traverses that graph and returns the matched evidence or the expected relationship it could not establish. Graph representation is an implementation choice behind this workflow. [Ontology-backed audit workflow](agent-architecture.md#the-ontology-backed-audit-workflow)
+
 **Nodes.**
 - *Study entities:* Study, Site, ProtocolVersion, ConsentVersion, IB edition.
 - *Parties:* Person; Organization (sponsor, IRB, laboratory).
@@ -63,7 +65,7 @@ Two prototypes implement the same five starter families (section 6) on the v1 tr
 
 **Decision rule:** pick the one whose new-requirement diff is smallest and whose explanations are clearest. Ties go to A, because it keeps one language and one type system.
 
-**Outcome (2026-12-12):** the bakeoff was cancelled to conserve budget. Neither prototype reached disk before both agents stopped. Adopt A and build it directly as the v2 engine. Revisit B only if A's requirement spec grows hard to read.
+**Status (2026-12-12):** the user resumed the bakeoff. The initial shared-spec experiment and its limitations are recorded in [the prototype runbook](../../prototypes/graph_bakeoff/README.md). Representation selection remains open pending independent authoring and the corrected dev dataset.
 
 ## 5. Severity and priority
 
