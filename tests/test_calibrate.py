@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from oracle.calibrate import FINDINGS_SCHEMA, check_judgment, generate_local, run_session, summarize, write_json
+from oracle.calibrate import FINDINGS_SCHEMA, Budget, check_judgment, generate_local, run_session, summarize, write_json
 from oracle.calibration_grading import answer_key, check_matches, grade
 from oracle.llm import CodexCli, GenerationLimitExceeded, Ollama, strict_schema
 from oracle.synth.dataset import load_truth
@@ -127,3 +127,10 @@ def test_grader_matches_the_ranked_key_then_grades_only_extras():
     judgment = grade(case / "binder", key, predictions, generate, attempts=1)
     assert [row["prediction"] for row in judgment["expected"]] == [0, None, None, None]
     assert judgment["unmatched"] == [{"prediction": 1, "label": "false_positive", "reason": "CLIA remains current"}]
+
+
+def test_run_budget_reserves_session_caps_until_the_limit():
+    budget = Budget(limit=4.0, spent=0.0)
+    assert [budget.reserve(), budget.reserve(), budget.reserve()] == [3.0, 1.0, None]
+    budget.settle(3.0, 1.2)
+    assert budget.reserve() == 1.8

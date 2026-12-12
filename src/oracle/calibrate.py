@@ -91,6 +91,34 @@ class BudgetExceeded(RuntimeError):
     pass
 
 
+class Budget:
+    """A run-wide spend cap for priced sessions. Each session reserves its own hard cap before it starts,
+    so recorded spend plus reservations never exceeds the limit."""
+
+    MIN_SESSION_USD = 0.5
+
+    def __init__(self, limit: float, spent: float):
+        self.limit, self.spent, self.reserved = limit, spent, 0.0
+        self.lock = threading.Lock()
+
+    def reserve(self) -> float | None:
+        with self.lock:
+            cap = min(MAX_SESSION_USD, self.limit - self.spent - self.reserved)
+            if cap < self.MIN_SESSION_USD:
+                return None
+            self.reserved += cap
+            return round(cap, 2)
+
+    def settle(self, cap: float, cost: float) -> None:
+        with self.lock:
+            self.reserved -= cap
+            self.spent += cost
+
+
+def recorded_spend(run_dir: Path) -> float:
+    return sum(json.loads(f.read_text()).get("cost_usd") or 0 for f in run_dir.glob("*/*.session.json"))
+
+
 def prompt_for(truth: Truth) -> str:
     return (
         f"Today's date: {truth.as_of.isoformat()}\n"
@@ -98,7 +126,7 @@ def prompt_for(truth: Truth) -> str:
     )
 
 
-def session_command(model: str) -> list[str]:
+def session_command(model: str, max_usd: float = MAX_SESSION_USD) -> list[str]:
     return [
         "claude",
         "-p",
@@ -115,7 +143,7 @@ def session_command(model: str) -> list[str]:
         "--json-schema",
         json.dumps(FINDINGS_SCHEMA),
         "--max-budget-usd",
-        str(MAX_SESSION_USD),
+        str(max_usd),
         "--tools",
         "Read,Glob,Grep",
         "--allowedTools",
@@ -170,7 +198,7 @@ def run_codex_auditor(model: str, source: Path, prompt: str) -> tuple[dict, dict
         return CodexCli(model, isolated=True).run_at(binder, prompt, FINDINGS_SCHEMA, timeout=MAX_SESSION_SECONDS)
 
 
-def run_session(model: str, binder_dir: Path, truth: Truth) -> dict:
+def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX_SESSION_USD) -> dict:
     started = time.monotonic()
     prompt = prompt_for(truth)
     source = binder_dir / "binder"
@@ -223,7 +251,7 @@ def run_session(model: str, binder_dir: Path, truth: Truth) -> dict:
         copy_binder(source, workdir)
         try:
             result = subprocess.run(
-                session_command(model.removeprefix("claude:")),
+                session_command(model.removeprefix("claude:"), max_usd),
                 input=prompt,
                 capture_output=True,
                 text=True,
@@ -235,7 +263,7 @@ def run_session(model: str, binder_dir: Path, truth: Truth) -> dict:
             raise BudgetExceeded(f"{model} {binder_dir.name}: over {MAX_SESSION_SECONDS}s") from e
     payload = json.loads(result.stdout)
     cost = payload.get("total_cost_usd", 0)
-    if cost > MAX_SESSION_USD or payload.get("subtype") == "error_max_budget_usd":
+    if cost > max_usd or payload.get("subtype") == "error_max_budget_usd":
         raise BudgetExceeded(f"{model} {binder_dir.name}: ${cost:.2f}")
     if payload.get("is_error") or "structured_output" not in payload:
         raise RuntimeError(f"{model} {binder_dir.name}: {payload.get('result') or result.stderr[-500:]}")
@@ -244,7 +272,7 @@ def run_session(model: str, binder_dir: Path, truth: Truth) -> dict:
         "model": model,
         "prompt": prompt,
         "input_mode": "pdf_directory",
-        "command": session_command(model.removeprefix("claude:")),
+        "command": session_command(model.removeprefix("claude:"), max_usd),
         "wall_seconds": round(time.monotonic() - started, 1),
         "cost_usd": cost,
         "num_turns": payload.get("num_turns"),
@@ -287,15 +315,28 @@ def write_json(path: Path, data: dict) -> None:
     tmp.replace(path)
 
 
-def calibrate_one(run_dir: Path, model: str, binder_dir: Path, stop: threading.Event, judge: LLM | None) -> None:
+def calibrate_one(
+    run_dir: Path, model: str, binder_dir: Path, stop: threading.Event, judge: LLM | None, budget: Budget
+) -> None:
     if stop.is_set():
         return
     out = run_dir / model
     session_file, judge_file = out / f"{binder_dir.name}.session.json", out / f"{binder_dir.name}.judge.json"
     try:
         if judge is None and not session_file.exists():
-            write_json(session_file, run_session(model, binder_dir, load_truth(binder_dir)))
-            print(f"session {model} {binder_dir.name} done", flush=True)
+            priced = model.startswith("claude:")
+            cap = budget.reserve() if priced else MAX_SESSION_USD
+            if cap is None:
+                raise BudgetExceeded(f"run spend cap ${budget.limit:.2f} reached before {model} {binder_dir.name}")
+            cost = 0.0
+            try:
+                session = run_session(model, binder_dir, load_truth(binder_dir), cap)
+                cost = session.get("cost_usd") or 0.0
+                write_json(session_file, session)
+            finally:
+                if priced:
+                    budget.settle(cap, cost)
+            print(f"session {model} {binder_dir.name} done (${cost:.2f})", flush=True)
         if judge is not None and session_file.exists() and not judge_file.exists():
             session = json.loads(session_file.read_text())
             started = time.monotonic()
@@ -452,6 +493,12 @@ def main() -> None:
     parser.add_argument("--judge", default="codex:gpt-6.2-sol", help="provider:model for the separate grader")
     parser.add_argument("--workers", type=int, help="concurrent calls; defaults to one when using local Ollama")
     parser.add_argument("--keys-only", action="store_true", help="write the selected answer keys without model calls")
+    parser.add_argument(
+        "--max-usd",
+        type=float,
+        default=10.0,
+        help="run-wide cap on priced (claude:) auditor sessions, including sessions already in the run directory",
+    )
     args = parser.parse_args()
 
     models = list(dict.fromkeys(model.strip() for model in args.models.split(",")))
@@ -510,12 +557,19 @@ def main() -> None:
     for model in models:
         (run_dir / model).mkdir(exist_ok=True)
     print(f"run dir: {run_dir}", flush=True)
+    budget = Budget(args.max_usd, recorded_spend(run_dir))
+    pending = sum(not (run_dir / m / f"{d.name}.session.json").exists() for m in models for d in dirs)
+    print(
+        f"{pending} sessions pending; spent ${budget.spent:.2f} of the ${budget.limit:.2f} cap; "
+        f"each priced session is capped at ${MAX_SESSION_USD:.2f}. Codex and grader calls are not metered.",
+        flush=True,
+    )
 
     stop = threading.Event()
     started = time.monotonic()
     with ThreadPoolExecutor(workers) as pool:
         for phase in (None, judge):
-            jobs = [pool.submit(calibrate_one, run_dir, m, d, stop, phase) for m in models for d in dirs]
+            jobs = [pool.submit(calibrate_one, run_dir, m, d, stop, phase, budget) for m in models for d in dirs]
             for job in jobs:
                 job.result()
 

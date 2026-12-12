@@ -543,7 +543,7 @@ def staff_turnover(b: Bench, _: str) -> list[Expected]:
                 license_number=p.license_number,
                 state=w.site_address.state,
                 status="Active",
-                issue_date=p.license_expires - timedelta(days=365 * 4),
+                issue_date=p.license_expires - timedelta(days=365 * 12),
                 expiration_date=p.license_expires,
             ),
         ),

@@ -4,6 +4,7 @@ Checked facts come only from Document.facts. Corpus prose and Faker detail add v
 must never state a fact a check reads.
 """
 
+import re
 from datetime import timedelta
 
 from faker import Faker
@@ -19,6 +20,7 @@ from oracle.documents import (
     IrbReview,
     Other,
     Protocol,
+    Role,
 )
 from oracle.synth.corpus import passages
 from oracle.synth.pdf import BODY, H1, H2, SMALL, Renderer, grid, kv, para
@@ -53,9 +55,19 @@ EQUIPMENT_PROCEDURES = {
 VISITS = ["Screening", "Day 1", "Wk 2", "Wk 4", "Wk 8", "Wk 12", "Wk 16", "Wk 24", "EOS"]
 
 
+SPECIFICS = re.compile(
+    r"\b\d+\s*:\s*\d+\b|interactive (voice|web)|\bIVRS\b|\bIWRS\b|\bweeks? \d+|\d+[ -]weeks?|\bday \d+|\d+ hours"
+    r"|primary (endpoint|analysis|efficacy)",
+    re.IGNORECASE,
+)
+
+
 def corpus(r: Renderer, section: str, fallback: str) -> list[str]:
-    found = passages(r.w.product).get(section) or [fallback]
-    return [p.replace("{product}", r.w.product) for p in found]
+    """Corpus passages were written section by section, so only `objectives` may state design specifics."""
+    found = passages(r.w.product).get(section, [])
+    if section != "objectives":
+        found = [p for p in found if not SPECIFICS.search(p)]
+    return [p.replace("{product}", r.w.product) for p in found or [fallback]]
 
 
 def section(r: Renderer, number: str, title: str, name: str, fallback: str) -> list:
@@ -97,14 +109,9 @@ def protocol(r: Renderer, f: Protocol) -> list:
             grid(
                 ["Section", "Change", "Rationale"],
                 [
-                    [
-                        "Synopsis; 6",
-                        "Clarified an exclusion criterion on prior biologic therapy",
-                        "Investigator feedback",
-                    ],
-                    ["9", "Added a visit window of ±3 days for Weeks 2 to 16", "Operational feasibility"],
-                    ["11", "Updated expedited safety reporting contacts", "Administrative"],
-                    ["Appendix A", "Revised sample shipping instructions", "Central laboratory request"],
+                    ["Throughout", "Corrected typographical and formatting errors", "Administrative"],
+                    ["5", "Clarified the wording of eligibility criteria", "Investigator feedback"],
+                    ["10", "Clarified adverse event follow-up language", "Sponsor safety review"],
                 ],
             ),
             PageBreak(),
@@ -141,7 +148,7 @@ def protocol(r: Renderer, f: Protocol) -> list:
         kv(
             [
                 ("Population", f"Adults with {w.indication}"),
-                ("Design", "Randomized 2:1, double-blind, placebo-controlled, parallel-group"),
+                ("Design", "Randomized, double-blind, placebo-controlled, parallel-group"),
                 ("Treatment period", "24 weeks, followed by a 4-week safety follow-up"),
                 ("Planned enrollment", f"{r.rng.choice([180, 240, 300, 360])} participants at about 40 sites"),
             ]
@@ -187,7 +194,7 @@ def protocol(r: Renderer, f: Protocol) -> list:
         para("Appendix A. Sample Handling and Shipment", H2),
         para(
             f"Samples for the central laboratory are labeled with kit barcodes and shipped to {f.central_laboratory} "
-            "on Monday to Wednesday only. Frozen samples ship on dry ice under IATA Packing Instruction 650."
+            "on Monday to Wednesday only, using the courier and packaging supplied in the laboratory kit."
         ),
     ]
 
@@ -210,7 +217,8 @@ def investigator_brochure(r: Renderer, f: InvestigatorBrochure) -> list:
         *section(r, "2", "Effects in Humans", "clinical", "Prior clinical experience is summarized here."),
         para("3 Reference Safety Information", H2),
         para(
-            "Expected adverse reactions for expedited reporting are those listed in this section. Investigators "
+            "For expedited reporting, the expected adverse reactions are headache, nausea, fatigue, diarrhea, "
+            "upper respiratory tract infection and transient elevation of liver transaminases. Investigators "
             "should consult the most recent edition of this brochure."
         ),
     ]
@@ -235,12 +243,33 @@ def consent(r: Renderer, f: ConsentForm) -> list:
         ),
         para("Why is this study being done?", H2),
         *(para(p) for p in corpus(r, "consent_purpose", "This study tests a new medicine.")),
+        para("What will happen if I take part?", H2),
+        para(
+            f"You will be assigned by chance, like flipping a coin, to receive either {w.product} or a placebo. "
+            "A placebo looks like the study drug but contains no active medicine. Neither you nor the study team "
+            "will know which one you receive. You will take the study drug for about 24 weeks and return for a "
+            "safety visit about 4 weeks later. Visits include blood tests, a physical examination and "
+            "questionnaires about your symptoms."
+        ),
+        *(
+            [
+                para("What is new in this version?", H2),
+                para(
+                    "This version updates the description of study visits and corrects minor wording. If you already "
+                    "signed an earlier version, the study team will review the changes with you."
+                ),
+            ]
+            if f.version and f.version != "1.0"
+            else []
+        ),
         para("What are the risks and possible benefits?", H2),
         *(para(p) for p in corpus(r, "consent_risks", "The study drug may cause side effects.")),
         para("Your rights and privacy", H2),
         *(para(p) for p in corpus(r, "consent_rights", "Taking part is voluntary.")),
         para(
-            f"If you have questions about your rights as a research participant, contact {w.irb_name}.",
+            f"If you have questions about the study, call the study team at ({r.rng.randint(200, 989)}) "
+            f"555-{r.rng.randint(1000, 9999)}. If you have questions about your "
+            f"rights as a research participant, contact {w.irb_name}.",
         ),
         Spacer(1, 8),
         kv([("Participant signature", "_______________________"), ("Date", "__________")]),
@@ -278,7 +307,7 @@ def irb_letter(r: Renderer, f: IrbLetter) -> list:
     items = [["Protocol", f.approved_protocol_version or ""]] + [
         ["Informed Consent Form", v] for v in f.approved_consent_versions
     ]
-    items += [["Recruitment materials", "Flyer and screening script"], ["Investigator's Brochure", "Acknowledged"]]
+    items += [["Investigator's Brochure", "Acknowledged"]]
     title, opening = {
         IrbReview.INITIAL: ("NOTICE OF INITIAL APPROVAL", "The IRB conducted initial review of this research"),
         IrbReview.AMENDMENT: ("NOTICE OF APPROVAL: MODIFICATION", "The IRB reviewed the requested modification"),
@@ -316,6 +345,12 @@ POSITIONS = {
     "Nurse": ["Research Nurse", "Staff Nurse", "Charge Nurse"],
     "Pharmacist": ["Investigational Drug Pharmacist", "Clinical Pharmacist", "Pharmacy Resident"],
     "Lab Technician": ["Medical Laboratory Scientist", "Phlebotomist", "Laboratory Assistant"],
+}
+TRIAL_ROLES = {
+    "Coordinator": "Clinical Research Coordinator",
+    "Nurse": "Research Nurse",
+    "Pharmacist": "Investigational Drug Pharmacist",
+    "Lab Technician": "Laboratory Scientist",
 }
 JOURNALS = ["J Clin Oncol", "Lancet", "N Engl J Med", "JAMA Netw Open", "BMJ Open", "Clin Trials", "Ann Intern Med"]
 
@@ -357,7 +392,7 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
             f"{year - rng.randint(1, 9)}",
             f"Phase {rng.choice(['1', '2', '2', '3', '3'])}",
             rng.choice(["Oncology", "Cardiology", "Endocrinology", "Neurology", "Dermatology", "Gastroenterology"]),
-            rng.choice(["Sub-Investigator", "Coordinator", "Study Nurse", "Pharmacist"])
+            TRIAL_ROLES.get(position, "Study Staff")
             if not physician
             else rng.choice(["Principal Investigator", "Sub-Investigator"]),
         ]
@@ -367,7 +402,9 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
     publications = [
         citation(rng, faker, author, year) for _ in range(rng.randint(4, 12) if physician else rng.randint(0, 2))
     ]
-    contact = f"{w.site_name}, {r.address(w.site_address)} · {faker.free_email()}"
+    names = (f.person_name or "staff").replace(".", "").split()
+    email = f"{names[0]}.{names[-1]}@{faker.domain_name()}".lower()
+    contact = f"{w.site_name}, {r.address(w.site_address)} · {email}"
     body = [
         para("CURRICULUM VITAE", H1),
         para(f.person_name or "", H2),
@@ -407,7 +444,7 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
 
 def _monitoring_report(r: Renderer) -> list:
     w = r.w
-    attendees = [[p.formal, p.role.value.replace("_", " ").title()] for p in w.people[: max(4, len(w.people) - 2)]]
+    attendees = [[p.formal, p.role.value.replace("_", " ").title()] for p in w.people]
     return [
         para(w.sponsor, H2),
         para("SITE INITIATION VISIT REPORT", H1),
@@ -422,25 +459,32 @@ def _monitoring_report(r: Renderer) -> list:
         ),
         para("Regulatory binder", H2),
         para(
-            "The monitor reviewed the regulatory binder with the coordinator. Outstanding items will be tracked "
-            "through the site activation checklist and confirmed before the activation notice is issued."
+            "The monitor reviewed the regulatory binder with the coordinator. The sponsor issues the activation "
+            "notice after its own review of the binder."
         ),
     ]
 
 
-def _temperature_log(r: Renderer) -> list:
+def _temperature_log(r: Renderer, title: str, low: float, high: float) -> list:
     rows = []
     day = r.w.siv_date - timedelta(days=28)
     while day <= r.w.as_of:
         if day.weekday() < 5:
-            reading = round(r.rng.uniform(3.1, 6.4), 1)
+            reading = round(r.rng.uniform(low, high), 1)
             rows.append(
-                [r.d(day), f"{reading} °C", f"{round(reading - 0.6, 1)} °C", f"{round(reading + 0.9, 1)} °C", "OK"]
+                [
+                    r.d(day),
+                    f"{reading} °C",
+                    f"{round(reading - 0.6, 1)} °C",
+                    f"{round(reading + 0.9, 1)} °C",
+                    "OK",
+                    "".join(part[0] for part in r.w.person(Role.COORDINATOR).name.split()),
+                ]
             )
         day += timedelta(days=1)
     return [
-        para("TEMPERATURE LOG: PHARMACY REFRIGERATOR (2-8 °C)", H1),
-        grid(["Date", "Current", "Min", "Max", "Status"], rows),
+        para(title, H1),
+        grid(["Date", "Current", "Min", "Max", "Status", "Initials"], rows),
     ]
 
 
@@ -453,7 +497,10 @@ def other(r: Renderer, f: Other) -> list:
     kind = f.description or ""
     builders = {
         "SIV Report": lambda: _monitoring_report(r),
-        "Temperature Log": lambda: _temperature_log(r),
+        "Temperature Log": lambda: _temperature_log(r, "TEMPERATURE LOG: PHARMACY REFRIGERATOR (2-8 °C)", 3.1, 6.4),
+        "Freezer Temperature Log": lambda: _temperature_log(
+            r, "TEMPERATURE LOG: ULTRA-LOW FREEZER (-70 °C OR COLDER)", -81.5, -76.0
+        ),
         "Screening and Enrollment Log": lambda: _empty_log(
             "SCREENING AND ENROLLMENT LOG", ["Screen #", "Initials", "Date", "Eligible", "Rand #", "Reason"]
         ),

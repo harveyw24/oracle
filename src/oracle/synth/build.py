@@ -199,7 +199,7 @@ def build(world: World, layout: str) -> list[Document]:
                     license_number=p.license_number,
                     state=w.site_address.state,
                     status="Active",
-                    issue_date=p.license_expires - timedelta(days=365 * 6),
+                    issue_date=p.license_expires - timedelta(days=365 * random.Random(p.name).randint(10, 22)),
                     expiration_date=p.license_expires,
                 ),
                 **person_fields(p),
@@ -304,7 +304,7 @@ def build(world: World, layout: str) -> list[Document]:
             ),
             asset=a.asset_id,
         )
-    refrigerated = any(a.kind == EquipmentKind.REFRIGERATOR for a in w.assets)
-    for name in DISTRACTORS + (["Temperature_Log"] if refrigerated else []):
+    logs = {EquipmentKind.REFRIGERATOR: "Temperature_Log", EquipmentKind.FREEZER: "Freezer_Temperature_Log"}
+    for name in DISTRACTORS + [logs[a.kind] for a in w.assets if a.kind in logs]:
         add("other", Other(description=name.replace("_", " ").replace(" - ", " - ")), name=name)
     return docs

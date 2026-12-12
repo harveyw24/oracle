@@ -102,7 +102,7 @@ def form_1572(r: Renderer, f: Form1572) -> list:
             BODY,
         ),
         *r.signature(f.signature, "10. Signature of Investigator"),
-        para("FORM FDA 1572 (11/26)    PSC Publishing Services (301) 443-6740    EF", SMALL),
+        para("FORM FDA 1572    PREVIOUS EDITION IS OBSOLETE    PSC Publishing Services (301) 443-6740    EF", SMALL),
     ]
 
 
