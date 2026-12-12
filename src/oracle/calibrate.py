@@ -21,11 +21,20 @@ from dataclasses import replace
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
+from typing import TypedDict
 
-from oracle.calibration_grading import GRADING_CONTRACT, SEVERITIES, SEVERITY_CLASS, answer_key, expected_rows, grade
+from oracle.calibration_grading import (
+    GRADING_CONTRACT,
+    MATCH_SYSTEM,
+    SEVERITIES,
+    SEVERITY_CLASS,
+    answer_key,
+    expected_rows,
+    grade,
+)
 from oracle.checks import audit
 from oracle.context import AuditContext
-from oracle.llm import LLM, CodexCli, GenerationLimitExceeded, Ollama, connect
+from oracle.llm import LLM, CodexCli, GenerationLimitExceeded, Ollama, connect, strict_schema
 from oracle.naive import binder_text
 from oracle.synth.dataset import Truth, binder_dirs, load_truth
 
@@ -91,6 +100,18 @@ class BudgetExceeded(RuntimeError):
     pass
 
 
+class ModelTurn(TypedDict):
+    stage: str
+    model: str
+    input_kind: str
+    input: dict
+    output: dict
+
+
+def captured_turn(stage: str, model: str, request: dict, response: dict) -> ModelTurn:
+    return {"stage": stage, "model": model, "input_kind": "captured", "input": request, "output": response}
+
+
 def prompt_for(truth: Truth) -> str:
     return (
         f"Today's date: {truth.as_of.isoformat()}\n"
@@ -130,15 +151,29 @@ def clean_env() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_") and k != "CLAUDECODE"}
 
 
-def generate_local(llm: Ollama, system: str, prompt: str, schema: dict) -> tuple[dict, int, int]:
+def generate_local(
+    llm: Ollama, system: str, prompt: str, schema: dict, *, trace: list[ModelTurn] | None = None, stage: str = "Auditor"
+) -> tuple[dict, int, int]:
     for output_budget, context in LOCAL_OUTPUT_BUDGETS:
         attempt = replace(llm, num_predict=output_budget, num_ctx=context)
+        request = {
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+            "format": strict_schema(schema),
+            "options": {"temperature": attempt.temperature, "num_ctx": context, "num_predict": output_budget},
+            "think": False,
+        }
         try:
-            return attempt.generate(system, prompt, schema), output_budget, context
+            response = attempt.generate(system, prompt, schema)
         except GenerationLimitExceeded:
+            if trace is not None:
+                trace.append(captured_turn(stage, attempt.name, request, {"error": "Output limit reached"}))
             if output_budget == LOCAL_OUTPUT_BUDGETS[-1][0]:
                 raise
             print(f"retry {llm.name}: output cap {output_budget} reached", flush=True)
+        else:
+            if trace is not None:
+                trace.append(captured_turn(stage, attempt.name, request, response))
+            return response, output_budget, context
 
 
 def copy_binder(source: Path, destination: Path) -> None:
@@ -178,13 +213,14 @@ def run_session(model: str, binder_dir: Path, truth: Truth) -> dict:
         full_prompt = f"{prompt}\n\nBINDER CONTENTS\n\n{binder_text(source)}"
         llm = Ollama(model.removeprefix("ollama:"))
         system = "Review the supplied binder records and return the requested report."
+        trace: list[ModelTurn] = []
         try:
-            response, output_budget, context = generate_local(llm, system, full_prompt, FINDINGS_SCHEMA)
+            response, output_budget, context = generate_local(llm, system, full_prompt, FINDINGS_SCHEMA, trace=trace)
         except ValueError as error:
             if isinstance(error, GenerationLimitExceeded):
                 raise
             llm.temperature = 0.2
-            response, output_budget, context = generate_local(llm, system, full_prompt, FINDINGS_SCHEMA)
+            response, output_budget, context = generate_local(llm, system, full_prompt, FINDINGS_SCHEMA, trace=trace)
         findings = response["findings"]
         if any(row["severity"] not in SEVERITY_CLASS for row in findings):
             raise ValueError("auditor returned an unknown severity")
@@ -199,6 +235,7 @@ def run_session(model: str, binder_dir: Path, truth: Truth) -> dict:
             "wall_seconds": round(time.monotonic() - started, 1),
             "cost_usd": 0,
             "findings": findings,
+            "trace": trace,
         }
 
     if model.startswith("codex:"):
@@ -214,6 +251,18 @@ def run_session(model: str, binder_dir: Path, truth: Truth) -> dict:
             "input_mode": "pdf_directory",
             "wall_seconds": round(time.monotonic() - started, 1),
             "findings": response["findings"],
+            "trace": [
+                captured_turn(
+                    "Auditor",
+                    model,
+                    {
+                        "prompt": prompt,
+                        "schema": strict_schema(FINDINGS_SCHEMA),
+                        "binder_files": [p.relative_to(source).as_posix() for p in sorted(source.rglob("*.pdf"))],
+                    },
+                    {"result": response, **details},
+                )
+            ],
             **details,
         }
 
@@ -250,6 +299,18 @@ def run_session(model: str, binder_dir: Path, truth: Truth) -> dict:
         "num_turns": payload.get("num_turns"),
         "model_usage": payload.get("modelUsage"),
         "findings": payload["structured_output"]["findings"],
+        "trace": [
+            captured_turn(
+                "Auditor",
+                model,
+                {
+                    "prompt": prompt,
+                    "schema": FINDINGS_SCHEMA,
+                    "binder_files": [p.relative_to(source).as_posix() for p in sorted(source.rglob("*.pdf"))],
+                },
+                payload["structured_output"],
+            )
+        ],
     }
 
 
@@ -272,13 +333,21 @@ def check_judgment(judgment: dict, n_expected: int, n_predictions: int) -> dict:
 
 
 def run_judge(binder: Path, key: dict, findings: list[dict], judge: LLM, attempts: int = 3) -> dict:
+    trace: list[ModelTurn] = []
+
     def generate(system: str, prompt: str, schema: dict) -> dict:
+        stage = "Label matching" if system == MATCH_SYSTEM else "Extra findings review"
         if isinstance(judge, Ollama):
-            return generate_local(judge, system, prompt, schema)[0]
-        return judge.generate(system, prompt, schema)
+            return generate_local(judge, system, prompt, schema, trace=trace, stage=stage)[0]
+        result = judge.generate(system, prompt, schema)
+        request = {"system": system, "prompt": prompt, "schema": schema}
+        if isinstance(judge, CodexCli):
+            request = {"prompt": f"{system}\n\n{prompt}", "schema": strict_schema(schema)}
+        trace.append(captured_turn(stage, judge.name, request, result))
+        return result
 
     judgment = grade(binder, key, findings, generate, attempts)
-    return check_judgment(judgment, len(key["expected_findings"]), len(findings))
+    return {**check_judgment(judgment, len(key["expected_findings"]), len(findings)), "trace": trace}
 
 
 def write_json(path: Path, data: dict) -> None:

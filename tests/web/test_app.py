@@ -132,3 +132,51 @@ def test_evaluation_view_reads_the_answer_key_snapshot_during_an_incomplete_run(
         assert result["key"]["expected_findings"] == [{"title": "Saved answer key"}]
         assert result["grades"] == []
         assert result["predictions"] == []
+
+
+def test_evaluation_case_exposes_allowlisted_model_trace_and_legacy_input(tmp_path):
+    run = tmp_path / "trace-run"
+    out = run / "model"
+    out.mkdir(parents=True)
+    (run / "manifest.json").write_text(json.dumps({"models": ["model"], "binders": {"dev-04": {}}}))
+    (out / "dev-04.session.json").write_text(
+        json.dumps(
+            {
+                "model": "model",
+                "trace": [
+                    {
+                        "stage": "Auditor",
+                        "model": "model",
+                        "input_kind": "captured",
+                        "input": {"prompt": "exact input"},
+                        "output": {"findings": []},
+                        "secret": "must not escape",
+                    }
+                ],
+                "findings": [],
+            }
+        )
+    )
+    with TestClient(create_app(DATA, tmp_path)) as client:
+        result = client.get("/api/runs/trace-run/models/model/binders/dev-04").json()
+        assert result["trace"] == {
+            "turns": [
+                {
+                    "stage": "Auditor",
+                    "model": "model",
+                    "input_kind": "captured",
+                    "input": {"prompt": "exact input"},
+                    "output": {"findings": []},
+                }
+            ]
+        }
+        assert "secret" not in json.dumps(result["trace"])
+
+    legacy = tmp_path / "legacy-run"
+    legacy_out = legacy / "model"
+    legacy_out.mkdir(parents=True)
+    (legacy / "manifest.json").write_text(json.dumps({"models": ["model"], "binders": {"dev-04": {}}}))
+    (legacy_out / "dev-04.session.json").write_text(json.dumps({"prompt": "saved brief", "findings": []}))
+    with TestClient(create_app(DATA, tmp_path)) as client:
+        result = client.get("/api/runs/legacy-run/models/model/binders/dev-04").json()
+        assert result["trace"]["turns"][0]["input_kind"] == "saved_brief"
