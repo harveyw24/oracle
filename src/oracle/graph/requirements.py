@@ -1,0 +1,342 @@
+from oracle.graph.contract import Compare, Match, Rule, Var, absent, match
+
+STUDY = "study"
+subject = Var("subject")
+path = Var("path")
+related = Var("related")
+protocol_path = Var("protocol_path")
+name = Var("name")
+version = Var("version")
+version_label = Var("version_label")
+versions = Var("versions")
+person = Var("person")
+claimed = Var("claimed")
+claimed_name = Var("claimed_name")
+equipment = Var("equipment")
+asset = Var("asset")
+asset_label = Var("asset_label")
+expires = Var("expires")
+activation = Var("activation")
+warning = Var("warning")
+warning_days = Var("warning_days")
+start = Var("start")
+trained = Var("trained")
+signed = Var("signed")
+cutoff = Var("cutoff")
+months = Var("months")
+certifier = Var("certifier")
+lab = Var("lab")
+mismatch = Var("mismatch")
+site_state = Var("site_state")
+states = Var("states")
+determinations = Var("determinations")
+irb_names = Var("irb_names")
+
+study = match("study")
+investigator = match("investigator", subject=subject, name=name)
+delegated = match("delegate", subject=subject, name=name, path=path)
+current_protocol = match(
+    "protocol", version_recorded=True, version=version, version_label=version_label, path=protocol_path
+)
+listed_lab = match("listed_lab", lab=lab, subject=subject, name=name, path=path)
+
+
+def lapse(
+    kind: str,
+    expired: str,
+    soon: str,
+    what: str,
+    *scope: Match,
+    evidence: tuple[Var, ...] = (path,),
+    **fields: Var,
+) -> tuple[Rule, Rule]:
+    credential = match(kind, subject=subject, expires=expires, path=path, **fields)
+    dates = match("dates", activation=activation, warning=warning, warning_days=warning_days)
+    return (
+        Rule(
+            expired,
+            subject,
+            (*scope, credential, dates, Compare("<", expires, activation)),
+            evidence,
+            message=what + " expires on {expires}, before planned activation on {activation}",
+            blocks_on=expires,
+        ),
+        Rule(
+            soon,
+            subject,
+            (*scope, credential, dates, Compare(">=", expires, activation), Compare("<", expires, warning)),
+            evidence,
+            message=what + " expires on {expires}, within {warning_days} days of activation",
+            blocks_on=expires,
+        ),
+    )
+
+
+RULES = (
+    Rule("protocol.missing", STUDY, (study, absent(match("protocol"))), message="No protocol document found"),
+    Rule(
+        "protocol.signature_missing",
+        STUDY,
+        (
+            match("protocol", version=version, version_label=version_label, path=path, signature_pages=related),
+            absent(match("protocol_signature", version=version, signed=True)),
+        ),
+        (path, related),
+        message="No signed investigator signature page for protocol version {version_label}",
+    ),
+    Rule(
+        "ib.missing",
+        STUDY,
+        (match("protocol"), absent(match("ib"))),
+        requires_ind=True,
+        message="No Investigator's Brochure found",
+    ),
+    Rule(
+        "irb.approval_missing",
+        STUDY,
+        (match("study", irb_letters=related, irb_determinations=determinations), absent(match("approval"))),
+        (related,),
+        message="No IRB approval letter found. IRB determinations present are {determinations}",
+    ),
+    Rule(
+        "irb.protocol_version_not_approved",
+        STUDY,
+        (
+            current_protocol,
+            match("approval_set", paths=related, protocol_versions=versions),
+            absent(match("approval", protocol=version)),
+        ),
+        (protocol_path, related),
+        message="Current protocol is version {version_label}. IRB-approved protocol versions are {versions}",
+    ),
+    Rule(
+        "irb.consent_version_not_approved",
+        STUDY,
+        (
+            match("consent", version=version, version_label=version_label, path=path),
+            match("approval_set", paths=related, consent_versions=versions),
+            absent(match("consent_approval", version=version)),
+        ),
+        (path, related),
+        message="Consent form is version {version_label}. IRB-approved consent versions are {versions}",
+    ),
+    *lapse("latest_approval", "irb.approval_expired", "irb.approval_expiring_soon", "IRB approval"),
+    Rule(
+        "form1572.missing",
+        STUDY,
+        (study, absent(match("form"))),
+        requires_ind=True,
+        message="IND study has no Form FDA 1572",
+    ),
+    Rule(
+        "form1572.unsigned",
+        STUDY,
+        (match("form", path=path, signed=False),),
+        (path,),
+        requires_ind=True,
+        message="Form FDA 1572 is missing the investigator signature or date",
+    ),
+    Rule(
+        "form1572.irb_mismatch",
+        STUDY,
+        (
+            match("form", path=path, irb_name=name),
+            match("irb_identity"),
+            match("approval_set", paths=related, irb_names=irb_names),
+            absent(match("irb_identity", agrees=True)),
+        ),
+        (path, related),
+        requires_ind=True,
+        message="Form FDA 1572 lists {name}. IRB approvals came from {irb_names}",
+    ),
+    Rule(
+        "pi.identity_mismatch",
+        STUDY,
+        (
+            match("canonical_pi", person=person, name=name),
+            match("pi_claim", person=claimed, name=claimed_name, path=path),
+            Compare("!=", person, claimed),
+        ),
+        (path,),
+        message="Most records name {name} as PI. The record at {path} names {claimed_name}",
+    ),
+    Rule(
+        "form1572.subinvestigator_not_listed",
+        subject,
+        (
+            match("investigator", subject=subject, name=name, subinvestigator=True, delegation=related),
+            match("form", path=path),
+            absent(match("form_listing", subject=subject)),
+        ),
+        (path, related),
+        requires_ind=True,
+        message="{name} is delegated as a sub-investigator and is missing from Form FDA 1572 section 6",
+    ),
+    Rule(
+        "cv.missing",
+        subject,
+        (investigator, absent(match("cv", subject=subject))),
+        message="No CV for investigator {name}",
+    ),
+    Rule(
+        "cv.unsigned",
+        subject,
+        (match("cv", subject=subject, name=name, path=path, signed=False),),
+        (path,),
+        message="CV for {name} is missing a signature or date",
+    ),
+    Rule(
+        "cv.stale",
+        subject,
+        (
+            match("cv", subject=subject, name=name, path=path, signed_on=signed),
+            match("dates", cv_cutoff=cutoff, cv_months=months),
+            Compare("<", signed, cutoff),
+        ),
+        (path,),
+        message="CV for {name} dated {signed} is older than {months} months at activation",
+    ),
+    Rule(
+        "license.missing",
+        subject,
+        (investigator, absent(match("license", subject=subject))),
+        message="No medical license for investigator {name}",
+    ),
+    Rule(
+        "license.state_mismatch",
+        subject,
+        (
+            match("license", subject=subject, name=name, paths=related, states=states),
+            match("study", site_state=site_state),
+            absent(match("local_license", subject=subject)),
+        ),
+        (related,),
+        message="{name} holds a medical license in {states}. The site is in {site_state}",
+    ),
+    *lapse("local_license", "license.expired", "license.expiring_soon", "Medical license for {name}", name=name),
+    Rule(
+        "financial_disclosure.missing",
+        subject,
+        (investigator, absent(match("disclosure", subject=subject))),
+        requires_ind=True,
+        message="No financial disclosure for investigator {name}",
+    ),
+    Rule(
+        "delegation.log_missing",
+        STUDY,
+        (study, absent(match("delegation_log"))),
+        message="No delegation of authority log found",
+    ),
+    Rule(
+        "delegation.pi_authorization_missing",
+        subject,
+        (match("delegate", subject=subject, name=name, authorized=False, path=path),),
+        (path,),
+        message="Delegation of {name} has no PI authorization",
+    ),
+    Rule(
+        "training.gcp_missing",
+        subject,
+        (delegated, absent(match("gcp", subject=subject))),
+        message="No GCP certificate for {name}",
+    ),
+    *lapse("gcp", "training.gcp_expired", "training.gcp_expiring_soon", "GCP training for {name}", name=name),
+    Rule(
+        "training.protocol_missing",
+        subject,
+        (delegated, absent(match("training_history", subject=subject))),
+        (path,),
+        message="No protocol training record for {name}",
+    ),
+    Rule(
+        "training.protocol_version_outdated",
+        subject,
+        (
+            delegated,
+            match("training_history", subject=subject, paths=related, versions=versions),
+            current_protocol,
+            absent(match("training", subject=subject, version=version)),
+        ),
+        (related,),
+        message="{name} trained on protocol version {versions}. The current version is {version_label}",
+    ),
+    Rule(
+        "training.after_delegation_start",
+        subject,
+        (
+            match("delegate", subject=subject, name=name, start=start, path=path),
+            match("training_history", subject=subject, paths=related, first_trained=trained),
+            Compare(">", trained, start),
+        ),
+        (path, related),
+        message="{name} began delegated duties on {start}. The earliest training record is dated {trained}",
+        blocks_on=start,
+    ),
+    Rule(
+        "lab.certificate_missing",
+        subject,
+        (listed_lab, absent(match("lab_candidate", lab=lab))),
+        (path,),
+        message="No CLIA/CAP certificate for {name}",
+    ),
+    Rule(
+        "lab.identity_mismatch",
+        subject,
+        (
+            listed_lab,
+            match("lab_candidate", lab=lab, paths=related, name=claimed_name, mismatch=mismatch),
+            absent(match("lab_certificate", lab=lab)),
+        ),
+        (path, related),
+        message=(
+            "Form FDA 1572 lists {name}. The closest certificate lists {claimed_name} with a different {mismatch}"
+        ),
+    ),
+    Rule(
+        "lab.normal_ranges_missing",
+        subject,
+        (listed_lab, absent(match("lab_normal_ranges", lab=lab))),
+        (path,),
+        message="No normal ranges for {name}",
+    ),
+    *lapse(
+        "lab_certificate",
+        "lab.certificate_expired",
+        "lab.certificate_expiring_soon",
+        "{certifier} certificate for {name}",
+        name=name,
+        certifier=certifier,
+    ),
+    Rule(
+        "equipment.calibration_missing",
+        subject,
+        (
+            match("required_equipment", equipment=equipment, subject=subject, path=path),
+            absent(match("calibration", equipment=equipment)),
+        ),
+        (path,),
+        message="Protocol requires {equipment}. No associated calibration record was found",
+    ),
+    *lapse(
+        "calibration",
+        "equipment.calibration_overdue",
+        "equipment.calibration_due_soon",
+        "Calibration of {equipment} {asset_label}",
+        match("required_equipment", equipment=equipment, path=protocol_path),
+        evidence=(path, protocol_path),
+        equipment=equipment,
+        asset_label=asset_label,
+    ),
+    Rule(
+        "equipment.id_mismatch",
+        subject,
+        (
+            match("required_equipment", equipment=equipment, path=protocol_path),
+            match("calibration", equipment=equipment, subject=subject, path=path, asset=asset, asset_label=asset_label),
+            match("inventory", paths=related),
+            absent(match("inventory_asset", asset=asset)),
+        ),
+        (path, related, protocol_path),
+        message="Calibration record for asset {asset_label} matches no inventoried asset",
+    ),
+)

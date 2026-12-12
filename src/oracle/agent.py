@@ -1,12 +1,14 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, computed_field
+from pydantic import BaseModel, Field, computed_field
 
 from oracle.checks import audit
 from oracle.context import AuditContext
 from oracle.extract import extract_binder
 from oracle.findings import Finding
+from oracle.graph.profiles import ProfileId, requirement_source
+from oracle.graph.workflow import GraphCoverage, verify_binder
 from oracle.llm import LLM
 
 ACTIONS = {
@@ -53,6 +55,8 @@ ACTIONS = {
 
 class Recommendation(Finding):
     action: str
+    requirement_source: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    provisional: bool = Field(default=False, exclude_if=lambda value: not value)
 
     @computed_field
     @property
@@ -66,24 +70,41 @@ class AuditReport(BaseModel):
     documents_extracted: int
     extraction_errors: dict[str, str]
     recommendations: list[Recommendation]
+    graph: GraphCoverage | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @computed_field
     @property
     def status(self) -> Literal["complete", "incomplete"]:
-        return "incomplete" if self.extraction_errors else "complete"
+        graph_issue = self.graph and (self.graph.issue or self.graph.selection.issue)
+        return "incomplete" if self.extraction_errors or graph_issue else "complete"
 
 
-def run_audit(binder: Path, context: AuditContext, llm: LLM, *, workers: int = 4) -> AuditReport:
+def run_audit(
+    binder: Path, context: AuditContext, llm: LLM, *, workers: int = 4, profile: ProfileId | None = None
+) -> AuditReport:
     if not binder.is_dir():
         raise ValueError(f"Binder is not a directory: {binder}")
     extracted = extract_binder(llm, binder, workers=workers)
     if not (extracted.documents or extracted.errors):
         raise ValueError(f"Binder contains no PDFs: {binder}")
-    findings = audit(extracted.documents, context) if extracted.documents else []
+    graph = None
+    if profile is not None:
+        findings, graph = verify_binder(extracted.documents, context, profile, extraction_complete=not extracted.errors)
+    else:
+        findings = audit(extracted.documents, context) if extracted.documents else []
     return AuditReport(
         model=llm.name,
         context=context,
         documents_extracted=len(extracted.documents),
         extraction_errors=dict(sorted(extracted.errors.items())),
-        recommendations=[Recommendation(**finding.model_dump(), action=ACTIONS[finding.check]) for finding in findings],
+        graph=graph,
+        recommendations=[
+            Recommendation(
+                **finding.model_dump(),
+                action=ACTIONS[finding.check],
+                requirement_source=requirement_source(finding.check) if graph else None,
+                provisional=graph is not None and bool(extracted.errors),
+            )
+            for finding in findings
+        ],
     )

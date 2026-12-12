@@ -1,0 +1,294 @@
+from collections.abc import Iterator
+from datetime import date, timedelta
+
+from oracle.binder import Binder, lab_key, person_key, same_address, same_lab_name, version_key
+from oracle.context import AuditContext, months_before
+from oracle.documents import (
+    ConsentForm,
+    CurriculumVitae,
+    Document,
+    EquipmentCalibration,
+    EquipmentInventory,
+    FinancialDisclosure,
+    GcpCertificate,
+    InvestigatorBrochure,
+    IrbDetermination,
+    IrbLetter,
+    LabCertificate,
+    LabNormalRanges,
+    MedicalLicense,
+    ProtocolSignaturePage,
+    Role,
+    TrainingLog,
+)
+from oracle.graph.contract import Record, fact
+
+
+def version(raw: str | None) -> str | None:
+    key = list(version_key(raw))
+    if not key:
+        return None
+    while len(key) > 1 and key[-1] == 0:
+        key.pop()
+    return ".".join(map(str, key))
+
+
+def asset(raw: str | None) -> str:
+    return (raw or "").upper().replace(" ", "")
+
+
+def study_records(binder: Binder) -> Iterator[Record]:
+    letters = binder.of(IrbLetter)
+    approvals = [(doc, letter) for doc, letter in letters if letter.determination == IrbDetermination.APPROVED]
+    yield fact(
+        "study",
+        site_state=binder.site_state,
+        irb_letters=tuple(doc.path for doc, _ in letters),
+        irb_determinations=", ".join(sorted({str(letter.determination) for _, letter in letters})) or "none",
+    )
+    if binder.protocol:
+        doc, protocol = binder.protocol
+        yield fact(
+            "protocol",
+            version=version(protocol.version) or "",
+            version_label=protocol.version or "unknown",
+            version_recorded=bool(protocol.version),
+            path=doc.path,
+            signature_pages=tuple(binder.paths(ProtocolSignaturePage)),
+        )
+    for doc, page in binder.of(ProtocolSignaturePage):
+        yield fact(
+            "protocol_signature",
+            version=version(page.protocol_version),
+            signed=bool(page.signature and page.signature.signed),
+            path=doc.path,
+        )
+    for doc, _ in binder.of(InvestigatorBrochure):
+        yield fact("ib", path=doc.path)
+    consents = binder.of(ConsentForm)
+    if consents:
+        doc, consent = max(consents, key=lambda pair: version_key(pair[1].version))
+        yield fact(
+            "consent", version=version(consent.version) or "", version_label=consent.version or "unknown", path=doc.path
+        )
+    for doc, letter in approvals:
+        yield fact("approval", path=doc.path, protocol=version(letter.approved_protocol_version))
+        for approved in letter.approved_consent_versions:
+            yield fact("consent_approval", version=version(approved), path=doc.path)
+    if approvals:
+        yield fact(
+            "approval_set",
+            paths=tuple(doc.path for doc, _ in approvals),
+            protocol_versions=", ".join(
+                sorted({letter.approved_protocol_version or "unknown" for _, letter in approvals})
+            ),
+            consent_versions=", ".join(v for _, letter in approvals for v in letter.approved_consent_versions)
+            or "none listed",
+            irb_names=", ".join(sorted({letter.irb_name for _, letter in approvals if letter.irb_name})),
+        )
+        doc, letter = max(approvals, key=lambda pair: pair[1].approval_date or pair[1].letter_date or date.min)
+        yield fact("latest_approval", expires=letter.expiration_date, path=doc.path, subject="study")
+    if binder.pi_name:
+        yield fact("canonical_pi", person=person_key(binder.pi_name), name=binder.pi_name)
+    for path, name in binder.pi_claims:
+        yield fact("pi_claim", person=person_key(name), name=name, path=path)
+    if binder.form_1572:
+        doc, form = binder.form_1572
+        listed_irb = form.irb.name if form.irb else None
+        yield fact(
+            "form",
+            path=doc.path,
+            signed=bool(form.signature and form.signature.signed and form.signature.signed_date),
+            irb_name=listed_irb,
+        )
+        for name in form.sub_investigators:
+            yield fact("form_listing", subject=f"person:{person_key(name)}", path=doc.path)
+        if listed_irb:
+            for approval_doc, approval in approvals:
+                if approval.irb_name:
+                    yield fact(
+                        "irb_identity", agrees=same_lab_name(listed_irb, approval.irb_name), path=approval_doc.path
+                    )
+
+
+def qualification_records(binder: Binder) -> Iterator[Record]:
+    delegation_paths = (binder.delegation_log[0].path,) if binder.delegation_log else ()
+    for person in binder.investigators:
+        subinvestigator = Role.SUB_INVESTIGATOR in person.roles and Role.PRINCIPAL_INVESTIGATOR not in person.roles
+        subject = person.subject
+        yield fact(
+            "investigator",
+            subject=subject,
+            name=person.name,
+            subinvestigator=subinvestigator,
+            delegation=delegation_paths,
+        )
+        cvs = [
+            (d, cv)
+            for d, cv in binder.of(CurriculumVitae)
+            if cv.person_name and person_key(cv.person_name) == person.key
+        ]
+        if cvs:
+            doc, cv = max(cvs, key=lambda pair: (pair[1].signature and pair[1].signature.signed_date) or date.min)
+            signed_on = cv.signature.signed_date if cv.signature and cv.signature.signed else None
+            yield fact(
+                "cv",
+                subject=subject,
+                name=person.name,
+                signed_on=signed_on,
+                signed=signed_on is not None,
+                path=doc.path,
+            )
+        licenses = [
+            (d, license_)
+            for d, license_ in binder.of(MedicalLicense)
+            if license_.person_name and person_key(license_.person_name) == person.key
+        ]
+        if licenses:
+            yield fact(
+                "license",
+                subject=subject,
+                name=person.name,
+                states=", ".join(sorted({license_.state or "unknown" for _, license_ in licenses})),
+                paths=tuple(doc.path for doc, _ in licenses),
+            )
+        local_licenses = [
+            (d, license_) for d, license_ in licenses if not binder.site_state or license_.state == binder.site_state
+        ]
+        if local_licenses:
+            doc, license_ = max(local_licenses, key=lambda pair: pair[1].expiration_date or date.min)
+            yield fact(
+                "local_license", subject=subject, name=person.name, path=doc.path, expires=license_.expiration_date
+            )
+        for doc, form in binder.of(FinancialDisclosure):
+            if form.person_name and person_key(form.person_name) == person.key:
+                yield fact("disclosure", subject=subject, path=doc.path)
+
+
+def staff_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
+    if not binder.delegation_log:
+        return
+    path = binder.delegation_log[0].path
+    yield fact("delegation_log", path=path)
+    for entry in binder.delegated(ctx.activation_date):
+        key = person_key(entry.name)
+        subject = f"person:{key}"
+        yield fact(
+            "delegate",
+            subject=subject,
+            name=entry.name,
+            authorized=bool(entry.pi_authorized),
+            start=entry.start_date,
+            path=path,
+        )
+        certs = []
+        for doc, cert in binder.of(GcpCertificate):
+            if cert.person_name and person_key(cert.person_name) == key:
+                expiration = cert.expiration_date
+                if expiration is None and cert.completion_date and ctx.gcp_validity_months:
+                    expiration = months_before(cert.completion_date, -ctx.gcp_validity_months)
+                certs.append((doc.path, expiration))
+        if certs:
+            cert_path, expiration = max(certs, key=lambda pair: pair[1] or date.min)
+            yield fact("gcp", subject=subject, name=entry.name, expires=expiration, path=cert_path)
+        records = [
+            (doc.path, row)
+            for doc, log in binder.of(TrainingLog)
+            for row in log.entries
+            if row.name and person_key(row.name) == key
+        ]
+        if records:
+            yield fact(
+                "training_history",
+                subject=subject,
+                paths=tuple(sorted({path for path, _ in records})),
+                versions=", ".join(sorted({row.protocol_version or "unknown" for _, row in records})),
+                first_trained=min((row.training_date for _, row in records if row.training_date), default=None),
+            )
+        for training_path, row in records:
+            yield fact("training", subject=subject, version=version(row.protocol_version), path=training_path)
+
+
+def laboratory_records(binder: Binder) -> Iterator[Record]:
+    if not binder.form_1572:
+        return
+    doc, form = binder.form_1572
+    certificates = [(d, cert) for d, cert in binder.of(LabCertificate) if cert.laboratory]
+    ranges = binder.of(LabNormalRanges)
+    for index, lab in enumerate(form.laboratories):
+        if not lab.name:
+            continue
+        subject = f"lab:{lab_key(lab.name)}"
+        yield fact("listed_lab", lab=index, subject=subject, name=lab.name, path=doc.path)
+        by_name = [(d, cert) for d, cert in certificates if same_lab_name(lab.name, cert.laboratory.name)]
+        by_address = [(d, cert) for d, cert in certificates if same_address(lab.address, cert.laboratory.address)]
+        candidates = by_name or by_address
+        if candidates:
+            yield fact(
+                "lab_candidate",
+                lab=index,
+                paths=tuple(d.path for d, _ in candidates),
+                name=candidates[0][1].laboratory.name or "an unnamed laboratory",
+                mismatch="address" if by_name else "name",
+            )
+        for cert_doc, cert in by_name:
+            if (cert_doc, cert) in by_address:
+                yield fact(
+                    "lab_certificate",
+                    lab=index,
+                    subject=subject,
+                    name=lab.name,
+                    certifier=cert.certifier or "Lab",
+                    expires=cert.expiration_date,
+                    path=cert_doc.path,
+                )
+        for ranges_doc, record in ranges:
+            if same_lab_name(lab.name, record.laboratory_name):
+                yield fact("lab_normal_ranges", lab=index, path=ranges_doc.path)
+
+
+def equipment_records(binder: Binder) -> Iterator[Record]:
+    if binder.protocol:
+        doc, protocol = binder.protocol
+        for kind in protocol.required_equipment:
+            yield fact("required_equipment", equipment=str(kind), subject=f"equipment:{kind}", path=doc.path)
+    for doc, calibration in binder.of(EquipmentCalibration):
+        identifier = asset(calibration.asset_id)
+        if calibration.kind:
+            yield fact(
+                "calibration",
+                equipment=str(calibration.kind),
+                asset=identifier,
+                asset_label=calibration.asset_id or "unknown",
+                subject=f"equipment:{identifier}",
+                expires=calibration.next_due_date,
+                path=doc.path,
+            )
+    inventories = binder.of(EquipmentInventory)
+    items = [
+        (doc.path, asset(item.asset_id)) for doc, inventory in inventories for item in inventory.items if item.asset_id
+    ]
+    if items:
+        yield fact("inventory", paths=tuple(doc.path for doc, _ in inventories))
+    for path, identifier in items:
+        yield fact("inventory_asset", asset=identifier, path=path)
+
+
+def project(documents: list[Document], ctx: AuditContext) -> list[Record]:
+    binder = Binder(documents)
+    cutoff = months_before(ctx.activation_date, ctx.cv_max_age_months) if ctx.cv_max_age_months else None
+    return [
+        fact(
+            "dates",
+            activation=ctx.activation_date,
+            warning=ctx.activation_date + timedelta(days=ctx.warning_days),
+            warning_days=ctx.warning_days,
+            cv_cutoff=cutoff,
+            cv_months=ctx.cv_max_age_months,
+        ),
+        *study_records(binder),
+        *qualification_records(binder),
+        *staff_records(binder, ctx),
+        *laboratory_records(binder),
+        *equipment_records(binder),
+    ]

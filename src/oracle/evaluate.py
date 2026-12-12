@@ -4,13 +4,15 @@ import math
 from collections import Counter
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from oracle.binder import lab_key, person_key, same_lab_name
 from oracle.checks import audit
 from oracle.context import AuditContext
 from oracle.documents import Document
 from oracle.findings import CHECKS, Finding, Tier
+from oracle.graph.profiles import ProfileId
+from oracle.graph.workflow import GraphCoverage, verify_binder
 from oracle.synth.dataset import Truth, load_truth
 from oracle.synth.defects import Expected
 
@@ -44,12 +46,20 @@ class TruthReplay(BaseModel):
     findings: list[Finding]
     missing: list[Expected]
     unexpected: list[Expected]
+    graph: GraphCoverage | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
-def replay_truth(binder_dir: Path) -> TruthReplay:
+def replay_truth(binder_dir: Path, *, graph: bool = False) -> TruthReplay:
     truth = load_truth(binder_dir)
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
-    findings = audit(truth.documents, context)
+    coverage = None
+    if graph:
+        profile = ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND
+        findings, coverage = verify_binder(truth.documents, context, profile)
+        if issue := coverage.selection.issue or coverage.issue:
+            raise ValueError(issue)
+    else:
+        findings = audit(truth.documents, context)
     expected = Counter((item.check, item.subject) for item in truth.expected)
     found = Counter((item.check, item.subject) for item in findings)
     return TruthReplay(
@@ -59,6 +69,7 @@ def replay_truth(binder_dir: Path) -> TruthReplay:
         findings=findings,
         missing=[Expected(check=check, subject=subject) for check, subject in (expected - found).elements()],
         unexpected=[Expected(check=check, subject=subject) for check, subject in (found - expected).elements()],
+        graph=coverage,
     )
 
 

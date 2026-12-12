@@ -10,6 +10,7 @@ import typer
 from oracle.agent import AuditReport, run_audit
 from oracle.context import AuditContext
 from oracle.evaluate import TruthReplay, replay_truth
+from oracle.graph.profiles import PROFILES, TAXONOMY_SOURCE, TAXONOMY_VERSION, TMF_TERMS, ProfileId, requirement_source
 from oracle.llm import connect
 
 app = typer.Typer(help="Clinical-trial site binder auditor.", add_completion=False, no_args_is_help=True)
@@ -28,6 +29,7 @@ def audit(
     model: Annotated[str, typer.Option(help="Extraction model in provider:model format.")] = "ollama:qwen3.5:9b",
     workers: Annotated[int, typer.Option(min=1, help="Concurrent extraction workers.")] = 4,
     json_output: Annotated[bool, typer.Option("--json", help="Output a JSON report.")] = False,
+    profile: Annotated[ProfileId | None, typer.Option(help="Run graph verification with a study profile.")] = None,
 ) -> None:
     """Audit a folder of PDFs and print ranked recommendations."""
     try:
@@ -40,7 +42,7 @@ def audit(
         raise typer.BadParameter(str(error)) from error
 
     try:
-        report = run_audit(binder, context, llm, workers=workers)
+        report = run_audit(binder, context, llm, workers=workers, profile=profile)
     except (httpx.HTTPError, OSError, RuntimeError, TimeoutExpired, ValueError) as error:
         typer.echo(f"Audit failed: {error}", err=True)
         raise typer.Exit(1) from error
@@ -48,17 +50,37 @@ def audit(
     typer.echo(report.model_dump_json(indent=2) if json_output else render_report(report))
 
 
+@app.command("graph-profiles")
+def graph_profiles() -> None:
+    """List supported graph profiles, their checks, and document taxonomy mappings."""
+    typer.echo(
+        json.dumps(
+            {
+                "taxonomy": {"version": TAXONOMY_VERSION, "source": TAXONOMY_SOURCE, "document_codes": TMF_TERMS},
+                "profiles": [
+                    {
+                        **profile.model_dump(mode="json"),
+                        "requirements": {rule.check: requirement_source(rule.check) for rule in profile.rules},
+                    }
+                    for profile in PROFILES.values()
+                ],
+            },
+            indent=2,
+        )
+    )
+
+
 @app.command("eval")
 def evaluate(
-    system: Annotated[str, typer.Option(help="Evaluation system. Use oracle for truth replay.")] = "oracle",
+    system: Annotated[str, typer.Option(help="Truth replay system. Use oracle or graph.")] = "oracle",
     split: Annotated[str, typer.Option(help="Dataset split. Use holdout only at a milestone.")] = "dev",
     binder: Annotated[list[str] | None, typer.Option(help="Binder ID. Repeat to select several.")] = None,
     data: Annotated[Path, typer.Option(file_okay=False, help="Dataset root.")] = Path("data"),
     json_output: Annotated[bool, typer.Option("--json", help="Output a JSON report.")] = False,
 ) -> None:
     """Compare the checker on ground-truth facts against the declared findings."""
-    if system != "oracle":
-        raise typer.BadParameter("the available eval system is oracle", param_hint="--system")
+    if system not in {"oracle", "graph"}:
+        raise typer.BadParameter("choose oracle or graph", param_hint="--system")
     if split not in ("dev", "holdout"):
         raise typer.BadParameter("choose dev or holdout", param_hint="--split")
     root = data / split
@@ -75,7 +97,7 @@ def evaluate(
     errors: dict[str, str] = {}
     for name in selected:
         try:
-            replays.append(replay_truth(cases[name]))
+            replays.append(replay_truth(cases[name], graph=system == "graph"))
         except (OSError, ValueError) as error:
             errors[name] = str(error)
 
@@ -98,7 +120,8 @@ def evaluate(
         typer.echo(json.dumps(report, indent=2))
     else:
         typer.echo(
-            f"Truth replay ({split}): {len(replays)}/{len(selected)} binders, {expected} declared findings, "
+            f"Truth replay ({split}{', graph' if system == 'graph' else ''}): "
+            f"{len(replays)}/{len(selected)} binders, {expected} declared findings, "
             f"{missing} missing, {unexpected} unexpected"
         )
         for replay in replays:
@@ -118,6 +141,12 @@ def render_report(report: AuditReport) -> str:
         f"Extraction model: {report.model} | PDFs extracted: "
         f"{report.documents_extracted}/{report.documents_extracted + len(report.extraction_errors)}",
     ]
+    if report.graph:
+        graph = report.graph
+        if profile := graph.selection.profile:
+            lines.append(f"Graph profile: {profile.id} v{profile.version}")
+        if issue := graph.selection.issue or graph.issue:
+            lines.append(f"Verification incomplete. {issue}")
     if report.extraction_errors:
         lines.extend(["", "Incomplete audit. Recommendations are provisional. Review the extraction errors and rerun."])
         lines.extend(f"- {path}: {reason}" for path, reason in report.extraction_errors.items())
@@ -126,12 +155,15 @@ def render_report(report: AuditReport) -> str:
     elif report.status == "complete":
         lines.extend(["", "No findings from the implemented checks."])
     for recommendation in report.recommendations:
+        status = " (provisional)" if recommendation.provisional else ""
         lines.extend(
             [
-                f"- {recommendation.priority} [{recommendation.check}] {recommendation.message}",
+                f"- {recommendation.priority}{status} [{recommendation.check}] {recommendation.message}",
                 f"  Next step: {recommendation.action}",
             ]
         )
         if recommendation.evidence:
             lines.append(f"  Evidence: {', '.join(recommendation.evidence)}")
+        if recommendation.requirement_source:
+            lines.append(f"  Requirement source: {recommendation.requirement_source}")
     return "\n".join(lines)

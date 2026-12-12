@@ -17,3 +17,5 @@
 - **Strip JSON Schema annotations without stripping property names.** The original `strict_schema` removed properties literally named `title`, which dropped titles from the historical local calibration reports. Schema traversal now preserves field names.
 - **An LLM judge can cover every index and still assign the wrong prediction.** On dev-03 it supplied the expected IRB mismatch in its rationale even though the cited Qwen3.5 prediction was about the Investigator's Brochure. Review label matching against the original predictions and make the next grader return a verifiable quote from the prediction.
 - **The local Codex model cache includes models the CLI account cannot invoke.** The directory smoke succeeded with GPT-5.6 Terra. The same ChatGPT account rejected GPT-6.2 Sol and GPT-6.1 Sol for grading.
+
+- Graph audit treats a missing IND number as unknown. Use an explicit profile for a confirmed non-IND study. Truth replay supplies the declared scope from the fixture so the verifier can be measured independently of profile selection.
