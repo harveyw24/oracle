@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -164,3 +165,24 @@ def test_headline_weights_blockers_and_checks_the_first_finding():
     assert score["top1_hits"] == 1
     assert score["weight_found"] == {1: 8, 2: 4, 3: 2, 4: 1}[top]
     assert (score["true_positives"], score["false_positives"]) == (1, 1)
+
+
+def test_claude_stream_pairs_tool_calls_with_results_and_returns_the_final_payload():
+    from oracle.calibrate import read_stream
+
+    lines = [
+        {"type": "system", "subtype": "init"},
+        {
+            "type": "assistant",
+            "message": {"content": [{"type": "tool_use", "id": "a", "name": "Read", "input": {"file_path": "x.pdf"}}]},
+        },
+        {"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "a", "content": "page 1"}]}},
+        {
+            "type": "assistant",
+            "message": {"content": [{"type": "tool_use", "id": "b", "name": "StructuredOutput", "input": {}}]},
+        },
+        {"type": "result", "total_cost_usd": 0.1, "structured_output": {"findings": []}},
+    ]
+    payload, calls = read_stream("\n".join(json.dumps(line) for line in lines))
+    assert payload["structured_output"] == {"findings": []}
+    assert calls == [{"tool": "Read", "input": {"file_path": "x.pdf"}, "result": "page 1"}]

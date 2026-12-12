@@ -221,7 +221,10 @@ def trace_view(session: dict, model: str) -> dict:
                 "model": session.get("model") or model,
                 "input_kind": "saved_brief" if session.get("prompt") else "unavailable",
                 "input": session.get("prompt"),
-                "output": session.get("findings"),
+                "output": {
+                    "findings": session.get("findings"),
+                    **{key: session[key] for key in ("commands", "tool_calls") if key in session},
+                },
             }
         ]
     }

@@ -40,6 +40,7 @@ from oracle.naive import binder_text
 from oracle.synth.dataset import Truth, binder_dirs, load_truth
 
 MAX_SESSION_USD = 3.0
+TOOL_RESULT_CHARS = 2000
 MAX_SESSION_SECONDS = 15 * 60
 CONCURRENCY = 4
 LOCAL_OUTPUT_BUDGETS = ((2400, 16384), (4800, 24576), (9600, 32768))
@@ -161,7 +162,8 @@ def session_command(model: str, max_usd: float = MAX_SESSION_USD) -> list[str]:
         "--model",
         model,
         "--output-format",
-        "json",
+        "stream-json",
+        "--verbose",
         "--json-schema",
         json.dumps(FINDINGS_SCHEMA),
         "--max-budget-usd",
@@ -173,6 +175,28 @@ def session_command(model: str, max_usd: float = MAX_SESSION_USD) -> list[str]:
         "Glob(./**)",
         "Grep(./**)",
     ]
+
+
+def read_stream(stdout: str) -> tuple[dict, list[dict]]:
+    """Return the final result message and each tool call paired with its (truncated) result."""
+    payload, calls, by_id = {}, [], {}
+    for line in stdout.splitlines():
+        message = json.loads(line)
+        if message.get("type") == "result":
+            payload = message
+        if message.get("type") not in ("assistant", "user"):
+            continue
+        for block in message["message"].get("content", []):
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "tool_use" and block.get("name") != "StructuredOutput":
+                by_id[block["id"]] = {"tool": block["name"], "input": block.get("input"), "result": None}
+                calls.append(by_id[block["id"]])
+            elif block.get("type") == "tool_result" and block.get("tool_use_id") in by_id:
+                content = block.get("content")
+                text = content if isinstance(content, str) else json.dumps(content)
+                by_id[block["tool_use_id"]]["result"] = text[:TOOL_RESULT_CHARS]
+    return payload, calls
 
 
 def clean_env() -> dict[str, str]:
@@ -324,7 +348,7 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
             )
         except subprocess.TimeoutExpired as e:
             raise BudgetExceeded(f"{model} {binder_dir.name}: over {MAX_SESSION_SECONDS}s") from e
-    payload = json.loads(result.stdout)
+    payload, tool_calls = read_stream(result.stdout)
     cost = payload.get("total_cost_usd", 0)
     if cost > max_usd or payload.get("subtype") == "error_max_budget_usd":
         raise BudgetExceeded(f"{model} {binder_dir.name}: ${cost:.2f}")
@@ -342,6 +366,7 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
         "permission_denials": payload.get("permission_denials", []),
         "model_usage": payload.get("modelUsage"),
         "findings": payload["structured_output"]["findings"],
+        "tool_calls": tool_calls,
         "trace": [
             captured_turn(
                 "Auditor",
@@ -351,7 +376,7 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
                     "schema": FINDINGS_SCHEMA,
                     "binder_files": [p.relative_to(source).as_posix() for p in sorted(source.rglob("*.pdf"))],
                 },
-                payload["structured_output"],
+                {"result": payload["structured_output"], "tool_calls": tool_calls},
             )
         ],
     }
