@@ -64,6 +64,25 @@ Haiku also caught a generator bug. In dev-03 the v2.0 consent carried an IRB app
 
 Run directories: `runs/calibration-v1-haiku` (main worktree), `runs/calibration-v2-haiku` and `runs/calibration-v2-haiku-batch` (harder-binders worktree).
 
+## Sonnet 5.5 on five v2 dev binders
+
+Claude Sonnet 5.5 audited dev-03, dev-05, dev-06, dev-07 and dev-09 in fresh directory sessions. It cost $4.99, about $1 and 2 minutes per binder. The originating session reviewed every match against the auditor text. Sonnet found **18 of 18** labelled issues, including the buried central lab, the scale with no calibration, the GCP certificate with no printed expiry, both late PI authorizations and the unsigned 1572 next to its blank template. The Sonnet grader mis-assigned two of the matches (the late authorizations), but the issues are present inside other predictions.
+
+v2 is therefore well above the 75% target for a frontier model. Detection is no longer the hard part. Sonnet returned 13 to 17 findings per binder. The grader marked 23 as false positives and 37 as valid but unlabelled. Many of the valid extras are realism artifacts in the generator:
+
+- Corpus prose contradicts itself: 2:1 randomization in the synopsis but 1:1 in section 4, web versus voice response, endpoints that differ between sections.
+- The summary of changes describes edits that do not appear in the amended text.
+- ICF v2.0 is identical to v1.0 and omits randomization and placebo.
+- IRB letters approve a recruitment flyer and screening script that are never filed.
+- The SIV report's attendee list leaves out the last two staff members, who appear on the training log.
+- The delegation task codes have no code for protocol procedures (ECG, weight, pregnancy test).
+- CVs list roles from other professions, a contact email under another name, and site positions that predate the person's license.
+- The 1572 prints form edition 11/26, which is later than its signature date.
+
+**Decision.** Fix these artifacts before adding difficulty, because each one is a true finding that the labels do not include. Then make the hard signal live in priority and severity, not detection. Run budget caps before larger calibrations.
+
+Run directory: `runs/calibration-v2-sonnet` (harder-binders worktree).
+
 ## Experiment record
 
 For each experiment record the hypothesis, baseline and candidate run IDs, reproduction commands, dataset and binder IDs, model and scorer settings, outcome counts and denominators, any new blocker error, a brief evidence check, and the next decision. Follow the [runbook](eval-runbook.md) for the step-by-step loop.
