@@ -14,8 +14,8 @@ const state = {
   runModel: null,
   runBinder: null,
   truth: localStorage.getItem("truth") === "on",
-  view: localStorage.getItem("view") === "filed" ? "filed" : "organized",
-  collapsed: new Set(),
+  view: localStorage.getItem("view") === "organized" ? "organized" : "filed",
+  folders: new Map(),
 };
 const cache = new Map();
 let renderVersion = 0;
@@ -98,7 +98,10 @@ async function render() {
   document.body.dataset.section = state.section;
   document.body.classList.toggle("truth-on", state.truth);
   for (const link of document.querySelectorAll(".sections a")) {
-    link.classList.toggle("active", link.dataset.section === state.section);
+    const active = link.dataset.section === state.section;
+    link.classList.toggle("active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
   }
   document.querySelector('.sections a[data-section="binders"]').href = localStorage.getItem("lastBinders") ?? "#/binders";
   const content = document.getElementById("content");
@@ -123,7 +126,7 @@ async function render() {
     const binders = await api.binders();
     if (version !== renderVersion) return;
     const sameBinder = content.dataset.binderId === String(state.binderId);
-    const scrolled = [".browser", ".truth"].map((sel) => [sel, document.querySelector(sel)?.scrollTop ?? 0]);
+    const scrolled = [".explorer-scroll", ".truth"].map((sel) => [sel, document.querySelector(sel)?.scrollTop ?? 0]);
     const body = state.binderId ? await binderView(state.binderId) : overview(binders);
     if (version !== renderVersion) return;
     side.replaceChildren(sidebar(binders));
@@ -133,7 +136,7 @@ async function render() {
       const el = document.querySelector(sel);
       if (el) el.scrollTop = top;
     }
-    document.querySelector(".doc-row.active")?.scrollIntoView({ block: "nearest" });
+    document.querySelector(".file-row.active")?.scrollIntoView({ block: "nearest" });
   } catch (error) {
     if (version === renderVersion) content.replaceChildren(h("div", { class: "empty" }, `Could not load: ${error.message}`));
   }
@@ -219,7 +222,8 @@ async function binderView(id) {
     h(
       "header",
       { class: "binder-head" },
-      h("div", {}, h("h1", { class: "mono" }, s.id), h("p", { class: "muted" }, s.note)),
+      h("div", {}, h("a", { href: "#/binders", class: "eyebrow" }, "All binders"),
+        h("h1", { class: "mono" }, s.id), h("p", { class: "muted" }, s.note)),
       h(
         "dl",
         { class: "meta" },
@@ -230,7 +234,7 @@ async function binderView(id) {
         meta("Types and status from", h("span", { class: "source", title: "Document types, dates and status come from these facts" }, detail.facts_source)),
       ),
     ),
-    h("div", { class: "binder-body" }, browser(detail, truth), state.docPath ? viewer(id) : null, truth ? truthPanel(id, truth) : null),
+    h("div", { class: "binder-body" }, browser(detail, truth), viewer(detail), truth ? truthPanel(id, truth) : null),
   );
 }
 
@@ -239,11 +243,11 @@ function meta(label, value) {
 }
 
 async function switchView(view) {
+  if (state.view === view) return;
   state.view = view;
   localStorage.setItem("view", view);
-  const [detail, truth] = await Promise.all([api.binder(state.binderId), state.truth ? api.truth(state.binderId) : null]);
-  document.querySelector(".browser").replaceWith(browser(detail, truth));
-  document.querySelector(".doc-row.active")?.scrollIntoView({ block: "nearest" });
+  await render();
+  document.querySelector(".segmented button.active")?.focus({ preventScroll: true });
 }
 
 function browser(detail, truth) {
@@ -255,29 +259,30 @@ function browser(detail, truth) {
   }
   const root = detail[state.view];
   const ctx = { detail, tiersByDoc, prefix: `${detail.summary.id}:${state.view}` };
-  const flat = state.view === "filed" && !root.folders.length;
+  const firstFolder = root.folders.find((folder) => folderDocs(folder).length);
+  const count = Object.keys(detail.documents).length;
   return h(
     "section",
-    { class: "browser" },
+    { class: "browser", "aria-label": "Binder file explorer" },
     h(
       "div",
-      { class: "browser-bar" },
+      { class: "explorer-bar" },
+      h("div", { class: "explorer-heading" }, h("h2", {}, "Documents"), h("span", { class: "muted small" }, `${count} files`)),
       h(
         "div",
-        { class: "segmented", role: "tablist" },
+        { class: "segmented", role: "group", "aria-label": "Folder layout" },
         Object.entries(VIEWS).map(([view, label]) =>
-          h("button", { type: "button", role: "tab", "aria-selected": String(view === state.view), class: view === state.view ? "active" : null, onclick: () => switchView(view) }, label),
+          h("button", { type: "button", "aria-pressed": String(view === state.view), class: view === state.view ? "active" : null, onclick: () => switchView(view) }, label),
         ),
       ),
-      h("span", { class: "muted small" }, `${Object.keys(detail.documents).length} documents`),
     ),
-    flat ? h("div", { class: "notice" }, "Filed with no folders. Every document sits at the top level of the binder. Switch to Organized to see them by section.") : null,
     h(
       "div",
-      { class: "doc-grid" },
-      h("div", { class: "row grid-head" }, ["Name", "Type", "Version", "Signature", "Effective", "Expires / due", "Status"].map((c, i) => h("span", { class: `c${i}` }, c))),
-      root.documents.map((path) => docRow(ctx, path, 0)),
-      root.folders.map((folder) => folderNode(ctx, folder, folder.name, 0)),
+      { class: "explorer-scroll" },
+      count ? h("ul", { class: "file-tree" },
+        root.folders.map((folder) => folderNode(ctx, folder, [folder.name], folder === firstFolder)),
+        root.documents.map((path) => docRow(ctx, path)),
+      ) : h("p", { class: "explorer-empty" }, "This binder has no PDFs."),
     ),
   );
 }
@@ -286,46 +291,39 @@ function folderDocs(folder) {
   return [...folder.documents, ...folder.folders.flatMap(folderDocs)];
 }
 
-function folderNode(ctx, folder, key, depth) {
+function folderNode(ctx, folder, path, initiallyOpen = false) {
   const docs = folderDocs(folder);
-  const head = [
-    h("span", { class: "c0 folder-name" }, h("span", { class: "chevron" }), h("span", { class: "folder-icon" }), folder.name, h("span", { class: "folder-count" }, docs.length)),
-    h("span", { class: "c6" }, attention(docs.map((p) => ctx.detail.documents[p].status))),
-  ];
-  if (!docs.length) return h("div", { class: "row folder-row empty-folder", style: `--depth:${depth}`, title: "Nothing filed in this section" }, head);
-  const id = `${ctx.prefix}:${key}`;
-  return h(
+  const label = [h("span", { class: "file-icon file-icon-folder", "aria-hidden": "true" }),
+    h("span", { class: "file-name" }, folder.name), h("span", { class: "file-count", title: `${docs.length} PDFs` }, docs.length)];
+  if (!docs.length) return h("li", {}, h("div", { class: "folder-row empty-folder", title: "No PDFs in this folder" }, label));
+  const id = `${ctx.prefix}:${JSON.stringify(path)}`;
+  return h("li", {}, h(
     "details",
     {
-      class: "folder",
-      open: !state.collapsed.has(id),
-      ontoggle: (e) => (e.currentTarget.open ? state.collapsed.delete(id) : state.collapsed.add(id)),
+      class: "file-folder",
+      open: docs.includes(state.docPath) || (state.folders.get(id) ?? initiallyOpen),
+      ontoggle: (e) => state.folders.set(id, e.currentTarget.open),
     },
-    h("summary", { class: "row folder-row", style: `--depth:${depth}` }, head),
-    folder.documents.map((path) => docRow(ctx, path, depth + 1)),
-    folder.folders.map((sub) => folderNode(ctx, sub, `${key}/${sub.name}`, depth + 1)),
-  );
+    h("summary", { class: "folder-row", title: folder.name }, label),
+    h("ul", { class: "file-tree folder-children" },
+      folder.folders.map((sub) => folderNode(ctx, sub, [...path, sub.name])),
+      folder.documents.map((document) => docRow(ctx, document)),
+    ),
+  ));
 }
 
-function attention(statuses) {
-  const counts = ["expired", "expiring"].map((s) => [s, statuses.filter((x) => x === s).length]).filter(([, n]) => n);
-  return counts.map(([s, n]) => h("span", { class: `chip chip-${s}` }, `${n} ${s}`));
-}
-
-function docRow(ctx, path, depth) {
+function docRow(ctx, path) {
   const row = ctx.detail.documents[path];
   const tier = ctx.tiersByDoc.get(path);
-  return h(
+  const active = path === state.docPath;
+  return h("li", {}, h(
     "a",
-    { href: binderHash(ctx.detail.summary.id, path), class: `row doc-row ${path === state.docPath ? "active" : ""}`, style: `--depth:${depth}`, title: path },
-    h("span", { class: "c0 doc-name" }, h("span", { class: "file-icon" }), h("span", { class: "doc-label" }, basename(path).replace(/\.pdf$/i, "")), tier ? tierBadge(tier) : null),
-    h("span", { class: "c1" }, row.doc_type ? humanize(row.doc_type) : h("span", { class: "muted" }, "Unknown")),
-    h("span", { class: "c2" }, row.version ?? ""),
-    h("span", { class: `c3 sig sig-${row.signature}` }, row.signature ? SIGNATURES[row.signature] : ""),
-    h("span", { class: "c4 date" }, row.effective ?? ""),
-    h("span", { class: "c5 date" }, row.expires ?? ""),
-    h("span", { class: "c6" }, row.status ? statusChip(row, ctx.detail.summary) : null),
-  );
+    { href: binderHash(ctx.detail.summary.id, path), class: `file-row ${active ? "active" : ""}`,
+      "aria-current": active ? "page" : null, title: path },
+    h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }),
+    h("span", { class: "file-name" }, basename(path)), tier ? tierBadge(tier)
+      : ["expired", "expiring"].includes(row.status) ? statusChip(row, ctx.detail.summary) : null,
+  ));
 }
 
 function statusChip(row, summary) {
@@ -338,19 +336,35 @@ function statusChip(row, summary) {
   return h("span", { class: `chip chip-${row.status}`, title: why }, humanize(row.status));
 }
 
-function viewer(id) {
-  if (!state.docPath) return h("section", { class: "viewer" }, h("div", { class: "empty" }, "Select a document to view it."));
-  const url = api.fileUrl(id, state.docPath);
+function viewer(detail) {
+  const path = state.docPath;
+  const id = detail.summary.id;
+  if (!path) return h("section", { class: "viewer viewer-empty" },
+    h("div", {}, h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }),
+      h("h2", {}, "Document preview"), h("p", { class: "muted" }, "Select a PDF from the file explorer.")));
+  const row = detail.documents[path];
+  const url = api.fileUrl(id, path);
   return h(
     "section",
     { class: "viewer" },
     h(
       "div",
       { class: "viewer-bar" },
-      h("span", { class: "mono" }, state.docPath),
-      h("span", { class: "viewer-actions" }, h("a", { href: url, target: "_blank" }, "Open in new tab"), h("a", { href: binderHash(id), title: "Close the document and show the full table" }, "Close")),
+      h("div", { class: "viewer-filename", title: path }, h("strong", {}, basename(path)),
+        path.includes("/") ? h("span", { class: "muted small" }, path.split("/").slice(0, -1).join(" / ")) : null),
+      h("span", { class: "viewer-actions" },
+        h("a", { href: url, target: "_blank", rel: "noopener", class: "run-button" }, "Open PDF"),
+        h("a", { href: binderHash(id), class: "run-button" }, "Close")),
     ),
-    h("iframe", { src: `${url}#navpanes=0&view=FitH`, title: state.docPath }),
+    row ? h("dl", { class: "meta viewer-meta" },
+      row.doc_type ? meta("Type", humanize(row.doc_type)) : null,
+      row.version ? meta("Version", row.version) : null,
+      row.signature ? meta("Signature", SIGNATURES[row.signature]) : null,
+      row.effective ? meta("Effective", row.effective) : null,
+      row.expires ? meta("Expires / due", row.expires) : null,
+      row.status ? meta("Status", statusChip(row, detail.summary)) : null,
+    ) : null,
+    h("iframe", { src: `${url}#navpanes=0&view=FitH`, title: path }),
   );
 }
 
@@ -462,15 +476,98 @@ function runTable(columns, rows) {
   ));
 }
 
+function ratioPercent(found, expected) {
+  return found == null || !expected ? "—" : `${Math.round(100 * found / expected)}%`;
+}
+
+function scoreSource(source) {
+  return source === "review in originating assistant session" ? "Assistant review" : source;
+}
+
+function runStatus(run) {
+  if (run.models.every((model) => model.requested > 0 && model.graded === model.requested)) return "Complete";
+  if (run.models.every((model) => model.audited === model.requested)) return "Awaiting grades";
+  return "Partial run";
+}
+
+function runIndex(runs) {
+  if (!runs.length) return h("p", { class: "muted" }, "No saved evaluations. Run a calibration to see its cases here.");
+  return h("div", { class: "run-index" }, runs.map((run) => {
+    const status = runStatus(run);
+    return h("section", { class: "run-card run-index-card" },
+      h("div", { class: "run-index-heading" },
+        h("h2", {}, h("a", { href: runHash(run.id) }, run.id)),
+        h("span", { class: `run-status ${status === "Complete" ? "complete" : ""}` }, status),
+      ),
+      run.models.map((model) => {
+        const score = model.scores?.[0];
+        return h("div", { class: "run-model-row" },
+          h("div", {}, h("strong", {}, model.name),
+            h("div", { class: "small muted" }, `${model.graded} of ${model.requested} binders graded`)),
+          h("div", { class: "run-index-score", title: "Issue recall" },
+            h("strong", {}, score ? ratioPercent(score.found, score.expected) : "—"),
+            h("span", { class: "small muted" }, score
+              ? `${score.found} of ${score.expected} issues · ${scoreSource(score.source)}`
+              : "No score yet")),
+          h("a", { href: runHash(run.id, model.name), class: "run-button" }, "View results"),
+        );
+      }),
+    );
+  }));
+}
+
+function modelScorecard(score) {
+  const { by_class: tiers, evidence_and_ranking: evidence, extra_findings: extras } = score;
+  const metrics = [];
+  if (evidence.matches_with_reference_paths) metrics.push(meta("Reference files cited",
+    scoreRatio(evidence.matches_citing_reference_path, evidence.matches_with_reference_paths)));
+  if (evidence.binders_with_labeled_blockers) metrics.push(meta("Binders with blockers ranked first",
+    scoreRatio(evidence.binders_ranking_all_labeled_blockers_first, evidence.binders_with_labeled_blockers)));
+  for (const [label, count] of Object.entries(extras ?? {})) metrics.push(meta(label, count));
+  const tierRows = Object.entries(tiers).filter(([, row]) => row.expected > 0);
+  return h("section", { class: "run-card model-scorecard" },
+    h("h2", {}, scoreSource(score.source)),
+    h("dl", { class: "run-kpis meta" },
+      meta("Issue recall", h("strong", {}, ratioPercent(score.found, score.expected))),
+      meta("Issues found", scoreRatio(score.found, score.expected)),
+      meta("Correct severity", scoreRatio(score.severity_correct, score.expected)),
+    ),
+    tierRows.length ? runTable(["Expected tier", "Issues found", "Correct severity"],
+      tierRows.map(([tier, row]) => [tierBadge(TIERS[Number(tier) - 1]), scoreRatio(row.found, row.expected),
+        scoreRatio(row.severity_correct, row.expected)])) : null,
+    metrics.length ? h("dl", { class: "meta run-score-meta" }, metrics) : null,
+  );
+}
+
+function modelResults(run, model) {
+  const showReview = model.reviewed_found != null;
+  return h("div", { class: "model-results" },
+    h("div", { class: "run-controls model-progress" },
+      h("span", { class: "run-status" }, `${model.audited} of ${model.requested} audited`),
+      h("span", { class: "run-status" }, `${model.graded} of ${model.requested} graded`),
+      model.audit_seconds == null ? null : h("span", { class: "small muted" }, `${model.audit_seconds} s total audit time`),
+    ),
+    model.scores?.length ? h("div", { class: "run-score-grid" }, model.scores.map(modelScorecard))
+      : h("p", { class: "notice run-card" }, "No graded score yet. Open an audited binder to see the saved findings."),
+    h("h2", { class: "run-section-title" }, "Binder results"),
+    runTable(["Binder", "Status", "Saved matches", ...(showReview ? ["Reviewed matches"] : []), "Predictions"],
+      model.cases.map((row) => [
+        h("a", { class: "mono", href: runHash(run.id, model.name, row.id) }, row.id),
+        row.status, scoreRatio(row.found, row.expected),
+        ...(showReview ? [scoreRatio(row.reviewed_found, row.expected)] : []), row.predictions ?? "—",
+      ])),
+  );
+}
+
 function runPage(runs, run, model, result) {
   const modelLink = run && model ? runHash(run.id, model.name) : null;
-  const showReview = model?.reviewed_found != null;
   return h("div", { class: "page run-page" },
     h("header", { class: "page-head run-head" },
       h("div", {},
-        result ? h("a", { href: modelLink, class: "small" }, "← All binders in this run") : null,
+        result ? h("a", { href: modelLink, class: "eyebrow" }, "← Run results")
+          : run ? h("a", { href: runHash(), class: "eyebrow" }, "← All evaluation runs") : null,
         h("h1", {}, result ? `Evaluation · ${result.binder}` : run?.id ?? "Evaluation Runs"),
-        run ? h("p", { class: "muted run-id" }, [result ? run.id : run.split, run.judge, run.protocol].filter(Boolean).join(" · ")) : null,
+        run ? h("p", { class: "muted run-id" }, [result ? run.id : run.split, run.protocol].filter(Boolean).join(" · ")) : null,
       ),
       h("button", { type: "button", class: "run-button", onclick: render }, "Refresh"),
     ),
@@ -481,21 +578,7 @@ function runPage(runs, run, model, result) {
         "aria-current": m.name === model?.name ? "page" : null,
       }, m.name)),
     ) : null,
-    result ? runCaseView(result) : model ? runTable(
-      ["Binder", "Status", "Saved grade", ...(showReview ? ["Reviewed matches"] : []), "Predictions"],
-      model.cases.map((row) => [
-        h("a", { class: "mono", href: runHash(run.id, model.name, row.id) }, row.id),
-        row.status, scoreRatio(row.found, row.expected),
-        ...(showReview ? [scoreRatio(row.reviewed_found, row.expected)] : []), row.predictions ?? "—",
-      ]),
-    ) : runs.length ? runTable(
-      ["Run", "Auditor", "Audited", "Graded", "Saved grade", "Reviewed matches"],
-      runs.flatMap((row) => row.models.map((m) => [
-        h("a", { class: "run-id", href: runHash(row.id, m.name) }, row.id),
-        h("span", { class: "mono" }, m.name), `${m.audited} / ${m.requested}`, `${m.graded} / ${m.requested}`,
-        scoreRatio(m.found, m.expected), scoreRatio(m.reviewed_found, m.reviewed_expected),
-      ])),
-    ) : h("p", { class: "muted" }, "No saved evaluations. Run a calibration to see its cases here."),
+    result ? runCaseView(result) : model ? modelResults(run, model) : runIndex(runs),
   );
 }
 
@@ -524,7 +607,7 @@ function runCaseView(result) {
       result.wall_seconds == null ? null : h("span", { class: "muted small" }, `${result.wall_seconds} s audit`),
     ),
     result.grades.length ? h("div", { class: "run-score-grid" }, result.grades.map((grade) =>
-      h("section", { class: "run-card" }, h("h2", {}, grade.source),
+      h("section", { class: "run-card" }, h("h2", {}, scoreSource(grade.source)),
         h("dl", { class: "meta" },
           meta("Issues found", scoreRatio(grade.found, grade.expected)),
           meta("Correct severity", scoreRatio(grade.severity_correct, grade.expected)),
@@ -554,7 +637,7 @@ function runCaseView(result) {
       ),
     ),
     result.grades.map((grade) => h("details", { class: "run-card run-decisions" },
-      h("summary", {}, `Grading decisions · ${grade.source}`),
+      h("summary", {}, `Grading decisions · ${scoreSource(grade.source)}`),
       h("ul", {}, grade.matches.map((row) => h("li", {},
         h("strong", {}, labels.get(row.index)?.title ?? `Expected finding ${row.index + 1}`),
         ` · ${row.prediction == null ? "Missed" : `Prediction ${row.prediction + 1}`}`,

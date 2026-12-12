@@ -29,11 +29,66 @@ def paths_with_suffix(folder: Path, suffix: str) -> set[str]:
     return {path.name.removesuffix(suffix) for path in folder.glob(f"*{suffix}") if not path.is_symlink()}
 
 
+def scorecards(report: dict, review: dict, judge: str | None) -> list[dict]:
+    scores = []
+    if review:
+        scores.append(
+            {
+                "source": "Reviewed matches",
+                "found": review["matches"],
+                "expected": review["labels"],
+                "severity_correct": review.get("severity_correct_matches"),
+                "by_class": {
+                    tier: {
+                        "found": row["matches"],
+                        "expected": row["labels"],
+                        "severity_correct": row["severity_correct"],
+                    }
+                    for tier, row in review.get("by_class", {}).items()
+                },
+                "evidence_and_ranking": review.get("evidence_and_ranking", {}),
+            }
+        )
+    if report.get("expected") is not None and report.get("binders"):
+        confusion = report.get("severity_confusion")
+        correct = report.get("severity_correct_recall_by_class", {})
+        by_class = {}
+        for tier, row in report.get("recall_by_class", {}).items():
+            fallback = confusion.get(f"{tier}->{tier}", 0) if confusion is not None else None
+            by_class[tier] = {**row, "severity_correct": correct.get(tier, {}).get("found", fallback)}
+        severity_correct = None
+        if correct:
+            severity_correct = sum(row["found"] for row in correct.values())
+        elif confusion is not None:
+            severity_correct = sum(confusion.get(f"{tier}->{tier}", 0) for tier in by_class)
+        scores.append(
+            {
+                "source": judge or "Saved grading",
+                "found": report["found"],
+                "expected": report["expected"],
+                "severity_correct": severity_correct,
+                "by_class": by_class,
+                "evidence_and_ranking": report.get("evidence_and_ranking", {}),
+                "extra_findings": {
+                    label: report[field]
+                    for label, field in (
+                        ("False positives", "false_positives"),
+                        ("Duplicates", "duplicates"),
+                        ("Valid unlabeled issues", "valid_unlabeled"),
+                    )
+                    if field in report
+                },
+            }
+        )
+    return scores
+
+
 def run_overview(path: Path) -> dict | None:
     summary = read_object(path, "summary.json")
     manifest = read_object(path, "manifest.json")
     reviewed = read_object(path, "reviewed-summary.json").get("models", {})
     review_rows = read_object(path, "reviewed-label-matches.json").get("models", {})
+    judge = summary.get("judge", manifest.get("judge"))
     models = []
     for name in dict.fromkeys([*manifest.get("models", []), *summary.get("models", {})]):
         folder = child(path, name)
@@ -74,6 +129,8 @@ def run_overview(path: Path) -> dict | None:
                 "found": report.get("found") if judged else None,
                 "reviewed_expected": reviewed.get(name, {}).get("labels"),
                 "reviewed_found": reviewed.get(name, {}).get("matches"),
+                "scores": scorecards(report, reviewed.get(name, {}), judge),
+                "audit_seconds": report.get("session_seconds"),
                 "cases": cases,
             }
         )
@@ -83,7 +140,7 @@ def run_overview(path: Path) -> dict | None:
         "id": path.name,
         "protocol": manifest.get("protocol"),
         "split": manifest.get("split"),
-        "judge": summary.get("judge", manifest.get("judge")),
+        "judge": judge,
         "models": models,
     }
 

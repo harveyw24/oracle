@@ -38,7 +38,8 @@ The API:
 
 ## Next sessions
 
-- **Run viewer.** Evaluation Runs reads the calibration artifacts at `runs/<run_id>/`. The hash route carries the run, model, and binder. Keep the saved grader and reviewed matches visible as distinct sources. The binder Ground truth toggle applies to the binder browser.
+- **Run viewer.** Evaluation Runs reads the calibration artifacts at `runs/<run_id>/`. Present the run and model scorecards above binder results. The hash route carries the run, model, and binder. Keep the saved grader and reviewed matches visible as distinct sources. The binder Ground truth toggle applies to the binder browser.
+- **File explorer.** The binder opens in its as-filed layout by default, with the organized view available alongside it. Render folders as nested collapsible groups. Put document metadata in the preview header so the tree stays readable at narrow widths.
 - **Agent.** The Agent tab is a placeholder in `agentPanel()`. Give it its own API prefix (`/api/agent/...`). Keep it able to open a document through the existing `#/binders/<id>/doc/<path>` route instead of building a second viewer.
 - Keep the frontend framework-free and build-free until a real need forces a change. Add a view as one render function that returns elements built with `h(...)`. Never use `innerHTML` with data, because document text is untrusted input.
 - Ground truth must never leak into the default view. Only the overview table and the sidebar finding counts show truth-derived numbers, because they describe dataset coverage.

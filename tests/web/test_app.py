@@ -67,10 +67,43 @@ def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
         )
     )
     (run / "reviewed-label-matches.json").write_text(json.dumps({"models": {model: {"dev-04": [0, None]}}}))
+    (run / "reviewed-summary.json").write_text(
+        json.dumps(
+            {
+                "models": {
+                    model: {
+                        "matches": 1,
+                        "labels": 2,
+                        "severity_correct_matches": 1,
+                        "by_class": {"1": {"matches": 1, "labels": 1, "severity_correct": 1}},
+                    }
+                }
+            }
+        )
+    )
+    (run / "summary.json").write_text(
+        json.dumps(
+            {
+                "judge": "saved judge",
+                "models": {
+                    model: {
+                        "binders": ["dev-04"],
+                        "found": 1,
+                        "expected": 2,
+                        "recall_by_class": {"2": {"found": 1, "expected": 1}},
+                        "severity_confusion": {"2->1": 1},
+                    }
+                },
+            }
+        )
+    )
     with TestClient(create_app(DATA, tmp_path)) as client:
         overview = client.get("/api/runs").json()[0]["models"][0]
         assert (overview["requested"], overview["audited"], overview["graded"]) == (2, 1, 1)
         assert overview["cases"][1]["status"] == "Pending"
+        reviewed, saved = overview["scores"]
+        assert (reviewed["source"], reviewed["severity_correct"]) == ("Reviewed matches", 1)
+        assert (saved["source"], saved["severity_correct"]) == ("saved judge", 0)
         result = client.get("/api/runs/test-run/models/codex%3Aauditor/binders/dev-04").json()
         assert result["key_source"] == "Rebuilt from benchmark fixture"
         assert result["key"]["expected_findings"][0]["check"] == "form1572.unsigned"
