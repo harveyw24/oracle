@@ -137,13 +137,45 @@ def prompt_for(truth: Truth) -> str:
     )
 
 
-def session_command(model: str, max_usd: float = MAX_SESSION_USD) -> list[str]:
+PLUGIN_SUFFIX = "+oracle"
+PLUGIN_DIR = Path(__file__).resolve().parents[2] / "plugins" / "oracle-audit"
+PLUGIN_TOOLS = ["mcp__oracle__audit_binder", "Skill(oracle-audit:binder-audit)"]
+
+
+def split_condition(spec: str) -> tuple[str, bool]:
+    """A trailing +oracle on a claude: model spec adds the oracle-audit plugin to otherwise identical sessions."""
+    return (spec.removesuffix(PLUGIN_SUFFIX), True) if spec.endswith(PLUGIN_SUFFIX) else (spec, False)
+
+
+def plugin_conditions(models: list[str]) -> dict[str, str]:
+    digest = sha256(
+        b"".join(
+            file.read_bytes()
+            for file in sorted(PLUGIN_DIR.rglob("*"))
+            if file.is_file() and "__pycache__" not in file.parts
+        )
+    ).hexdigest()
+    return {model: f"oracle-audit plugin {digest}" for model in models if split_condition(model)[1]}
+
+
+def plugin_mcp_config() -> str:
+    """The plugin's own MCP definition, passed explicitly because --safe-mode and --strict-mcp-config
+    otherwise hide plugin servers."""
+    return (PLUGIN_DIR / ".mcp.json").read_text().replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN_DIR))
+
+
+def session_command(model: str, max_usd: float = MAX_SESSION_USD, plugin: bool = False) -> list[str]:
+    """--safe-mode would hide the plugin's skill and server, so the plugin condition omits it. Settings,
+    other MCP servers and (outside the plugin) slash commands stay disabled."""
     return [
         "claude",
         "-p",
-        "--safe-mode",
+        *(
+            ["--plugin-dir", str(PLUGIN_DIR), "--mcp-config", plugin_mcp_config()]
+            if plugin
+            else ["--safe-mode", "--disable-slash-commands"]
+        ),
         "--strict-mcp-config",
-        "--disable-slash-commands",
         "--setting-sources",
         "",
         "--no-session-persistence",
@@ -162,6 +194,7 @@ def session_command(model: str, max_usd: float = MAX_SESSION_USD) -> list[str]:
         "Read(./**)",
         "Glob(./**)",
         "Grep(./**)",
+        *(PLUGIN_TOOLS if plugin else []),
     ]
 
 
@@ -321,12 +354,13 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
         }
 
     prompt = f"{prompt}\n\n{DIRECTORY_INPUT}"
+    claude_model, plugin = split_condition(model.removeprefix("claude:"))
     with tempfile.TemporaryDirectory(prefix="eisf-") as temporary:
         workdir = Path(temporary) / "binder"
         copy_binder(source, workdir)
         try:
             result = subprocess.run(
-                session_command(model.removeprefix("claude:"), max_usd),
+                session_command(claude_model, max_usd, plugin),
                 input=prompt,
                 capture_output=True,
                 text=True,
@@ -347,7 +381,8 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
         "model": model,
         "prompt": prompt,
         "input_mode": "pdf_directory",
-        "command": session_command(model.removeprefix("claude:"), max_usd),
+        "condition": "oracle-plugin" if plugin else "baseline",
+        "command": session_command(claude_model, max_usd, plugin),
         "wall_seconds": round(time.monotonic() - started, 1),
         "cost_usd": cost,
         "num_turns": payload.get("num_turns"),
@@ -701,6 +736,9 @@ def main() -> None:
     workers = args.workers or (1 if local else CONCURRENCY)
     run_dir = args.run_dir or Path("runs") / f"calibration-{datetime.now():%Y%m%d-%H%M%S}"
     run_dir.mkdir(parents=True, exist_ok=True)
+    if any(model.endswith(PLUGIN_SUFFIX) and not model.startswith("claude:") for model in models):
+        parser.error(f"{PLUGIN_SUFFIX} applies only to claude: models")
+    conditions = plugin_conditions(models)
     prompt_contract = [TASK, DIRECTORY_INPUT, CODEX_DIRECTORY_INPUT, FINDINGS_SCHEMA, GRADING_CONTRACT]
     keys = {binder.name: answer_key(load_truth(binder)) for binder in dirs}
     manifest = {
@@ -708,6 +746,7 @@ def main() -> None:
         "split": args.split,
         "models": models,
         "judge": args.judge,
+        **({"plugin_conditions": conditions} if conditions else {}),
         "local_output_budgets": [list(setting) for setting in LOCAL_OUTPUT_BUDGETS],
         "prompt_sha256": sha256(json.dumps(prompt_contract).encode()).hexdigest(),
         "answer_key_sha256": sha256(json.dumps(keys).encode()).hexdigest(),
