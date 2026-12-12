@@ -153,11 +153,13 @@ def clean_world_violations(w: World) -> list[str]:
         need(p.delegation_start <= w.as_of and p.delegation_end is None, f"{p.name} delegation window")
         need(p.is_investigator or not INVESTIGATOR_TASKS & set(p.tasks), f"{p.name} holds investigator tasks")
         need(p.cv_signed <= w.as_of and w.activation_date - p.cv_signed < timedelta(days=730), f"{p.name} CV age")
+        need(p.degree_year < p.site_start_year <= p.cv_signed.year, f"{p.name} career out of order")
         valid_until = p.gcp_completed + timedelta(days=GCP_YEARS * 365)
         need(p.gcp_expires in (None, valid_until) and valid_until > horizon, f"{p.name} GCP validity")
         if p.is_investigator:
             need(p.license_state == w.site_address.state, f"{p.name} licensed in another state")
             need(p.license_issued < w.as_of and p.license_expires > horizon, f"{p.name} license validity")
+            need(p.degree_year < p.license_issued.year, f"{p.name} licensed before their degree")
     for lab in w.labs:
         need(lab.clia_effective <= w.as_of and lab.clia_expires > horizon, f"{lab.name} CLIA validity")
     need(len({lab.clia_number for lab in w.labs}) == len(w.labs), "two labs share a CLIA number")

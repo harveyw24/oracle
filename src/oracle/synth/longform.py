@@ -24,6 +24,7 @@ from oracle.documents import (
 )
 from oracle.synth.corpus import passages
 from oracle.synth.pdf import BODY, H1, H2, SMALL, Renderer, grid, kv, para
+from oracle.synth.world import EXPECTED_REACTIONS, TRAINING_YEARS
 
 EQUIPMENT_PROCEDURES = {
     EquipmentKind.ECG: (
@@ -57,7 +58,8 @@ VISITS = ["Screening", "Day 1", "Wk 2", "Wk 4", "Wk 8", "Wk 12", "Wk 16", "Wk 24
 
 SPECIFICS = re.compile(
     r"\b\d+\s*:\s*\d+\b|interactive (voice|web)|\bIVRS\b|\bIWRS\b|\bweeks? \d+|\d+[ -]weeks?|\bday \d+|\d+ hours"
-    r"|primary (endpoint|analysis|efficacy)",
+    r"|primary (endpoint|analysis|efficacy)"
+    r"|\boral(ly)?\b|by mouth|tablet|capsule|intravenous|\binfus|inject|\bvein\b|subcutaneous",
     re.IGNORECASE,
 )
 
@@ -150,7 +152,7 @@ def protocol(r: Renderer, f: Protocol) -> list:
                 ("Population", f"Adults with {w.indication}"),
                 ("Design", "Randomized, double-blind, placebo-controlled, parallel-group"),
                 ("Treatment period", "24 weeks, followed by a 4-week safety follow-up"),
-                ("Planned enrollment", f"{r.rng.choice([180, 240, 300, 360])} participants at about 40 sites"),
+                ("Planned enrollment", f"{w.planned_enrollment} participants at about 40 sites"),
             ]
         ),
         *section(r, "1", "Background", "background", f"{w.indication.capitalize()} remains a serious condition."),
@@ -217,8 +219,7 @@ def investigator_brochure(r: Renderer, f: InvestigatorBrochure) -> list:
         *section(r, "2", "Effects in Humans", "clinical", "Prior clinical experience is summarized here."),
         para("3 Reference Safety Information", H2),
         para(
-            "For expedited reporting, the expected adverse reactions are headache, nausea, fatigue, diarrhea, "
-            "upper respiratory tract infection and transient elevation of liver transaminases. Investigators "
+            f"For expedited reporting, the expected adverse reactions are {EXPECTED_REACTIONS}. Investigators "
             "should consult the most recent edition of this brochure."
         ),
     ]
@@ -263,12 +264,13 @@ def consent(r: Renderer, f: ConsentForm) -> list:
             else []
         ),
         para("What are the risks and possible benefits?", H2),
+        para(f"The side effects seen most often with {w.product} so far are {EXPECTED_REACTIONS}."),
         *(para(p) for p in corpus(r, "consent_risks", "The study drug may cause side effects.")),
         para("Your rights and privacy", H2),
         *(para(p) for p in corpus(r, "consent_rights", "Taking part is voluntary.")),
         para(
-            f"If you have questions about the study, call the study team at ({r.rng.randint(200, 989)}) "
-            f"555-{r.rng.randint(1000, 9999)}. If you have questions about your "
+            f"If you have questions about the study, call the study team at {w.study_phone}. "
+            "If you have questions about your "
             f"rights as a research participant, contact {w.irb_name}.",
         ),
         Spacer(1, 8),
@@ -370,34 +372,40 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
     year = w.as_of.year
     position = f.current_position or "Staff"
     physician = "MD" in f.degrees
-    start = year - rng.randint(1, 6)
+    person = next((p for p in w.people if f"{p.first} {p.middle[0]}. {p.last}" == f.person_name), None)
+    signed = f.signature.signed_date.year if f.signature and f.signature.signed_date else year
+    graduated = person.degree_year if person else signed - rng.randint(4, 12)
+    start = person.site_start_year if person else signed
+    earlier = POSITIONS.get(position, ["Staff"])[1:]
     history = [[f"{start}-present", w.site_name, position]]
-    for title in POSITIONS.get(position, ["Staff"])[1:]:
-        length = rng.randint(2, 5)
+    bounds = [start - round((start - graduated) * i / max(len(earlier), 1)) for i in range(len(earlier) + 1)]
+    for title, end, begin in zip(earlier, bounds, bounds[1:], strict=False):
         history.append(
             [
-                f"{start - length}-{start}",
+                f"{begin}-{end}",
                 f"{faker.last_name()} {rng.choice(['Medical Center', 'Hospital', 'Health'])}",
                 title,
             ]
         )
-        start -= length
-    graduated = start - rng.randint(0, 2)
     education = [
         [str(graduated - 4 * i), degree, f"University of {faker.state()}"]
         for i, degree in enumerate(reversed(f.degrees))
     ]
-    trials = [
-        [
-            f"{year - rng.randint(1, 9)}",
-            f"Phase {rng.choice(['1', '2', '2', '3', '3'])}",
-            rng.choice(["Oncology", "Cardiology", "Endocrinology", "Neurology", "Dermatology", "Gastroenterology"]),
-            TRIAL_ROLES.get(position, "Study Staff")
-            if not physician
-            else rng.choice(["Principal Investigator", "Sub-Investigator"]),
-        ]
-        for _ in range(rng.randint(3, 8))
-    ]
+    trials = []
+    for _ in range(rng.randint(3, 8)):
+        trial_year = rng.randint(min(graduated + 1, signed), signed)
+        role = TRIAL_ROLES.get(position, "Study Staff")
+        if physician:
+            senior = trial_year >= graduated + TRAINING_YEARS
+            role = rng.choice(["Principal Investigator", "Sub-Investigator"]) if senior else "Sub-Investigator"
+        trials.append(
+            [
+                str(trial_year),
+                f"Phase {rng.choice(['1', '2', '2', '3', '3'])}",
+                rng.choice(["Oncology", "Cardiology", "Endocrinology", "Neurology", "Dermatology", "Gastroenterology"]),
+                role,
+            ]
+        )
     author = f"{f.person_name.split()[-1]} {f.person_name[0]}" if f.person_name else ""
     publications = [
         citation(rng, faker, author, year) for _ in range(rng.randint(4, 12) if physician else rng.randint(0, 2))

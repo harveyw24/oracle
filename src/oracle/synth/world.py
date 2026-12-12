@@ -8,7 +8,7 @@ import random
 from datetime import date, timedelta
 
 from faker import Faker
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from oracle.documents import Address, EquipmentKind, IrbDetermination, IrbReview, Role
 
@@ -99,6 +99,12 @@ GCP_PROVIDERS = [
     ("ACRP", "Introduction to ICH GCP E6(R3)", False),
 ]
 GCP_YEARS = 3
+TRAINING_YEARS = 3
+PHONE_SPANS = ((200, 989), (1000, 9999))
+EXPECTED_REACTIONS = (
+    "headache, nausea, fatigue, diarrhea, upper respiratory tract infection and transient elevation of liver "
+    "transaminases"
+)
 
 
 class Person(BaseModel):
@@ -125,6 +131,23 @@ class Person(BaseModel):
     @property
     def name(self) -> str:
         return f"{self.first} {self.last}"
+
+    @computed_field
+    @property
+    def degree_year(self) -> int:
+        """Final degree. Physicians are licensed one to three years after it, others start work after it."""
+        career = random.Random(f"{self.name}:career")
+        if self.license_issued:
+            return self.license_issued.year - career.randint(1, 3)
+        return self.cv_signed.year - career.randint(4, 20)
+
+    @computed_field
+    @property
+    def site_start_year(self) -> int:
+        """Year the person took their current site position: after training and no later than the signed CV."""
+        training = TRAINING_YEARS if self.is_investigator else 1
+        earliest = min(self.degree_year + training, self.cv_signed.year)
+        return random.Random(f"{self.name}:site").randint(earliest, self.cv_signed.year)
 
     @property
     def formal(self) -> str:
@@ -199,6 +222,8 @@ class World(BaseModel):
     labs: list[Lab]
     assets: list[Asset]
     date_style: str
+    planned_enrollment: int
+    study_phone: str
     faker: Faker | None = Field(None, exclude=True, repr=False)
 
     @property
@@ -411,5 +436,7 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         labs=[local_lab, central_lab],
         assets=assets,
         date_style=rng.choice(["iso", "us", "long", "dmy"]),
+        planned_enrollment=random.Random(f"{seed}:enrollment").choice([180, 240, 300, 360]),
+        study_phone="({}) 555-{}".format(*(random.Random(f"{seed}:phone").randint(*span) for span in PHONE_SPANS)),
         faker=fake,
     )
