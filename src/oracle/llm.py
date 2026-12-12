@@ -163,13 +163,16 @@ class CodexCli:
                 if self.isolated
                 else []
             )
+            model, _, effort = self.model.partition("@")
+            reasoning = ["-c", f'model_reasoning_effort="{effort}"'] if effort else []
             result = subprocess.run(
                 [
                     "codex",
                     "exec",
                     *isolation,
+                    *reasoning,
                     "-m",
-                    self.model,
+                    model,
                     "--skip-git-repo-check",
                     "--ephemeral",
                     "--json",
