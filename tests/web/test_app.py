@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -41,3 +42,60 @@ def test_ground_truth_links_findings_to_their_documents(client):
         ("P0", "form1572.unsigned", ["05_Regulatory_Forms/FDA_1572_Smith_FINAL_signed.pdf"]),
         ("P1", "lab.certificate_expired", ["08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"]),
     ]
+
+
+def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
+    run = tmp_path / "test-run"
+    model = "codex:auditor"
+    out = run / model
+    out.mkdir(parents=True)
+    (run / "manifest.json").write_text(json.dumps({"models": [model], "binders": {"dev-04": {}, "dev-05": {}}}))
+    (out / "dev-04.session.json").write_text(
+        json.dumps(
+            {
+                "findings": [{"description": "Unsigned Form FDA 1572", "severity": "blocker", "documents": []}],
+            }
+        )
+    )
+    (out / "dev-04.judge.json").write_text(
+        json.dumps(
+            {
+                "expected": [{"index": 0, "prediction": None}, {"index": 1, "prediction": 0}],
+                "unmatched": [],
+                "judge": "saved judge",
+            }
+        )
+    )
+    (run / "reviewed-label-matches.json").write_text(json.dumps({"models": {model: {"dev-04": [0, None]}}}))
+    with TestClient(create_app(DATA, tmp_path)) as client:
+        overview = client.get("/api/runs").json()[0]["models"][0]
+        assert (overview["requested"], overview["audited"], overview["graded"]) == (2, 1, 1)
+        assert overview["cases"][1]["status"] == "Pending"
+        result = client.get("/api/runs/test-run/models/codex%3Aauditor/binders/dev-04").json()
+        assert result["key_source"] == "Rebuilt from benchmark fixture"
+        assert result["key"]["expected_findings"][0]["check"] == "form1572.unsigned"
+        assert result["predictions"][0]["description"] == "Unsigned Form FDA 1572"
+        assert [(g["source"], g["found"], g["severity_correct"]) for g in result["grades"]] == [
+            ("Reviewed matches", 1, 1),
+            ("saved judge", 1, 0),
+        ]
+        assert client.get("/api/runs/test-run/models/codex%3Aauditor/binders/dev-08").status_code == 404
+
+
+def test_evaluation_view_reads_the_answer_key_snapshot_during_an_incomplete_run(tmp_path):
+    run = tmp_path / "test-run"
+    out, keys = run / "model", run / "answer-keys"
+    out.mkdir(parents=True)
+    keys.mkdir()
+    (run / "manifest.json").write_text(json.dumps({"models": ["model"], "binders": {"dev-04": {}}}))
+    (keys / "dev-04.json").write_text(json.dumps({"expected_findings": [{"title": "Saved answer key"}]}))
+    (out / "dev-04.session.json").write_text(json.dumps({"findings": []}))
+    (tmp_path / "alias").symlink_to(run, target_is_directory=True)
+    with TestClient(create_app(DATA, tmp_path)) as client:
+        assert [r["id"] for r in client.get("/api/runs").json()] == ["test-run"]
+        assert client.get("/api/runs/alias/models/model/binders/dev-04").status_code == 404
+        result = client.get("/api/runs/test-run/models/model/binders/dev-04").json()
+        assert result["key_source"] == "Saved with run"
+        assert result["key"]["expected_findings"] == [{"title": "Saved answer key"}]
+        assert result["grades"] == []
+        assert result["predictions"] == []

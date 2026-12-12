@@ -6,14 +6,15 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from oracle.synth.dataset import load_truth
-from oracle.web import catalog
+from oracle.web import catalog, runs
 from oracle.web.catalog import BinderDetail, BinderSummary, GroundTruth
 
 STATIC = Path(__file__).parent / "static"
 
 
-def create_app(data_root: Path) -> FastAPI:
+def create_app(data_root: Path, runs_root: Path | None = None) -> FastAPI:
     app = FastAPI(title="oracle")
+    run_dir = runs_root if runs_root is not None else data_root.parent / "runs"
 
     def binder_dir(binder_id: str) -> Path:
         found = catalog.find_binder(data_root, binder_id)
@@ -39,6 +40,17 @@ def create_app(data_root: Path) -> FastAPI:
         if pdf is None:
             raise HTTPException(404, "No such document in this binder")
         return FileResponse(pdf, media_type="application/pdf")
+
+    @app.get("/api/runs")
+    def evaluation_runs() -> list[dict]:
+        return runs.list_runs(run_dir)
+
+    @app.get("/api/runs/{run_id}/models/{model}/binders/{binder_id}")
+    def evaluation_case(run_id: str, model: str, binder_id: str) -> dict:
+        result = runs.case_detail(run_dir, data_root, run_id, model, binder_id)
+        if result is None:
+            raise HTTPException(404, "No such evaluation case")
+        return result
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:

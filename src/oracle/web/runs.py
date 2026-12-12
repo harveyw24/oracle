@@ -1,0 +1,171 @@
+import json
+from hashlib import sha256
+from pathlib import Path
+
+from oracle.calibration_grading import answer_key
+from oracle.synth.dataset import Truth
+from oracle.web.catalog import find_binder, pdf_paths
+
+
+def child(root: Path, name: str) -> Path | None:
+    if not name or name in {".", ".."} or Path(name).name != name:
+        return None
+    path = root / name
+    return path if not path.is_symlink() and path.resolve().is_relative_to(root.resolve()) else None
+
+
+def read_object(root: Path, filename: str) -> dict:
+    path = child(root, filename)
+    if path is None:
+        return {}
+    try:
+        value = json.loads(path.read_text())
+    except OSError, ValueError:
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def paths_with_suffix(folder: Path, suffix: str) -> set[str]:
+    return {path.name.removesuffix(suffix) for path in folder.glob(f"*{suffix}") if not path.is_symlink()}
+
+
+def run_overview(path: Path) -> dict | None:
+    summary = read_object(path, "summary.json")
+    manifest = read_object(path, "manifest.json")
+    reviewed = read_object(path, "reviewed-summary.json").get("models", {})
+    review_rows = read_object(path, "reviewed-label-matches.json").get("models", {})
+    models = []
+    for name in dict.fromkeys([*manifest.get("models", []), *summary.get("models", {})]):
+        folder = child(path, name)
+        if folder is None or not folder.is_dir():
+            continue
+        report = summary.get("models", {}).get(name, {})
+        sessions = paths_with_suffix(folder, ".session.json")
+        judged = paths_with_suffix(folder, ".judge.json") & sessions
+        requested = set(report.get("requested_binders", manifest.get("binders", {}))) | sessions
+        per_binder = report.get("per_binder", {})
+        cases = []
+        for binder in sorted(requested):
+            row = per_binder.get(binder, {})
+            matches = review_rows.get(name, {}).get(binder)
+            if not row and binder in sessions:
+                predictions = read_object(folder, f"{binder}.session.json").get("findings", [])
+                row = {"predictions": len(predictions)}
+                if binder in judged:
+                    decisions = read_object(folder, f"{binder}.judge.json").get("expected", [])
+                    row.update(expected=len(decisions), found=sum(item["prediction"] is not None for item in decisions))
+            cases.append(
+                {
+                    "id": binder,
+                    "status": "Graded" if binder in judged else "Awaiting grade" if binder in sessions else "Pending",
+                    "expected": row.get("expected", len(matches) if matches is not None else None),
+                    "found": row.get("found"),
+                    "reviewed_found": sum(i is not None for i in matches) if matches is not None else None,
+                    "predictions": row.get("predictions"),
+                }
+            )
+        models.append(
+            {
+                "name": name,
+                "requested": len(requested),
+                "audited": len(sessions),
+                "graded": len(judged),
+                "expected": report.get("expected") if judged else None,
+                "found": report.get("found") if judged else None,
+                "reviewed_expected": reviewed.get(name, {}).get("labels"),
+                "reviewed_found": reviewed.get(name, {}).get("matches"),
+                "cases": cases,
+            }
+        )
+    if not any(model["audited"] for model in models) and not (manifest.get("protocol") and models):
+        return None
+    return {
+        "id": path.name,
+        "protocol": manifest.get("protocol"),
+        "split": manifest.get("split"),
+        "judge": summary.get("judge", manifest.get("judge")),
+        "models": models,
+    }
+
+
+def list_runs(root: Path) -> list[dict]:
+    if not root.is_dir():
+        return []
+    folders = [path for path in root.iterdir() if path.is_dir() and not path.is_symlink()]
+    return [
+        run
+        for path in sorted(folders, key=lambda item: (item.stat().st_mtime, item.name), reverse=True)
+        if (run := run_overview(path)) is not None
+    ]
+
+
+def get_key(run: Path, binder_id: str, binder: Path | None) -> tuple[dict, str | None]:
+    key_dir = child(run, "answer-keys")
+    if key_dir is not None and (key := read_object(key_dir, f"{binder_id}.json")):
+        return key, "Saved with run"
+    if binder is not None:
+        truth = (binder / "truth.json").read_bytes()
+        checksum = read_object(run, "manifest.json").get("binders", {}).get(binder_id, {}).get("truth.json")
+        if checksum is None or sha256(truth).hexdigest() == checksum:
+            return answer_key(Truth.model_validate_json(truth)), "Rebuilt from benchmark fixture"
+    return {}, None
+
+
+def grade_view(key: dict, predictions: list[dict], expected: list[dict], extras: list[dict], source: str) -> dict:
+    labels = {row["index"]: row for row in key.get("expected_findings", [])}
+    matched = [row for row in expected if row["prediction"] is not None]
+    correct = sum(
+        labels[row["index"]]["severity"] == predictions[row["prediction"]]["severity"]
+        for row in matched
+        if row["index"] in labels and 0 <= row["prediction"] < len(predictions)
+    )
+    return {
+        "source": source,
+        "found": len(matched),
+        "expected": len(expected),
+        "severity_correct": correct if key else None,
+        "matches": expected,
+        "extras": extras,
+    }
+
+
+def case_detail(root: Path, data_root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
+    run = child(root, run_id)
+    if run is None or (overview := run_overview(run)) is None:
+        return None
+    model_view = next((m for m in overview["models"] if m["name"] == model), None)
+    if model_view is None or not any(row["id"] == binder_id for row in model_view["cases"]):
+        return None
+    folder = child(run, model)
+    if folder is None:
+        return None
+    binder = find_binder(data_root, binder_id)
+    key, key_source = get_key(run, binder_id, binder)
+    session = read_object(folder, f"{binder_id}.session.json")
+    predictions = session.get("findings")
+    judgment = read_object(folder, f"{binder_id}.judge.json")
+    grades = []
+    if judgment and predictions is not None:
+        grades.append(
+            grade_view(
+                key,
+                predictions,
+                judgment.get("expected", []),
+                judgment.get("unmatched", []),
+                judgment.get("judge") or overview["judge"] or "Saved judge",
+            )
+        )
+    review = read_object(run, "reviewed-label-matches.json").get("models", {}).get(model, {}).get(binder_id)
+    if review is not None and predictions is not None:
+        matches = [{"index": i, "prediction": prediction} for i, prediction in enumerate(review)]
+        grades.insert(0, grade_view(key, predictions, matches, [], "Reviewed matches"))
+    return {
+        "binder": binder_id,
+        "key": key or None,
+        "key_source": key_source,
+        "predictions": predictions,
+        "input_mode": session.get("input_mode"),
+        "wall_seconds": session.get("wall_seconds"),
+        "grades": grades,
+        "available_paths": pdf_paths(binder / "binder") if binder is not None else [],
+    }

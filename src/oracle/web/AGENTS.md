@@ -25,6 +25,8 @@ The API:
 | `GET /api/binders/{id}` | `BinderDetail`, the header plus the folder tree read from the PDFs on disk. |
 | `GET /api/binders/{id}/truth` | `GroundTruth`, with defects, traps, ranked expected findings with likely documents, and facts by path. |
 | `GET /api/binders/{id}/files/{path}` | The PDF. Paths that leave `binder/` or are not PDFs return 404. |
+| `GET /api/runs` | Saved calibration runs, auditor models, binder completion, and match counts. |
+| `GET /api/runs/{id}/models/{model}/binders/{binder}` | The ranked key, saved predictions, and grading decisions for a case. The key comes from the run snapshot when available. |
 
 ## Gotchas
 
@@ -36,7 +38,7 @@ The API:
 
 ## Next sessions
 
-- **Run viewer.** Eval runs write `runs/<run_id>/<binder_id>.json`. Add `GET /api/runs` and `GET /api/runs/{run_id}/binders/{id}` that return predicted findings in the same shape as `ExpectedFinding`, so the truth panel's finding list can render both. Put the run selector in the top bar next to the Ground truth toggle, and add the run id to the hash route rather than to global state.
+- **Run viewer.** Evaluation Runs reads the calibration artifacts at `runs/<run_id>/`. The hash route carries the run, model, and binder. Keep the saved grader and reviewed matches visible as distinct sources. The binder Ground truth toggle applies to the binder browser.
 - **Agent.** The Agent tab is a placeholder in `agentPanel()`. Give it its own API prefix (`/api/agent/...`). Keep it able to open a document through the existing `#/binders/<id>/doc/<path>` route instead of building a second viewer.
 - Keep the frontend framework-free and build-free until a real need forces a change. Add a view as one render function that returns elements built with `h(...)`. Never use `innerHTML` with data, because document text is untrusted input.
 - Ground truth must never leak into the default view. Only the overview table and the sidebar finding counts show truth-derived numbers, because they describe dataset coverage.

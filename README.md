@@ -77,6 +77,8 @@ Browse the binders at http://127.0.0.1:8000:
 uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'))"
 ```
 
+Open **Evaluation Runs** in the dashboard to inspect saved calibrations, compare scores, and open each binder's answer key, findings, and grading decisions.
+
 Audit a binder with local Ollama using the audit and activation dates for that binder:
 
 ```sh
