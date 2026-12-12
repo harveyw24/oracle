@@ -6,7 +6,8 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from oracle.context import AuditContext
 from oracle.documents import Document
 from oracle.graph.profiles import ProfileId
-from oracle.harness import Binder, run
+from oracle.calibrate import TASK
+from oracle.harness import Binder, run_session
 from oracle.synth.dataset import load_truth
 
 HARD_03 = Path("data/hard/hard-03")
@@ -19,14 +20,14 @@ def scripted(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
     late = next(f for f in returns[0].content if f["check"] == "delegation.authorized_after_start")
     output = {
         "issues": [
-            {"title": "Expired fire extinguisher", "severity": "blocker", "documents": [], "check": None},
             {"title": late["message"], "severity": "warning", "documents": late["documents"], "check": late["check"]},
+            {"title": "Expired fire extinguisher", "severity": "blocker", "documents": [], "check": "made.up"},
         ]
     }
     return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
 
 
-def test_oracle_arm_runs_checks_and_code_ranks_the_answer():
+def test_agent_runs_checks_and_code_settles_check_severities():
     truth = load_truth(HARD_03)
     binder = Binder(
         root=HARD_03 / "binder",
@@ -36,10 +37,11 @@ def test_oracle_arm_runs_checks_and_code_ranks_the_answer():
         cache=Path("unused"),
         documents=[Document.model_validate(d.model_dump()) for d in truth.documents],
     )
-    trace = run(binder, arm="oracle", model=FunctionModel(scripted), effort=None, request_limit=5)
+    trace = run_session(binder, FunctionModel(scripted), TASK, request_limit=5)
     assert trace["error"] is None
     assert [(f["severity"], f["check"]) for f in trace["findings"]] == [
-        ("blocker", None),
         ("critical", "delegation.authorized_after_start"),
+        ("blocker", None),
     ]
-    assert trace["usage"]["requests"] == 2
+    assert trace["tool_calls"][0]["tool"] == "run_checks"
+    assert trace["num_turns"] == 2

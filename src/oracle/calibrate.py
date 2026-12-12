@@ -307,10 +307,39 @@ def outside_workspace(commands: list[dict]) -> list[str]:
     return [c["command"] for c in commands if reached.search(c["command"].replace("/bin/bash -lc", ""))]
 
 
+AGENT_PREFIX = "agent:"
+EXTRACTION_CACHE = Path(".cache/extract")
+
+
+def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float) -> dict:
+    """agent:<model> runs our harness on a binder copy. Extraction uses the same model, cached across runs."""
+    from oracle.graph.profiles import ProfileId
+    from oracle.harness import Binder
+    from oracle.harness import run_session as run_agent
+
+    backend = model.removeprefix(AGENT_PREFIX)
+    with tempfile.TemporaryDirectory(prefix="oracle-binder-") as temporary:
+        workdir = Path(temporary) / "binder"
+        copy_binder(binder_dir / "binder", workdir)
+        binder = Binder(
+            root=workdir,
+            context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
+            profile=ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND,
+            extraction_model=backend,
+            cache=EXTRACTION_CACHE,
+        )
+        session = run_agent(binder, backend, TASK, max_usd=max_usd, timeout=MAX_SESSION_SECONDS)
+    if session["error"] and not session["findings"]:
+        raise RuntimeError(f"{model} {binder_dir.name}: {session['error']}")
+    return {"binder": binder_dir.name, "model": model, "input_mode": "agent_tools", **session}
+
+
 def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX_SESSION_USD) -> dict:
     started = time.monotonic()
     prompt = prompt_for(truth)
     source = binder_dir / "binder"
+    if model.startswith(AGENT_PREFIX):
+        return run_agent_session(model, binder_dir, truth, max_usd)
     if model.startswith("ollama:"):
         full_prompt = f"{prompt}\n\nBINDER CONTENTS\n\n{binder_text(source)}"
         llm = Ollama(model.removeprefix("ollama:"))
@@ -499,7 +528,7 @@ def calibrate_one(
     session_file, judge_file = out / f"{binder_dir.name}.session.json", out / f"{binder_dir.name}.judge.json"
     try:
         if judge is None and not session_file.exists():
-            priced = model.startswith("claude:")
+            priced = model.removeprefix(AGENT_PREFIX).startswith("claude:")
             cap = budget.reserve() if priced else MAX_SESSION_USD
             if cap is None:
                 raise BudgetExceeded(f"run spend cap ${budget.limit:.2f} reached before {model} {binder_dir.name}")

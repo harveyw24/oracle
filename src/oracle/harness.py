@@ -1,45 +1,56 @@
-"""Our own audit agent: one chat prompt, a per-arm model and toolset, deterministic ranking, and a full trace."""
+"""Our own audit agent: our instructions and tools over a binder, with the checks ranking what they find.
+
+The tools are defined once. Ollama and Codex models run in a PydanticAI loop; Claude models run in the Claude CLI
+with the same tools served over MCP, because Claude is reached through the CLI login, not an API key.
+"""
 
 import argparse
 import json
 import os
+import re
+import subprocess
+import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Literal
 
 from pydantic import BaseModel, Field
-from pydantic_ai import Agent, RunContext, capture_run_messages
-from pydantic_ai.messages import ModelMessagesTypeAdapter
-from pydantic_ai.models import Model
-from pydantic_ai.settings import ModelSettings
-from pydantic_ai.toolsets import FunctionToolset
-from pydantic_ai.usage import UsageLimits
+from pydantic_ai import RunContext
 
-from oracle.calibrate import MAX_FINDINGS, TASK
+from oracle.binder import person_key
 from oracle.context import AuditContext
 from oracle.documents import Document
 from oracle.extract import Cached, extract_binder, read_pdf
-from oracle.findings import CHECKS
+from oracle.findings import CHECKS, rank
+from oracle.graph.catalog_requirements import REQUIREMENTS, SLOTS
 from oracle.graph.profiles import ProfileId
+from oracle.graph.projection import project
 from oracle.graph.workflow import verify_binder
-from oracle.llm import connect
+from oracle.llm import Metered, connect
 
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
+
 PAGE_CHARS = 8000
-SEVERITIES = ("blocker", "critical", "important", "warning")
+MAX_HITS = 40
+MAX_ISSUES = 10
 TIER_SEVERITY = {"P0": "blocker", "P1": "critical", "P2": "important", "P3": "warning"}
 
-INSTRUCTIONS = {
-    "raw": "You review clinical-trial site regulatory binders. Use the tools to read the binder before answering.",
-    "oracle": (
-        "You review clinical-trial site regulatory binders. Call run_checks first: it extracts every document and "
-        "runs the deterministic activation checks. Report its findings, citing their check ids. Read documents only "
-        "to confirm a finding or to look for problems the checks cannot see; mark those with no check id."
-    ),
-}
+INSTRUCTIONS = """You audit a US clinical-trial site regulatory binder for activation readiness.
+
+1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns
+   findings already ranked: most urgent first, by tier and then by the date each one blocks on.
+2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an
+   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder
+   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.
+3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the
+   documents show it, with no check id.
+4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.
+   Drop a check finding only when the documents contradict it."""
 
 
 class Issue(BaseModel):
@@ -50,7 +61,7 @@ class Issue(BaseModel):
 
 
 class Answer(BaseModel):
-    issues: list[Issue] = Field(max_length=MAX_FINDINGS)
+    issues: list[Issue] = Field(max_length=MAX_ISSUES)
 
 
 class NoCalls:
@@ -70,8 +81,9 @@ class Binder:
     profile: ProfileId
     extraction_model: str
     cache: Path
-    live_extraction: bool = False
+    live_extraction: bool = True
     documents: list[Document] | None = field(default=None, repr=False)
+    meter: Metered | None = field(default=None, repr=False)
 
     def path(self, relative: str) -> Path:
         resolved = (self.root / relative).resolve()
@@ -82,8 +94,12 @@ class Binder:
     def extracted(self) -> list[Document]:
         if self.documents is None:
             llm = connect(self.extraction_model) if self.live_extraction else NoCalls(self.extraction_model)
-            self.documents = extract_binder(Cached(llm, self.cache), self.root, workers=8).documents
+            self.meter = Metered(llm)
+            self.documents = extract_binder(Cached(self.meter, self.cache), self.root, workers=8).documents
         return self.documents
+
+    def findings(self) -> list:
+        return rank(verify_binder(self.extracted(), self.context, self.profile)[0])
 
 
 def list_documents(ctx: RunContext[Binder]) -> list[str]:
@@ -92,25 +108,38 @@ def list_documents(ctx: RunContext[Binder]) -> list[str]:
 
 
 def read_document(ctx: RunContext[Binder], path: str, page: int = 1) -> str:
-    """Read one PDF's text, PAGE_CHARS characters per page. Pages count from 1."""
+    """Read one PDF's text, 8000 characters per page. Pages count from 1."""
     text = read_pdf(ctx.deps.path(path))
     pages = max(1, -(-len(text) // PAGE_CHARS))
-    chunk = text[(page - 1) * PAGE_CHARS : page * PAGE_CHARS]
-    return f"[{path} page {page} of {pages}]\n{chunk}"
+    return f"[{path} page {page} of {pages}]\n{text[(page - 1) * PAGE_CHARS : page * PAGE_CHARS]}"
+
+
+def search_documents(ctx: RunContext[Binder], pattern: str) -> list[str]:
+    """Search every PDF's text for a case-insensitive regular expression. Returns file: matching line."""
+    expression = re.compile(pattern, re.IGNORECASE)
+    hits = []
+    for pdf in sorted(ctx.deps.root.rglob("*.pdf")):
+        for line in read_pdf(pdf).splitlines():
+            if expression.search(line):
+                hits.append(f"{pdf.relative_to(ctx.deps.root).as_posix()}: {line.strip()[:200]}")
+                if len(hits) == MAX_HITS:
+                    return hits
+    return hits
 
 
 def run_checks(ctx: RunContext[Binder]) -> list[dict]:
-    """Extract every document and run the deterministic activation checks. Returns findings with check ids."""
-    findings, _ = verify_binder(ctx.deps.extracted(), ctx.deps.context, ctx.deps.profile)
+    """Extract every document and run the deterministic activation checks. Findings come ranked, most urgent first."""
     return [
         {
+            "rank": index,
             "check": f.check,
-            "severity": TIER_SEVERITY[CHECKS[f.check].tier.name],
+            "severity": TIER_SEVERITY[f.tier.name],
             "subject": f.subject,
             "message": f.message,
+            "blocks_on": f.blocks_on and f.blocks_on.isoformat(),
             "documents": f.evidence,
         }
-        for f in findings
+        for index, f in enumerate(ctx.deps.findings(), 1)
     ]
 
 
@@ -122,13 +151,64 @@ def get_facts(ctx: RunContext[Binder], path: str) -> dict:
     raise ValueError(f"No extracted document at {path}")
 
 
-TOOLSETS = {
-    "raw": FunctionToolset([list_documents, read_document]),
-    "oracle": FunctionToolset([list_documents, read_document, run_checks, get_facts]),
-}
+def inspect_entity(ctx: RunContext[Binder], name: str) -> dict:
+    """Everything the extracted binder records about one person, lab or equipment item, and its findings."""
+    key = person_key(name)
+    wanted = {f"person:{key}", f"lab:{key}", f"equipment:{name}"}
+    records = [
+        {"kind": r.kind, **{k: v if isinstance(v, str | int | bool) else str(v) for k, v in r.fields.items()}}
+        for r in project(ctx.deps.extracted(), ctx.deps.context)
+        if r.fields.get("subject") in wanted or (key and key in person_key(str(r.fields.get("name", "")) or "-"))
+    ]
+    findings = [f.message for f in ctx.deps.findings() if f.subject in wanted]
+    return {"records": records, "findings": findings}
 
 
-def model_for(spec: str, effort: str | None) -> tuple[Model, ModelSettings]:
+def get_requirements(ctx: RunContext[Binder], topic: str) -> list[dict]:
+    """Requirements for a site role (e.g. sub_investigator, nurse) or a topic word (e.g. IRB, calibration)."""
+    word = topic.lower().replace(" ", "_")
+    roles = {slot.id for slot in SLOTS if word in slot.id or word in slot.label.lower().replace(" ", "_")}
+    return [
+        {
+            "statement": entry.statement,
+            "applies_to": entry.applies_to,
+            "window": entry.window_text,
+            "condition": entry.condition,
+            "status": entry.status,
+            "checks": list(entry.checks),
+        }
+        for entry in REQUIREMENTS
+        if roles & set(entry.applies_to if isinstance(entry.applies_to, tuple) else (entry.applies_to,))
+        or word in entry.statement.lower().replace(" ", "_")
+        or word in entry.group.lower()
+    ][:40]
+
+
+TOOLS = [run_checks, get_facts, inspect_entity, get_requirements, search_documents, list_documents, read_document]
+
+
+def settle(issues: list[Issue]) -> list[dict]:
+    """A known check keeps its catalogued severity; an unknown check id is dropped."""
+    return [
+        issue.model_copy(
+            update={"severity": TIER_SEVERITY[CHECKS[issue.check].tier.name]}
+            if issue.check in CHECKS
+            else {"check": None}
+        ).model_dump()
+        for issue in issues[:MAX_ISSUES]
+    ]
+
+
+def prompt_for(context: AuditContext, task: str) -> str:
+    return (
+        f"Today's date: {context.as_of.isoformat()}\n"
+        f"Planned site activation date: {context.activation_date.isoformat()}\n\n{task}"
+    )
+
+
+def pydantic_model(spec: str, effort: str | None):
+    from pydantic_ai.settings import ModelSettings
+
     provider, _, name = spec.partition(":")
     settings = ModelSettings(thinking=effort) if effort else ModelSettings()
     if provider == "ollama":
@@ -140,91 +220,193 @@ def model_for(spec: str, effort: str | None) -> tuple[Model, ModelSettings]:
     if provider == "codex":
         from pydantic_ai.models.openai_codex import OpenAICodexModel
 
-        return OpenAICodexModel(name), settings
-    if provider == "claude":
-        from pydantic_ai.models.anthropic import AnthropicModel
-
-        return AnthropicModel(name), settings
-    raise ValueError(f"model spec must start with ollama:, codex: or claude:, got {spec!r}")
+        name, _, suffix = name.partition("@")
+        effort = effort or suffix or None
+        return OpenAICodexModel(name), ModelSettings(thinking=effort) if effort else ModelSettings()
+    raise ValueError(f"the PydanticAI loop takes ollama: or codex: models, got {spec!r}")
 
 
-def rank(answer: Answer) -> list[Issue]:
-    """Code decides: a known check keeps its catalogued severity, and issues sort by severity, checks first."""
-    issues = [
-        issue.model_copy(update={"severity": TIER_SEVERITY[CHECKS[issue.check].tier.name]})
-        if issue.check in CHECKS
-        else issue.model_copy(update={"check": None})
-        for issue in answer.issues
-    ]
-    return sorted(issues, key=lambda issue: (SEVERITIES.index(issue.severity), issue.check is None))
+def run_pydantic(binder: Binder, model, prompt: str, *, effort: str | None, request_limit: int) -> dict:
+    from pydantic_ai import Agent, capture_run_messages
+    from pydantic_ai.messages import ModelMessagesTypeAdapter, ToolCallPart, ToolReturnPart
+    from pydantic_ai.models import Model
+    from pydantic_ai.settings import ModelSettings
+    from pydantic_ai.toolsets import FunctionToolset
+    from pydantic_ai.usage import UsageLimits
 
-
-def run(binder: Binder, *, arm: str, model: str | Model, effort: str | None, request_limit: int) -> dict:
-    llm, settings = (model, ModelSettings()) if isinstance(model, Model) else model_for(model, effort)
-    agent = Agent(llm, deps_type=Binder, output_type=Answer, instructions=INSTRUCTIONS[arm], toolsets=[TOOLSETS[arm]])
-    prompt = (
-        f"Today's date: {binder.context.as_of.isoformat()}\n"
-        f"Planned site activation date: {binder.context.activation_date.isoformat()}\n\n{TASK}"
+    llm, settings = (model, ModelSettings()) if isinstance(model, Model) else pydantic_model(model, effort)
+    agent = Agent(
+        llm, deps_type=Binder, output_type=Answer, instructions=INSTRUCTIONS, toolsets=[FunctionToolset(TOOLS)]
     )
-    started = time.monotonic()
     error, result = None, None
-    with capture_run_messages() as messages:
+    with capture_run_messages() as captured:
         try:
-            result = agent.run_sync(
-                prompt, deps=binder, model_settings=settings, usage_limits=UsageLimits(request_limit=request_limit)
-            )
+            limits = UsageLimits(request_limit=request_limit)
+            result = agent.run_sync(prompt, deps=binder, model_settings=settings, usage_limits=limits)
         except Exception as failure:
             error = f"{type(failure).__name__}: {failure}"
+    messages = result.all_messages() if result else captured
+    returns = {p.tool_call_id: p for m in messages for p in m.parts if isinstance(p, ToolReturnPart)}
+    calls = [
+        {"tool": p.tool_name, "input": p.args_as_dict(), "result": str(returns[p.tool_call_id].content)}
+        for m in messages
+        for p in m.parts
+        if isinstance(p, ToolCallPart) and p.tool_call_id in returns
+    ]
     usage = result.usage if result else None
     return {
-        "arm": arm,
-        "model": model if isinstance(model, str) else llm.model_name,
-        "effort": effort,
-        "prompt": prompt,
-        "seconds": round(time.monotonic() - started, 1),
         "error": error,
-        "usage": usage
-        and {
-            "requests": usage.requests,
-            "input_tokens": usage.input_tokens,
-            "output_tokens": usage.output_tokens,
-            "tool_calls": usage.tool_calls,
-        },
-        "findings": [issue.model_dump() for issue in rank(result.output)] if result else [],
-        "messages": ModelMessagesTypeAdapter.dump_python(result.all_messages() if result else messages, mode="json"),
+        "issues": result.output.issues if result else [],
+        "tool_calls": calls,
+        "num_turns": usage.requests if usage else None,
+        "model_usage": usage and {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens},
+        "session_cost_usd": 0.0,
+        "messages": ModelMessagesTypeAdapter.dump_python(messages, mode="json"),
     }
+
+
+def binder_args(binder: Binder) -> list[str]:
+    return [
+        "--root", str(binder.root),
+        "--as-of", binder.context.as_of.isoformat(),
+        "--activation", binder.context.activation_date.isoformat(),
+        "--profile", binder.profile.value,
+        "--extraction-model", binder.extraction_model,
+        "--cache", str(binder.cache.resolve()),
+    ]  # fmt: skip
+
+
+def run_claude(binder: Binder, model: str, prompt: str, *, max_usd: float, timeout: int) -> dict:
+    from oracle.calibrate import clean_env, read_stream
+
+    with tempfile.TemporaryDirectory(prefix="oracle-agent-") as temporary:
+        meter_file = Path(temporary) / "meter.json"
+        server = {
+            "command": sys.executable,
+            "args": ["-m", "oracle.harness", "serve", *binder_args(binder), "--meter-file", str(meter_file)],
+        }
+        command = [
+            "claude", "-p",
+            "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {"oracle": server}}),
+            "--setting-sources", "", "--no-session-persistence", "--disable-slash-commands",
+            "--system-prompt", INSTRUCTIONS,
+            "--model", model,
+            "--output-format", "stream-json", "--verbose",
+            "--json-schema", json.dumps(Answer.model_json_schema()),
+            "--max-budget-usd", str(max_usd),
+            "--tools", "",
+            "--allowedTools", *(f"mcp__oracle__{tool.__name__}" for tool in TOOLS),
+        ]  # fmt: skip
+        result = subprocess.run(
+            command, input=prompt, capture_output=True, text=True, cwd=binder.root, env=clean_env(), timeout=timeout
+        )
+        meter = json.loads(meter_file.read_text()) if meter_file.exists() else {}
+    payload, calls = read_stream(result.stdout)
+    structured = payload.get("structured_output") or {}
+    return {
+        "error": None if structured else (payload.get("result") or result.stderr[-500:]),
+        "issues": [Issue.model_validate(issue) for issue in structured.get("issues", [])],
+        "tool_calls": [{**call, "tool": call["tool"].removeprefix("mcp__oracle__")} for call in calls],
+        "num_turns": payload.get("num_turns"),
+        "model_usage": payload.get("modelUsage"),
+        "session_cost_usd": payload.get("total_cost_usd", 0.0),
+        "extraction": meter,
+        "command": command,
+    }
+
+
+def run_session(
+    binder: Binder, model, task: str, *, effort: str | None = None, request_limit: int = 40, max_usd: float = 1.0,
+    timeout: int = 1800,
+) -> dict:  # fmt: skip
+    """One agent session over a binder, in the shape calibrate saves for every auditor."""
+    prompt = prompt_for(binder.context, task)
+    started = time.monotonic()
+    if isinstance(model, str) and model.startswith("claude:"):
+        outcome = run_claude(binder, model.removeprefix("claude:"), prompt, max_usd=max_usd, timeout=timeout)
+    else:
+        outcome = run_pydantic(binder, model, prompt, effort=effort, request_limit=request_limit)
+        if binder.meter:
+            outcome["extraction"] = {"calls": binder.meter.calls, "cost_usd": round(binder.meter.cost_usd, 4)}
+    extraction_cost = outcome.get("extraction", {}).get("cost_usd", 0.0)
+    return {
+        "prompt": prompt,
+        "condition": "oracle-agent",
+        "extraction_model": binder.extraction_model,
+        "wall_seconds": round(time.monotonic() - started, 1),
+        "tool_cost_usd": extraction_cost,
+        "cost_usd": round(outcome["session_cost_usd"] + extraction_cost, 4),
+        "findings": settle(outcome.pop("issues")),
+        **outcome,
+    }
+
+
+def serve(binder: Binder, meter_file: Path) -> None:
+    """Minimal MCP stdio server over the same tools."""
+    from pydantic_ai.toolsets import FunctionToolset
+
+    tools = FunctionToolset(TOOLS).tools
+    ctx = SimpleNamespace(deps=binder)
+    for line in sys.stdin:
+        if not line.strip():
+            continue
+        request = json.loads(line)
+        method, identifier = request.get("method"), request.get("id")
+        if identifier is None:
+            continue
+        if method == "initialize":
+            result = {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {"tools": {}},
+                "serverInfo": {"name": "oracle", "version": "0.2.0"},
+            }
+        elif method == "tools/list":
+            result = {
+                "tools": [
+                    {"name": name, "description": tool.description, "inputSchema": tool.function_schema.json_schema}
+                    for name, tool in tools.items()
+                ]
+            }
+        elif method == "tools/call":
+            params = request["params"]
+            try:
+                value = tools[params["name"]].function(ctx, **(params.get("arguments") or {}))
+                text = value if isinstance(value, str) else json.dumps(value, default=str)
+                result = {"content": [{"type": "text", "text": text}]}
+            except Exception as failure:
+                result = {
+                    "isError": True,
+                    "content": [{"type": "text", "text": f"{type(failure).__name__}: {failure}"}],
+                }
+            if binder.meter:
+                meter = {"calls": binder.meter.calls, "cost_usd": round(binder.meter.cost_usd, 4)}
+                meter_file.write_text(json.dumps(meter))
+        else:
+            reply = {
+                "jsonrpc": "2.0",
+                "id": identifier,
+                "error": {"code": -32601, "message": f"unknown method {method}"},
+            }
+            print(json.dumps(reply), flush=True)
+            continue
+        print(json.dumps({"jsonrpc": "2.0", "id": identifier, "result": result}), flush=True)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("binder", type=Path, help="data/<split>/<id> folder with binder/ and truth.json")
-    parser.add_argument("--arm", choices=sorted(INSTRUCTIONS), default="oracle")
-    parser.add_argument("--model", default="ollama:qwen3.5:9b")
-    parser.add_argument("--effort")
-    parser.add_argument("--requests", type=int, default=30, help="model request limit for the session")
-    parser.add_argument("--extraction-model", default="codex:gpt-5.6-terra@medium")
-    parser.add_argument("--live-extraction", action="store_true", help="call the extraction model on cache misses")
-    parser.add_argument("--cache", type=Path, default=Path(".cache/extract"))
-    parser.add_argument("--out", type=Path)
+    sub = parser.add_subparsers(dest="command", required=True)
+    served = sub.add_parser("serve", help="serve the agent tools over MCP stdio for a Claude CLI session")
+    for name in ("--root", "--as-of", "--activation", "--profile", "--extraction-model", "--cache", "--meter-file"):
+        served.add_argument(name, required=True)
     args = parser.parse_args()
-    truth = json.loads((args.binder / "truth.json").read_text())
     binder = Binder(
-        root=args.binder / "binder",
-        context=AuditContext(
-            as_of=date.fromisoformat(truth["as_of"]), activation_date=date.fromisoformat(truth["activation_date"])
-        ),
-        profile=ProfileId.US_IND if truth["spec"]["under_ind"] else ProfileId.US_NON_IND,
+        root=Path(args.root),
+        context=AuditContext(as_of=date.fromisoformat(args.as_of), activation_date=date.fromisoformat(args.activation)),
+        profile=ProfileId(args.profile),
         extraction_model=args.extraction_model,
-        cache=args.cache,
-        live_extraction=args.live_extraction,
+        cache=Path(args.cache),
     )
-    trace = run(binder, arm=args.arm, model=args.model, effort=args.effort, request_limit=args.requests)
-    if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(json.dumps(trace, indent=1, default=str))
-    print(json.dumps({k: trace[k] for k in ("arm", "model", "seconds", "error", "usage")}, default=str))
-    for issue in trace["findings"]:
-        print(f"  {issue['severity']:9} {issue['check'] or '-':38} {issue['title']}")
+    serve(binder, Path(args.meter_file))
 
 
 if __name__ == "__main__":
