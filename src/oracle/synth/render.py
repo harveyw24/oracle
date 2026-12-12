@@ -309,7 +309,10 @@ def form_1572(r: Renderer, f: Form1572) -> list:
     return [
         para("DEPARTMENT OF HEALTH AND HUMAN SERVICES — FOOD AND DRUG ADMINISTRATION", SMALL),
         para("STATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR) PART 312)", H2),
-        para("Form Approved: OMB No. 0910-0014. Expiration Date: 11/30/2025. See OMB Statement on Reverse.", SMALL),
+        para(
+            "Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.",
+            SMALL,
+        ),
         kv(
             [
                 (
@@ -332,7 +335,7 @@ def form_1572(r: Renderer, f: Form1572) -> list:
             BODY,
         ),
         *r.signature(f.signature, "10. Signature of Investigator"),
-        para("FORM FDA 1572 (10/24)    PSC Publishing Services (301) 443-6740    EF", SMALL),
+        para("FORM FDA 1572 (11/26)    PSC Publishing Services (301) 443-6740    EF", SMALL),
     ]
 
 
@@ -477,7 +480,7 @@ def lab_certificate(r: Renderer, f: LabCertificate) -> list:
                     ("Laboratory", r.site(lab)),
                     ("CAP Number", f.certificate_number or ""),
                     ("Accreditation Period Begins", r.d(f.effective_date)),
-                    ("Accreditation Expires", r.d(f.expiration_date)),
+                    ("Reinspection should occur prior to", r.d(f.expiration_date)),
                 ]
             ),
         ]
@@ -581,7 +584,6 @@ def _footer(canvas, _doc) -> None:
     canvas.saveState()
     canvas.setFont("Helvetica", 7)
     canvas.setFillColor(colors.grey)
-    canvas.drawString(0.75 * inch, 0.5 * inch, "SYNTHETIC DOCUMENT - FOR EVALUATION ONLY")
     canvas.drawRightString(7.75 * inch, 0.5 * inch, f"Page {canvas.getPageNumber()}")
     canvas.restoreState()
 
@@ -598,5 +600,6 @@ def render(world: World, doc: Document, root: Path) -> None:
         topMargin=0.75 * inch,
         bottomMargin=0.75 * inch,
         title=out.stem,
+        subject="Synthetic document generated for evaluation; not a real record",
     )
     pdf.build(flowables, onFirstPage=_footer, onLaterPages=_footer)

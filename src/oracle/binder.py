@@ -106,9 +106,9 @@ def same_address(a: Address | None, b: Address | None) -> bool:
 
 
 def version_key(version: str | None) -> tuple[int, ...]:
-    if not version:
-        return ()
-    return tuple(int(n) for n in re.findall(r"\d+", version))
+    """'Version 2.0 (Amendment 1)' -> (2, 0): only the first dotted number is the version."""
+    match = re.search(r"\d+(?:\.\d+)*", version or "")
+    return tuple(int(n) for n in match.group().split(".")) if match else ()
 
 
 def same_version(a: str | None, b: str | None) -> bool:
