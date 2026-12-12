@@ -16,6 +16,7 @@ The binder audit is the first workflow the agent can call. `oracle audit` and ch
 | Binder audit workflow | Live local Ollama on dev-04 processed 37 PDFs, found both labels, and added three signature findings. Text and JSON output. | `src/oracle/agent.py`, `src/oracle/cli.py` |
 | Eval and calibration | Truth replay, ranked answer key export, and contextual Codex directory audit available. The directory smoke case found both labels at the expected severity. Two prior local whole-text auditors ran the full v1 dev cohort. The repeatable frontier, pipeline, and informed single-prompt baselines are pending. | `src/oracle/evaluate.py`, `src/oracle/naive.py`, `src/oracle/calibrate.py`, [results.md](results.md) |
 | Verification design | Temporal graph with provenance, declarative requirements, generic defects, and failure-mode registry proposed. Representation pending bakeoff. | [v2-design.md](v2-design.md) |
+| Agent architecture | Draft: chat tools, run store, provenance, presentation, model roles. | [agent-architecture.md](agent-architecture.md) |
 | Web | FastAPI binder/PDF viewer with developer truth toggle. Agent tab is a placeholder. | `src/oracle/web/AGENTS.md` |
 
 ## Parallel workstreams
