@@ -10,6 +10,7 @@ from oracle.findings import Finding
 
 def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
     yield from protocol_labs(b)
+    yield from unknown_ranges(b)
     certs = [(d, f) for d, f in b.of(LabCertificate) if f.laboratory]
     normals = b.of(LabNormalRanges)
     for form_path, lab in b.labs:
@@ -51,6 +52,21 @@ def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
                 subject=subject,
                 message=f"No normal ranges for {lab.name}",
                 evidence=[form_path],
+            )
+
+
+def unknown_ranges(b: Binder) -> Iterator[Finding]:
+    known = [lab.name for _, lab in b.labs] + [f.laboratory.name for _, f in b.of(LabCertificate) if f.laboratory]
+    if b.protocol and b.protocol[1].central_laboratory:
+        known.append(b.protocol[1].central_laboratory)
+    for doc, ranges in b.of(LabNormalRanges):
+        name = ranges.laboratory_name
+        if name and not any(same_lab_name(name, other) for other in known):
+            yield Finding(
+                check="lab.normal_ranges_wrong_lab",
+                subject=f"lab:{lab_key(name)}",
+                message=f"Normal ranges are for {name}, which no other record in the binder names",
+                evidence=[doc.path],
             )
 
 

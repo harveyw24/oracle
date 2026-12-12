@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 from datetime import date
 
-from oracle.binder import Binder, person_key, same_lab_name, same_version, version_key
+from oracle.binder import Binder, person_key, protocol_key, same_lab_name, same_site_name, same_version, version_key
 from oracle.context import AuditContext
 from oracle.documents import (
     ConsentForm,
@@ -22,6 +22,7 @@ def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
     yield from _irb(b, ctx)
     yield from _form_1572(b)
     yield from _pi_identity(b)
+    yield from _document_control(b)
 
 
 def _protocol(b: Binder) -> Iterator[Finding]:
@@ -54,6 +55,15 @@ def _irb(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
         )
         return
     approval_paths = [d.path for d, _ in approvals]
+    site = b.site.name if b.site else None
+    named = [(d, f) for d, f in approvals if f.site_name]
+    if site and named and len(named) == len(approvals) and not any(same_site_name(site, f.site_name) for _, f in named):
+        yield Finding(
+            check="irb.site_mismatch",
+            subject=STUDY,
+            message=f"IRB approval names {', '.join(sorted({f.site_name for _, f in named}))}; this site is {site}",
+            evidence=[d.path for d, _ in named],
+        )
     version = b.current_protocol_version
     if version and not any(same_version(f.approved_protocol_version, version) for _, f in approvals):
         approved = ", ".join(sorted({f.approved_protocol_version or "unknown" for _, f in approvals}))
@@ -105,6 +115,22 @@ def _form_1572(b: Binder) -> Iterator[Finding]:
             message="Form FDA 1572 is missing the investigator signature or date",
             evidence=[doc.path],
         )
+    signer = form.signature.signer if form.signature and form.signature.signed else None
+    if signer and form.investigator_name and person_key(signer) != person_key(form.investigator_name):
+        yield Finding(
+            check="form1572.signer_mismatch",
+            subject=STUDY,
+            message=f"Form 1572 section 1 names {form.investigator_name} but {signer} signed it",
+            evidence=[doc.path],
+        )
+    if b.protocol and (number := b.protocol[1].protocol_number) and form.protocol_number:
+        if protocol_key(number) != protocol_key(form.protocol_number):
+            yield Finding(
+                check="form1572.protocol_mismatch",
+                subject=STUDY,
+                message=f"Form 1572 is for protocol {form.protocol_number}; the binder's protocol is {number}",
+                evidence=[doc.path, b.protocol[0].path],
+            )
     approvals = [(d, f) for d, f in b.of(IrbLetter) if f.determination == IrbDetermination.APPROVED]
     irb_names = {f.irb_name for _, f in approvals if f.irb_name}
     listed = form.irb.name if form.irb else None
@@ -130,3 +156,14 @@ def _pi_identity(b: Binder) -> Iterator[Finding]:
             message=f"Most records name {b.pi_name} as PI, but: {others}",
             evidence=[path for path, _ in dissent],
         )
+
+
+def _document_control(b: Binder) -> Iterator[Finding]:
+    for subject, kind, path, complete in b.versioned_documents:
+        if not complete:
+            yield Finding(
+                check="document.version_missing",
+                subject=subject,
+                message=f"The {kind} on file lacks a version or a version date",
+                evidence=[path],
+            )

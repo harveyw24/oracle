@@ -11,16 +11,25 @@ from pydantic import BaseModel
 from oracle.documents import (
     TASKS,
     Address,
+    ConsentForm,
+    CurriculumVitae,
     DelegationEntry,
     DelegationLog,
     Document,
+    FinancialDisclosure,
     Form1572,
+    GcpCertificate,
+    InvestigatorBrochure,
+    IrbDetermination,
     IrbLetter,
+    IrbReview,
     LabCertificate,
+    MedicalLicense,
     NamedSite,
     Protocol,
     ProtocolSignaturePage,
     Role,
+    TrainingLog,
 )
 
 _CREDENTIALS = {
@@ -97,6 +106,47 @@ def same_lab_name(a: str | None, b: str | None) -> bool:
         return False
     ta, tb = set(lab_key(a).split("-")), set(lab_key(b).split("-"))
     return len(ta & tb) / max(1, min(len(ta), len(tb))) >= 0.6
+
+
+_SITE_NOISE = {"inc", "llc", "the", "of", "and", "at"}
+
+
+def same_site_name(a: str | None, b: str | None) -> bool:
+    """Two spellings of one site: equal word sets, one containing the other, or nearly all words shared."""
+    if not a or not b:
+        return False
+    ta, tb = set(_tokens(a)) - _SITE_NOISE, set(_tokens(b)) - _SITE_NOISE
+    return bool(ta and tb) and (ta <= tb or tb <= ta or len(ta & tb) / len(ta | tb) >= 0.8)
+
+
+def protocol_key(number: str | None) -> str:
+    """Protocol numbers print as 'ABC-123-01' or 'ABC-123-01: Study title'; only the code identifies the protocol."""
+    return re.sub(r"\s+", "", (number or "").split(":")[0]).casefold()
+
+
+def _edit_distance(a: str, b: str) -> int:
+    row = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        previous, row[0] = row[0], i
+        for j, cb in enumerate(b, 1):
+            previous, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, previous + (ca != cb))
+    return row[-1]
+
+
+def names_conflict(known: str, claimed: str) -> bool:
+    """The same person recorded wrongly: one surname with a different given name, or one given name with a
+    surname a letter or two off. Formatting differences (initials, credentials, case, order) share a person_key."""
+    a, b = person_key(known), person_key(claimed)
+    if not a or not b or a == b or "-" not in a or "-" not in b:
+        return False
+    (first_a, last_a), (first_b, last_b) = a.split("-"), b.split("-")
+    if last_a == last_b:
+        return first_a[0] == first_b[0]
+    return first_a == first_b and _edit_distance(last_a, last_b) <= 2
+
+
+def version_text(raw: str | None) -> str:
+    return ".".join(map(str, version_key(raw))) or "unversioned"
 
 
 def same_address(a: Address | None, b: Address | None) -> bool:
@@ -254,3 +304,59 @@ class Binder:
             if entry.role == Role.SUB_INVESTIGATOR:
                 add(entry.name, entry.role)
         return [Person(key, name, frozenset(roles)) for key, (name, roles) in named.items()]
+
+    @cached_property
+    def approvals(self) -> list[tuple[Document, IrbLetter]]:
+        return [(d, f) for d, f in self.of(IrbLetter) if f.determination == IrbDetermination.APPROVED]
+
+    def amendment_approval(self, version: str | None) -> tuple[Document, date] | None:
+        """When the IRB first approved a protocol version, if that approval was an amendment.
+
+        Initial approvals are excluded: sites train for the first version before its letter is filed."""
+        dated = [
+            (d, f, f.approval_date or f.letter_date)
+            for d, f in self.approvals
+            if same_version(f.approved_protocol_version, version) and (f.approval_date or f.letter_date)
+        ]
+        if not dated:
+            return None
+        doc, letter, day = min(dated, key=lambda row: row[2])
+        return (doc, day) if letter.review == IrbReview.AMENDMENT else None
+
+    @cached_property
+    def name_conflicts(self) -> list[tuple[str, str, str, str]]:
+        """(subject, known name, claimed name, path) for staff records whose name nearly matches a known person's."""
+        known: dict[str, str] = {p.key: p.name for p in self.investigators}
+        for entry in self.delegation_log[1].entries if self.delegation_log else []:
+            if entry.name and (key := person_key(entry.name)):
+                known.setdefault(key, entry.name)
+        records = [
+            (d.path, f.person_name)
+            for model in (CurriculumVitae, MedicalLicense, GcpCertificate)
+            for d, f in self.of(model)
+        ]
+        records += [(d.path, f.person_name) for d, f in self.of(FinancialDisclosure)]
+        records += [(d.path, row.name) for d, log in self.of(TrainingLog) for row in log.entries]
+        found = {}
+        for path, claimed in records:
+            if not claimed or person_key(claimed) in known:
+                continue
+            for key, name in known.items():
+                if names_conflict(name, claimed):
+                    found[(key, claimed, path)] = (f"person:{key}", name, claimed, path)
+        return sorted(found.values())
+
+    @cached_property
+    def versioned_documents(self) -> list[tuple[str, str, str, bool]]:
+        """(subject, kind, path, complete) for each protocol, consent and brochure edition."""
+        rows = []
+        for kind, items in (
+            ("protocol", [(d, f.version, f.version_date) for d, f in self.of(Protocol)]),
+            ("consent", [(d, f.version, f.version_date) for d, f in self.of(ConsentForm)]),
+            ("ib", [(d, f.edition, f.edition_date) for d, f in self.of(InvestigatorBrochure)]),
+        ):
+            for doc, version, day in items:
+                rows.append(
+                    (f"document:{kind}-{version_text(version)}", kind, doc.path, bool(version_key(version) and day))
+                )
+        return rows

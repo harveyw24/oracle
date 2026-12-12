@@ -35,6 +35,7 @@ authorized_on = Var("authorized_on")
 role = Var("role")
 tasks = Var("tasks")
 form_path = Var("form_path")
+approved = Var("approved")
 
 study = match("study")
 investigator = match("investigator", subject=subject, name=name)
@@ -124,6 +125,17 @@ RULES = (
         (path, related),
         message="Consent form is version {version_label}. IRB-approved consent versions are {versions}",
     ),
+    Rule(
+        "irb.site_mismatch",
+        STUDY,
+        (
+            match("approval_site", status="differs", site=name, claimed_site=claimed_name, path=path),
+            absent(match("approval_site", status="agrees")),
+            absent(match("approval_site", status="unnamed")),
+        ),
+        (path,),
+        message="IRB approval names {claimed_name}. This site is {name}",
+    ),
     *lapse("latest_approval", "irb.approval_expired", "irb.approval_expiring_soon", "IRB approval"),
     Rule(
         "form1572.missing",
@@ -152,6 +164,31 @@ RULES = (
         (path, related),
         requires_ind=True,
         message="Form FDA 1572 lists {name}. IRB approvals came from {irb_names}",
+    ),
+    Rule(
+        "form1572.signer_mismatch",
+        STUDY,
+        (
+            match(
+                "form", path=path, investigator=person, investigator_name=name, signer=claimed, signer_name=claimed_name
+            ),
+            Compare("!=", person, claimed),
+        ),
+        (path,),
+        requires_ind=True,
+        message="Form FDA 1572 section 1 names {name}. {claimed_name} signed it",
+    ),
+    Rule(
+        "form1572.protocol_mismatch",
+        STUDY,
+        (
+            match("protocol", number=person, number_label=name, path=protocol_path),
+            match("form", path=path, protocol_number=claimed, protocol_label=claimed_name),
+            Compare("!=", person, claimed),
+        ),
+        (path, protocol_path),
+        requires_ind=True,
+        message="Form FDA 1572 is for protocol {claimed_name}. The binder's protocol is {name}",
     ),
     Rule(
         "pi.identity_mismatch",
@@ -296,6 +333,40 @@ RULES = (
         (path, related),
         message="{name} began delegated duties on {start}. The earliest training record is dated {trained}",
         blocks_on=start,
+    ),
+    Rule(
+        "training.before_irb_approval",
+        subject,
+        (
+            match("delegate", subject=subject, name=name),
+            match("training", subject=subject, version=version, trained_on=trained, path=path),
+            match("protocol_approval", version=version, approved_on=approved, path=related),
+            Compare("<", trained, approved),
+        ),
+        (path, related),
+        message="{name} trained on {trained}. The IRB approved that protocol version on {approved}",
+        blocks_on=approved,
+    ),
+    Rule(
+        "identity.staff_name_mismatch",
+        subject,
+        (match("name_conflict", subject=subject, name=name, claimed_name=claimed_name, path=path),),
+        (path,),
+        message="{name} is on file, but a record names {claimed_name}",
+    ),
+    Rule(
+        "document.version_missing",
+        subject,
+        (match("versioned_document", subject=subject, document=role, complete=False, path=path),),
+        (path,),
+        message="The {role} on file lacks a version or a version date",
+    ),
+    Rule(
+        "lab.normal_ranges_wrong_lab",
+        subject,
+        (match("unknown_lab_ranges", subject=subject, name=name, path=path),),
+        (path,),
+        message="Normal ranges are for {name}, which no other record in the binder names",
     ),
     Rule(
         "form1572.lab_not_listed",

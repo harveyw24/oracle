@@ -1,7 +1,16 @@
 from collections.abc import Iterator
 from datetime import date, timedelta
 
-from oracle.binder import Binder, lab_key, person_key, same_address, same_lab_name, version_key
+from oracle.binder import (
+    Binder,
+    lab_key,
+    person_key,
+    protocol_key,
+    same_address,
+    same_lab_name,
+    same_site_name,
+    version_key,
+)
 from oracle.context import AuditContext, months_before
 from oracle.documents import (
     INVESTIGATOR_ROLES,
@@ -56,6 +65,8 @@ def study_records(binder: Binder) -> Iterator[Record]:
             version=version(protocol.version) or "",
             version_label=protocol.version or "unknown",
             version_recorded=bool(protocol.version),
+            number=protocol_key(protocol.protocol_number) or None,
+            number_label=protocol.protocol_number,
             path=doc.path,
             signature_pages=tuple(binder.paths(ProtocolSignaturePage)),
         )
@@ -76,8 +87,26 @@ def study_records(binder: Binder) -> Iterator[Record]:
         )
     for doc, letter in approvals:
         yield fact("approval", path=doc.path, protocol=version(letter.approved_protocol_version))
+        if binder.site and binder.site.name:
+            status = (
+                "unnamed"
+                if not letter.site_name
+                else "agrees"
+                if same_site_name(binder.site.name, letter.site_name)
+                else "differs"
+            )
+            yield fact(
+                "approval_site", status=status, site=binder.site.name, claimed_site=letter.site_name, path=doc.path
+            )
         for approved in letter.approved_consent_versions:
             yield fact("consent_approval", version=version(approved), path=doc.path)
+    for approved in sorted(
+        {letter.approved_protocol_version for _, letter in approvals if letter.approved_protocol_version}
+    ):
+        if amendment := binder.amendment_approval(approved):
+            yield fact("protocol_approval", version=version(approved), approved_on=amendment[1], path=amendment[0].path)
+    for subject, kind, path, complete in binder.versioned_documents:
+        yield fact("versioned_document", subject=subject, document=kind, complete=complete, path=path)
     if approvals:
         yield fact(
             "approval_set",
@@ -105,6 +134,14 @@ def study_records(binder: Binder) -> Iterator[Record]:
             path=doc.path,
             signed=bool(form.signature and form.signature.signed and form.signature.signed_date),
             irb_name=listed_irb,
+            investigator=person_key(form.investigator_name or "") or None,
+            investigator_name=form.investigator_name,
+            signer=person_key(form.signature.signer or "") or None
+            if form.signature and form.signature.signed
+            else None,
+            signer_name=form.signature.signer if form.signature and form.signature.signed else None,
+            protocol_number=protocol_key(form.protocol_number) or None,
+            protocol_label=form.protocol_number,
         )
         for name in form.sub_investigators:
             yield fact("form_listing", subject=f"person:{person_key(name)}", path=doc.path)
@@ -171,6 +208,8 @@ def qualification_records(binder: Binder) -> Iterator[Record]:
 
 
 def staff_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
+    for subject, known, claimed, path in binder.name_conflicts:
+        yield fact("name_conflict", subject=subject, name=known, claimed_name=claimed, path=path)
     if not binder.delegation_log:
         return
     path = binder.delegation_log[0].path
@@ -216,7 +255,13 @@ def staff_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
                 first_trained=min((row.training_date for _, row in records if row.training_date), default=None),
             )
         for training_path, row in records:
-            yield fact("training", subject=subject, version=version(row.protocol_version), path=training_path)
+            yield fact(
+                "training",
+                subject=subject,
+                version=version(row.protocol_version),
+                trained_on=row.training_date,
+                path=training_path,
+            )
 
 
 def laboratory_records(binder: Binder) -> Iterator[Record]:
@@ -252,6 +297,17 @@ def laboratory_records(binder: Binder) -> Iterator[Record]:
         for ranges_doc, record in ranges:
             if same_lab_name(lab.name, record.laboratory_name):
                 yield fact("lab_normal_ranges", lab=index, path=ranges_doc.path)
+    known = [lab.name for _, lab in binder.labs] + [cert.laboratory.name for _, cert in certificates]
+    if binder.protocol and binder.protocol[1].central_laboratory:
+        known.append(binder.protocol[1].central_laboratory)
+    for ranges_doc, record in ranges:
+        if record.laboratory_name and not any(same_lab_name(record.laboratory_name, other) for other in known):
+            yield fact(
+                "unknown_lab_ranges",
+                subject=f"lab:{lab_key(record.laboratory_name)}",
+                name=record.laboratory_name,
+                path=ranges_doc.path,
+            )
 
 
 def equipment_records(binder: Binder) -> Iterator[Record]:

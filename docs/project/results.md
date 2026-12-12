@@ -196,3 +196,32 @@ Auto profile selection still returns nothing for both non-IND binders (dev-11, h
 After both fixes, every expected finding was found: 19 of 19. Two false findings remain, both `equipment.calibration_missing` for a BP monitor, on hard-02 and hard-04. The protocol measures blood pressure at every visit, but the generated world does not list a BP monitor as required equipment. This is a realism gap between the generator's protocol text and its world, and it is still open.
 
 The other differences do not change any finding. Terra wrote training versions as "v2.0" and added the site name to job titles.
+
+## Missing rules and hard-06, hard-07 (2026-12-12)
+
+Seven checks close the partial and missing failure modes. Each has a graph rule, a legacy check, a manifest derivation, a generator defect and a catalog entry with its source keys. No LLM or eval ran.
+
+| Check | Tier | FM | Source |
+|---|---|---|---|
+| `irb.site_mismatch` | P0 | 1 | R20, R21, R13 |
+| `form1572.signer_mismatch` | P0 | 6 | R17, R15 |
+| `form1572.protocol_mismatch` | P0 | 5, 7 | R17, R19 |
+| `training.before_irb_approval` | P2 | 2, 19 | R1, R13, R16 |
+| `identity.staff_name_mismatch` | P2 | 21 | R15, R17 |
+| `lab.normal_ranges_wrong_lab` | P2 | 17 | R16, R21 |
+| `document.version_missing` | P3 | 23 | R10, R12 |
+
+Findings:
+
+- FM 4 needed no check. A letter's expiry is the continuing-review due date, so `irb.approval_expiring_soon` is already the `monitor` item.
+- FM 10 stays planned. Every non-investigator with task D or E already fails `task_outside_role`, and sub-investigators fail `subinvestigator_not_listed`. hold-05 expects exactly one finding for its nurse.
+- FM 17 superseded ranges stays planned. No verified source says how to tell that a newer sheet exists but is not filed.
+- Conditional approval is a determination that never counts as an approval, so no new check was needed. It now renders as its own letter.
+- A 1572 for another protocol made profile selection report two studies and run no rules. Selection now ignores the 1572's protocol number.
+- Training before approval applies only to versions first approved by an amendment letter. Applied to initial approvals it fired on `training_old_version` in dev-08.
+
+hard-06 (IND, flat): 1572 for another protocol and signed by the coordinator, a nurse trained on the amendment six days before its approval, a pharmacist misspelled on the training log. Traps: PI and coordinator name variants, a conditional letter before the final one, an affiliate site's approval letter, training on the approval day, a superseded ranges sheet.
+
+hard-07 (non-IND, nih): approval for another site, amendment conditionally approved, central lab ranges filed under another lab, consent without a version date. Traps: sub-investigator and nurse name variants, a departed pharmacist, GCP without an expiry, a superseded ranges sheet.
+
+`uv run python -m oracle.diagnose` finds 77 of 77 on dev and hard with no extras (66 before). Regenerating dev, holdout and hard-01 to hard-05 leaves `git status` clean.

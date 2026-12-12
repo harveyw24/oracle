@@ -53,6 +53,13 @@ ACTIONS = {
     "equipment.calibration_overdue": "Arrange calibration by activation and file the updated record.",
     "equipment.calibration_due_soon": "Schedule calibration before the due date and file the updated record.",
     "equipment.id_mismatch": "Verify the asset identifier and reconcile the inventory with the calibration record.",
+    "irb.site_mismatch": "Obtain the IRB approval issued for this site, or confirm the IRB covers it, and file it.",
+    "form1572.signer_mismatch": "Have the section 1 investigator sign and date Form FDA 1572 and file the new copy.",
+    "form1572.protocol_mismatch": "Obtain a Form FDA 1572 that names this protocol and file it.",
+    "training.before_irb_approval": "Confirm when the amendment took effect and have the PI review any earlier use.",
+    "identity.staff_name_mismatch": "Confirm the staff member's legal name and correct the record that disagrees.",
+    "lab.normal_ranges_wrong_lab": "Obtain the normal ranges for the laboratory on Form FDA 1572 and file them.",
+    "document.version_missing": "Obtain the document with its version and date, or ask the sponsor to reissue it.",
     "ib.missing": "Request and file the current Investigator's Brochure from the sponsor.",
 }
 

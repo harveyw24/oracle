@@ -15,7 +15,7 @@ from pathlib import PurePosixPath
 
 from pydantic import BaseModel
 
-from oracle.binder import lab_key, person_key
+from oracle.binder import lab_key, person_key, version_key, version_text
 from oracle.documents import (
     Address,
     ConsentForm,
@@ -33,13 +33,25 @@ from oracle.documents import (
     LabCertificate,
     LabNormalRanges,
     MedicalLicense,
+    Protocol,
     ProtocolSignaturePage,
     Role,
     Signature,
     TrainingLog,
 )
+from oracle.synth.build import signed
 from oracle.synth.layouts import LAYOUTS
-from oracle.synth.world import GCP_YEARS, ROLE_TASKS, Approval, Lab, Person, World
+from oracle.synth.world import (
+    CENTRAL_LABS,
+    GCP_YEARS,
+    ROLE_CREDENTIAL,
+    ROLE_TASKS,
+    SITE_CITIES,
+    Approval,
+    Lab,
+    Person,
+    World,
+)
 
 
 class Expected(BaseModel):
@@ -558,7 +570,135 @@ def amendment_pending(b: Bench, _: str) -> list[Expected]:
     )
 
 
+def _other_site(w: World) -> str:
+    cities = [city for city, _, _ in SITE_CITIES]
+    other = cities[(cities.index(w.site_address.city) + 1) % len(cities)]
+    return w.site_name.replace(w.site_address.city, other)
+
+
+@defect
+def irb_wrong_site(b: Bench, _: str) -> list[Expected]:
+    other = _other_site(b.world)
+    for doc in b.all(IrbLetter, lambda f: f.determination == IrbDetermination.APPROVED):
+        doc.facts.site_name = other
+    return expect("irb.site_mismatch")
+
+
+@world_defect
+def irb_conditional_amendment(b: Bench, _: str) -> list[Expected]:
+    amendment = b.world.approval(IrbReview.AMENDMENT)
+    amendment.determination = IrbDetermination.MODIFICATIONS_REQUIRED
+    amendment.protocol_version, amendment.consent_versions = None, []
+    return expect("irb.protocol_version_not_approved") + expect("irb.consent_version_not_approved")
+
+
+@world_defect
+def training_before_amendment_approval(b: Bench, target: str) -> list[Expected]:
+    p, amendment = b.person(target), b.world.approval(IrbReview.AMENDMENT)
+    p.trainings = [(amendment.protocol_version, amendment.letter_date - timedelta(days=6))]
+    return expect("training.before_irb_approval", subject(p))
+
+
+@defect
+def form1572_signed_by_other(b: Bench, target: str) -> list[Expected]:
+    signature = operative_1572(b).facts.signature
+    signature.signer = b.person(target).name
+    return expect("form1572.signer_mismatch")
+
+
+@defect
+def form1572_wrong_protocol(b: Bench, _: str) -> list[Expected]:
+    code, number, suffix = b.world.protocol_number.split("-")
+    operative_1572(b).facts.protocol_number = f"{code}-{int(number) + 17}-{suffix}"
+    return expect("form1572.protocol_mismatch")
+
+
+@defect
+def ranges_wrong_lab(b: Bench, target: str) -> list[Expected]:
+    lab = b.lab(target)
+    other = next(name for name, _ in CENTRAL_LABS if name != b.world.labs[1].name)
+    b.one(LabNormalRanges, lambda f: f.laboratory_name == lab.name).laboratory_name = other
+    return expect("lab.normal_ranges_missing", f"lab:{lab_key(lab.name)}") + expect(
+        "lab.normal_ranges_wrong_lab", f"lab:{lab_key(other)}"
+    )
+
+
+@defect
+def staff_name_mismatch(b: Bench, target: str) -> list[Expected]:
+    p = b.person(target)
+    typo = f"{p.last[:-1]}{'e' if p.last[-1] != 'e' else 'a'}"
+    for log in b.all(TrainingLog):
+        for row in log.facts.entries:
+            if person_key(row.name) == person_key(p.name):
+                row.name = f"{p.first} {typo}"
+    return expect("training.protocol_missing", subject(p)) + expect("identity.staff_name_mismatch", subject(p))
+
+
+@defect
+def drop_version_date(b: Bench, target: str) -> list[Expected]:
+    model, label, date_field = {
+        "protocol": (Protocol, "version", "version_date"),
+        "consent": (ConsentForm, "version", "version_date"),
+        "ib": (InvestigatorBrochure, "edition", "edition_date"),
+    }[target]
+    current = max(b.all(model), key=lambda d: version_key(getattr(d.facts, label)))
+    setattr(current.facts, date_field, None)
+    return expect("document.version_missing", f"document:{target}-{version_text(getattr(current.facts, label))}")
+
+
 # Traps: benign variation that must not produce findings
+
+
+@world_trap
+def trained_on_approval_day(b: Bench, target: str) -> None:
+    p, amendment = b.person(target), b.world.approval(IrbReview.AMENDMENT)
+    p.trainings = [(amendment.protocol_version, amendment.letter_date)]
+
+
+@trap
+def staff_name_variants(b: Bench, target: str) -> None:
+    p = b.person(target)
+    b.one(GcpCertificate, is_person(p)).person_name = f"{p.last.upper()}, {p.first.upper()} {p.middle[0]}"
+    for log in b.all(TrainingLog):
+        for row in log.facts.entries:
+            if person_key(row.name) == person_key(p.name):
+                row.name = f"{p.first} {p.middle[0]}. {p.last}, {ROLE_CREDENTIAL[p.role]}"
+
+
+@trap
+def conditional_before_final(b: Bench, _: str) -> None:
+    w = b.world
+    initial = w.approval(IrbReview.INITIAL)
+    letter = IrbLetter(
+        irb_name=w.irb_name,
+        determination=IrbDetermination.MODIFICATIONS_REQUIRED,
+        review=IrbReview.INITIAL,
+        protocol_number=w.protocol_number,
+        investigator_name=w.pi.formal,
+        site_name=w.site_name,
+        letter_date=(day := initial.letter_date - timedelta(days=14)),
+        signature=signed("IRB Analyst", day),
+    )
+    path = b.path("irb", irb_doc="Initial_Conditional_Approval", day=day.isoformat())
+    b.docs.append(Document(path=path, facts=letter))
+
+
+@trap
+def irb_other_site_letter(b: Bench, _: str) -> None:
+    initial = next(d for d in b.all(IrbLetter, lambda f: f.review == IrbReview.INITIAL and f.approval_date))
+    copy = initial.facts.model_copy(deep=True)
+    copy.site_name = _other_site(b.world)
+    path = b.path("irb", irb_doc="Initial_Approval_Affiliate_Site", day=copy.letter_date.isoformat())
+    b.docs.append(Document(path=path, facts=copy))
+
+
+@trap
+def superseded_normal_ranges(b: Bench, target: str) -> None:
+    lab = b.lab(target)
+    current = b.all(LabNormalRanges, lambda f: f.laboratory_name == lab.name)[0]
+    old = current.facts.model_copy(update={"effective_date": current.facts.effective_date - timedelta(days=430)})
+    stem = PurePosixPath(current.path)
+    b.docs.append(Document(path=str(stem.with_name(f"{stem.stem}_superseded.pdf")), facts=old))
 
 
 @trap

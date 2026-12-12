@@ -7,10 +7,20 @@ disagree with `oracle.checks.audit` on the truth documents, either a check or a 
 
 from datetime import date
 
-from oracle.binder import lab_key, person_key
+from oracle.binder import (
+    lab_key,
+    names_conflict,
+    person_key,
+    protocol_key,
+    same_lab_name,
+    same_site_name,
+    version_key,
+    version_text,
+)
 from oracle.context import AuditContext, months_before
 from oracle.documents import (
     INVESTIGATOR_TASKS,
+    ConsentForm,
     CurriculumVitae,
     DelegationLog,
     Document,
@@ -19,10 +29,13 @@ from oracle.documents import (
     Form1572,
     GcpCertificate,
     InvestigatorBrochure,
+    IrbDetermination,
     IrbLetter,
+    IrbReview,
     LabCertificate,
     LabNormalRanges,
     MedicalLicense,
+    Protocol,
     ProtocolSignaturePage,
     Role,
     TrainingLog,
@@ -65,6 +78,13 @@ def expected_findings(world: World, documents: list[Document], ctx: AuditContext
             flag("irb.protocol_version_not_approved")
         if w.consent_stamp(current_consent) is None:
             flag("irb.consent_version_not_approved")
+        approved = [f for f in of(IrbLetter) if f.determination == IrbDetermination.APPROVED]
+        if (
+            approved
+            and all(f.site_name for f in approved)
+            and not any(same_site_name(w.site_name, f.site_name) for f in approved)
+        ):
+            flag("irb.site_mismatch")
         lapse(
             max((a.expires for a in w.approvals if a.approved and a.expires), default=None),
             "irb.approval_expired",
@@ -98,6 +118,11 @@ def expected_findings(world: World, documents: list[Document], ctx: AuditContext
                     flag("form1572.lab_not_listed", f"lab:{lab_key(lab.name)}")
             if form.irb and lab_key(form.irb.name) != lab_key(w.irb_name):
                 flag("form1572.irb_mismatch")
+            if form.signature.signed and form.signature.signer and form.investigator_name:
+                if person_key(form.signature.signer) != person_key(form.investigator_name):
+                    flag("form1572.signer_mismatch")
+            if form.protocol_number and protocol_key(form.protocol_number) != protocol_key(w.protocol_number):
+                flag("form1572.protocol_mismatch")
 
     for p in investigators:
         cvs = named(CurriculumVitae, p)
@@ -141,6 +166,39 @@ def expected_findings(world: World, documents: list[Document], ctx: AuditContext
                 flag("training.protocol_version_outdated", who(p))
             if min(day for _, day in p.trainings) > p.delegation_start:
                 flag("training.after_delegation_start", who(p))
+            for version, day in p.trainings:
+                approvals = sorted(
+                    (a.letter_date, a.review) for a in w.approvals if a.approved and a.protocol_version == version
+                )
+                if approvals and approvals[0][1] == IrbReview.AMENDMENT and day < approvals[0][0]:
+                    flag("training.before_irb_approval", who(p))
+                    break
+
+    for f in of(LabNormalRanges):
+        if f.laboratory_name and not any(same_lab_name(f.laboratory_name, lab.name) for lab in w.labs):
+            flag("lab.normal_ranges_wrong_lab", f"lab:{lab_key(f.laboratory_name)}")
+
+    claimed = [
+        f.person_name
+        for model in (CurriculumVitae, MedicalLicense, GcpCertificate, FinancialDisclosure)
+        for f in of(model)
+    ]
+    claimed += [row.name for log in of(TrainingLog) for row in log.entries]
+    people = {person_key(p.name) for p in w.people}
+    for name in claimed:
+        if name and person_key(name) not in people:
+            for p in w.people:
+                if names_conflict(p.name, name):
+                    flag("identity.staff_name_mismatch", who(p))
+
+    for kind, docs in (
+        ("protocol", [(f.version, f.version_date) for f in of(Protocol)]),
+        ("consent", [(f.version, f.version_date) for f in of(ConsentForm)]),
+        ("ib", [(f.edition, f.edition_date) for f in of(InvestigatorBrochure)]),
+    ):
+        for version, day in docs:
+            if not (version_key(version) and day):
+                flag("document.version_missing", f"document:{kind}-{version_text(version)}")
 
     for lab in w.labs:
         subject = f"lab:{lab_key(lab.name)}"
