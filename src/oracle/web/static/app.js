@@ -484,6 +484,10 @@ function percent(value) {
   return value == null ? "—" : `${Math.round(100 * value)}%`;
 }
 
+function usd(value) {
+  return value == null ? "—" : "$" + value;
+}
+
 function headlineKpis(head) {
   return h("dl", { class: "run-kpis meta" },
     meta("Score", h("strong", {}, percent(head.score))),
@@ -491,6 +495,9 @@ function headlineKpis(head) {
     meta("F1", head.f1 ?? "—"),
     meta("Issues found", scoreRatio(head.found, head.expected)),
     meta("False positives", head.false_positives),
+    head.auditor_usd === undefined ? null : meta("Auditor cost", usd(head.auditor_usd)),
+    head.judge_usd === undefined ? null : meta("Grading cost", usd(head.judge_usd)),
+    head.seconds_per_binder === undefined ? null : meta("Seconds per binder", head.seconds_per_binder ?? "—"),
   );
 }
 

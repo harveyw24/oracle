@@ -67,7 +67,7 @@ def test_codex_auditor_starts_in_a_pdf_only_copy(tmp_path, monkeypatch):
         assert (cwd / "Filed/123.pdf").read_bytes() == b"PDF contents"
         assert (cwd.parent / "read-binder-pdf").is_file()
         assert "2027-01-05" in prompt
-        assert "site's records of study approvals" in prompt
+        assert "What do we need to fix before activation?" in prompt
         assert "form1572.unsigned" not in prompt
         return {"findings": []}, {"usage": {}, "commands": []}
 
@@ -128,6 +128,15 @@ def test_grader_matches_the_ranked_key_then_grades_only_extras():
     judgment = grade(case / "binder", key, predictions, generate, attempts=1)
     assert [row["prediction"] for row in judgment["expected"]] == [0, None, None, None]
     assert judgment["unmatched"] == [{"prediction": 1, "label": "false_positive", "reason": "CLIA remains current"}]
+
+    def match_only(system, prompt, schema):
+        assert "matches" in schema["properties"], "extras review must not run"
+        return generate(system, prompt, schema)
+
+    judgment = grade(case / "binder", key, predictions, match_only, attempts=1, review_extras=False)
+    assert judgment["unmatched"] == [
+        {"prediction": 1, "label": "false_positive", "reason": "Not reviewed: no answer-key match."}
+    ]
 
 
 def test_run_budget_reserves_session_caps_until_the_limit():

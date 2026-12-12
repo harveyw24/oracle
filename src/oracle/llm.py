@@ -94,6 +94,9 @@ class ClaudeCli:
         return f"claude:{self.model}"
 
     def generate(self, system: str, prompt: str, schema: dict) -> dict:
+        return self.run(system, prompt, schema)[0]
+
+    def run(self, system: str, prompt: str, schema: dict) -> tuple[dict, float]:
         with tempfile.TemporaryDirectory() as cwd:
             result = subprocess.run(
                 [
@@ -126,7 +129,7 @@ class ClaudeCli:
         payload = json.loads(result.stdout)
         if payload.get("is_error") or "structured_output" not in payload:
             raise RuntimeError(f"claude CLI failed: {payload.get('result') or result.stderr[-500:]}")
-        return payload["structured_output"]
+        return payload["structured_output"], payload.get("total_cost_usd") or 0.0
 
 
 @dataclass

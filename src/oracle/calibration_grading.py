@@ -111,6 +111,7 @@ def grade(
     predictions: list[dict],
     generate: Callable[[str, str, dict], dict],
     attempts: int,
+    review_extras: bool = True,
 ) -> dict:
     numbered = [{"index": i, **row} for i, row in enumerate(predictions)]
     context = f"ANSWER KEY\n{json.dumps(key, indent=2)}\n\nPREDICTIONS\n{json.dumps(numbered, indent=2)}"
@@ -144,6 +145,9 @@ def grade(
     targets = set(range(len(predictions))) - {row["prediction"] for row in matches}
     if not targets:
         return {"expected": matches, "unmatched": []}
+    if not review_extras:
+        unreviewed = {"label": "false_positive", "reason": "Not reviewed: no answer-key match."}
+        return {"expected": matches, "unmatched": [{"prediction": i, **unreviewed} for i in sorted(targets)]}
 
     documents = [{"path": p.relative_to(binder).as_posix(), "text": read_pdf(p)} for p in sorted(binder.rglob("*.pdf"))]
     extra_prompt = (

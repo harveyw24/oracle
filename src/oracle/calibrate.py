@@ -35,7 +35,7 @@ from oracle.calibration_grading import (
 )
 from oracle.checks import audit
 from oracle.context import AuditContext
-from oracle.llm import LLM, CodexCli, GenerationLimitExceeded, Ollama, connect, strict_schema
+from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama, connect, strict_schema
 from oracle.naive import binder_text
 from oracle.synth.dataset import Truth, binder_dirs, load_truth
 
@@ -44,25 +44,14 @@ TOOL_RESULT_CHARS = 2000
 MAX_SESSION_SECONDS = 15 * 60
 CONCURRENCY = 4
 LOCAL_OUTPUT_BUDGETS = ((2400, 16384), (4800, 24576), (9600, 32768))
-TASK = """You are helping a regulatory coordinator review the electronic investigator site file for one U.S.
-clinical trial site. This binder contains the site's records of study approvals, applicable document
-versions, personnel qualifications, and operational readiness. Activation is the planned date on which
-the site is authorized to open to enrollment. The coordinator needs to know which issues to resolve
-before that date and what to monitor afterward.
+MAX_FINDINGS = 10
+TASK = f"""This folder is our site regulatory binder for a clinical trial. We plan to activate the site for
+enrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and
+only report issues the documents support.
 
-Review the binder as a whole. Use the documents to determine the type of study, which requirements
-apply, and which people, versions, dates, and entities are current. Historical or superseded material
-can be retained in the binder. Verify the actual contents of a record even if the filename suggests
-its status. Look for required records or signatures that are missing, records that have lapsed or
-will lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit
-date from an issue at planned activation and give the relevant dates where the documents support them.
-
-Return distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,
-critical for another issue that must be resolved before activation, important for an issue to resolve
-before first participation or a material inconsistency, and warning for near-term expiry or document
-hygiene. Give a short title, a concise description that names the affected subject, and supporting
-relative file paths. For an absence, say what record was sought and cite related records when available.
-Return an empty findings list if the binder supports no findings."""
+Reply with at most {MAX_FINDINGS} issues. For each, give a one-sentence title that names the person, record or
+version affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;
+important: fix before the first participant; warning: monitor); and the binder files that show it."""
 
 DIRECTORY_INPUT = (
     "Use the PDFs in the current working directory and its subdirectories as the case records. "
@@ -82,7 +71,6 @@ FINDINGS_SCHEMA = {
                 "type": "object",
                 "properties": {
                     "title": {"type": "string"},
-                    "description": {"type": "string"},
                     "severity": {"type": "string", "enum": SEVERITIES},
                     "documents": {
                         "type": "array",
@@ -90,7 +78,7 @@ FINDINGS_SCHEMA = {
                         "description": "Paths relative to this folder",
                     },
                 },
-                "required": ["title", "description", "severity", "documents"],
+                "required": ["title", "severity", "documents"],
             },
         }
     },
@@ -400,22 +388,31 @@ def check_judgment(judgment: dict, n_expected: int, n_predictions: int) -> dict:
     }
 
 
-def run_judge(binder: Path, key: dict, findings: list[dict], judge: LLM, attempts: int = 3) -> dict:
+def run_judge(
+    binder: Path, key: dict, findings: list[dict], judge: LLM, attempts: int = 3, review_extras: bool = False
+) -> dict:
     trace: list[ModelTurn] = []
+    cost = 0.0
 
     def generate(system: str, prompt: str, schema: dict) -> dict:
         stage = "Label matching" if system == MATCH_SYSTEM else "Extra findings review"
         if isinstance(judge, Ollama):
             return generate_local(judge, system, prompt, schema, trace=trace, stage=stage)[0]
-        result = judge.generate(system, prompt, schema)
+        nonlocal cost
+        if isinstance(judge, ClaudeCli):
+            result, turn_cost = judge.run(system, prompt, schema)
+            cost += turn_cost
+        else:
+            result = judge.generate(system, prompt, schema)
         request = {"system": system, "prompt": prompt, "schema": schema}
         if isinstance(judge, CodexCli):
             request = {"prompt": f"{system}\n\n{prompt}", "schema": strict_schema(schema)}
         trace.append(captured_turn(stage, judge.name, request, result))
         return result
 
-    judgment = grade(binder, key, findings, generate, attempts)
-    return {**check_judgment(judgment, len(key["expected_findings"]), len(findings)), "trace": trace}
+    judgment = grade(binder, key, findings, generate, attempts, review_extras)
+    checked = check_judgment(judgment, len(key["expected_findings"]), len(findings))
+    return {**checked, "cost_usd": round(cost, 4) if isinstance(judge, ClaudeCli) else None, "trace": trace}
 
 
 def write_json(path: Path, data: dict) -> None:
@@ -425,7 +422,13 @@ def write_json(path: Path, data: dict) -> None:
 
 
 def calibrate_one(
-    run_dir: Path, model: str, binder_dir: Path, stop: threading.Event, judge: LLM | None, budget: Budget
+    run_dir: Path,
+    model: str,
+    binder_dir: Path,
+    stop: threading.Event,
+    judge: LLM | None,
+    budget: Budget,
+    review_extras: bool = False,
 ) -> None:
     if stop.is_set():
         return
@@ -440,6 +443,8 @@ def calibrate_one(
             cost = 0.0
             try:
                 session = run_session(model, binder_dir, load_truth(binder_dir), cap)
+                session["findings_returned"] = len(session["findings"])
+                session["findings"] = session["findings"][:MAX_FINDINGS]
                 cost = session.get("cost_usd") or 0.0
                 write_json(session_file, session)
             finally:
@@ -450,7 +455,7 @@ def calibrate_one(
             session = json.loads(session_file.read_text())
             started = time.monotonic()
             key = json.loads((run_dir / "answer-keys" / f"{binder_dir.name}.json").read_text())
-            judgment = run_judge(binder_dir / "binder", key, session["findings"], judge)
+            judgment = run_judge(binder_dir / "binder", key, session["findings"], judge, review_extras=review_extras)
             judgment.update(judge=judge.name, wall_seconds=round(time.monotonic() - started, 1))
             write_json(judge_file, judgment)
             print(f"judge   {model} {binder_dir.name} done", flush=True)
@@ -525,7 +530,7 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path =
         scores = Counter()
         totals, hits, confusion, labels, fp_claimed = Counter(), Counter(), Counter(), Counter(), Counter()
         clean_fp, cost, seconds, done, per_binder, valid_unlabeled = 0, 0.0, 0.0, [], {}, []
-        judge_seconds, missing_sessions, missing_judgments = 0.0, [], []
+        judge_seconds, judge_cost, missing_sessions, missing_judgments = 0.0, 0.0, [], []
         requested_expected = 0
         report_quality, trap_fp = Counter(), 0
         failure_modes: dict[str, Counter] = {}
@@ -550,6 +555,7 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path =
                 continue
             judgment = json.loads(judge_file.read_text())
             judge_seconds += judgment.get("wall_seconds", 0)
+            judge_cost += judgment.get("cost_usd") or 0
             findings = session["findings"]
             binder_quality = evidence_and_ranking(truth, findings, judgment)
             report_quality.update(binder_quality)
@@ -607,6 +613,9 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path =
                 "found": sum(hits.values()),
                 "expected": sum(totals.values()),
                 "false_positives": scores["false_positives"],
+                "auditor_usd": round(cost, 2) if not unpriced_sessions else None,
+                "judge_usd": round(judge_cost, 2),
+                "seconds_per_binder": round(seconds / len(done)) if done else None,
             },
             "requested_binders": [d.name for d in dirs],
             "binders": done,
@@ -653,7 +662,12 @@ def main() -> None:
     parser.add_argument("--binders", default="", help="comma-separated binder ids; default all in the split")
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--run-dir", type=Path, help="resume a run; default a new runs/calibration-<timestamp>")
-    parser.add_argument("--judge", default="codex:gpt-5.6-sol", help="provider:model for the separate grader")
+    parser.add_argument("--judge", default="claude:claude-sonnet-5-5", help="provider:model for the separate grader")
+    parser.add_argument(
+        "--review-extras",
+        action="store_true",
+        help="judge unmatched findings against the full binder; otherwise they count as false positives",
+    )
     parser.add_argument("--workers", type=int, help="concurrent calls; defaults to one when using local Ollama")
     parser.add_argument("--keys-only", action="store_true", help="write the selected answer keys without model calls")
     parser.add_argument(
@@ -732,7 +746,11 @@ def main() -> None:
     started = time.monotonic()
     with ThreadPoolExecutor(workers) as pool:
         for phase in (None, judge):
-            jobs = [pool.submit(calibrate_one, run_dir, m, d, stop, phase, budget) for m in models for d in dirs]
+            jobs = [
+                pool.submit(calibrate_one, run_dir, m, d, stop, phase, budget, args.review_extras)
+                for m in models
+                for d in dirs
+            ]
             for job in jobs:
                 job.result()
 
