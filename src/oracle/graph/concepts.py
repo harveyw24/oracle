@@ -313,6 +313,11 @@ KIND_CONCEPTS = {
     "calibration": ["calibrates"],
     "inventory": ["inventories"],
     "inventory_asset": ["inventories"],
+    "approval_site": ["approves"],
+    "protocol_approval": ["approves"],
+    "versioned_document": ["ProtocolVersion", "ConsentVersion", "IbEdition"],
+    "name_conflict": ["Person"],
+    "unknown_lab_ranges": ["ranges_for"],
 }
 
 

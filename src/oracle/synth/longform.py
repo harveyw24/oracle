@@ -295,6 +295,18 @@ def irb_letter(r: Renderer, f: IrbLetter) -> list:
             ]
         ),
     ]
+    if f.determination == IrbDetermination.MODIFICATIONS_REQUIRED:
+        what = "amendment" if f.review == IrbReview.AMENDMENT else "submission"
+        body = [
+            para("NOTICE OF REVIEW: APPROVAL WITH REQUIRED MODIFICATIONS", H1),
+            para(
+                f"The IRB reviewed your {what} and will approve it once the required modifications are made and "
+                "accepted. <b>This is a conditional approval, not a final approval.</b> The research may not "
+                "begin and the changes may not be implemented until the IRB confirms in writing that the "
+                "modifications are accepted."
+            ),
+        ]
+        return header + body + r.signature(f.signature, "IRB Chair / Designee")
     if f.determination != IrbDetermination.APPROVED:
         what = "amendment" if f.review == IrbReview.AMENDMENT else "submission"
         body = [

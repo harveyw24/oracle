@@ -3,8 +3,8 @@ from enum import StrEnum
 
 from pydantic import BaseModel
 
-from oracle.binder import Binder
-from oracle.documents import DocType, Document, Protocol
+from oracle.binder import Binder, protocol_key
+from oracle.documents import DocType, Document, Form1572, Protocol
 from oracle.graph.contract import Rule
 from oracle.graph.requirements import RULES
 
@@ -40,6 +40,8 @@ SOURCES = {
     "delegation": f"{STRUCTURE}#311-delegation-of-authority-log-nidcr-dor-v50-s20",
     "training": f"{STRUCTURE}#319-validity-quick-table",
     "lab": f"{FAILURES}#1-ranked-taxonomy-of-failure-modes",
+    "document": f"{FAILURES}#1-ranked-taxonomy-of-failure-modes",
+    "identity": f"{FAILURES}#1-ranked-taxonomy-of-failure-modes",
     "equipment": f"{STRUCTURE}#316-equipment-calibration-and-maintenance",
 }
 
@@ -90,9 +92,10 @@ def select_profile(documents: list[Document], choice: ProfileId) -> ProfileSelec
     binder = Binder(documents)
     protocols = binder.of(Protocol)
     protocol_claims = {
-        doc.path: number.split(":")[0].strip().casefold()
+        doc.path: protocol_key(number)
         for doc in documents
-        if (number := (getattr(doc.facts, "protocol_number", None) or "").strip())
+        if not isinstance(doc.facts, Form1572)
+        and (number := (getattr(doc.facts, "protocol_number", None) or "").strip())
     }
     if len(set(protocol_claims.values())) > 1:
         return ProfileSelection(

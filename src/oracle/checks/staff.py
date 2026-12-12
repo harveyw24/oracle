@@ -10,6 +10,13 @@ from oracle.findings import Finding
 
 
 def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
+    for subject, known, claimed, path in b.name_conflicts:
+        yield Finding(
+            check="identity.staff_name_mismatch",
+            subject=subject,
+            message=f"{known} is on file, but a record names {claimed}",
+            evidence=[path],
+        )
     if not b.delegation_log:
         yield Finding(check="delegation.log_missing", subject="study", message="No delegation of authority log found")
         return
@@ -100,3 +107,15 @@ def _protocol_training(b: Binder, entry: DelegationEntry, subject: str, log_path
             evidence=[log_path, *paths],
             blocks_on=entry.start_date,
         )
+    for _, row in records:
+        if row.training_date and (approval := b.amendment_approval(row.protocol_version)):
+            if row.training_date < approval[1]:
+                yield Finding(
+                    check="training.before_irb_approval",
+                    subject=subject,
+                    message=f"{entry.name} trained on protocol version {row.protocol_version} on "
+                    f"{row.training_date}; the IRB approved it on {approval[1]}",
+                    evidence=[log_path, *paths, approval[0].path],
+                    blocks_on=approval[1],
+                )
+                break

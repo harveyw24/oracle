@@ -277,6 +277,52 @@ SPECS = [
         ["staff_turnover", "irb_expiring", "calibration_wrong_asset:asset2", "gcp_expiring:pharmacist"],
         ["lab_alias:local_lab", "unsigned_1572_copy", "departed_staff:coordinator", "name_variants:pi"],
     ),
+    _spec(
+        "hard-06",
+        "hard",
+        305,
+        "flat",
+        "Hard: the 1572 is for another protocol and signed by a delegate; a nurse trained on the amendment before the "
+        "IRB approved it; a pharmacist is misspelled on the training log. Behind a conditional letter that became "
+        "final, an approval letter for another site, name variants and a superseded ranges sheet",
+        [
+            "form1572_signed_by_other:coordinator",
+            "form1572_wrong_protocol",
+            "training_before_amendment_approval:nurse",
+            "staff_name_mismatch:pharmacist",
+        ],
+        [
+            "name_variants:pi",
+            "staff_name_variants:coordinator",
+            "conditional_before_final",
+            "irb_other_site_letter",
+            "trained_on_approval_day:lab_technician",
+            "superseded_normal_ranges:central_lab",
+        ],
+    ),
+    _spec(
+        "hard-07",
+        "hard",
+        306,
+        "nih",
+        "Hard: non-IND study whose IRB approval is for another site and whose amendment is only conditionally "
+        "approved; central lab ranges filed under another lab; consent form without a version date. Behind name "
+        "variants and a superseded ranges sheet",
+        [
+            "irb_wrong_site",
+            "irb_conditional_amendment",
+            "ranges_wrong_lab:central_lab",
+            "drop_version_date:consent",
+        ],
+        [
+            "name_variants:subi",
+            "staff_name_variants:nurse",
+            "departed_staff:pharmacist",
+            "gcp_without_expiry:coordinator",
+            "superseded_normal_ranges:local_lab",
+        ],
+        under_ind=False,
+    ),
 ]
 
 

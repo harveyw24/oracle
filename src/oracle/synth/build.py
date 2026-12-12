@@ -16,6 +16,7 @@ from oracle.documents import (
     GcpCertificate,
     InventoryItem,
     InvestigatorBrochure,
+    IrbDetermination,
     IrbLetter,
     IrbReview,
     LabCertificate,
@@ -65,7 +66,13 @@ def irb_history(w: World) -> list[tuple[str, IrbLetter]]:
         if a.review == IrbReview.AMENDMENT:
             amendments += 1
             name += f"_{amendments}" if amendments > 1 else ""
-        name += "_Approval" if a.approved else "_Submission"
+        name += (
+            "_Approval"
+            if a.approved
+            else "_Conditional"
+            if a.determination == IrbDetermination.MODIFICATIONS_REQUIRED
+            else "_Submission"
+        )
         letter = IrbLetter(
             irb_name=w.irb_name,
             determination=a.determination,
