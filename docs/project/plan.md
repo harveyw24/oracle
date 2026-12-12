@@ -4,7 +4,7 @@ Last updated 2026-12-12. Start here, then read [decisions.md](decisions.md) and 
 
 ## Current focus
 
-Dataset v3 is in progress on the `harder-binders` branch (worktree `oracle-harder`). Steps 1 to 4 have landed: the world manifest, the provenance check, catalog-derived expected findings, and five-number scoring. For the state and the next steps, read the [Next session section of dataset-v3.md](dataset-v3.md#next-session). The latest full sweep used Haiku 5.5 graded by Opus 5.5. The immediate next step is fixing the generator artifacts it surfaced. Codex `gpt-5.6-luna` with a `gpt-5.6-sol` judge remains available when the Codex usage limit allows.
+Dataset v3 is in progress on the `harder-binders` branch (worktree `oracle-harder`). Steps 1 to 4 have landed: the world manifest, the provenance check, catalog-derived expected findings, and five-number scoring. For the state and the next steps, read the [Next session section of dataset-v3.md](dataset-v3.md#next-session). Evals now use a fixed chat-style baseline prompt, at most 10 findings, cheap match-only grading, and cost and latency tracking. A hard split (`data/hard`) holds a clean world and the defects Haiku 5.5 misses. The ontology plugin is being built on branch `ontology-plugin` for a raw-versus-plugin comparison on the same prompt.
 
 ## Product
 
