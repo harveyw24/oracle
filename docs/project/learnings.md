@@ -30,3 +30,5 @@
 - **`pkill -f` or `pgrep -f` with a pattern from your own command line matches your own shell.** Killing a calibration run that way killed the calling shell and left `claude -p` children running. Find the run's PID first, or match the interpreter path (`[.]venv/bin/python -m oracle.calibrate`).
 - **A weak auditor can reach full recall by reporting everything.** Haiku 5.5 returned about 19 findings per binder and matched 46 of 47 labels with precision near 0.18. Read recall next to F1 and top blocker first.
 - Graph audit treats a missing IND number as unknown. Use an explicit profile for a confirmed non-IND study. Truth replay supplies the declared scope from the fixture so the verifier can be measured independently of profile selection.
+- **An LLM grader keys decisions by list position, whatever the items' `index` field says.** The answer key was sorted by priority, so matches were recorded against the wrong expected finding, and the quote check could not catch it. List items in the order of the keys you ask for.
+- **Combining a lab alias trap with a lab address defect on the same lab hides the defect.** Put them on different labs.

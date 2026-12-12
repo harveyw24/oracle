@@ -108,17 +108,17 @@ If v3 is still easy for frontier auditors, vary the study type: IND drug, IDE de
 
 ## Next session
 
-State on 2026-12-12, branch `harder-binders` in the `oracle-harder` worktree. Main still holds v1 data and is used by another session.
+State on 2026-12-12, branch `harder-binders` in the `oracle-harder` worktree. Main has the graph audit MVP committed (`a6bbd1a`) and is merged into this branch.
 
-1. **Fix the generator artifacts that Haiku surfaced.** Haiku 5.5, graded by Opus 5.5, reported 32 findings the judge called valid but unlabelled (`runs/calibration-v3-dev-haiku-opus`, `valid_unlabeled_findings` in `summary.json`). They are mostly generator bugs, and in dev-07 one of them took Haiku's first slot:
-   - a license issued before the holder's MD (10 findings);
-   - a protocol v2.0 enrollment change missing from the Summary of Changes (8);
-   - CV roles or certifications dated before the degree or experience they rely on;
-   - consent route and risks that disagree with the protocol or IB.
+1. **Eval harness v2 is in place.** It uses the chat-style baseline prompt `calibrate.TASK`, at most 10 findings, match-only grading by Sonnet 5.5, and cost and latency in every summary. Treat this prompt as final for before-and-after comparisons. Change it only with a decision row.
+2. **Hard pair.** `data/hard/hard-01` is clean and `hard-02` holds the defects Haiku missed, behind four traps ([results](results.md#baseline-eval-v2-and-the-hard-pair-2026-12-12)). Next, add more defects of the kind Haiku misses: dates that lapse between activation and a later deadline, and rules that need an implied expiry. Repeat each trial at least twice, because Haiku's misses vary between runs.
+3. **Ontology plugin.** A subagent is building `plugins/oracle-audit` on branch `ontology-plugin`: a skill describing the requirement ontology, plus a tool that runs the graph audit. It also adds a `+oracle` model-spec suffix to compare raw Haiku against Haiku with the plugin on the same prompt. Review and merge it, then run the paired comparison on hard-02 and a few dev binders.
+4. **Generator realism, still open.** Each comes from the hard-01 false positives:
+   - The consent text does not mention the protocol's procedures (ECG, PK sampling, pregnancy testing).
+   - The Investigator's Brochure is three sections long.
+   - The Summary of Changes cites sections whose text does not change.
+   - Temperature logs do not name their asset.
+   - The graph verifier misses 5 of 47 v3 labels (`oracle eval --system graph`).
+5. **Then step 5 and step 6** as designed above.
 
-   Add each as a clean-world invariant in `synth/validate.py`, fix the generator, regenerate, and confirm `git status` shows only the intended diffs. Record anything that is really a missing label in `data/adjudications.tsv`. The pharmacist delegation and GCP findings in dev-02 and dev-11 need a requirement decision first.
-2. **Regrade after the fix.** Rerun Haiku and Opus on the regenerated binders in a new run directory. The binder hashes change, so the old directory refuses them. Then resume the Codex luna sweep (`runs/calibration-v3-dev-luna`, 8 of 15 sessions, 2 graded, `--workers 1`) if a Codex comparison is still wanted. Terra was replaced by Haiku and its partial run is not being resumed.
-3. **Step 5, aimed at top blocker first.** Haiku found 46 of 47 issues but returned about 19 findings per binder (F1 0.30). Volume buys it recall, and it still put a lesser issue first in 3 of 13 binders. Build competing blockers with different lead times, chained changes, unreferenced distractors, and near-miss traps such as a missing sponsor activation letter, which cannot exist before activation and which both Codex models ranked first on dev-12. Exemptions need a cited source first.
-4. **Then step 6** (contract and budget documents, sponsor policy, study types) and, when the branch is stable, merge `harder-binders` into main.
-
-To browse runs, start the dashboard from this worktree on another port: `uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'), port=8001)"`. Each binder page shows the model trace: the auditor's prompt, findings, and tool calls or shell commands, then the judge's inputs and outputs for runs graded after `1925333`.
+To browse runs, start the dashboard from this worktree on another port: `uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'), port=8001)"`.

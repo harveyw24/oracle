@@ -126,3 +126,24 @@ Run `runs/calibration-v3-dev-haiku-opus`, auditor `claude:claude-haiku-5-5`, jud
 Haiku returned 15 to 23 findings per binder. The only miss was one dev-11 issue. Top-1 misses were dev-07, dev-11 and dev-12. In dev-07 the first finding was a real generator artifact (a license issued before the MD). The judge labelled 32 unmatched findings valid but unlabelled: license before degree (10), enrollment change missing from the Summary of Changes (8), CV chronology, and consent route or risks against the protocol or IB. All 912 Haiku tool calls stayed inside the temporary binder copy, with no permission denials.
 
 **Decision.** Recall alone no longer separates auditors. Fix the generator artifacts first, because they create unlabelled true findings and can take the first slot. Then build step 5 around top blocker first.
+
+**Correction (2026-12-12).** The grader keyed its decisions by list position, but answer keys are stored in priority order with a separate `index`. Where the two orders differ, a match could be recorded against the wrong expected finding, which skews the score and top blocker first. Found count and false positives are unaffected. This applies to every run above, including both Codex sweeps and the Haiku sweep. Fixed in the grader prompt. Those binders have since been regenerated, so the old sessions are not regraded.
+
+## Baseline eval v2 and the hard pair (2026-12-12)
+
+The eval now uses a chat-style baseline prompt (`calibrate.TASK`): the coordinator's question, the two dates, at most 10 ranked issues, and no audit checklist. The grader only matches findings to the key. Unmatched findings count as false positives unless `--review-extras` is passed. The default judge is `claude:claude-sonnet-5-5`. Each summary reports auditor and grading cost and seconds per binder.
+
+Smoke on dev-07 with Haiku 5.5: $0.20 auditor, $0.02 grading, 141 s. Before this change grading cost about ten times the auditor.
+
+`hard-01` is a clean world (seed 301). `hard-02` is the same world with defects and benign traps. Haiku 5.5 trials on hard-02:
+
+| Trial | Defects planted | Haiku found | Missed | First finding |
+|---|---|---|---|---|
+| r1 | late PI sign-off, lab not on 1572, calibration due soon, training after delegation, PI license expires on activation | 4/5 | calibration due soon | departed-pharmacist trap |
+| r2 | calibration due soon, GCP expired (completion date only), IRB expiring, lab address mismatch, calibration for unknown asset, old protocol training | 4/6 | calibration due soon, GCP expired | departed-pharmacist trap |
+| r3 | calibration due soon, GCP expired, stale CV, task outside role, license wrong state, unapproved consent amendment | 4/6 | calibration due soon, GCP expired | unapproved consent (correct) |
+| final | calibration due soon, GCP expired | 1/2 | calibration due soon | departed-pharmacist trap |
+
+Haiku never found the centrifuge calibration that lapses between activation and the next due date (4 of 4 trials). It missed the coordinator's GCP, which prints only a completion date, in 2 of 3 trials. It ranked the departed pharmacist's ended delegation first in 3 of 4 trials. That is a trap: the pharmacist left, and the binder keeps the record. Hard-01, the clean world, drew 10 false positives in r1, before the phone-number fix. The most common were consent text that omits protocol procedures, a short Investigator's Brochure, and typed signatures.
+
+Spend for this section: about $1.40 in Haiku sessions and under $0.20 in grading.
