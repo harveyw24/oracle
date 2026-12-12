@@ -5,7 +5,9 @@ import pytest
 
 from oracle.checks import audit
 from oracle.context import AuditContext
-from oracle.documents import Document, TrainingEntry, TrainingLog
+from oracle.binder import person_key
+from oracle.documents import Document, Role, TrainingEntry, TrainingLog
+from oracle.synth.catalog import expected_findings
 from oracle.synth.dataset import SPECS, make
 from oracle.synth.render import render
 from oracle.synth.validate import clean_world_violations, provenance_violations, violations
@@ -18,6 +20,28 @@ def test_rules_on_truth_reproduce_each_binders_expected_findings(spec):
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
     found = Counter((f.check, f.subject) for f in audit(truth.documents, context))
     assert found == Counter((e.check, e.subject) for e in truth.expected)
+
+
+@pytest.mark.parametrize("spec", SPECS, ids=lambda spec: spec.id)
+def test_manifest_catalog_derives_each_binders_declared_findings(spec):
+    truth, world = make(spec)
+    context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
+    assert expected_findings(world, truth.documents, context) == {(e.check, e.subject) for e in truth.expected}
+
+
+def test_catalog_catches_undeclared_world_and_record_changes():
+    truth, world = make(SPECS[0])
+    context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
+    sub = world.person(Role.SUB_INVESTIGATOR)
+    sub.license_expires = world.activation_date - timedelta(days=1)
+    documents = [
+        d for d in truth.documents if not (d.facts.doc_type == "cv" and d.facts.person_name.endswith(world.pi.last))
+    ]
+    key = lambda p: f"person:{person_key(p.name)}"
+    assert expected_findings(world, documents, context) == {
+        ("license.expired", key(sub)),
+        ("cv.missing", key(world.pi)),
+    }
 
 
 def test_validator_rejects_training_after_the_audit_date():
