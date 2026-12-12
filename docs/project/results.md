@@ -86,3 +86,20 @@ Run directory: `runs/calibration-v2-sonnet` (harder-binders worktree).
 ## Experiment record
 
 For each experiment record the hypothesis, baseline and candidate run IDs, reproduction commands, dataset and binder IDs, model and scorer settings, outcome counts and denominators, any new blocker error, a brief evidence check, and the next decision. Follow the [runbook](eval-runbook.md) for the step-by-step loop.
+
+## Headline scoring smoke test (dataset v3 steps 1–4)
+
+Date: 2026-12-12. Binders dev-05 (staff-turnover cascade) and dev-12 (consent, license state, training, 1572 IRB, authorization), regenerated after the artifact fixes. Auditors Codex `gpt-5.6-luna` and `gpt-5.6-terra`, judge Codex `gpt-5.6-sol`. Run dir `runs/calibration-v3-codex` (not committed). The `gpt-6.x` Codex slugs are not available on this account.
+
+| Auditor | Weighted recall | Main-issue recall | Top-1 root | Precision | Recall | F1 | False positives |
+|---|---|---|---|---|---|---|---|
+| luna | 0.897 | 0.857 | 1/2 | 0.714 | 0.909 | 0.800 | 4 |
+| terra | 0.821 | 0.857 | 1/2 | 0.636 | 0.727 | 0.678 | 4 |
+
+Rescoring the earlier sessions under the same metrics: Sonnet 5.5 on five v2 binders scores 1.0 weighted recall and 5/5 top-1 root, precision 0.41 with 37 findings the judge called valid but unlabelled (mostly the artifacts since fixed). Haiku 4.5 on eight binders scores 0.687 weighted recall, 3/7 top-1 root, precision 0.52.
+
+**What missed.** Terra missed the late PI authorization in both binders and the calibration warning in dev-05. Luna missed the late authorization in dev-05. Both models put "sponsor activation authorization not on file" first in dev-12 as a blocker. That is a false positive: the audit is before activation, so no activation notice exists yet. It cost both the top-1 root there. Luna also claimed the PI's license and GCP certificate were absent; both are filed.
+
+**Dataset gaps.** One valid-unlabelled finding (Terra, dev-05: no license verification for non-physician clinical staff) versus 37 for Sonnet on pre-fix binders. The artifact fixes held.
+
+**Decision.** Scoring works end to end. The Codex models do not saturate the headline: top-1 root is 1/2 and the late-authorization family is still missed. Sonnet 5.5 did saturate recall and top-1 on v2, so the next difficulty work should target the top-1 root (competing blockers with different lead times, pending items that look like blockers) rather than detection.

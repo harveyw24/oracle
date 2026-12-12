@@ -365,6 +365,44 @@ def calibrate_one(
         print(f"FAILED {model} {binder_dir.name}: {e}", flush=True)
 
 
+CLASS_WEIGHT = {1: 8, 2: 4, 3: 2, 4: 1}
+ADJUDICATIONS = Path("data/adjudications.tsv")
+DATASET_GAPS = {"valid_unlabeled", "missing_label", "generator_bug"}
+
+
+def load_adjudications(path: Path = ADJUDICATIONS) -> dict[tuple[str, str, str], str]:
+    """Reviewed labels for unmatched predictions, keyed by binder, model and finding title.
+
+    Labels: false_positive, noise, missing_label, generator_bug. Only false_positive counts against the auditor;
+    missing_label and generator_bug count against the dataset.
+    """
+    if not path.exists():
+        return {}
+    rows = [line.split("\t") for line in path.read_text().splitlines()[1:] if line.strip()]
+    return {(binder, model, title): label for binder, model, title, label, *_ in rows}
+
+
+def headline(truth: Truth, findings: list[dict], judgment: dict, labels: list[str]) -> Counter:
+    """Recall weighted toward blockers, whether the first finding is a top-class issue, and precision counts."""
+    rows = list(zip(expected_rows(truth), judgment["expected"], strict=True))
+    score = Counter()
+    for row, verdict in rows:
+        weight = CLASS_WEIGHT[row["class"]]
+        score["weight_expected"] += weight
+        score["weight_found"] += weight * (verdict["prediction"] is not None)
+        if row["class"] <= 2:
+            score["main_expected"] += 1
+            score["main_found"] += verdict["prediction"] is not None
+    if rows:
+        top = min(row["class"] for row, _ in rows)
+        score["binders_with_issues"] += 1
+        score["top1_hits"] += any(v["prediction"] == 0 for row, v in rows if row["class"] == top)
+    score["true_positives"] += len({v["prediction"] for _, v in rows if v["prediction"] is not None})
+    score["false_positives"] += labels.count("false_positive")
+    score["dataset_gaps"] += sum(label in DATASET_GAPS for label in labels)
+    return score
+
+
 def rate(hits: int, total: int) -> float | None:
     return round(hits / total, 3) if total else None
 
@@ -389,9 +427,11 @@ def evidence_and_ranking(truth: Truth, findings: list[dict], judgment: dict) -> 
     return counts
 
 
-def summarize(run_dir: Path, models: list[str], dirs: list[Path]) -> dict:
+def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path = ADJUDICATIONS) -> dict:
     summary = {}
+    reviewed = load_adjudications(ledger)
     for model in models:
+        scores = Counter()
         totals, hits, confusion, labels, fp_claimed = Counter(), Counter(), Counter(), Counter(), Counter()
         clean_fp, cost, seconds, done, per_binder, valid_unlabeled = 0, 0.0, 0.0, [], {}, []
         judge_seconds, missing_sessions, missing_judgments = 0.0, [], []
@@ -436,7 +476,14 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path]) -> dict:
                     mode["found"] += 1
                     mode["severity_correct"] += predicted == row["class"]
                     severity_correct += predicted == row["class"]
-            for row in judgment["unmatched"]:
+            final = [
+                reviewed.get((binder_dir.name, model, findings[row["prediction"]]["title"]), row["label"])
+                for row in judgment["unmatched"]
+            ]
+            binder_score = headline(truth, findings, judgment, final)
+            scores.update(binder_score)
+            for row, label in zip(judgment["unmatched"], final, strict=True):
+                row = {**row, "label": label}
                 labels[row["label"]] += 1
                 if row["label"] == "false_positive":
                     fp_claimed[findings[row["prediction"]]["severity"]] += 1
@@ -455,15 +502,29 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path]) -> dict:
                 "cost_usd": round(session_cost, 3) if session_cost is not None else None,
                 "wall_seconds": session["wall_seconds"],
                 "evidence_and_ranking": dict(binder_quality),
+                "top1_hit": bool(binder_score["top1_hits"]) if truth.expected else None,
+                "false_positives": binder_score["false_positives"],
             }
         matched = sum(confusion.values())
+        recall = rate(sum(hits.values()), sum(totals.values()))
+        precision = rate(scores["true_positives"], scores["true_positives"] + scores["false_positives"])
         summary[model] = {
+            "headline": {
+                "weighted_recall": rate(scores["weight_found"], scores["weight_expected"]),
+                "main_issue_recall": rate(scores["main_found"], scores["main_expected"]),
+                "top1_root": rate(scores["top1_hits"], scores["binders_with_issues"]),
+                "precision": precision,
+                "recall": recall,
+                "f1": round(2 * precision * recall / (precision + recall), 3) if precision and recall else None,
+                "false_positives": scores["false_positives"],
+                "dataset_gaps": scores["dataset_gaps"],
+            },
             "requested_binders": [d.name for d in dirs],
             "binders": done,
             "missing_sessions": missing_sessions,
             "missing_judgments": missing_judgments,
             "requested_expected": requested_expected,
-            "recall": rate(sum(hits.values()), sum(totals.values())),
+            "recall": recall,
             "expected": sum(totals.values()),
             "found": sum(hits.values()),
             "recall_by_class": {
@@ -503,7 +564,7 @@ def main() -> None:
     parser.add_argument("--binders", default="", help="comma-separated binder ids; default all in the split")
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--run-dir", type=Path, help="resume a run; default a new runs/calibration-<timestamp>")
-    parser.add_argument("--judge", default="codex:gpt-6.2-sol", help="provider:model for the separate grader")
+    parser.add_argument("--judge", default="codex:gpt-5.6-sol", help="provider:model for the separate grader")
     parser.add_argument("--workers", type=int, help="concurrent calls; defaults to one when using local Ollama")
     parser.add_argument("--keys-only", action="store_true", help="write the selected answer keys without model calls")
     parser.add_argument(

@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from oracle.calibrate import FINDINGS_SCHEMA, Budget, check_judgment, generate_local, run_session, summarize, write_json
-from oracle.calibration_grading import answer_key, check_matches, grade
+from oracle.calibration_grading import answer_key, check_matches, expected_rows, grade
 from oracle.llm import CodexCli, GenerationLimitExceeded, Ollama, strict_schema
 from oracle.synth.dataset import load_truth
 
@@ -146,3 +146,18 @@ def test_codex_commands_that_leave_the_binder_are_flagged():
         '/bin/bash -lc "ls ~"',
     ]
     assert outside_workspace([{"command": c} for c in commands]) == commands[1:]
+
+
+def test_headline_weights_blockers_and_checks_the_first_finding():
+    from oracle.calibrate import headline
+    from oracle.synth.dataset import SPECS, make
+
+    truth, _ = make(next(s for s in SPECS if s.id == "dev-04"))
+    rows = expected_rows(truth)
+    top = min(r["class"] for r in rows)
+    first_top = next(i for i, r in enumerate(rows) if r["class"] == top)
+    judgment = {"expected": [{"prediction": 0 if i == first_top else None} for i in range(len(rows))]}
+    score = headline(truth, [{}], judgment, ["false_positive", "valid_unlabeled", "duplicate"])
+    assert score["top1_hits"] == 1
+    assert score["weight_found"] == {1: 8, 2: 4, 3: 2, 4: 1}[top]
+    assert (score["true_positives"], score["false_positives"], score["dataset_gaps"]) == (1, 1, 1)

@@ -3,9 +3,9 @@ from datetime import date, timedelta
 
 import pytest
 
+from oracle.binder import person_key
 from oracle.checks import audit
 from oracle.context import AuditContext
-from oracle.binder import person_key
 from oracle.documents import Document, Role, TrainingEntry, TrainingLog
 from oracle.synth.catalog import expected_findings
 from oracle.synth.dataset import SPECS, make
