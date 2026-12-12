@@ -52,10 +52,10 @@ function ontologyView(ontology, profileId, route, binders, runs) {
     h("section", { class: "run-card" },
       h("p", {}, profile.description),
       h("dl", { class: "meta" }, meta("Version", profile.version), meta("Under IND", profile.under_ind ? "Yes" : "No"),
-        meta("Requirements", profile.rules.length), meta("Classes", profile.schema.nodes.filter((n) => n.group !== "requirements").length),
+        meta("Requirements checked", profile.catalog.counts.checked), meta("Planned", profile.catalog.counts.planned), meta("Classes", profile.schema.nodes.filter((n) => n.group !== "requirements").length),
         meta("Relations", profile.schema.relations.length), meta("Temporal constraints", profile.schema.temporal.length))),
     h("h2", { class: "run-section-title" }, "Schema"),
-    h("section", { class: "run-card" }, schemaView(profile)),
+    h("section", { class: "run-card" }, schemaBoard(profile)),
     referenceTables(profile, ontology),
   );
 }

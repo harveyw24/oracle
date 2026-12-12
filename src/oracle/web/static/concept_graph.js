@@ -574,10 +574,12 @@ function binderPage(binders, runs, schemaModel, route, navigate) {
       chipToggle("Show satisfied requirements", REQ_COLORS.satisfied, ui.satisfied, (on) => { ui.satisfied = on; remount(); }),
       ui.focus ? h("button", { type: "button", class: "run-button", onclick: () => { ui.focus = null; ui.selected = null; sync(); remount(); } }, "Back to full graph") : null,
       h("span", { class: "og-note small muted" }, `Profile ${graph.profile ?? "none"} · audit ${graph.context.as_of} · activation ${graph.context.activation} · red = violated, green = satisfied, red edges = dated facts that break a constraint`));
-    const holder = h("div", {});
-    function remount() { sync(); holder.replaceChildren(binderGraphView(graph, schemaModel, ui)); }
-    body.replaceChildren(controls, holder);
-    holder.append(binderGraphView(graph, schemaModel, ui));
+    const holder = h("div", {}), roles = h("div", {});
+    const roleState = { showNa: false, get focus() { return ui.focus; }, pick: (id) => { ui.focus = id; ui.selected = id; remount(); } };
+    function remount() { sync(); roles.replaceChildren(roleAssignmentPanel(graph.assignment, roleState)); holder.replaceChildren(binderGraphView(graph, schemaModel, ui)); }
+    controls.prepend(chipToggle("Show planned and not-applicable lines", "#8795a8", false, (on) => { roleState.showNa = on; remount(); }));
+    body.replaceChildren(roles, controls, holder);
+    remount();
   }
 
   fetchJson(url).then((result) => {

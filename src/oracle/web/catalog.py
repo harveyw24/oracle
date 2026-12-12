@@ -17,6 +17,7 @@ from oracle.binder import lab_key, person_key, version_key
 from oracle.context import AuditContext
 from oracle.documents import DocType, Document, Facts
 from oracle.findings import CHECKS
+from oracle.graph.catalog_requirements import catalog
 from oracle.graph.concepts import schema
 from oracle.graph.ontology import ontology
 from oracle.graph.profiles import ProfileId
@@ -383,4 +384,5 @@ def ontology_view(data_root: Path) -> dict:
     for profile in view["profiles"]:
         profile["graph"] = profile_graph(profile["id"])
         profile["schema"] = schema(ProfileId(profile["id"]))
+        profile["catalog"] = catalog(ProfileId(profile["id"]))
     return view

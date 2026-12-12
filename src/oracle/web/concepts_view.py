@@ -4,6 +4,7 @@ from pathlib import Path
 
 from oracle.context import AuditContext
 from oracle.documents import Document
+from oracle.graph.catalog_requirements import assignment
 from oracle.graph.concepts import instance
 from oracle.graph.profiles import ProfileId
 from oracle.graph.trace import build_trace
@@ -14,11 +15,15 @@ from oracle.web.runs import child, read_object
 SPLITS = {"dev", "holdout", "hard"}
 
 
+def with_assignment(graph: dict) -> dict:
+    return {**graph, "assignment": assignment(graph)}
+
+
 def truth_graph(binder_dir: Path) -> dict:
     truth = load_truth(binder_dir)
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
     choice = ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND
-    return instance(truth.documents, context, build_trace(truth.documents, context, choice))
+    return with_assignment(instance(truth.documents, context, build_trace(truth.documents, context, choice)))
 
 
 def dataset_concepts(data_root: Path, split: str, binder_id: str) -> dict | None:
@@ -38,6 +43,6 @@ def run_concepts(runs_root: Path, data_root: Path, run_id: str, model: str, bind
     context = AuditContext.model_validate(trace["context"])
     binder = find_binder(data_root, binder_id)
     return {
-        "extracted": instance(documents, context, trace),
+        "extracted": with_assignment(instance(documents, context, trace)),
         "truth": truth_graph(binder) if binder is not None else None,
     }
