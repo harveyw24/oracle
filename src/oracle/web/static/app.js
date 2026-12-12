@@ -625,6 +625,7 @@ function runCaseView(result) {
       result.input_mode ? h("span", { class: "muted small" }, `Input ${humanize(result.input_mode)}`) : null,
       result.wall_seconds == null ? null : h("span", { class: "muted small" }, `${result.wall_seconds} s audit`),
     ),
+    result.trace ? modelTraceView(result.trace) : null,
     result.grades.length ? h("div", { class: "run-score-grid" }, result.grades.map((grade) =>
       h("section", { class: "run-card" }, h("h2", {}, scoreSource(grade.source)),
         h("dl", { class: "meta" },

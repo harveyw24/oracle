@@ -6,6 +6,8 @@ from oracle.calibration_grading import answer_key
 from oracle.synth.dataset import Truth
 from oracle.web.catalog import find_binder, pdf_paths
 
+TRACE_INPUT_KINDS = {"captured", "saved_brief", "unavailable"}
+
 
 def child(root: Path, name: str) -> Path | None:
     if not name or name in {".", ".."} or Path(name).name != name:
@@ -189,6 +191,42 @@ def grade_view(key: dict, predictions: list[dict], expected: list[dict], extras:
     }
 
 
+def trace_view(session: dict, model: str) -> dict:
+    raw_trace = session.get("trace")
+    if isinstance(raw_trace, list) and raw_trace:
+        turns = []
+        for raw in raw_trace:
+            if not isinstance(raw, dict):
+                continue
+            input_kind = raw.get("input_kind")
+            if input_kind not in TRACE_INPUT_KINDS:
+                input_kind = "captured" if "input" in raw else "unavailable"
+            turns.append(
+                {
+                    "stage": raw.get("stage") or "Auditor",
+                    "model": raw.get("model") or model,
+                    "input_kind": input_kind,
+                    "input": raw.get("input"),
+                    "output": raw.get("output"),
+                }
+            )
+        return {"turns": turns}
+
+    if "prompt" not in session and "findings" not in session:
+        return {"turns": []}
+    return {
+        "turns": [
+            {
+                "stage": "Auditor",
+                "model": session.get("model") or model,
+                "input_kind": "saved_brief" if session.get("prompt") else "unavailable",
+                "input": session.get("prompt"),
+                "output": session.get("findings"),
+            }
+        ]
+    }
+
+
 def case_detail(root: Path, data_root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     run = child(root, run_id)
     if run is None or (overview := run_overview(run)) is None:
@@ -224,6 +262,10 @@ def case_detail(root: Path, data_root: Path, run_id: str, model: str, binder_id:
         "key": key or None,
         "key_source": key_source,
         "predictions": predictions,
+        "trace": {
+            "turns": trace_view(session, model)["turns"]
+            + (trace_view(judgment, judgment.get("judge") or "Judge")["turns"] if judgment else [])
+        },
         "input_mode": session.get("input_mode"),
         "wall_seconds": session.get("wall_seconds"),
         "grades": grades,
