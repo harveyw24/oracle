@@ -1,6 +1,7 @@
 """Schema-constrained LLM calls behind one interface. Spec strings: provider:model."""
 
 import json
+import os
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -98,6 +99,12 @@ class ClaudeCli:
                 [
                     "claude",
                     "-p",
+                    "--safe-mode",
+                    "--strict-mcp-config",
+                    "--disable-slash-commands",
+                    "--setting-sources",
+                    "",
+                    "--no-session-persistence",
                     "--model",
                     self.model,
                     "--output-format",
@@ -113,6 +120,7 @@ class ClaudeCli:
                 capture_output=True,
                 text=True,
                 cwd=cwd,
+                env={k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_") and k != "CLAUDECODE"},
                 timeout=1200,
             )
         payload = json.loads(result.stdout)
