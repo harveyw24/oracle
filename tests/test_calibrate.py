@@ -18,6 +18,7 @@ from oracle.calibrate import (
     write_json,
 )
 from oracle.calibration_grading import answer_key, check_matches, expected_rows, grade
+from oracle.isolation import REPO
 from oracle.llm import CodexCli, GenerationLimitExceeded, Ollama, strict_schema
 from oracle.synth.dataset import load_truth
 
@@ -74,6 +75,7 @@ def test_codex_auditor_starts_in_a_pdf_only_copy(tmp_path, monkeypatch):
         assert list(cwd.rglob("*")) == [cwd / "Filed", cwd / "Filed/123.pdf"]
         assert (cwd / "Filed/123.pdf").read_bytes() == b"PDF contents"
         assert (cwd.parent / "read-binder-pdf").is_file()
+        assert not cwd.resolve().is_relative_to(REPO)
         assert truth.activation_date.isoformat() in prompt
         assert "What do we need to fix before activation?" in prompt
         assert "form1572.unsigned" not in prompt

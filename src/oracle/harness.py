@@ -33,6 +33,7 @@ from oracle.graph.catalog_requirements import SLOTS
 from oracle.graph.profiles import ProfileId
 from oracle.graph.projection import project
 from oracle.graph.workflow import verify_binder
+from oracle.isolation import auditor_workspace
 from oracle.llm import Metered, connect
 
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
@@ -455,7 +456,18 @@ def run_session(
     binder: Binder, model, task: str, *, effort: str | None = None, request_limit: int = 40, max_usd: float = 1.0,
     timeout: int = 1800, world_model: bool = False, version: AgentVersion | None = None,
 ) -> dict:  # fmt: skip
-    """One agent session over a binder, in the shape calibrate saves for every auditor."""
+    """One agent session over a binder, in the shape calibrate saves for every auditor. The session sees a fresh
+    PDF-only copy of the binder outside the repository, never the folder it was given."""
+    original = binder.root
+    with auditor_workspace(original) as root:
+        binder.root = root
+        try:
+            return _session(binder, model, task, effort, request_limit, max_usd, timeout, world_model, version)
+        finally:
+            binder.root = original
+
+
+def _session(binder, model, task, effort, request_limit, max_usd, timeout, world_model, version) -> dict:
     version = version or AGENTS["v2" if world_model else "v1"]
     binder.review_sources = version.review_sources
     prompt = prompt_for(binder.context, task)

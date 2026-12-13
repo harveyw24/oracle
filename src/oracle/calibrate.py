@@ -10,10 +10,8 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from collections import Counter
@@ -36,6 +34,7 @@ from oracle.calibration_grading import (
 )
 from oracle.checks import audit
 from oracle.context import AuditContext
+from oracle.isolation import auditor_workspace
 from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama, connect, strict_schema
 from oracle.naive import binder_text
 from oracle.synth.dataset import SPLITS, Truth, binder_dirs, load_truth, truth_path
@@ -266,22 +265,9 @@ def generate_local(
             return response, output_budget, context
 
 
-def copy_binder(source: Path, destination: Path) -> None:
-    destination.mkdir()
-    for pdf in sorted(source.rglob("*.pdf")):
-        if pdf.is_symlink() or not pdf.is_file():
-            raise ValueError(f"Expected a regular PDF file: {pdf.relative_to(source)}")
-        target = destination / pdf.relative_to(source)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(pdf, target)
-
-
 def run_codex_auditor(model: str, source: Path, prompt: str) -> tuple[dict, dict]:
-    with tempfile.TemporaryDirectory(prefix="oracle-binder-") as temporary:
-        workspace = Path(temporary)
-        binder = workspace / "binder"
-        copy_binder(source, binder)
-        reader = workspace / "read-binder-pdf"
+    with auditor_workspace(source) as binder:
+        reader = binder.parent / "read-binder-pdf"
         reader.write_text(
             f"#!{sys.executable}\n"
             "import sys\nfrom pathlib import Path\nfrom oracle.extract import read_pdf\n"
@@ -320,17 +306,14 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
     from oracle.harness import run_session as run_agent
 
     version, backend = parse_spec(model)
-    with tempfile.TemporaryDirectory(prefix="oracle-binder-") as temporary:
-        workdir = Path(temporary) / "binder"
-        copy_binder(binder_dir / "binder", workdir)
-        binder = Binder(
-            root=workdir,
-            context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
-            profile=ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND,
-            extraction_model=backend,
-            cache=EXTRACTION_CACHE,
-        )
-        session = run_agent(binder, backend, TASK, max_usd=max_usd, timeout=MAX_SESSION_SECONDS, version=version)
+    binder = Binder(
+        root=binder_dir / "binder",
+        context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
+        profile=ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND,
+        extraction_model=backend,
+        cache=EXTRACTION_CACHE,
+    )
+    session = run_agent(binder, backend, TASK, max_usd=max_usd, timeout=MAX_SESSION_SECONDS, version=version)
     if session["error"] and not session["findings"]:
         raise RuntimeError(f"{model} {binder_dir.name}: {session['error']}")
     return {"binder": binder_dir.name, "model": model, "input_mode": "agent_tools", **session}
@@ -401,9 +384,8 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
 
     prompt = f"{prompt}\n\n{DIRECTORY_INPUT}"
     claude_model, plugin = split_condition(model.removeprefix("claude:"))
-    with tempfile.TemporaryDirectory(prefix="eisf-") as temporary:
-        workdir = Path(temporary) / "binder"
-        trace_file = Path(temporary) / "graph.json"
+    with auditor_workspace(source, prefix="eisf-") as workdir:
+        trace_file = workdir.parent / "graph.json"
         extraction_model = f"claude:{claude_model}"
         command = session_command(
             claude_model,
@@ -412,7 +394,6 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
             extraction_model=extraction_model if plugin else None,
             trace_file=trace_file if plugin else None,
         )
-        copy_binder(source, workdir)
         try:
             result = subprocess.run(
                 command,
