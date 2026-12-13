@@ -8,6 +8,8 @@ from pathlib import PurePosixPath
 
 from oracle.graph.catalog_requirements import LAB_DIRECTOR, PI, SUB, catalog
 from oracle.graph.codify import rule_text
+from oracle.graph.essential_records import COVERAGE_LABEL, coverage_rows
+from oracle.graph.essential_records import counts as coverage_counts
 from oracle.graph.profiles import PROFILES, ProfileId
 
 STAFF = ("coordinator", "nurse", "pharmacist", "lab_technician", "regulatory_coordinator")
@@ -85,52 +87,70 @@ SPINE_EDGES = (
     ("inv>asset", "inventories"),
 )
 
+PLACEMENT = (
+    "A chip sits directly below the one record or entity whose state it constrains; person cards carry only a summary "
+    "badge plus checks about the person, and a relation requirement sits below the document that makes the claim."
+)
+RELATION_HOME = {
+    "sigpage>pv": "sigpage",
+    "irba>pv": "irba",
+    "irba>consent": "irba",
+    "f1572>irb": "f1572",
+    "f1572>lab": "f1572",
+    "labcert>lab": "labcert",
+    "ranges>lab": "ranges",
+    "cal>asset": "cal",
+    "inv>asset": "inv",
+    "training>delegation": "delegation",
+}
+SCOPES = ("record", "entity", "person", "relation")
+
 ATTACH = {
-    **{f"cv.{k}": ("pill", "cv", "l") for k in ("missing", "unsigned", "stale")},
-    **{f"license.{k}": ("pill", "license", "l") for k in ("missing", "state_mismatch", "expired")},
-    "financial_disclosure.missing": ("pill", "fd", "l"),
-    "training.gcp_missing": ("pill", "gcp", "l"),
-    "training.gcp_expired": ("pill", "gcp", "l"),
-    "training.protocol_missing": ("pill", "training", "r"),
-    "training.protocol_version_outdated": ("pill", "training", "r"),
-    "training.after_delegation_start": ("pill", "delegation", "l"),
-    "delegation.pi_authorization_missing": ("pill", "delegation", "l"),
-    "delegation.authorized_after_start": ("pill", "delegation", "l"),
-    "delegation.task_outside_role": ("pill", "delegation", "r"),
-    "planned.log_resignature": ("pill", "delegation", "l"),
-    "planned.licensed_task_license": ("pill", "proflic", "l"),
-    "planned.lab_director_qualification": ("pill", "cv", "l"),
-    "form1572.subinvestigator_not_listed": ("card",),
-    "planned.investigator_tasks_on_1572": ("card",),
-    "identity.staff_name_mismatch": ("card",),
-    "planned.lab_director_signature": ("card",),
-    "protocol.missing": ("node", "pv"),
-    "document.version_missing": ("node", "pv"),
-    "protocol.signature_missing": ("edge", "sigpage>pv"),
-    "pi.identity_mismatch": ("node", "study"),
-    "delegation.log_missing": ("node", "task"),
-    "irb.approval_missing": ("node", "irba"),
-    "irb.site_mismatch": ("node", "irba"),
-    "irb.protocol_version_not_approved": ("edge", "irba>pv"),
-    "irb.approval_expired": ("edge", "irba>pv"),
-    "training.before_irb_approval": ("edge", "irba>pv"),
-    "irb.consent_version_not_approved": ("edge", "irba>consent"),
-    "form1572.missing": ("node", "f1572"),
-    "form1572.unsigned": ("node", "f1572"),
-    "form1572.signer_mismatch": ("node", "f1572"),
-    "form1572.protocol_mismatch": ("node", "f1572"),
-    "form1572.irb_mismatch": ("edge", "f1572>irb"),
-    "form1572.lab_not_listed": ("edge", "f1572>lab"),
-    "lab.identity_mismatch": ("edge", "f1572>lab"),
-    "ib.missing": ("node", "ib"),
-    "lab.certificate_missing": ("node", "lab"),
-    "lab.certificate_expired": ("edge", "labcert>lab"),
-    "lab.normal_ranges_missing": ("node", "lab"),
-    "lab.normal_ranges_wrong_lab": ("edge", "ranges>lab"),
-    "planned.ranges_not_superseded": ("edge", "ranges>lab"),
-    "equipment.calibration_missing": ("node", "asset"),
-    "equipment.calibration_overdue": ("edge", "cal>asset"),
-    "equipment.id_mismatch": ("edge", "inv>asset"),
+    **{f"cv.{k}": ("record", "cv") for k in ("missing", "unsigned", "stale")},
+    **{f"license.{k}": ("record", "license") for k in ("missing", "state_mismatch", "expired")},
+    "financial_disclosure.missing": ("record", "fd"),
+    "training.gcp_missing": ("record", "gcp"),
+    "training.gcp_expired": ("record", "gcp"),
+    "training.protocol_missing": ("record", "training"),
+    "training.protocol_version_outdated": ("record", "training"),
+    "training.after_delegation_start": ("relation", "training>delegation"),
+    "delegation.pi_authorization_missing": ("record", "delegation"),
+    "delegation.authorized_after_start": ("record", "delegation"),
+    "delegation.task_outside_role": ("record", "delegation"),
+    "planned.log_resignature": ("record", "delegation"),
+    "planned.licensed_task_license": ("record", "proflic"),
+    "planned.lab_director_qualification": ("record", "cv"),
+    "form1572.subinvestigator_not_listed": ("person",),
+    "planned.investigator_tasks_on_1572": ("person",),
+    "identity.staff_name_mismatch": ("person",),
+    "planned.lab_director_signature": ("person",),
+    "protocol.missing": ("entity", "pv"),
+    "document.version_missing": ("entity", "pv"),
+    "protocol.signature_missing": ("relation", "sigpage>pv"),
+    "pi.identity_mismatch": ("entity", "study"),
+    "delegation.log_missing": ("entity", "task"),
+    "irb.approval_missing": ("entity", "irba"),
+    "irb.site_mismatch": ("entity", "irba"),
+    "irb.protocol_version_not_approved": ("relation", "irba>pv"),
+    "irb.approval_expired": ("relation", "irba>pv"),
+    "training.before_irb_approval": ("relation", "irba>pv"),
+    "irb.consent_version_not_approved": ("relation", "irba>consent"),
+    "form1572.missing": ("entity", "f1572"),
+    "form1572.unsigned": ("entity", "f1572"),
+    "form1572.signer_mismatch": ("entity", "f1572"),
+    "form1572.protocol_mismatch": ("entity", "f1572"),
+    "form1572.irb_mismatch": ("relation", "f1572>irb"),
+    "form1572.lab_not_listed": ("relation", "f1572>lab"),
+    "lab.identity_mismatch": ("relation", "f1572>lab"),
+    "ib.missing": ("entity", "ib"),
+    "lab.certificate_missing": ("entity", "lab"),
+    "lab.certificate_expired": ("relation", "labcert>lab"),
+    "lab.normal_ranges_missing": ("entity", "lab"),
+    "lab.normal_ranges_wrong_lab": ("relation", "ranges>lab"),
+    "planned.ranges_not_superseded": ("relation", "ranges>lab"),
+    "equipment.calibration_missing": ("entity", "asset"),
+    "equipment.calibration_overdue": ("relation", "cal>asset"),
+    "equipment.id_mismatch": ("relation", "inv>asset"),
 }
 SHORT = {
     "cv.missing": "on file",
@@ -247,95 +267,68 @@ class Board:
         return [n for n in self.nodes.values() if n["key"] == key]
 
     def attach(self) -> None:
-        pills_of = {n["id"]: n for n in self.nodes.values() if n["kind"] == "pill"}
         for entry in self.items["requirements"]:
             where = ATTACH.get(entry["id"])
-            if not where:
-                continue
-            for anchor in self.anchors(entry, where, pills_of):
-                self.chips.append(self.chip(entry, anchor))
+            if where:
+                for anchor in self.anchors(entry, *where):
+                    self.chips.append(self.chip(entry, anchor))
         if self.verdicts:
             self.settle()
 
-    def anchors(self, entry: dict, where: tuple, pills_of: dict) -> list[dict]:
+    def anchors(self, entry: dict, scope: str, target: str | None = None) -> list[dict]:
         roles = set(entry["applies_to"]) if isinstance(entry["applies_to"], list) else set()
-        out = []
-        if where[0] == "pill":
-            _, key, side = where
-            for pill in pills_of.values():
-                if pill["key"] != key:
-                    continue
-                cards = [e["src"] for e in self.edges.values() if e["dst"] == pill["id"] and e.get("bus")]
-                held = [c for c in cards if roles & set(self.nodes[c]["roles"])]
-                if not held:
-                    continue
-                if side == "l":
-                    edges = [e["id"] for e in self.edges.values() if e["dst"] == pill["id"] and e.get("bus")]
-                else:
-                    edges = [e["id"] for e in self.edges.values() if e["src"] == pill["id"] and not e.get("arc")]
-                related = [e["dst"] if e["src"] == pill["id"] else e["src"] for e in map(self.edges.get, edges)]
-                if entry["id"] == "training.after_delegation_start":
-                    edges, related = (
-                        [f"{pill['block']}/training>{pill['block']}/delegation"],
-                        [f"{pill['block']}/training"],
-                    )
-                out.append(
-                    {
-                        "kind": "pill",
-                        "id": pill["id"],
-                        "side": side,
-                        "edges": edges,
-                        "nodes": [pill["id"], *related, *held],
-                        "subjects": held,
-                        "fallback": held[0],
-                        "evidence": set(),
-                    }
-                )
-        elif where[0] == "card":
-            for card in (n for n in self.nodes.values() if n["kind"] == "card" and roles & set(n["roles"])):
-                out.append(
-                    {
-                        "kind": "node",
-                        "id": card["id"],
-                        "side": None,
-                        "edges": [],
-                        "nodes": [card["id"]],
-                        "subjects": [card["id"]],
-                        "fallback": card["id"],
-                        "evidence": set(),
-                    }
-                )
-        elif where[0] == "node":
-            for node in self.of(where[1]):
-                out.append(
-                    {
-                        "kind": "node",
-                        "id": node["id"],
-                        "side": None,
-                        "edges": [],
-                        "nodes": [node["id"]],
-                        "subjects": self.subjects([node["id"]]),
-                        "fallback": node["id"],
-                        "evidence": set(node.get("paths", [])),
-                    }
-                )
-        else:
-            for edge in (e for e in self.edges.values() if e["etype"] == where[1]):
-                ends = [self.nodes[edge["src"]], self.nodes[edge["dst"]]]
-                keep = next((n for n in reversed(ends) if n["key"] not in DOC_KEYS), ends[-1])
-                out.append(
-                    {
-                        "kind": "edge",
-                        "id": edge["id"],
-                        "side": None,
-                        "edges": [edge["id"]],
-                        "nodes": [n["id"] for n in ends],
-                        "subjects": self.subjects([n["id"] for n in ends]),
-                        "fallback": keep["id"],
-                        "evidence": set(edge.get("paths", [])),
-                    }
-                )
-        return out
+        if scope == "person":
+            return [
+                self.anchor(scope, [card], [card["id"]], concerns=[card["id"]])
+                for card in self.nodes.values()
+                if card["kind"] == "card" and roles & set(card["roles"])
+            ]
+        if scope == "entity":
+            return [self.anchor(scope, [n], self.subjects([n["id"]]), n.get("paths", [])) for n in self.of(target)]
+        if scope == "record":
+            return [a for pill in self.of(target) if (a := self.record_anchor(scope, pill, roles))]
+        return [self.relation_anchor(e, target) for e in self.edges.values() if e["etype"] == target]
+
+    def record_anchor(self, scope: str, pill: dict, roles: set[str]) -> dict | None:
+        edges = [e for e in self.edges.values() if pill["id"] in (e["src"], e["dst"]) and not e.get("arc")]
+        held = [e["src"] for e in edges if e.get("bus") and roles & set(self.nodes[e["src"]]["roles"])]
+        if not held:
+            return None
+        anchor = self.anchor(scope, [pill], held, concerns=held)
+        anchor["fallback"] = held[0]
+        anchor["edges"] = [e["id"] for e in edges]
+        anchor["nodes"] = list(
+            dict.fromkeys([pill["id"], *(e["dst"] if e["src"] == pill["id"] else e["src"] for e in edges)])
+        )
+        return anchor
+
+    def relation_anchor(self, edge: dict, etype: str) -> dict:
+        ends = [self.nodes[edge["src"]], self.nodes[edge["dst"]]]
+        home = next(n for n in ends if n["key"] == RELATION_HOME[etype])
+        other = next(n for n in ends if n is not home)
+        owners = [e["src"] for e in self.edges.values() if e.get("bus") and e["dst"] in (edge["src"], edge["dst"])]
+        subjects = list(dict.fromkeys(owners)) or self.subjects([n["id"] for n in ends])
+        anchor = self.anchor("relation", [home, other], subjects, edge.get("paths", []), concerns=owners)
+        anchor["key"] = edge["id"]
+        anchor["edges"] = [edge["id"]]
+        anchor["nodes"] = [*(n["id"] for n in ends), *anchor["concerns"]]
+        return anchor
+
+    def anchor(self, scope: str, homes: list, subjects: list, evidence=(), concerns=()) -> dict:
+        home = homes[0]
+        home_id = home if isinstance(home, str) else home["id"]
+        fallback = home_id if len(homes) == 1 else homes[1]["id"]
+        return {
+            "scope": scope,
+            "key": home_id,
+            "home": home_id,
+            "fallback": fallback,
+            "edges": [],
+            "nodes": [home_id],
+            "concerns": list(concerns),
+            "subjects": subjects,
+            "evidence": set(evidence),
+        }
 
     def subjects(self, ids: list[str]) -> list[str]:
         graph_ids = [i for i in ids if i.startswith(("lab:", "equipment:"))]
@@ -345,7 +338,7 @@ class Board:
         checks = entry["checks"]
         planned = entry["status"] == "planned"
         chip = {
-            "id": f"{entry['id']}@{anchor['id']}",
+            "id": f"{entry['id']}@{anchor['key']}",
             "req": entry["id"],
             "label": SHORT[entry["id"]],
             "statement": entry["statement"],
@@ -359,7 +352,10 @@ class Board:
             "ind_only": entry["ind_only"],
             "applicable": entry["applicable"],
             "planned": planned,
-            "anchor": {k: anchor[k] for k in ("kind", "id", "side", "fallback")},
+            "scope": anchor["scope"],
+            "home": anchor["home"],
+            "fallback": anchor["fallback"],
+            "concerns": anchor["concerns"],
             "edges": anchor["edges"],
             "nodes": anchor["nodes"],
             "events": {"kinds": event_kinds(checks), "nodes": anchor["nodes"]},
@@ -416,6 +412,7 @@ class Board:
             "counts": self.items["counts"],
             "defaults": self.items["defaults"],
             "rules": rule_code(self.profile),
+            "placement": PLACEMENT,
             **extra,
         }
 
@@ -483,7 +480,9 @@ def site_schema(profile: ProfileId) -> dict:
         board.edge(f"{block}/training", "pv", "trained_on", "training>pv")
         board.edge(f"{block}/delegation", "task", "delegated", "delegation>task")
     board.attach()
-    return board.payload({"profile": profile.value, "slots": board.items["slots"]})
+    known = {entry["id"] for entry in board.items["requirements"]}
+    coverage = {"rows": coverage_rows(known), "counts": coverage_counts(), "labels": COVERAGE_LABEL}
+    return board.payload({"profile": profile.value, "slots": board.items["slots"], "coverage": coverage})
 
 
 def build_pill(board: Board, graph: dict, nodes: dict, out: dict, person: dict, key: str, block: str) -> None:

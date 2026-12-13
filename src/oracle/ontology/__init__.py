@@ -9,7 +9,8 @@ MODELS = Path(__file__).with_name("models.py")
 def generate_models() -> str:
     from linkml.generators.pydanticgen import PydanticGenerator
 
-    return PydanticGenerator(str(SCHEMA)).serialize()
+    root = str(SCHEMA.parents[1])
+    return PydanticGenerator(str(SCHEMA)).serialize().replace(root, ".")
 
 
 def write_models() -> None:
