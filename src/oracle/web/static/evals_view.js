@@ -16,7 +16,6 @@ const METRIC = Object.fromEntries([...EVAL_METRICS,
   { key: "severity_mean_error", label: "Mean tier error", format: (v) => `${v.toFixed(2)} tiers` },
   { key: "f1", label: "F1", format: pct },
   { key: "false_positives_per_binder", label: "False positives per binder", format: (v) => v.toFixed(2) },
-  { key: "top_blocker_first", label: "Top tier first", format: pct },
 ].map((m) => [m.key, m]));
 const HARNESS_CLASS = { Oracle: "oracle", "Native Claude": "claude", "Native Codex": "codex" };
 const SPLIT_VALUES = ["holdout", "dev"];
@@ -468,7 +467,7 @@ function armBody(arm, bench, route) {
   const draw = () => {
     body.replaceChildren(
       h("p", { class: "muted small ev-arm-extra" }, [
-        m.f1 != null ? `F1 ${pct(m.f1)}` : null, m.top_blocker_first != null ? `Top tier first ${pct(m.top_blocker_first)}` : null,
+        m.f1 != null ? `F1 ${pct(m.f1)}` : null,
         m.severity_mean_error != null ? `Mean tier error ${m.severity_mean_error.toFixed(2)}` : null,
         arm.runs.length > 1 ? `Averaged over ${arm.runs.length} runs` : null].filter(Boolean).join(" · ")),
       h("div", { class: "ev-runs" }, h("span", { class: "stat-label" }, arm.runs.length > 1 ? "Runs" : "Run"),

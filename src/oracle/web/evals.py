@@ -63,7 +63,8 @@ def arm_key(model: str, identity: dict) -> tuple[str, str, str]:
 
 
 def binder_totals(arm: Path, model: str, binder: str, split: str) -> tuple[float | None, float]:
-    """Agent cost and latency count a full extraction even when the session read it from the cache."""
+    """Agent cost and latency count a full extraction even when the session read it from the cache. With no known
+    full price the cost is unknown, since a partly cached session paid only part of it."""
     parsed = parse_spec(model)
     backend = parsed[1].partition("@")[0] if parsed else None
     session = read_object(arm, f"{binder}.session.json")
@@ -71,10 +72,10 @@ def binder_totals(arm: Path, model: str, binder: str, split: str) -> tuple[float
     if backend:
         path = extraction_record(split, binder, backend, parsed[0].extraction)
         record = json.loads(path.read_text()) if path.exists() else {}
-        full = session.get("tool_full_usd") or record.get("usd") or session.get("extraction_full_usd")
-        if cost is not None and full is not None:
-            cost = cost - (session.get("tool_cost_usd") or 0.0) + full
-        full_seconds = session.get("extraction_full_seconds") or record.get("seconds")
+        full = session.get("tool_full_usd") or record.get("usd")
+        if cost is not None:
+            cost = None if full is None else cost - (session.get("tool_cost_usd") or 0.0) + full
+        full_seconds = record.get("seconds")
         if full_seconds is not None and "tool_seconds" in session:
             wall = wall - session["tool_seconds"] + full_seconds
     if cost is None and model.startswith("codex:"):
