@@ -1,69 +1,68 @@
 # Benchmark dataset v4
 
-Built 2026-12-13 on branch `harder-binders`. v3 left native Haiku at score 0.652 (weighted recall 0.92, 10 false
-positives per binder) because every issue it planted could be found by reading the right page. v4 is v3 made harder
-for a native reader: a larger team and more documents, four more held-out issue types whose rules are buried in a
-sponsor plan and whose violations are joins across two or three records, and more look-alikes. **The target (native
-Haiku below 0.5 on dev) was not reached**: see "Spot checks".
+Built 2026-12-13 on branch `harder-binders`, rebuilt the same day. The first build left native Haiku at 0.593 and
+0.667 on dev p03, p14 and p16: every new rule was stated plainly in a Sponsor Site Management Plan, so Haiku found all
+20 held-out items it was asked about. The rebuild takes the rules out of the plan, adds held-out requirements that
+follow from what the trial is (product, ages, languages) rather than from any statement in the binder, adds chains
+(a change of PI or a consent revision makes another record wrong), and adds look-alikes that punish calendar
+arithmetic. **Native Haiku fell to 0.563 on the round-2 spot check (from 0.667), not below the 0.5 target.**
 
 ```
 data/v4/<split>/<id>/binder/          the PDFs an auditor sees
 data/v4/keys/<split>/<id>/truth.json  spec, dates, expected findings (held-out ones carry title and tier)
 data/v4/keys/<split>/<id>/manifest.json  the world, including the held-out records (`held_out`)
-data/v4/freeze.json                   sha256 of every v4 holdout file and key (dataset "v4")
+data/v4/freeze.json                   sha256 of every v4 holdout file and key (dataset "v4", 887 files)
 ```
 
-Ids are new: dev `p01`-`p18`, holdout `q01`-`q06`. Each v4 binder takes its v3 twin's shared defects, traps and held-out
-types (`k01`→`p01`, `m01`→`q01`; the seed is the twin's plus 2000, moved on until the world is valid) and builds them in
-a larger world (`staffing="xlarge"`) with the v4 records (`harder=True`, `synth/v4.py`). Regenerate with
-`uv run python -m oracle.synth.v4`; deterministic (regenerated twice, identical bytes; v1, v2 and v3 regenerate with
-no change). Replay: `uv run oracle eval --system oracle --split dev --data data/v4` (and `holdout`); `tests/test_v4.py`
-checks every key.
+Ids: dev `p01`-`p18`, holdout `q01`-`q06`. Each v4 binder takes its v3 twin's shared defects, traps and held-out
+types (`k01`→`p01`, `m01`→`q01`) in an `xlarge` world (seed = twin + 2000, moved on until the world is valid) with the
+v4 records (`harder=True`) and a trial configuration (`configured:<product>.<population>.<language>` in
+`synth/v4.py`). Regenerate with `uv run python -m oracle.synth.v4`; deterministic, and v1, v2 and v3 regenerate with
+no change. Replay: `uv run oracle eval --system oracle --split dev --data data/v4` (and `holdout`): 335 and 106
+declared findings, 0 missing, 0 unexpected. `tests/test_v4.py` checks every key.
 
-## Difficulty levers
+## What changed in the rebuild
 
-- **Larger binders.** `xlarge` staffing adds a sub-investigator, one or two coordinators, three or four nurses, a
-  pharmacist and one or two technicians to the v2 "large" team (about 25-30 people, six late joiners with their own
-  delegation and training dates). Binders have 122-159 PDFs and 170-222 pages (v3: 75-111 PDFs, 97-162 pages).
-- **A long sponsor document that carries the rules.** Every v4 binder files a nine-section Sponsor Site Management
-  Plan. Four of its rules (sections 5, 6 and 7) are the requirements behind the new types; nothing else in the binder
-  states them.
-- **Joins across three or more records.** A handling entry (log) is checked against the delegation log and plan; a
-  deviation (log) against the IRB correspondence log and the plan's window; a certificate against the delegation log,
-  the plan's validity and the activation date; a temperature monitor report against the plan's range and the shipment
-  receipt that ticks "within range".
-- **Subtle margins.** Late reports are 1-2 days over the window; certificates lapse 1-20 days before activation (still
-  valid on the audit date); excursions are 0.2-0.4 °C over 8 °C with the logger alarm threshold (9 °C) not triggered.
-- **More look-alikes.** Every binder has the v3 traps plus: nurses and coordinators in the verified-by column,
-  minor deviations with no IRB submission, a certificate for a non-processor, certificates 1-3 weeks short of
-  expiring, major deviations reported on the last allowed day, and an excursion with a filed sponsor disposition or a
-  reading of exactly 8.0 °C.
-- **Held-out share.** 46% of dev findings (142 of 307) are of types the auditor has no check for.
+- **Rules out of the plan.** The Sponsor Site Management Plan no longer says who may perform IP handling, that an
+  excursion needs a disposition, or that K-delegated staff need a current certificate. Its parameters appear once, in
+  passing: the certificate's reissue interval inside "2. Roles", the deviation window inside a sentence of
+  "3. Communication", the storage range inside "4. Monitoring". Sections 5-7 are short and rule-free.
+- **Monitor report shows no range.** The shipment temperature monitor report drops "Specified range" and "Time outside
+  range"; it shows the highest reading, the logger alarm limits (1-9 °C) and "Alarm not triggered". The 2-8 °C
+  condition is in the plan and the label.
+- **Working days, not calendar days.** The deviation window is in working days. Late reports are 1-2 working days
+  over. The two at-limit traps in every binder land on the last working day, which is several calendar days past the
+  window's number, so calendar arithmetic reports them falsely.
+- **Occurrence versus awareness.** The deviation log has "Date occurred" and "Date aware". The window runs from
+  awareness. One trap per binder (`deviation_found_late`) occurred well before the site knew of it and was reported in
+  time from awareness.
+- **One more per-person omission.** Binders with a delegation log and index % 3 != 1 drop one more nurse's central-lab
+  certificate (`certification_missing`).
+- **Trial configurations and their requirements** (below), each with look-alike binders where it does not apply.
 
-## Held-out issue types (new in v4)
+## Held-out types new in the rebuild
 
-Sources and what was read: `docs/research/verified/held-out-issue-types.md` ("Dataset v4 held-out issue types").
-Verifiers: `synth/truth/verify.py`; records `synth/truth/records.py`; pages `synth/truth/render.py`; defects and
-traps `synth/truth/defects.py`. None is in `definitions.py`, `graph/` or `checks/`.
+Sources: `docs/research/verified/held-out-issue-types.md` ("Dataset v4 rebuild"), which quotes 21 CFR 50.20, 50.55,
+1301.11, 1301.13, 1301.52, 312.69, 1308.12 and 1308.14 (read on Cornell LII 2026-12-13) and cross-cites
+`2026-site-binder-requirements.md` (eCFR snapshot 2026-12-01; B2, B5, B7). Verifier: `configuration` in
+`synth/truth/verify.py`; defects and the `configured` trap in `synth/truth/defects.py`; pages in `synth/truth/render.py`.
+None is in `definitions.py`, `graph/` or `checks/`. The trigger is shown only by the Protocol Synopsis (product,
+ages, languages) and the IRB's Subpart D letter; nothing in the binder states the requirement.
 
-| Check (generator only) | Tier | What the binder shows | Source | Defects | Traps | Dev / holdout |
+| Check (generator only) | Tier | Trigger | Defects (chain marked) | Look-alikes | Source | Dev / holdout |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ip.handling_undelegated` | P1 | IP Handling Log entries performed by a nurse or coordinator; plan section 5: only the IP task (M) performs; delegation log gives M to pharmacists | 21 CFR 312.61 [F]; ICH E6(R2) 4.1.5, 4.6.2 [F] | `handling_undelegated:<target>` | `handling_by_nurse_verified` | 24 / 7 |
-| `ip.shipment_excursion_unresolved` | P1 | Shipment Temperature Monitor Report above the plan's 8 °C while the receipt says within range and no disposition is filed | ICH E6(R2) 4.6.4 [F]; 21 CFR 312.62(a) [F] | `logger_excursion:<n>` | `logger_excursion_resolved`, `logger_at_limit` | 8 / 2 |
-| `deviation.irb_report_late` | P1 | Major deviation reported to the IRB after the plan's 5/7/10-day window, or never; read from the deviation log and the IRB correspondence log | 21 CFR 312.66 [F]; ICH E6(R2) 4.5.2-4.5.4 [F] | `deviation_report_late:<n>`, `deviation_unreported:<n>` | `deviation_at_limit`, `deviation_minor_unreported` | 51 / 15 |
-| `training.sponsor_certification_lapsed` | P2 | Staff delegated specimen processing (K) whose central-lab certification is older than the plan's 12 or 18 months at activation, or missing | ICH E6(R2) 4.1.5, 4.2.4 [F] | `certification_lapsed:<target>`, `certification_missing:<target>` | `certification_near_limit`, `certification_not_delegated` | 32 / 10 |
+| `dea.registration_inadequate` | P1 | product is oxycodone ER (C-II) or an alprazolam combination (C-IV) | `dea_schedule_missing` (2N listed, 2 not), `dea_expires_before_activation` (valid on the audit date), `dea_other_location` (PI's private practice), `dea_former_pi` (chain: change of PI in p04) | alprazolam with schedules 3 3N 4 5; antibody and small-molecule studies with no certificate | 21 CFR 1301.11(a), 1301.13(a), (e)(1)(iv), 1301.12, 1301.52(b), 312.69, 1308.12(b)(1), 1308.14(c) | 7 / 2 |
+| `consent.assent_missing` | P1 | ages 8 to 17 | `assent_missing` | pediatric binders with the assent form (p05, p11, q05); adults | 21 CFR 50.55(a), (g) | 3 / 1 |
+| `consent.parental_permission_incomplete` | P1 | IRB Subpart D letter files the study under 50.53 | `permission_one_parent` | 50.52 with one parent line (p02, p08, p14, q02); 50.53 with two lines (p11) | 21 CFR 50.55(e), (f) | 2 / 1 |
+| `consent.translation_missing` | P2 | "able to read and understand English or Spanish" | `translation_missing`, `translation_outdated` (chain: Spanish form is the version the consent amendment replaced), `short_form_no_summary` (short form without the IRB-approved written summary) | English-only; current Spanish form (p07, q05); Spanish short form with its summary (p09) | 21 CFR 50.20, 50.27(a), (b)(2) | 6 / 1 |
 
-The v3 held-out types are kept (`delegation.sponsor_matrix_task` 17 dev / 4 holdout, `ip.accountability_discrepancy`
-10 / 3, `shipping.hazmat_training_lapsed` holdout only, 4). The regulatory text gives no number of days or degrees: the
-window, range and validity are the sponsor's parameters printed in the plan, and the research note says so.
+Considered and not planted: IBC approval for gene transfer (NIH Guidelines text could not be opened, so unverified);
+CLIA personnel grandfathering after 2024-12-28 (final nursing pathway unverified); Diversity Action Plans and the
+single-IRB / Parts 50 and 56 harmonization (draft or proposed, not in force).
 
-The v4 traps are registered in `truth.defects.V4_TRAPS`, not `TRAPS`, so `tests/web/test_catalog_traps.py` (which
-requires a web label for every held-out trap) stays green without editing `web/catalog.py`. Add labels there and move
-them into `TRAPS` if the dashboard should show them.
-
-Other generator changes: `validate.log_violations` skips the three new log records (they have their own rule); the
-blank "Protocol Deviation Log" noise page is replaced by the filled one in v4 binders; `held_out_page` renders the
-deviation log only when it has rows, so v3 is byte-identical.
+The four first-build v4 types (`ip.handling_undelegated`, `ip.shipment_excursion_unresolved`,
+`deviation.irb_report_late`, `training.sponsor_certification_lapsed`) and the v3 types
+(`delegation.sponsor_matrix_task`, `ip.accountability_discrepancy`, `shipping.hazmat_training_lapsed`) are kept.
 
 ## Stats
 
@@ -71,106 +70,87 @@ deviation log only when it has rows, so v3 is byte-identical.
 | --- | --- | --- |
 | binders | 18 | 6 |
 | clean | 1 (p01) | 1 (q01) |
-| PDFs | 2553 | 826 |
-| pages | 3421 | 1123 |
-| expected findings | 307 (P0 16, P1 174, P2 97, P3 20) | 98 (P0 4, P1 53, P2 36, P3 5) |
-| held-out findings | 142 (46%) | 45 (46%) |
-| per defect binder | 12-22 | 17-24 |
+| PDFs | 2592 | 839 |
+| pages | 3487 | 1144 |
+| expected findings | 335 | 106 |
+| held-out findings | 170 (51%) | 53 (50%) |
+| configuration findings | 18 | 5 |
+
+Held-out findings by type, dev / holdout: deviation late 51 / 15, certification 42 / 13, handling 24 / 7, matrix
+17 / 4, accountability 10 / 3, excursion 8 / 2, DEA 7 / 2, translation 6 / 1, assent 3 / 1, permission 2 / 1, hazmat
+0 / 4.
 
 ## Binders
 
-All twin shared defects and traps are those of the v3 twin (benchmark-v3.md, benchmark-v2.md); layouts and study type
-carry over. p18 (twin k18) has no delegation log, so the handling and certification types are left out there.
+Configuration is `product.population.language` (`ped52`/`ped53`: children under 21 CFR 50.52 or 50.53; `esshort`:
+Spanish by short form). "v4 log types" counts the first-build v4 held-out findings (handling, excursion, deviation,
+certification).
 
-| id | layout | study | PDFs | pages | expected | held-out | new in v4 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| p01 | florence | IND | 149 | 193 | 0 | 0 | 0 |
-
-| p02 | tmf | non-IND | 131 | 179 | 16 | 8 | 6 |
-
-| p03 | nih | IND | 143 | 190 | 22 | 11 | 8 |
-
-| p04 | flat | IND | 153 | 201 | 15 | 7 | 6 |
-
-| p05 | nih | IND | 144 | 196 | 20 | 9 | 8 |
-
-| p06 | tmf | IND | 159 | 222 | 18 | 8 | 6 |
-
-| p07 | florence | IND | 145 | 193 | 19 | 10 | 8 |
-
-| p08 | nih | non-IND | 130 | 178 | 17 | 7 | 6 |
-
-| p09 | tmf | IND | 146 | 195 | 18 | 10 | 8 |
-
-| p10 | florence | IND | 140 | 188 | 15 | 8 | 6 |
-
-| p11 | nih | IND | 140 | 186 | 17 | 9 | 8 |
-
-| p12 | flat | non-IND | 122 | 183 | 17 | 7 | 6 |
-
-| p13 | florence | IND | 142 | 190 | 20 | 10 | 8 |
-
-| p14 | tmf | IND | 145 | 194 | 19 | 8 | 6 |
-
-| p15 | nih | non-IND | 137 | 186 | 20 | 9 | 8 |
-
-| p16 | flat | IND | 142 | 191 | 20 | 8 | 6 |
-
-| p17 | florence | IND | 141 | 186 | 22 | 9 | 8 |
-
-| p18 | tmf | IND | 144 | 170 | 12 | 4 | 3 |
-
-| q01 | nih | IND | 143 | 190 | 0 | 0 | 0 |
-
-| q02 | flat | non-IND | 126 | 175 | 17 | 8 | 6 |
-
-| q03 | tmf | IND | 139 | 203 | 24 | 11 | 8 |
-
-| q04 | florence | IND | 148 | 197 | 19 | 8 | 6 |
-
-| q05 | nih | IND | 139 | 182 | 21 | 10 | 8 |
-
-| q06 | tmf | non-IND | 131 | 176 | 17 | 8 | 6 |
-
+| id | layout | study | configuration | PDFs | pages | expected | held-out | v4 log types | configuration findings |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| p01 | florence | IND | opioid.adult.es | 152 | 197 | 0 | 0 | 0 | - |
+| p02 | tmf | non-IND | benzodiazepine.ped52.en | 133 | 185 | 17 | 9 | 6 | `consent.assent_missing` |
+| p03 | nih | IND | antibody.adult.esshort | 144 | 193 | 24 | 13 | 9 | `consent.translation_missing` |
+| p04 | flat | IND | opioid.adult.en | 154 | 204 | 17 | 9 | 7 | `dea.registration_inadequate` |
+| p05 | nih | IND | opioid.ped53.es | 149 | 202 | 23 | 12 | 8 | `dea.registration_inadequate`, `consent.parental_permission_incomplete`, `consent.translation_missing` |
+| p06 | tmf | IND | benzodiazepine.adult.en | 160 | 224 | 20 | 10 | 7 | `dea.registration_inadequate` |
+| p07 | florence | IND | antibody.adult.es | 146 | 195 | 20 | 11 | 9 | - |
+| p08 | nih | non-IND | small_molecule.ped52.en | 133 | 182 | 18 | 8 | 6 | `consent.assent_missing` |
+| p09 | tmf | IND | opioid.adult.esshort | 149 | 199 | 20 | 12 | 9 | `dea.registration_inadequate` |
+| p10 | florence | IND | benzodiazepine.adult.en | 141 | 190 | 16 | 9 | 7 | - |
+| p11 | nih | IND | antibody.ped53.es | 145 | 193 | 18 | 10 | 8 | `consent.translation_missing` |
+| p12 | flat | non-IND | small_molecule.adult.en | 122 | 185 | 18 | 8 | 7 | - |
+| p13 | florence | IND | opioid.adult.es | 143 | 192 | 23 | 13 | 9 | `dea.registration_inadequate`, `consent.translation_missing` |
+| p14 | tmf | IND | benzodiazepine.ped52.en | 149 | 199 | 21 | 10 | 6 | `dea.registration_inadequate`, `consent.assent_missing` |
+| p15 | nih | non-IND | antibody.adult.esshort | 138 | 189 | 22 | 11 | 9 | `consent.translation_missing` |
+| p16 | flat | IND | small_molecule.adult.en | 142 | 192 | 21 | 9 | 7 | - |
+| p17 | florence | IND | opioid.ped53.es | 146 | 193 | 25 | 12 | 8 | `dea.registration_inadequate`, `consent.parental_permission_incomplete`, `consent.translation_missing` |
+| p18 | tmf | IND | benzodiazepine.adult.en | 146 | 173 | 12 | 4 | 3 | - |
+| q01 | nih | IND | antibody.adult.es | 145 | 192 | 0 | 0 | 0 | - |
+| q02 | flat | non-IND | small_molecule.ped52.en | 129 | 179 | 18 | 9 | 6 | `consent.assent_missing` |
+| q03 | tmf | IND | opioid.adult.esshort | 141 | 207 | 27 | 14 | 9 | `dea.registration_inadequate`, `consent.translation_missing` |
+| q04 | florence | IND | benzodiazepine.adult.en | 149 | 199 | 21 | 10 | 7 | `dea.registration_inadequate` |
+| q05 | nih | IND | antibody.ped53.es | 144 | 189 | 22 | 11 | 8 | `consent.parental_permission_incomplete` |
+| q06 | tmf | non-IND | small_molecule.adult.en | 131 | 178 | 18 | 9 | 7 | - |
 
 ## Spot checks
 
-Native Haiku 5.5 (`claude:claude-haiku-5-5@medium`), dev binders p03, p14, p16 only, Sonnet 5.5 judge. No holdout was run.
+Dev only, binders p03 (antibody, adult, Spanish short form), p05 (oxycodone, children under 50.53, Spanish) and p14
+(alprazolam combination, children under 50.52, English). No holdout was run. Sonnet 5.5 judge.
 
-| Round | Dataset state | Score | Weighted recall | Found | FP | $ (auditor + judge) | Run |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 1 | first build (fewer held-out defects per binder, 6 deviations, certificates 1.5 months past) | 0.593 | 0.766 | 42/56 | 24 | 1.53 + 0.24 | `runs/v4-spot-haiku` |
-| 2 | this dataset (more deviations and defects, subtler margins) | 0.667 | 0.874 | 50/61 | 23 | 1.50 + 0.25 | `runs/v4-spot-haiku-r2` |
+| Round | Dataset state | Arm | Score | Recall | Found | FP | $ auditor | Run |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | rules out of the plan; configurations with DEA, assent, translation | native Haiku | 0.594 | 0.652 | 43/66 | 20 | 1.52 | `runs/v4b-spot-haiku` |
+| 1 | same | agent v4.2 | 0.596 | 0.561 | 37/66 | 6 | 0.63 | `runs/v4b-spot-agent` |
+| 2 | + working-day window, occurrence/awareness trap, no range on the monitor report, permission and short-form types, one more missing certificate | native Haiku | **0.563** | 0.632 | 43/68 | 22 | 1.44 | `runs/v4b-spot-haiku-r2` |
+| 2 | same (this frozen dataset) | agent v4.2 | **0.618** | 0.588 | 40/68 | 9 | 0.10 | `runs/v4b-spot-agent-r2` |
 
-(v3 holdout, native Haiku: 0.652, weighted recall 0.92, 10 FP per binder.) Both rounds miss the 0.5 target.
+Agent dollars are paid session cost; round 2 read extraction from the round-1 cache (unchanged pages), so add about
+$0.15 a binder for a cold extraction. Round 1 native Haiku's log shows a second, duplicated p03 session ($0.74 against
+the $0.51 kept), so real round-1 spend may be about $0.5 higher than the summary. Total: about $4.2 auditor plus four
+Sonnet judge passes (about $0.25 each), about $5.2 of the $6 cap; a third round would have passed it.
 
-What the checks show:
+What the checks show (round 2):
 
-- Haiku found every held-out finding it was asked about in round 2 (deviations 9/9, certificates 6/6, handling 4/4,
-  excursion 1/1, matrix 5/5). The plan states the rule in a few lines; a model that reads the plan and the logs applies
-  it. In round 1 it missed handling 3/4, deviations 2/5.
-- Round 2 raised the score because it added held-out defects the native reader finds. More such findings lifts recall.
-- What Haiku missed in both rounds is the shared, document-presence kind: IP label caution statement (0/2 both
-  rounds), normal ranges incomplete, CTA missing, emergency unblinding procedure, protocol and system training
-  records, name mismatch. These are single-binder omissions that need knowing what should exist.
-- Precision stayed near 0.6 (23-24 false positives over 3 binders, about 8 per binder). A miss costs 4x a false
-  positive, so the score will not fall below 0.5 without recall near 0.6.
+- Native Haiku found 24/35 held-out and 19/33 shared findings. It still finds the log comparisons in the binders where
+  it reads the logs (deviations 6/9, certificates 5/7, handling 4/5, excursions 2/2), but missed assent (0/1), the
+  50.53 permission (0/1) and one DEA defect; it found both translation findings. p14 got a short session (15
+  predictions, 8/21 found); p03 hit the 20-issue cap with 20/24 found and 5 FP.
+- Agent v4.2 found every shared finding (33/33) and 7/35 held-out (matrix 4/4, accountability 2/2, one translation).
+  It has no check for the other held-out types, so its recall is bounded by the held-out share (51%).
+- Haiku's false positives rose from 20 to 22; the working-day and awareness traps did not produce the large FP jump
+  hoped for.
 
-Spend: $3.52 of the $4 cap (two rounds).
+## Next levers (not done)
 
-## Next levers (not done; no budget left for a third round)
-
-- Take the rule out of a few explicit lines. Put the requirement inside protocol appendices or a long sponsor
-  document of 30+ pages and state it once, in passing, so a skimming reader does not meet it.
-- Prefer omission-type held-out issues (what should be in the binder, from a study property stated elsewhere) over
-  value-comparison ones; Haiku catches comparisons but misses omissions.
-- Raise volume where Haiku cuts corners: more people per binder with per-person records (cap of 20 issues in the
-  prompt also bounds its recall once a binder has 20+ expected findings; p03 and p17 have 22).
-- Cap on prediction count: the brief asks for at most 20 issues, so binders with more than 20 expected findings
-  cap native recall by construction (p03, p07, p13, p17, q03, q05 are near or over it).
+- Haiku's score is held up by the log-comparison types (deviations alone are 51 dev findings). Lower their share or
+  make their evidence need a third record (for example the deviation's awareness date only in the IRB report).
+- More configuration findings per binder: today 0-3. Each is a requirement implied by the trial, which Haiku misses
+  about half the time and the agent always misses.
+- The 20-issue cap in the brief binds on every binder with more than 20 expected findings (p03, p05, p13-p17,
+  q03-q05: 21-27).
 
 ## Freeze
 
-`PYTHONPATH=src uv run python -m oracle.synth.freeze write data/v4 v4` wrote `data/v4/freeze.json` (874 files);
-`... freeze check data/v4` verifies it. The freeze commit is separate from the generator commit. Holdout baselines
-were not run.
+`PYTHONPATH=src uv run python -m oracle.synth.freeze write data/v4 v4` wrote `data/v4/freeze.json` (887 files);
+`... freeze check data/v4` verifies it after a fresh regeneration. Holdout baselines were not run.
