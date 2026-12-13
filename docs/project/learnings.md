@@ -115,3 +115,23 @@ Extraction guidance is part of the agent version (`AgentVersion.extraction`, var
 - **Held-out records must not get typed facts.** A new class in `documents.py` would teach the auditor's extractor the field. v3's DARF, task matrix and hazmat certificates render from `World.held_out` as `Other` documents, and the verifiers read the manifest (`dataset.load_world`), not extracted facts.
 - **`calibrate --max-usd` reserves the per-session cap for every session it starts.** With `--max-usd 0.6 --session-usd 0.4` and two binders, the second session stops before starting. Set the run cap to at least sessions x session cap, or resume afterwards.
 - **The eCFR versioner API refuses uncompressed responses.** Use `curl --compressed` (error "This endpoint requires response compression").
+
+## Agent v4.2: reading sponsor rules and ledgers (2026-12-13)
+
+- **A narrow table column wraps a date's year onto the next line** ("30-Nov-202" then "6"). Haiku then returned every
+  delegation start date as null, which silently disabled `delegation.authorized_after_start` and
+  `training.after_delegation_start` on v3 binders. Extraction v4 rejoins such dates before any reader sees the text,
+  and a schema note names the Start column. Check extracted dates for all-null columns after a layout change.
+- **Adding a document type to the classification list reshuffles unrelated classifications.** With two new types in
+  the one-shot list, Haiku filed a GCP certificate as a training log and lost a credential. v4 keeps the v3 question
+  and asks a second, narrow question only of broad types (other, sponsor requirements, IP handling, shipment), so
+  every v3 classification stands and its cache entries are reused.
+- **The classification schema is part of the cache key.** Adding `DocType` members changes
+  `Classification.model_json_schema()`; `classify` now restricts the enum to the variant's listed types, which keeps
+  v1-v3 requests byte-identical.
+- **Two web tests track the type and version lists** (`tests/web/test_app.py` section per `DocType`,
+  `tests/web/test_evals.py` version names). A new document type also needs a `SECTIONS` entry in
+  `web/catalog.py`, or the binder browser fails on an extraction that contains it.
+- **A calibrate run whose reservations exceed the cap stops instead of waiting.** With four workers at $0.35 each
+  and a $2 cap, the fifth session printed STOP and the invocation judged nothing. Resume with the same arguments and
+  a cap of spent plus workers x session cap.

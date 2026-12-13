@@ -433,3 +433,31 @@ Terra finished 4 of 6 binders. On m01 and m03 it ran the repo Python to rasteriz
 stopped the session; a resume hit the same guard. Native Haiku finds more of the key than v4.1 but reports ten false
 positives a binder, which F2 still punishes. v4.1 misses mostly the held-out types (sponsor task matrix, hazmat
 training). v4.1's extraction cost is not priced: its cache entries predate per-entry pricing.
+
+## Agent v4.2 on dataset v3 (2026-12-13)
+
+v4.2 (parent v4.1) reads two kinds of binder record that v4.1 typed as other: a sponsor delegation task matrix and an
+IP accountability ledger. Code checks the delegation log against whatever matrix the sponsor filed, and checks the
+ledger's arithmetic and its agreement with the IP shipment receipts. Extraction v4 also rejoins dates whose year
+wraps onto the next line, which had left every delegation start date null. The prompt asks the agent to read
+sponsor-written and other-typed documents as requirements. Motivating dev failures and sources are in
+`decisions.tsv`. Haiku 5.5 @medium, Sonnet 5.5 judge, F2 score, no `--review-extras`.
+
+| Set | Arm | Score | Weighted recall | Found | FP | Paid $/binder | Full $/binder | s/binder |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| A: k02 k05 k08 k11 k14 k17 | v4.1 | 0.891 | 0.883 | 61/69 | 4 | 0.012 (cached) | ~0.16 | 44 (cached) |
+| A | v4.2 | **0.991** | **1.000** | **69/69** | 3 | 0.021 | ~0.17 | 52 |
+| B: k03 k06 k09 k12 k15 k18 | v4.1 | 0.878 | 0.865 | 58/68 | 4 | 0.147 | 0.147 | 139 (uncached) |
+| B | v4.2 | **0.982** | **0.992** | **67/68** | 4 | 0.020 | ~0.16 | 55 |
+| Holdout m01-m06 | v4.1 (runs/v3-holdout-baselines) | 0.88 | 0.85 | | 0 | | | 45 |
+| Holdout m01-m06 | v4.2 | **0.97** | **0.971** | **61/64** | 2 | 0.025 | ~0.16 | 64 |
+
+Runs: `runs/hc-v42-v3-dev-a`, `runs/hc-v42-v3-dev-b`, `runs/hc-v42-holdout`. Full $/binder adds the uncached
+extraction: v3 extraction costs about $0.14 a binder and v4 adds about $0.012 (the second classification question
+and the re-extracted delegation logs). Set A's v4.1 rerun scored 0.891 against 0.873 in the run behind the failure
+report, which is run-to-run variance. Set B was not used to build v4.2. Holdout failures were not read.
+
+- **Recall closes on both dev sets.** Set A finds all 10 findings v4.1 missed there; set B, untouched while building,
+  goes from 58 to 67 of 68. False positives stay level (3 and 4 against 4 and 4).
+- **Holdout follows dev**: 0.97 against v4.1's 0.88, with 2 false positives against 0.
+- Extraction v4 keeps every v3 classification (two-step question), so v4.1 runs reproduce from cache.
