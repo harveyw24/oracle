@@ -123,10 +123,6 @@ class RoleSlotId(str, Enum):
     """
     Lab technician
     """
-    lab_director = "lab_director"
-    """
-    Lab director
-    """
     regulatory_coordinator = "regulatory_coordinator"
     """
     Regulatory coordinator

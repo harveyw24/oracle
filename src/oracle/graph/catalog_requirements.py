@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from oracle.definitions import (
     CV_MONTHS,
     GCP_MONTHS,
-    LAB_DIRECTOR,
     PI,
     REGULATORY_COORDINATOR,
     REQUIREMENTS,
@@ -44,16 +43,6 @@ SLOTS = (
     Slot(Role.PHARMACIST.value, "Pharmacist / IP manager", 0, None, "No", "Any task except D and E"),
     Slot(Role.LAB_TECHNICIAN.value, "Lab technician", 0, None, "No", "Any task except D and E"),
     Slot(
-        LAB_DIRECTOR,
-        "Lab director",
-        0,
-        None,
-        "Lab named in Section 4",
-        "No delegated tasks",
-        False,
-        "Signs the CLIA or CAP certificate. May be external to the site.",
-    ),
-    Slot(
         REGULATORY_COORDINATOR,
         "Regulatory coordinator",
         0,
@@ -81,7 +70,6 @@ def payload(entry: Requirement, profile: ProfileId) -> dict:
         "checks": list(entry.check_ids),
         "source": source_payload(entry.id),
         "fm": [f"FM {n}" for n in entry.fm],
-        "status": entry.status,
         "applicable": PROFILES[profile].under_ind or not entry.ind_only,
         "ind_only": entry.ind_only,
         "cites": entry.cites,
@@ -111,8 +99,7 @@ def catalog(profile: ProfileId) -> dict:
         "study_groups": list(STUDY_GROUPS),
         "requirements": items,
         "counts": {
-            "checked": sum(i["status"] == "checked" for i in live),
-            "planned": sum(i["status"] == "planned" for i in live),
+            "checked": len(live),
             "checks": sum(len(i["checks"]) for i in live),
         },
         "defaults": {"warning_days": WARNING_DAYS, "cv_max_age_months": CV_MONTHS, "gcp_validity_months": GCP_MONTHS},
@@ -148,8 +135,6 @@ def assignment(graph: dict) -> dict:
         ok = sum(any((c, t) in satisfied for c in item["checks"]) for t in targets)
         if not item["applicable"]:
             verdict = "not_applicable"
-        elif item["status"] == "planned":
-            verdict = "planned"
         elif findings:
             verdict = "violated"
         elif ok:

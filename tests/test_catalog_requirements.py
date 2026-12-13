@@ -14,14 +14,14 @@ def lines(binder: str) -> dict:
 
 
 def test_every_profile_check_is_in_exactly_one_checked_entry():
-    counted = Counter(check for entry in REQUIREMENTS if entry.status == "checked" for check in entry.check_ids)
+    counted = Counter(check for entry in REQUIREMENTS for check in entry.check_ids)
     for profile in (ProfileId.US_IND, ProfileId.US_NON_IND):
         assert all(counted[check] == 1 for check in PROFILES[profile].checks)
     assert set(counted) == set(PROFILES[ProfileId.US_IND].checks)
     view = catalog(ProfileId.US_IND)
-    assert view["counts"]["planned"] > 0 and view["counts"]["checks"] == len(PROFILES[ProfileId.US_IND].checks)
-    assert {s["id"] for s in view["slots"]} >= {"lab_director", "regulatory_coordinator"}
-    assert [s.id for s in SLOTS if not s.generated] == ["lab_director", "regulatory_coordinator"]
+    assert view["counts"]["checks"] == len(PROFILES[ProfileId.US_IND].checks)
+    assert {s["id"] for s in view["slots"]} >= {"regulatory_coordinator"}
+    assert [s.id for s in SLOTS if not s.generated] == ["regulatory_coordinator"]
 
 
 def test_d11_assigns_tara_sandoval_and_marks_her_late_authorization():
@@ -32,10 +32,9 @@ def test_d11_assigns_tara_sandoval_and_marks_her_late_authorization():
     verdicts = {line["id"]: line for line in tara["lines"]}
     late = verdicts["delegation.authorized_after_start"]
     assert late["verdict"] == "violated" and late["findings"][0]["message"]
-    checked = [v for k, v in verdicts.items() if not k.startswith("planned.") and k != late["id"]]
+    checked = [v for k, v in verdicts.items() if k != late["id"]]
     assert {v["verdict"] for v in checked} <= {"satisfied", "not_applicable"}
     assert any(v["verdict"] == "satisfied" for v in checked)
-    assert any(v["verdict"] == "planned" for v in verdicts.values())
 
 
 def test_d12_is_non_ind_so_ind_documents_are_not_applicable():

@@ -24,6 +24,6 @@ def test_every_procedural_check_is_defined():
 def test_every_definition_is_complete():
     for r in REQUIREMENTS:
         assert r.statement and r.evidence and r.chip.label and sources(r.id), r.id
-        assert r.status == "checked" or r.id.startswith("planned."), r.id
+        assert r.checks, r.id
         for check in r.checks:
             assert check.title and check.action.endswith(".") and sources(check.id), check.id

@@ -34,32 +34,54 @@ function sourceLink(source) {
     : h("span", { class: "mono small", title: source }, source.split("#")[0].split("/").pop() + (source.includes("#") ? ` #${source.split("#")[1]}` : ""));
 }
 
+function tierMatrix(requirements) {
+  const live = requirements.filter((r) => r.applicable);
+  const groups = [...new Set(live.map((r) => r.group))];
+  const most = Math.max(...groups.flatMap((g) => TIERS.map((t) => live.filter((r) => r.group === g && r.tier === t).length)), 1);
+  const cell = (group, tier) => {
+    const items = live.filter((r) => r.group === group && r.tier === tier);
+    return h("td", { class: "tm-cell" }, items.length
+      ? h("span", { class: `tm-fill tm-${tier}`, style: `--share:${0.25 + 0.75 * (items.length / most)}`, title: items.map((r) => r.statement).join("\n") }, items.length)
+      : h("span", { class: "tm-zero" }, "·"));
+  };
+  return h("table", { class: "tm" },
+    h("thead", {}, h("tr", {}, h("th", {}, ""), TIERS.map((t) => h("th", {}, tierBadge(t), h("div", { class: "tm-name" }, TIER_INFO[t].name))))),
+    h("tbody", {}, groups.map((g) => h("tr", {}, h("th", { scope: "row" }, g), TIERS.map((t) => cell(g, t))))));
+}
+
 function ontologyView(ontology, profileId, route, binders, runs) {
   const profile = ontology.profiles.find((row) => row.id === profileId) ?? ontology.profiles[0];
-  const tabs = h("nav", { class: "run-controls", "aria-label": "Ontology view" },
-    h("a", { href: `#/ontology/${profile.id}`, class: `run-button ${route ? "" : "selected"}` }, "Schema"),
-    h("a", { href: "#/ontology/binder/d11", class: `run-button ${route ? "selected" : ""}` }, "Binder"));
+  const binderTab = Boolean(route);
   const head = h("header", { class: "page-head" }, h("h1", {}, "Ontology"),
-    h("p", { class: "muted" }, "The domain as typed nodes and relations, with the temporal constraints that requirements enforce. Rules still run on flat records; this is the Concepts layer."));
-  if (route) {
+    h("p", { class: "muted" }, "What a US drug site must hold before activation: roles, documents, study entities and facilities, with each requirement placed on the thing it constrains."));
+  const bar = h("div", { class: "onto-bar" },
+    h("div", { class: "segmented" },
+      h("a", { href: `#/ontology/${profile.id}`, class: binderTab ? "" : "active" }, "Schema"),
+      h("a", { href: "#/ontology/binder/d01", class: binderTab ? "active" : "" }, "Binder")),
+    h("span", { class: "small muted" }, binderTab
+      ? "One binder drawn on the schema: its people, documents and facilities, with each requirement met or violated."
+      : "The model every binder is checked against. No binder data here; chips show each requirement and its tier."),
+    binderTab ? null : h("select", { class: "onto-profile", onchange: (ev) => { location.hash = `#/ontology/${ev.target.value}`; } },
+      ontology.profiles.map((row) => h("option", { value: row.id, selected: row.id === profile.id }, `${row.under_ind ? "IND study" : "Non-IND study"} · ${row.id} v${row.version}`))));
+  const page = (...children) => h("div", { class: "page ontology" }, h("div", { class: "page-inner" }, head, bar, ...children));
+  if (binderTab) {
     const navigate = (next) => { location.hash = `#/ontology/binder/${encodeURIComponent(next.binder)}/${encodeURIComponent(next.source)}/${next.focus ? encodeURIComponent(next.focus) : ""}`; };
-    return h("div", { class: "page ontology" }, head, tabs, h("section", { class: "run-card" }, binderPage(binders, runs, route, navigate)));
+    return page(h("section", { class: "card card-pad" }, binderPage(binders, runs, route, navigate)));
   }
-  const schema = schemaView(profile);
-  return h("div", { class: "page ontology" }, head, tabs,
-    h("nav", { class: "run-controls", "aria-label": "Requirement profile" }, ontology.profiles.map((row) => h("a", {
-      href: `#/ontology/${row.id}`, class: `run-button ${row.id === profile.id ? "selected" : ""}`,
-    }, `${row.id} v${row.version}`))),
-    h("section", { class: "run-card" },
-      h("p", {}, profile.description),
-      h("dl", { class: "meta" }, meta("Version", profile.version), meta("Under IND", profile.under_ind ? "Yes" : "No"),
-        meta("Requirements checked", profile.catalog.counts.checked), meta("Planned", profile.catalog.counts.planned), meta("Classes", profile.schema.nodes.filter((n) => n.group !== "requirements").length),
-        meta("Relations", profile.schema.relations.length), meta("Temporal constraints", profile.schema.temporal.length))),
+  const live = profile.catalog.requirements.filter((r) => r.applicable);
+  const stat = (label, value) => h("div", { class: "stat" }, h("span", { class: "stat-label" }, label), h("span", { class: "stat-value" }, value));
+  return page(
+    h("div", { class: "onto-summary" },
+      h("section", { class: "card card-pad onto-stats" },
+        h("p", { class: "onto-desc" }, profile.description),
+        h("div", { class: "onto-stat-grid" },
+          stat("Requirements", live.length), stat("Checks", profile.catalog.counts.checks),
+          stat("Classes", profile.schema.nodes.filter((n) => n.group !== "requirements").length),
+          stat("Relations", profile.schema.relations.length), stat("Time constraints", profile.schema.temporal.length))),
+      h("section", { class: "card card-pad" }, h("div", { class: "card-head" }, h("h2", {}, "Requirements by area and tier"), h("p", {}, "Hover a cell for its requirements.")), tierMatrix(profile.catalog.requirements))),
     h("h2", { class: "run-section-title" }, "Schema"),
-    h("section", { class: "run-card" }, schema),
+    h("section", { class: "card card-pad" }, schemaView(profile)),
     referenceTables(profile, ontology),
-    h("h2", { class: "run-section-title" }, "Essential records coverage"),
-    h("section", { class: "run-card" }, schema.coverage),
   );
 }
 

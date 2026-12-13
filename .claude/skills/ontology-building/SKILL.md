@@ -36,5 +36,5 @@ A new check touches three places: its definition, its logic (a rule in `graph/re
 
 - A chip's status comes from matching finding subjects (`person:…`, `lab:…`, `study`) to its anchor. A chip moved to a node whose subject differs silently shows "satisfied".
 - Checks on a missing document should not show as satisfied. Relation chips only appear when both ends exist.
-- A planned requirement whose cases other checks already cover should be deleted, not kept as planned.
+- Every requirement needs at least one check (`tests/test_definitions.py`). A requirement you cannot check yet goes in the Candidate requirements list in `docs/project/plan.md`, not in `definitions.py`.
 - Generate the documents and defects alongside the rule. A check with no binder that exercises it is untested.

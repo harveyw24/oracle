@@ -40,7 +40,7 @@ def entry_line(entry: Requirement) -> str:
         parts.append(f"Window: {entry.window.text}.")
     if entry.condition:
         parts.append(f"If: {entry.condition}.")
-    parts.append(entry.tier.name if entry.checks else f"planned {entry.tier.name}")
+    parts.append(entry.tier.name)
     return " ".join(parts)
 
 

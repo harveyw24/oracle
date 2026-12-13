@@ -28,5 +28,5 @@ def test_checked_rows_cite_real_checked_requirements():
 
 
 def test_nodes_name_board_keys():
-    keys = set(SPINE) | {"cv", "license", "fd", "gcp", "training", "delegation", "proflic"}
+    keys = set(SPINE) | {"cv", "license", "fd", "gcp", "training", "delegation"}
     assert {n for r in RECORDS for n in r.nodes} <= keys

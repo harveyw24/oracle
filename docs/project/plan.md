@@ -1,10 +1,10 @@
 # Roadmap and status
 
-Last updated 2026-12-12. Start here, then read [decisions.md](decisions.md) and the [evaluation runbook](eval-runbook.md). Baselines and experiment outcomes go in [results.md](results.md). Record significant decisions in [decisions.tsv](decisions.tsv) and reproducible gotchas in [learnings.md](learnings.md).
+Last updated 2026-12-13. Start here, then read [decisions.md](decisions.md) and the [evaluation runbook](eval-runbook.md). Baselines and experiment outcomes go in [results.md](results.md). Record significant decisions in [decisions.tsv](decisions.tsv) and reproducible gotchas in [learnings.md](learnings.md).
 
 ## Current focus
 
-Dataset v5 is the frozen-benchmark candidate on the `refresh` branch: 18 dev and 6 holdout binders (d01-d18, h01-h06), each with a difficulty tag and the start-up records, answer keys under `data/keys/`, and every auditor isolated in a PDF-only temp copy. Read [dataset-v5.md](dataset-v5.md) for the binder list, coverage matrices, the old-to-new id map and the open freeze step. The `hard` split and ids such as `hard-03`, `dev-04` and `f01` are retired; runs that used them load in the dashboard as legacy. Evals use a fixed chat-style baseline prompt, at most 10 findings, Sonnet grading, and cost and latency tracking. The ontology plugin is being built on branch `ontology-plugin` for a raw-versus-plugin comparison on the same prompt.
+Benchmark dataset v1 (generator refresh v5) is frozen: 18 dev and 6 holdout binders (d01-d18, h01-h06), answer keys under `data/keys/`, hashes in `data/freeze.json`. Read [dataset-v5.md](dataset-v5.md) for the binder list and how to edit v1. No agent or baseline has run on v1 yet; the next step is a costed holdout run of every agent version plus native Haiku, Terra and Sonnet baselines, with an Opus check of the Sonnet grader. The dashboard (Binders, Evaluations, Ontology, Chat, Traces) reads v1 and archives older runs as legacy.
 
 ## Product
 
@@ -66,3 +66,12 @@ Use the same base model and audit report to test what taxonomy and requirement l
 
 - Does the initial profile need the Form 1572 coordinator nuance? Today's listing check uses delegated sub-investigators. See the [verified binder structure notes](../research/verified/ebinder-structure.md).
 - Confirm the default tier policy for laboratory certification and credentials lapsing before activation. The current registry supplies v1 policy. The v2 registry will record class, owner, lead time, and cited source.
+
+## Candidate requirements
+
+Every requirement in `definitions.py` has a check. These were removed from the ontology on 2026-12-13 rather than kept as planned, because none has a generator, a defect or, for some, a cited rule. Add one back with all three when a dataset version exercises it.
+
+- A professional license covers each licensed task for nurses and pharmacists. Needs a cited rule for which tasks need a license.
+- Delegation log entries are re-signed on the sponsor's cycle. Needs a sponsor policy field.
+- The lab director's CV is on file, and the director on the CLIA or CAP certificate matches the lab. Needs a generated lab director.
+- The normal ranges on file are the lab's current revision. No verified source says how to tell a newer sheet exists.

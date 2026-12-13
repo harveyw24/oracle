@@ -4,8 +4,6 @@ Each requirement names who it applies to, its window, the evidence that proves i
 chip sits on the site board, and the checks that enforce it with their tier, title and next step. CHECKS, the
 requirement catalog, citations, chip placement and recommendation text are all read from here. The logic of a check
 lives in code keyed by check id: a rule in `graph/requirements.py` and a procedural check in `checks/`.
-
-A requirement without checks is planned: known, but not verified yet.
 """
 
 from dataclasses import asdict, dataclass
@@ -63,7 +61,7 @@ WARNING_DAYS = 90
 CV_MONTHS = 24
 GCP_MONTHS = 36
 
-LAB_DIRECTOR, REGULATORY_COORDINATOR = "lab_director", "regulatory_coordinator"
+REGULATORY_COORDINATOR = "regulatory_coordinator"
 PI, SUB = Role.PRINCIPAL_INVESTIGATOR.value, Role.SUB_INVESTIGATOR.value
 INVESTIGATORS = (PI, SUB)
 NON_INVESTIGATORS = (
@@ -121,7 +119,6 @@ class Requirement:
     checks: tuple[Check, ...] = ()
     window: Window = MUST_EXIST
     condition: str | None = None
-    planned_tier: Tier = Tier.P1
     fm: tuple[int, ...] = ()
     cites: str | None = None
 
@@ -130,12 +127,8 @@ class Requirement:
         return tuple(check.id for check in self.checks)
 
     @property
-    def status(self) -> str:
-        return "checked" if self.checks else "planned"
-
-    @property
     def tier(self) -> Tier:
-        return min((check.tier for check in self.checks), default=self.planned_tier)
+        return min(check.tier for check in self.checks)
 
     @property
     def gate(self) -> str:
@@ -497,31 +490,6 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         fm=(10,),
     ),
     Requirement(
-        "planned.licensed_task_license",
-        "Credentials",
-        (Role.NURSE.value, Role.PHARMACIST.value),
-        "A license for the state covers each licensed task",
-        ("Professional license",),
-        LICENSE,
-        Chip("record", "professional license valid", "proflic"),
-        window=valid_through("License"),
-        condition="Task needs licensure (needs a cited rule for which tasks)",
-        fm=(11,),
-    ),
-    Requirement(
-        "planned.log_resignature",
-        "Delegation",
-        DELEGATED,
-        "Delegation log entries are re-signed on the sponsor's cycle",
-        ("Delegation log",),
-        (NCI_AUDIT,),
-        Chip("record", "annual re-signature", "delegation"),
-        window=Window("Annual re-signature (policy-conditional)", {"kind": "recency", "months": 12}),
-        condition="Sponsor or institution policy",
-        planned_tier=Tier.P2,
-        fm=(12,),
-    ),
-    Requirement(
         "identity.staff_name_mismatch",
         "Signatures",
         DELEGATED,
@@ -540,30 +508,6 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         matching("Same person on every document. Initials, credentials, case and order are not a mismatch", "name"),
         fm=(21,),
         cites="R15, R17 (FAQ Q19)",
-    ),
-    Requirement(
-        "planned.lab_director_qualification",
-        "Credentials",
-        (LAB_DIRECTOR,),
-        "The lab director's CV is on file",
-        ("CV",),
-        (cfr(42, "493.1443", "laboratory director qualifications"),),
-        Chip("record", "CV on file", "cv"),
-        condition="Lab named on the 1572",
-        planned_tier=Tier.P2,
-        fm=(16,),
-    ),
-    Requirement(
-        "planned.lab_director_signature",
-        "Signatures",
-        (LAB_DIRECTOR,),
-        "The director named on the CLIA or CAP certificate matches the lab",
-        ("Lab certificate",),
-        (CLIA,),
-        Chip("person", "named on the lab certificate"),
-        window=matching("Director on the certificate is the lab's director", "director"),
-        planned_tier=Tier.P2,
-        fm=(16, 21),
     ),
     Requirement(
         "protocol.missing",
@@ -1067,20 +1011,6 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         matching("Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab", "laboratory"),
         fm=(17,),
         cites="R16, R21 (FM 17)",
-    ),
-    Requirement(
-        "planned.ranges_not_superseded",
-        "Labs",
-        "Lab",
-        "The ranges on file are the lab's current revision",
-        ("Normal ranges",),
-        (ADVARRA,),
-        Chip("relation", "are the lab's current revision", "ranges>lab"),
-        window=Window("Latest effective date on file"),
-        planned_tier=Tier.P2,
-        fm=(17,),
-        cites="R16 says revisions are filed, and FP-19 says an older sheet beside a newer one is expected. "
-        "No verified source says how to tell the lab issued a newer sheet that is not on file, so this stays planned.",
     ),
     Requirement(
         "equipment.calibration_missing",

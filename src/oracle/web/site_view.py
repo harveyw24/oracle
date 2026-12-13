@@ -6,18 +6,15 @@ in columns, edges between them, and chips that carry a requirement (schema: tier
 
 from pathlib import PurePosixPath
 
-from oracle.definitions import BY_ID, LAB_DIRECTOR, PI, SUB
+from oracle.definitions import BY_ID, PI, SUB
 from oracle.graph.catalog_requirements import catalog
 from oracle.graph.codify import rule_text
-from oracle.graph.essential_records import COVERAGE_LABEL, coverage_rows
-from oracle.graph.essential_records import counts as coverage_counts
 from oracle.graph.profiles import PROFILES, ProfileId
 
 STAFF = ("coordinator", "nurse", "pharmacist", "lab_technician", "regulatory_coordinator")
 GROUPS = (
     ("investigators", "Investigators", (PI, SUB)),
     ("staff", "Delegated staff", STAFF),
-    ("lab_director", "Lab director", (LAB_DIRECTOR,)),
 )
 GROUP_OF = {role: group for group, _, roles in GROUPS for role in roles}
 PILLS = {
@@ -27,12 +24,10 @@ PILLS = {
     "gcp": ("GCP certificate", "doc:gcp_certificate", "holds"),
     "training": ("Training record", None, "trained"),
     "delegation": ("Delegation entry", None, "delegated"),
-    "proflic": ("Professional license", None, "holds"),
 }
 GROUP_PILLS = {
     "investigators": ("cv", "license", "fd", "gcp", "training", "delegation"),
-    "staff": ("gcp", "training", "delegation", "proflic"),
-    "lab_director": ("cv",),
+    "staff": ("gcp", "training", "delegation"),
 }
 SPINE = {
     "pv": (2, "Protocol version"),
@@ -277,7 +272,6 @@ class Board:
 
     def chip(self, entry: dict, anchor: dict) -> dict:
         checks = entry["checks"]
-        planned = entry["status"] == "planned"
         chip = {
             "id": f"{entry['id']}@{anchor['key']}",
             "req": entry["id"],
@@ -293,7 +287,6 @@ class Board:
             "documents": entry["evidence"],
             "ind_only": entry["ind_only"],
             "applicable": entry["applicable"],
-            "planned": planned,
             "scope": anchor["scope"],
             "home": anchor["home"],
             "fallback": anchor["fallback"],
@@ -329,22 +322,14 @@ class Board:
                     for f in fs
                 ]
                 chip["status"] = (
-                    "na"
-                    if not chip["applicable"]
-                    else "planned"
-                    if chip["planned"]
-                    else "violated"
-                    if fs
-                    else "satisfied"
-                    if ok or not checks
-                    else "na"
+                    "na" if not chip["applicable"] else "violated" if fs else "satisfied" if ok or not checks else "na"
                 )
 
     def payload(self, extra: dict) -> dict:
         chips = [{k: v for k, v in c.items() if not k.startswith("_")} for c in self.chips]
         if self.mode == "schema":
             for c in chips:
-                c["status"] = "planned" if c["planned"] else "schema" if c["applicable"] else "na"
+                c["status"] = "schema" if c["applicable"] else "na"
         return {
             "mode": self.mode,
             "sections": self.sections,
@@ -404,13 +389,10 @@ def site_schema(profile: ProfileId) -> dict:
                 badge=slot["cardinality"],
                 sub=role_text(slot),
                 note=slot["note"],
-                planned=not slot["generated"],
+                generated=slot["generated"],
             )
             cards.append(card["id"])
         pills = board.pills(f"blk:{group}", cards, GROUP_PILLS[group])
-        if group == "staff":
-            board.nodes[f"blk:{group}/proflic"]["state"] = "planned"
-            board.nodes[f"blk:{group}/proflic"]["sub"] = "nurse, pharmacist"
         board.sections.append(
             {"id": group, "label": label, "blocks": [{"id": f"blk:{group}", "cards": cards, "pills": pills}]}
         )
@@ -426,9 +408,7 @@ def site_schema(profile: ProfileId) -> dict:
         board.edge(f"{block}/training", "pv", "trained_on", "training>pv")
         board.edge(f"{block}/delegation", "task", "delegated", "delegation>task")
     board.attach()
-    known = {entry["id"] for entry in board.items["requirements"]}
-    coverage = {"rows": coverage_rows(known), "counts": coverage_counts(), "labels": COVERAGE_LABEL}
-    return board.payload({"profile": profile.value, "slots": board.items["slots"], "coverage": coverage})
+    return board.payload({"profile": profile.value, "slots": board.items["slots"]})
 
 
 def build_pill(board: Board, graph: dict, nodes: dict, out: dict, person: dict, key: str, block: str) -> None:
@@ -460,8 +440,8 @@ def build_pill(board: Board, graph: dict, nodes: dict, out: dict, person: dict, 
         held = []
     pill["paths"] = sorted(set(paths))
     if not held:
-        pill["state"] = "planned" if key == "proflic" else "missing"
-        pill["sub"] = "planned" if key == "proflic" else "not on file"
+        pill["state"] = "missing"
+        pill["sub"] = "not on file"
 
 
 def site_binder(graph: dict, profile: ProfileId) -> dict:
@@ -538,7 +518,7 @@ def add_person(board: Board, graph: dict, nodes: dict, out: dict, person: dict, 
         slot=slot["id"],
         sub=slot["label"] if slot["id"] != "other" else "no role slot",
     )
-    keys = [k for k in GROUP_PILLS[group] if k != "proflic" or slot["id"] in ("nurse", "pharmacist")]
+    keys = list(GROUP_PILLS[group])
     pills = board.pills(block, [card["id"]], keys)
     for key in keys:
         build_pill(board, graph, nodes, out, person, key, block)
@@ -649,7 +629,7 @@ def spine(board: Board, graph: dict, nodes: dict, out: dict) -> None:
             if action.get("state") != "missing":
                 board.edge(action["id"], site["id"], "names", "irba>site")
         for pill in board.of("license"):
-            if pill.get("state") not in ("missing", "planned"):
+            if pill.get("state") != "missing":
                 board.edge(pill["id"], site["id"], "issued_for", "license>site")
     for form in board.of("f1572"):
         if form["state"] == "ok":
