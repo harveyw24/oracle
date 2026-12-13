@@ -240,7 +240,7 @@ REQUIREMENTS: tuple[Entry, ...] = (
         DELEGATED,
         "The PI authorized the delegation entry",
         ("Delegation log",),
-        checks=("delegation.pi_authorization_missing",),
+        checks=("delegation.pi_authorization_missing", "delegation.pi_authorization_pending"),
         fm=(12,),
     ),
     Entry(

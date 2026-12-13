@@ -299,11 +299,27 @@ def drop_delegation_log(b: Bench, _: str) -> list[Expected]:
     return expect("delegation.log_missing")
 
 
+def _started(b: Bench, p: Person, days_ago: int) -> None:
+    """Delegate and train `p` on one day, so no training or authorization finding rides on the move."""
+    p.delegation_start = b.world.as_of - timedelta(days=days_ago)
+    p.trainings = [(version, p.delegation_start) for version, _ in p.trainings]
+    p.pi_authorized_on = None
+
+
 @world_defect
 def delegation_unauthorized(b: Bench, target: str) -> list[Expected]:
+    """Started long enough ago that the missing PI initials are neglect, not a pending signature."""
     p = b.person(target)
-    p.pi_authorized_on = None
+    _started(b, p, 45)
     return expect("delegation.pi_authorization_missing", subject(p))
+
+
+@world_defect
+def delegation_pending(b: Bench, target: str) -> list[Expected]:
+    """Started a few days ago and still awaiting the PI's initials: a hygiene warning, not a gate."""
+    p = b.person(target)
+    _started(b, p, 3)
+    return expect("delegation.pi_authorization_pending", subject(p))
 
 
 @defect
@@ -562,7 +578,8 @@ def amendment_pending(b: Bench, _: str) -> list[Expected]:
         )
     )
     for p in w.people:
-        p.trainings.append(("3.0", w.as_of - timedelta(days=4)))
+        if p.delegation_end is None:
+            p.trainings.append(("3.0", w.as_of - timedelta(days=4)))
     return (
         expect("irb.protocol_version_not_approved")
         + expect("irb.consent_version_not_approved")

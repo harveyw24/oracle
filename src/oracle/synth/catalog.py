@@ -149,7 +149,10 @@ def expected_findings(world: World, documents: list[Document], ctx: AuditContext
             if p.delegation_end and p.delegation_end < ctx.activation_date:
                 continue
             if p.pi_authorized_on is None:
-                flag("delegation.pi_authorization_missing", who(p))
+                pending = ctx.authorization_pending(p.delegation_start)
+                flag(
+                    "delegation.pi_authorization_pending" if pending else "delegation.pi_authorization_missing", who(p)
+                )
             elif p.delegation_start < p.pi_authorized_on:
                 flag("delegation.authorized_after_start", who(p))
             if p.role not in (Role.PRINCIPAL_INVESTIGATOR, Role.SUB_INVESTIGATOR) and INVESTIGATOR_TASKS & set(p.tasks):

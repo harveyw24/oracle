@@ -70,6 +70,7 @@ CHECKS = _specs(
     ("equipment.id_mismatch", Tier.P2, "Calibration record does not match an inventoried asset"),
     ("form1572.irb_mismatch", Tier.P2, "IRB on Form 1572 differs from the approving IRB"),
     ("ib.missing", Tier.P2, "Investigator's Brochure missing"),
+    ("delegation.pi_authorization_pending", Tier.P3, "Delegation entry awaits PI authorization, recently started"),
     ("irb.approval_expiring_soon", Tier.P3, "IRB approval expires soon after activation"),
     ("license.expiring_soon", Tier.P3, "Medical license expires soon after activation"),
     ("lab.certificate_expiring_soon", Tier.P3, "Laboratory certification expires soon after activation"),

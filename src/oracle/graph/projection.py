@@ -222,6 +222,7 @@ def staff_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
             subject=subject,
             name=entry.name,
             authorized=bool(entry.pi_authorized),
+            pending=ctx.authorization_pending(entry.start_date),
             authorized_on=entry.pi_authorized_on if entry.pi_authorized else None,
             start=entry.start_date,
             investigator=entry.role in INVESTIGATOR_ROLES,

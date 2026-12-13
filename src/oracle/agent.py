@@ -38,6 +38,7 @@ ACTIONS = {
     "financial_disclosure.missing": "Obtain and file the investigator's financial disclosure form.",
     "delegation.log_missing": "Obtain and file the site's delegation of authority log.",
     "delegation.pi_authorization_missing": "Ask the PI to verify the delegation and document the authorization date.",
+    "delegation.pi_authorization_pending": "Ask the PI to initial and date the entry soon.",
     "training.gcp_missing": "Obtain the staff member's GCP certificate or arrange training and file the certificate.",
     "training.gcp_expired": "Arrange GCP refresher training and file a certificate valid at activation.",
     "training.gcp_expiring_soon": "Schedule GCP refresher training before the certificate expires.",

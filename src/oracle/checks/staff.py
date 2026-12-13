@@ -24,10 +24,12 @@ def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
     for entry in b.delegated(ctx.activation_date):
         subject = f"person:{person_key(entry.name)}"
         if not entry.pi_authorized:
+            pending = ctx.authorization_pending(entry.start_date)
             yield Finding(
-                check="delegation.pi_authorization_missing",
+                check="delegation.pi_authorization_pending" if pending else "delegation.pi_authorization_missing",
                 subject=subject,
-                message=f"Delegation of {entry.name} has no PI authorization",
+                message=f"Delegation of {entry.name} has no PI authorization"
+                + (f" yet ({ctx.as_of - entry.start_date} since start)" if pending else ""),
                 evidence=[log_path],
             )
         elif entry.pi_authorized_on and entry.start_date and entry.start_date < entry.pi_authorized_on:

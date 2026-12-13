@@ -12,15 +12,17 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from oracle.binder import same_version
+from oracle.binder import person_key, same_version
 from oracle.documents import (
     INVESTIGATOR_TASKS,
     ConsentForm,
+    DelegationLog,
     Document,
     IrbDetermination,
     IrbLetter,
     Other,
     Protocol,
+    ProtocolSignaturePage,
     Role,
     TrainingLog,
 )
@@ -86,6 +88,12 @@ def violations(documents: list[Document], as_of: date) -> list[str]:
         issue = next((d for (k, v), d in issued.items() if k == kind and same_version(v, version)), None)
         return issue if issue and day and day < issue else None
 
+    ended = {
+        person_key(e.name or ""): e.end_date
+        for log in _facts(documents, DelegationLog)
+        for e in log.entries
+        if e.end_date
+    }
     for doc in documents:
         f = doc.facts
         if isinstance(f, IrbLetter) and f.determination == IrbDetermination.APPROVED:
@@ -113,6 +121,11 @@ def violations(documents: list[Document], as_of: date) -> list[str]:
                         f"{doc.path}: {row.name} trained on protocol {row.protocol_version} "
                         f"on {row.training_date}, before it was issued {issue}"
                     )
+                if (end := ended.get(person_key(row.name or ""))) and row.training_date and row.training_date > end:
+                    found.append(f"{doc.path}: {row.name} trained on {row.training_date}, after leaving on {end}")
+        if isinstance(f, ProtocolSignaturePage) and f.signature and f.signature.signed_date:
+            if issue := before_issue("protocol", f.protocol_version, f.signature.signed_date):
+                found.append(f"{doc.path}: signed {f.signature.signed_date}, before protocol {issue} was issued")
     return found
 
 
@@ -215,4 +228,20 @@ def provenance_violations(binder: Path, documents: list[Document], world: World)
         found += [
             f"{doc.path}: identifier {i} comes from no fact" for i in PRINTED_IDS.findall(text) if i not in strings
         ]
+    return found
+
+
+def log_violations(binder: Path, documents: list[Document], world: World) -> list[str]:
+    """Every initialled log row must be signed by someone delegated on the row's date."""
+    found = []
+    for doc in documents:
+        if not (isinstance(doc.facts, Other) and "Log" in (doc.facts.description or "")):
+            continue
+        lines = read_pdf(binder / doc.path).splitlines()
+        for i, line in enumerate(lines):
+            for pattern, fmt in PRINTED_DATES.items():
+                if re.fullmatch(pattern, line.strip()) and i + 5 < len(lines) and lines[i + 5].strip().isupper():
+                    day, mark = datetime.strptime(line.strip(), fmt).date(), lines[i + 5].strip()
+                    if mark not in {p.initials for p in world.people if p.delegated_on(day)}:
+                        found.append(f"{doc.path}: {day} initialled {mark}, who was not delegated that day")
     return found

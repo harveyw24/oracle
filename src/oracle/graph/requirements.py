@@ -271,9 +271,16 @@ RULES = (
     Rule(
         "delegation.pi_authorization_missing",
         subject,
-        (match("delegate", subject=subject, name=name, authorized=False, path=path),),
+        (match("delegate", subject=subject, name=name, authorized=False, pending=False, path=path),),
         (path,),
         message="Delegation of {name} has no PI authorization",
+    ),
+    Rule(
+        "delegation.pi_authorization_pending",
+        subject,
+        (match("delegate", subject=subject, name=name, authorized=False, pending=True, path=path),),
+        (path,),
+        message="Delegation of {name} has no PI authorization yet",
     ),
     Rule(
         "training.gcp_missing",

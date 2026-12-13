@@ -485,11 +485,19 @@ def _monitoring_report(r: Renderer) -> list:
     ]
 
 
-def _temperature_log(r: Renderer, title: str, low: float, high: float) -> list:
+LOG_KEEPERS = {
+    "pharmacy": (Role.PHARMACIST, Role.COORDINATOR),
+    "freezer": (Role.LAB_TECHNICIAN, Role.NURSE, Role.COORDINATOR),
+}
+
+
+def _temperature_log(r: Renderer, title: str, low: float, high: float, keepers: tuple[Role, ...]) -> list:
+    """Daily readings, each initialled by someone delegated on that day, so no entry predates its keeper."""
     rows = []
     day = r.w.siv_date - timedelta(days=28)
     while day <= r.w.as_of:
-        if day.weekday() < 5:
+        on_duty = r.w.on_duty(day, keepers)
+        if day.weekday() < 5 and on_duty:
             reading = round(r.rng.uniform(low, high), 1)
             rows.append(
                 [
@@ -498,7 +506,7 @@ def _temperature_log(r: Renderer, title: str, low: float, high: float) -> list:
                     f"{round(reading - 0.6, 1)} °C",
                     f"{round(reading + 0.9, 1)} °C",
                     "OK",
-                    "".join(part[0] for part in r.w.person(Role.COORDINATOR).name.split()),
+                    r.rng.choice(on_duty).initials,
                 ]
             )
         day += timedelta(days=1)
@@ -517,9 +525,11 @@ def other(r: Renderer, f: Other) -> list:
     kind = f.description or ""
     builders = {
         "SIV Report": lambda: _monitoring_report(r),
-        "Temperature Log": lambda: _temperature_log(r, "TEMPERATURE LOG: PHARMACY REFRIGERATOR (2-8 °C)", 3.1, 6.4),
+        "Temperature Log": lambda: _temperature_log(
+            r, "TEMPERATURE LOG: PHARMACY REFRIGERATOR (2-8 °C)", 3.1, 6.4, LOG_KEEPERS["pharmacy"]
+        ),
         "Freezer Temperature Log": lambda: _temperature_log(
-            r, "TEMPERATURE LOG: ULTRA-LOW FREEZER (-70 °C OR COLDER)", -81.5, -76.0
+            r, "TEMPERATURE LOG: ULTRA-LOW FREEZER (-70 °C OR COLDER)", -81.5, -76.0, LOG_KEEPERS["freezer"]
         ),
         "Screening and Enrollment Log": lambda: _empty_log(
             "SCREENING AND ENROLLMENT LOG", ["Screen #", "Initials", "Date", "Eligible", "Rand #", "Reason"]

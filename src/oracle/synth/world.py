@@ -170,6 +170,13 @@ class Person(BaseModel):
     def is_investigator(self) -> bool:
         return self.role in (Role.PRINCIPAL_INVESTIGATOR, Role.SUB_INVESTIGATOR)
 
+    @property
+    def initials(self) -> str:
+        return f"{self.first[0]}{self.last[0]}".upper()
+
+    def delegated_on(self, day: date) -> bool:
+        return self.delegation_start <= day and (self.delegation_end is None or day <= self.delegation_end)
+
 
 class Lab(BaseModel):
     name: str
@@ -253,6 +260,10 @@ class World(BaseModel):
     @property
     def investigators(self) -> list[Person]:
         return [p for p in self.people if p.is_investigator]
+
+    def on_duty(self, day: date, roles: tuple[Role, ...]) -> list[Person]:
+        """People who may initial a record on `day`: delegated that day and in one of `roles`."""
+        return [p for p in self.people if p.role in roles and p.delegated_on(day)]
 
     def person(self, role: Role, index: int = 0) -> Person:
         return [p for p in self.people if p.role == role][index]

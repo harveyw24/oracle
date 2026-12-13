@@ -14,8 +14,9 @@ from pydantic import BaseModel
 from oracle.documents import Document
 from oracle.synth.build import build
 from oracle.synth.defects import DEFECTS, TRAPS, WORLD_DEFECTS, WORLD_TRAPS, Bench, Expected
+from oracle.synth.lint import lint
 from oracle.synth.render import render
-from oracle.synth.validate import clean_world_violations, provenance_violations, violations
+from oracle.synth.validate import clean_world_violations, log_violations, provenance_violations, violations
 from oracle.synth.world import World, generate
 
 
@@ -331,6 +332,8 @@ def make(spec: BinderSpec) -> tuple[Truth, World]:
     unknown |= {n for n, _ in spec.traps} - WORLD_TRAPS.keys() - TRAPS.keys()
     if unknown:
         raise ValueError(f"{spec.id}: unknown defects or traps {sorted(unknown)}")
+    if overlaps := lint([*spec.defects, *spec.traps]):
+        raise ValueError(f"{spec.id}: defects overlap: {overlaps}")
     world = generate(spec.seed, under_ind=spec.under_ind)
     if problems := clean_world_violations(world):
         raise ValueError(f"{spec.id}: clean world breaks invariants: {problems}")
@@ -372,6 +375,8 @@ def write(spec: BinderSpec, root: Path) -> Truth:
         render(world, doc, folder / "binder")
     if problems := provenance_violations(folder / "binder", truth.documents, world):
         raise ValueError(f"{spec.id}: printed values with no source: {problems[:5]}")
+    if problems := log_violations(folder / "binder", truth.documents, world):
+        raise ValueError(f"{spec.id}: log entries by staff who were not delegated: {problems[:5]}")
     (folder / "truth.json").write_text(truth.model_dump_json(indent=1))
     (folder / "manifest.json").write_text(world.model_dump_json(indent=1))
     return truth
