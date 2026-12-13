@@ -6,8 +6,8 @@ from pathlib import Path
 from oracle.checks import audit
 from oracle.context import AuditContext
 from oracle.extract import read_pdf
-from oracle.findings import CHECKS
 from oracle.synth.dataset import Truth
+from oracle.synth.truth.verify import check_tier, check_title, held_out_findings
 
 SEVERITIES = ("blocker", "critical", "important", "warning")
 SEVERITY_CLASS = {name: i + 1 for i, name in enumerate(SEVERITIES)}
@@ -38,16 +38,24 @@ def expected_rows(truth: Truth) -> list[dict]:
             "index": i,
             "check": label.check,
             "subject": label.subject,
-            "title": CHECKS[label.check].title,
-            "class": CHECKS[label.check].tier + 1,
+            "title": label.title or check_title(label.check),
+            "class": (label.tier if label.tier is not None else check_tier(label.check)) + 1,
         }
         for i, label in enumerate(truth.expected)
     ]
 
 
-def answer_key(truth: Truth) -> dict:
+def reference_findings(truth: Truth, context: AuditContext, world=None) -> list:
+    """The auditor's rules on truth documents plus the held-out verifiers on the manifest, when the key has one."""
+    findings = audit(truth.documents, context)
+    if world is not None:
+        findings += held_out_findings(world, truth.documents)
+    return findings
+
+
+def answer_key(truth: Truth, world=None) -> dict:
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
-    reference = {(f.check, f.subject): f for f in audit(truth.documents, context)}
+    reference = {(f.check, f.subject): f for f in reference_findings(truth, context, world)}
     rows = []
     for row in expected_rows(truth):
         finding = reference.get((row["check"], row["subject"]))

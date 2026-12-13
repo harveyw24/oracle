@@ -23,6 +23,8 @@ from oracle.graph.ontology import ontology
 from oracle.graph.profiles import ProfileId
 from oracle.synth.dataset import BLURBS, Truth, binder_dirs, load_truth
 from oracle.synth.defects import DEFECTS, TRAPS, WORLD_DEFECTS, WORLD_TRAPS
+from oracle.synth.truth import defects as held_out
+from oracle.synth.truth.verify import check_tier, check_title
 from oracle.web.ontology_graph import profile_graph
 from oracle.web.site_view import site_schema
 
@@ -254,7 +256,7 @@ ACRONYMS = {"bp", "ecg", "ekg", "irb", "cta", "ip", "pi", "cv", "gcp", "ib", "ed
 
 
 def ranked(truth: Truth) -> list:
-    return sorted(truth.expected, key=lambda e: (CHECKS[e.check].tier, e.check, e.subject))
+    return sorted(truth.expected, key=lambda e: (check_tier(e.check), e.check, e.subject))
 
 
 TRAP_LABELS = {
@@ -279,15 +281,26 @@ TRAP_LABELS = {
     "trained_on_approval_day": "Trained on the approval day",
     "unlisted_staff_documents": "Extra staff paperwork",
     "unsigned_1572_copy": "Unsigned 1572 copy beside the signed one",
+    "hazmat_near_limit": "Hazmat training near the three-year limit",
+    "hazmat_not_shipper": "Old hazmat certificate for a non-shipper",
 }
+HELD_OUT_ACTION = "Held-out issue type: no oracle check; see the answer key"
 
 
 def trap(name: str, target: str) -> Injection:
-    return Injection(name=name, target=target, note=injection_note(name), label=TRAP_LABELS[name])
+    return Injection(name=name, target=target, note=injection_note(name), label=TRAP_LABELS.get(name, name))
 
 
 def injection_note(name: str) -> str:
-    fn = {**DEFECTS, **WORLD_DEFECTS, **TRAPS, **WORLD_TRAPS}.get(name)
+    fn = {
+        **DEFECTS,
+        **WORLD_DEFECTS,
+        **TRAPS,
+        **WORLD_TRAPS,
+        **held_out.DEFECTS,
+        **held_out.WORLD_DEFECTS,
+        **held_out.TRAPS,
+    }.get(name)
     return (fn.__doc__ or "").split("\n")[0].strip() if fn else ""
 
 
@@ -295,7 +308,7 @@ def summarize(truth: Truth) -> BinderSummary:
     names = subject_names(truth.documents)
     tiers = {f"P{tier}": 0 for tier in range(4)}
     for e in truth.expected:
-        tiers[CHECKS[e.check].tier.name] += 1
+        tiers[check_tier(e.check).name] += 1
     spec = truth.spec
     return BinderSummary(
         id=spec.id,
@@ -313,8 +326,8 @@ def summarize(truth: Truth) -> BinderSummary:
         expected=[
             Brief(
                 check=e.check,
-                tier=CHECKS[e.check].tier.name,
-                title=CHECKS[e.check].title,
+                tier=check_tier(e.check).name,
+                title=check_title(e.check),
                 subject=subject_label(e.subject, names),
                 subject_id=e.subject,
             )
@@ -480,9 +493,9 @@ def ground_truth(truth: Truth) -> GroundTruth:
             check=e.check,
             subject=e.subject,
             subject_label=subject_label(e.subject, names),
-            tier=CHECKS[e.check].tier.name,
-            title=CHECKS[e.check].title,
-            action=CHECKS[e.check].action,
+            tier=check_tier(e.check).name,
+            title=check_title(e.check),
+            action=CHECKS[e.check].action if e.check in CHECKS else HELD_OUT_ACTION,
             documents=evidence(e.check, e.subject, truth.documents),
         )
         for e in ranked(truth)

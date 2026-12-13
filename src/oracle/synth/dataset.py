@@ -20,6 +20,7 @@ from oracle.synth.defects import DEFECTS, TRAPS, WORLD_DEFECTS, WORLD_TRAPS, Ben
 from oracle.synth.lint import lint
 from oracle.synth.render import render
 from oracle.synth.scan import rasterize, scanned
+from oracle.synth.truth import defects as held_out
 from oracle.synth.validate import (
     clean_world_violations,
     equipment_violations,
@@ -45,6 +46,9 @@ class BinderSpec(BaseModel):
     staffing: str = Field("standard", exclude_if=lambda value: value == "standard")
     long_documents: bool = Field(False, exclude_if=lambda value: not value)
     scans: int = Field(0, description="Paper records filed as image-only scans", exclude_if=lambda value: not value)
+    held_out: bool = Field(
+        False, description="File the records held-out issue types read (dataset v3)", exclude_if=lambda value: not value
+    )
     defects: list[tuple[str, str]] = []
     traps: list[tuple[str, str]] = []
     title: str = ""
@@ -646,10 +650,14 @@ SPECS = [
 
 
 def make(spec: BinderSpec) -> tuple[Truth, World]:
-    unknown = {n for n, _ in spec.defects} - WORLD_DEFECTS.keys() - DEFECTS.keys()
-    unknown |= {n for n, _ in spec.traps} - WORLD_TRAPS.keys() - TRAPS.keys()
+    world_defects, defects = WORLD_DEFECTS | held_out.WORLD_DEFECTS, DEFECTS | held_out.DEFECTS
+    world_traps, traps = WORLD_TRAPS | held_out.WORLD_TRAPS, TRAPS | held_out.TRAPS
+    unknown = {n for n, _ in spec.defects} - world_defects.keys() - defects.keys()
+    unknown |= {n for n, _ in spec.traps} - world_traps.keys() - traps.keys()
     if unknown:
         raise ValueError(f"{spec.id}: unknown defects or traps {sorted(unknown)}")
+    if not spec.held_out and (needs := {n for n, _ in [*spec.defects, *spec.traps]} & held_out.CLAIMS.keys()):
+        raise ValueError(f"{spec.id}: held-out defects {sorted(needs)} need held_out=True")
     if overlaps := lint([*spec.defects, *spec.traps]):
         raise ValueError(f"{spec.id}: defects overlap: {overlaps}")
     world = generate(
@@ -664,18 +672,20 @@ def make(spec: BinderSpec) -> tuple[Truth, World]:
     bench = Bench(world=world, docs=[], layout=spec.layout)
     expected: dict[int, list[Expected]] = {i: [] for i in range(len(spec.defects))}
     for name, target in spec.traps:
-        if name in WORLD_TRAPS:
-            WORLD_TRAPS[name](bench, target)
+        if name in world_traps:
+            world_traps[name](bench, target)
     for i, (name, target) in enumerate(spec.defects):
-        if name in WORLD_DEFECTS:
-            expected[i] += WORLD_DEFECTS[name](bench, target)
+        if name in world_defects:
+            expected[i] += world_defects[name](bench, target)
     bench.docs = build(world, spec.layout)
+    if spec.held_out:
+        held_out.attach(bench, spec.seed)
     for name, target in spec.traps:
-        if name in TRAPS:
-            TRAPS[name](bench, target)
+        if name in traps:
+            traps[name](bench, target)
     for i, (name, target) in enumerate(spec.defects):
-        if name in DEFECTS:
-            expected[i] += DEFECTS[name](bench, target)
+        if name in defects:
+            expected[i] += defects[name](bench, target)
     paths = [d.path for d in bench.docs]
     if spec.records and (problems := start_up_violations(bench.docs, world)):
         raise ValueError(f"{spec.id}: start-up records contradict the staff: {problems}")
@@ -725,6 +735,11 @@ def truth_path(binder_dir: Path) -> Path:
 
 def load_truth(binder_dir: Path) -> Truth:
     return Truth.model_validate_json(truth_path(binder_dir).read_text())
+
+
+def load_world(binder_dir: Path) -> World | None:
+    path = key_dir(binder_dir) / "manifest.json"
+    return World.model_validate_json(path.read_text()) if path.exists() else None
 
 
 def binder_dirs(root: Path, split: str) -> list[Path]:
