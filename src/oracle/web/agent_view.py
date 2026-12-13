@@ -62,6 +62,7 @@ STAGES = [
         ),
     },
 ]
+NATIVE_BASELINES = ("claude:claude-haiku-5-5", "codex:gpt-5.6-terra")
 ROLE_NOTES = {
     "extraction": "Reads each document into typed facts. Per document, schema-bound.",
     "auditor": "Runs the loop: triage, correction, review and the final list.",
@@ -134,6 +135,14 @@ def is_agent_session(session: dict) -> bool:
     return isinstance(command, list) and "--system-prompt" in command
 
 
+def session_kind(session: dict, identity: dict) -> str | None:
+    if is_agent_session(session):
+        return "agent"
+    if identity["kind"] == "native" and session.get("prompt") and isinstance(session.get("findings"), list):
+        return "native"
+    return None
+
+
 def list_agent_runs(root: Path) -> list[dict]:
     if not root.is_dir():
         return []
@@ -144,24 +153,31 @@ def list_agent_runs(root: Path) -> list[dict]:
         arms = []
         for arm in sorted(path for path in run.iterdir() if path.is_dir() and not path.is_symlink()):
             identity = arm_identity(arm.name, manifest)
-            if identity["kind"] != "agent":
+            if identity["kind"] == "plugin" or (identity["kind"] == "native" and arm.name not in NATIVE_BASELINES):
                 continue
             cases = []
             for binder in sorted(paths_with_suffix(arm, ".session.json")):
                 session = read_object(arm, f"{binder}.session.json")
-                if is_agent_session(session):
+                if session_kind(session, identity):
                     cases.append(
                         {
                             "binder": binder,
                             "issues": len(session.get("findings") or []),
-                            "cost_usd": session.get("session_cost_usd"),
+                            "cost_usd": session.get("session_cost_usd", session.get("cost_usd")),
                             "wall_seconds": session.get("wall_seconds"),
                             "error": bool(session.get("error")),
                         }
                     )
             if cases:
                 arms.append(
-                    {"name": arm.name, "version": identity["version"], "backend": identity["backend"], "cases": cases}
+                    {
+                        "name": arm.name,
+                        "kind": identity["kind"],
+                        "label": identity["label"],
+                        "version": identity["version"],
+                        "backend": identity["backend"],
+                        "cases": cases,
+                    }
                 )
         if arms:
             listing.append({"id": run.name, "split": manifest.get("split"), "arms": arms})
@@ -169,6 +185,19 @@ def list_agent_runs(root: Path) -> list[dict]:
 
 
 def token_usage(session: dict) -> list[dict]:
+    usage = session.get("usage")
+    if isinstance(usage, dict) and not session.get("model_usage"):
+        return [
+            {
+                "model": session.get("model"),
+                "input": usage.get("input_tokens"),
+                "output": usage.get("output_tokens"),
+                "cache_read": usage.get("cached_input_tokens"),
+                "cache_write": usage.get("cache_write_input_tokens"),
+                "thinking": usage.get("reasoning_output_tokens"),
+                "cost_usd": None,
+            }
+        ]
     return [
         {
             "model": model,
@@ -183,43 +212,97 @@ def token_usage(session: dict) -> list[dict]:
     ]
 
 
+NATIVE_ABSENT = {
+    "claude": {
+        "system_prompt": "No system prompt was passed. Claude Code's built-in default applies.",
+        "tools": "No Oracle tools. The session had only the CLI's Read, Glob and Grep, limited to the binder.",
+        "world_model": "No world model. The model sees the task text and the PDFs it reads.",
+        "verification": "No verification step. The first structured answer is the final answer.",
+    },
+    "codex": {
+        "system_prompt": "No system prompt was passed. The Codex CLI's own default applies.",
+        "tools": "No Oracle tools. The session had Codex's read-only shell and a helper that prints a PDF's text.",
+        "world_model": "No world model. The model sees the task text and the PDFs it reads.",
+        "verification": "No verification step. The first answer is the final answer.",
+    },
+}
+
+
+def native_trace(session: dict, identity: dict, command: list | None) -> dict:
+    schema = command_value(command, "--json-schema") if command else None
+    provider = session["model"].partition(":")[0] if session.get("model") else "claude"
+    return {
+        "builtin_tools": command_value(command, "--tools").split(",")
+        if command and command_value(command, "--tools")
+        else ["shell"],
+        "absent": NATIVE_ABSENT.get(provider, NATIVE_ABSENT["claude"]),
+        "answer_schema": json.loads(schema) if schema else None,
+        "auditor_model": command_value(command, "--model") if command else identity["backend"].partition(":")[2],
+    }
+
+
 def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     run = child(root, run_id)
     folder = child(run, model) if run else None
     if folder is None:
         return None
     session = read_object(folder, f"{binder_id}.session.json")
-    if not is_agent_session(session):
-        return None
     manifest = read_object(run, "manifest.json")
     identity = arm_identity(model, manifest)
-    recorded = manifest.get("agents", {}).get(model)
-    parsed = parse_spec(model)
-    version = recorded or (parsed[0].manifest() if parsed else {})
-    command = session["command"]
-    system_text = command_value(command, "--system-prompt") or ""
-    allowed = [value.removeprefix("mcp__oracle__") for value in command[command.index("--allowedTools") + 1 :]]
-    schema = command_value(command, "--json-schema")
+    kind = session_kind(session, identity)
+    if kind is None:
+        return None
     steps = trace_steps(session)
     for index, step in enumerate(steps):
         step["index"] = index
-    verifier_prompt = (PROMPTS / "verifier-v1.md").read_text().strip() if "pass" in version.get("verify", "") else None
-    return {
+    command = session.get("command")
+    common = {
         "run": run_id,
         "model": model,
         "binder": binder_id,
+        "kind": kind,
         "identity": identity,
+        "extraction_model": session.get("extraction_model"),
+        "user_message": session.get("prompt"),
+        "steps": steps,
+        "corrections": session.get("corrections") or [],
+        "checks_at_end": session.get("checks_at_end") or [],
+        "output": {"findings": session.get("findings"), "error": session.get("error")},
+        "usage": {
+            "wall_seconds": session.get("wall_seconds"),
+            "num_turns": session.get("num_turns"),
+            "session_cost_usd": session.get("session_cost_usd", session.get("cost_usd")),
+            "extraction_cost_usd": (session.get("extraction") or {}).get("cost_usd"),
+            "extraction_calls": (session.get("extraction") or {}).get("calls"),
+            "tool_cost_usd": session.get("tool_cost_usd"),
+            "models": token_usage(session),
+        },
+    }
+    if kind == "native":
+        return {
+            **common,
+            **native_trace(session, identity, command),
+            "version": {"name": None},
+            "system_prompt": None,
+            "tools": [],
+            "verification": None,
+        }
+    recorded = manifest.get("agents", {}).get(model)
+    parsed = parse_spec(model)
+    version = recorded or (parsed[0].manifest() if parsed else {})
+    system_text = command_value(command, "--system-prompt") or ""
+    allowed = [value.removeprefix("mcp__oracle__") for value in command[command.index("--allowedTools") + 1 :]]
+    schema = command_value(command, "--json-schema")
+    verifier_prompt = (PROMPTS / "verifier-v1.md").read_text().strip() if "pass" in version.get("verify", "") else None
+    return {
+        **common,
         "version": {
             key: version.get(key) for key in ("name", "parent", "changes", "tools", "skills", "verify", "cite")
         },
         "auditor_model": command_value(command, "--model"),
-        "extraction_model": session.get("extraction_model"),
-        "user_message": session.get("prompt"),
         "system_prompt": {"text": system_text, "sections": split_prompt(system_text)},
         "answer_schema": json.loads(schema) if schema else None,
         "tools": [tool for tool in tool_definitions() if tool["name"] in allowed],
-        "steps": steps,
-        "corrections": session.get("corrections") or [],
         "verification": {
             "mode": version.get("verify", "none"),
             "review_steps": [step["index"] for step in steps if step["tool"] == "review_issues"],
@@ -227,16 +310,5 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
             "pass": session.get("verification"),
             "draft_findings": session.get("draft_findings"),
             "verifier_prompt": verifier_prompt,
-        },
-        "checks_at_end": session.get("checks_at_end") or [],
-        "output": {"findings": session.get("findings"), "error": session.get("error")},
-        "usage": {
-            "wall_seconds": session.get("wall_seconds"),
-            "num_turns": session.get("num_turns"),
-            "session_cost_usd": session.get("session_cost_usd"),
-            "extraction_cost_usd": (session.get("extraction") or {}).get("cost_usd"),
-            "extraction_calls": (session.get("extraction") or {}).get("calls"),
-            "tool_cost_usd": session.get("tool_cost_usd"),
-            "models": token_usage(session),
         },
     }

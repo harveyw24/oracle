@@ -44,7 +44,35 @@ def write_session(tmp_path: Path) -> None:
     (arm / "dev-02.session.json").write_text(json.dumps(session))
     native = run / "claude:claude-haiku-5-5"
     native.mkdir()
-    (native / "dev-02.session.json").write_text(json.dumps({"prompt": "x", "findings": []}))
+    native_command = ["claude", "-p", "--model", "claude-haiku-5-5", "--tools", "Read,Glob,Grep", "--json-schema", "{}"]
+    (native / "dev-02.session.json").write_text(
+        json.dumps(
+            {
+                "model": "claude:claude-haiku-5-5",
+                "prompt": "Review this binder",
+                "command": native_command,
+                "findings": [{"title": "Missing CV", "severity": "critical", "documents": [], "description": "d"}],
+                "tool_calls": [{"tool": "Glob", "input": {"pattern": "**/*"}, "result": "a.pdf"}],
+                "model_usage": {"claude-haiku-5-5": {"inputTokens": 5, "outputTokens": 6, "costUSD": 0.02}},
+                "cost_usd": 0.02,
+                "wall_seconds": 9.0,
+            }
+        )
+    )
+    codex = run / "codex:gpt-5.6-terra"
+    codex.mkdir()
+    (codex / "dev-02.session.json").write_text(
+        json.dumps(
+            {
+                "model": "codex:gpt-5.6-terra",
+                "prompt": "Review this binder",
+                "findings": [],
+                "commands": [{"command": "rg --files", "exit_code": 0}],
+                "usage": {"input_tokens": 100, "output_tokens": 7, "reasoning_output_tokens": 3},
+                "wall_seconds": 12.0,
+            }
+        )
+    )
 
 
 def test_split_prompt_names_each_block_and_the_world_model():
@@ -59,9 +87,32 @@ def test_agent_runs_list_only_saved_agent_sessions(tmp_path):
     with TestClient(create_app(DATA, tmp_path)) as client:
         runs = client.get("/api/agent/runs").json()
     assert [r["id"] for r in runs] == ["agent-run"]
-    arm = runs[0]["arms"][0]
-    assert (arm["name"], arm["version"]) == (ARM, "v3")
-    assert arm["cases"] == [{"binder": "dev-02", "issues": 1, "cost_usd": 0.01, "wall_seconds": 3.5, "error": False}]
+    arms = {arm["name"]: arm for arm in runs[0]["arms"]}
+    assert list(arms) == [ARM, "claude:claude-haiku-5-5", "codex:gpt-5.6-terra"]
+    assert (arms[ARM]["version"], arms[ARM]["kind"]) == ("v3", "agent")
+    assert arms[ARM]["cases"] == [
+        {"binder": "dev-02", "issues": 1, "cost_usd": 0.01, "wall_seconds": 3.5, "error": False}
+    ]
+    assert [(arm["kind"], arm["version"]) for arm in runs[0]["arms"][1:]] == [("native", None), ("native", None)]
+    assert arms["claude:claude-haiku-5-5"]["cases"][0]["cost_usd"] == 0.02
+
+
+def test_native_arms_open_with_their_prompt_answer_and_missing_inputs_marked(tmp_path):
+    write_session(tmp_path)
+    with TestClient(create_app(DATA, tmp_path)) as client:
+        claude = client.get("/api/agent/runs/agent-run/models/claude:claude-haiku-5-5/binders/dev-02/trace").json()
+        codex = client.get("/api/agent/runs/agent-run/models/codex:gpt-5.6-terra/binders/dev-02/trace").json()
+    assert claude["kind"] == codex["kind"] == "native"
+    assert claude["user_message"] == "Review this binder"
+    assert claude["system_prompt"] is None and claude["tools"] == []
+    assert claude["builtin_tools"] == ["Read", "Glob", "Grep"]
+    assert set(claude["absent"]) == {"system_prompt", "tools", "world_model", "verification"}
+    assert claude["output"]["findings"][0]["title"] == "Missing CV"
+    assert claude["usage"]["models"][0]["input"] == 5
+    assert claude["usage"]["session_cost_usd"] == 0.02
+    assert codex["builtin_tools"] == ["shell"]
+    assert codex["steps"][0]["summary"] == "rg --files"
+    assert codex["usage"]["models"][0]["input"] == 100 and codex["usage"]["models"][0]["thinking"] == 3
 
 
 def test_trace_returns_model_inputs_steps_and_output_without_the_answer_key(tmp_path):
@@ -69,10 +120,7 @@ def test_trace_returns_model_inputs_steps_and_output_without_the_answer_key(tmp_
     with TestClient(create_app(DATA, tmp_path)) as client:
         response = client.get(f"/api/agent/runs/agent-run/models/{ARM}/binders/dev-02/trace")
         assert client.get(f"/api/agent/runs/agent-run/models/{ARM}/binders/dev-99/trace").status_code == 404
-        assert (
-            client.get("/api/agent/runs/agent-run/models/claude:claude-haiku-5-5/binders/dev-02/trace").status_code
-            == 404
-        )
+        assert client.get(f"/api/agent/runs/agent-run/models/{ARM}/binders/..%2Fdev-02/trace").status_code == 404
         assert client.get("/api/agent/runs/..%2Fx/models/m/binders/dev-02/trace").status_code == 404
     trace = response.json()
     assert trace["user_message"] == "What do we fix?"

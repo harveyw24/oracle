@@ -30,8 +30,8 @@ function agentCaseHash(view, run, arm, binder) {
 
 function pickCase(runs, rest) {
   const [runId, model, binder] = rest;
-  const run = runs.find((row) => row.id === runId) ?? runs[0];
-  const arm = run?.arms.find((row) => row.name === model) ?? run?.arms[0];
+  const run = runs.find((row) => row.id === runId) ?? runs.find((row) => row.arms.some((arm) => arm.kind === "agent")) ?? runs[0];
+  const arm = run?.arms.find((row) => row.name === model) ?? run?.arms.find((row) => row.kind === "agent") ?? run?.arms[0];
   const found = arm?.cases.find((row) => row.binder === binder) ?? arm?.cases[0];
   return found ? { run, arm, binder: found.binder } : null;
 }
@@ -73,7 +73,8 @@ function docLinks(binder, paths) {
 function issueCard(issue, index, binder) {
   return h("article", { class: "mt-card ag-issue" },
     h("div", { class: "finding-head" }, h("span", { class: "mt-rank" }, `#${index + 1}`), severityBadge(issue.severity), h("strong", {}, issue.title)),
-    issue.check ? h("p", { class: "small muted mono" }, issue.check) : h("p", { class: "small muted" }, "Model-only issue, no check behind it"),
+    issue.description ? h("p", { class: "ag-desc small" }, issue.description) : null,
+    issue.check ? h("p", { class: "small muted mono" }, issue.check) : issue.description ? null : h("p", { class: "small muted" }, "Model-only issue, no check behind it"),
     docLinks(binder, issue.documents),
     (issue.evidence ?? []).map((cite) => h("blockquote", { class: "ag-quote" }, `"${cite.quote}"`, h("span", { class: "small muted" }, ` ${basename(cite.path)} p.${cite.page}`))),
     issue.requirement ? h("p", { class: "small muted" }, `Requirement: ${issue.requirement.statement}`) : null);
@@ -96,13 +97,18 @@ function liveChatNotice() {
       "Saved runs hold one audit answer per binder and no follow-up turns. Live chat needs a session that keeps the audit run and answers through the harness, with a local Ollama model by default and a hosted model only after an explicit setting."));
 }
 
+function agentField(label, control) {
+  return h("label", { class: "cg-field" }, h("span", { class: "cg-field-label" }, label), control);
+}
+
 function armGroups(runs) {
   const groups = new Map();
   for (const run of runs) for (const arm of run.arms) {
     if (!groups.has(arm.name)) groups.set(arm.name, { arm, options: [] });
     groups.get(arm.name).options.push({ run, arm });
   }
-  return [...groups.values()];
+  const order = (group) => (group.arm.kind === "agent" ? 0 : 1);
+  return [...groups.values()].sort((a, b) => order(a) - order(b) || a.arm.label.localeCompare(b.arm.label, undefined, { numeric: true }));
 }
 
 function picker(runs, selected) {
@@ -117,11 +123,17 @@ function picker(runs, selected) {
       `${run.id} · ${arm.cases.length} ${arm.cases.length === 1 ? "binder" : "binders"}`)))));
   const binderSelect = h("select", { class: "cg-select", "aria-label": "Binder", onchange: (e) => go(selected.run, selected.arm, e.target.value) },
     selected.arm.cases.map((row) => h("option", { value: row.binder, selected: row.binder === selected.binder }, `${row.binder} · ${row.issues} issues`)));
-  return h("div", { class: "cg-toolbar" }, field("Binder", binderSelect), field("Agent run", armSelect));
+  return h("div", { class: "cg-toolbar" }, agentField("Binder", binderSelect), agentField("Agent run", armSelect));
 }
 
 function armLabel(arm) {
   return arm.version ? `Agent ${arm.version} · ${arm.backend}` : arm.label;
+}
+
+const isNative = (trace) => trace.kind === "native";
+
+function absentCard(title, note) {
+  return h("section", { class: "run-card ag-section ag-absent" }, h("div", { class: "ag-section-head" }, h("h2", {}, title), h("span", { class: "ag-tag" }, "not given to this arm")), h("p", { class: "small" }, note));
 }
 
 function responseBubble(trace, selected) {
@@ -130,12 +142,12 @@ function responseBubble(trace, selected) {
   const usage = trace.usage;
   return h("article", { class: "ag-bubble ag-response", tabindex: 0, role: "link", "aria-label": "Open the trace for this response",
     onclick: (e) => { if (!e.target.closest("a, button")) open(); }, onkeydown: (e) => { if (e.key === "Enter") open(); } },
-    h("div", { class: "ag-bubble-head" }, h("strong", {}, "Oracle"), h("span", { class: "chip" }, `agent ${trace.version.name ?? "?"}`), h("span", { class: "chip mono" }, trace.auditor_model ?? trace.model)),
+    h("div", { class: "ag-bubble-head" }, h("strong", {}, isNative(trace) ? "Native CLI" : "Oracle"), h("span", { class: "chip" }, isNative(trace) ? trace.identity.label : `agent ${trace.version.name ?? "?"}`), isNative(trace) ? null : h("span", { class: "chip mono" }, trace.auditor_model ?? trace.model)),
     trace.output.error ? h("p", { class: "bad" }, `The session ended with an error: ${trace.output.error}`) : null,
     issues.length ? h("p", {}, `${issues.length} ${issues.length === 1 ? "issue" : "issues"} to fix before activation, most urgent first.`) : h("p", { class: "muted" }, "The agent returned no issues."),
     h("div", { class: "mt-cards" }, issues.map((issue, i) => issueCard(issue, i, trace.binder))),
     h("div", { class: "ag-bubble-foot" },
-      chips([["tool calls", trace.steps.length], ["cost", money(usage.session_cost_usd)], ["latency", usage.wall_seconds != null ? `${usage.wall_seconds.toFixed(0)}s` : null]]),
+      chips([[isNative(trace) ? "steps" : "tool calls", trace.steps.length], ["cost", money(usage.session_cost_usd)], ["latency", usage.wall_seconds != null ? `${usage.wall_seconds.toFixed(0)}s` : null]]),
       h("button", { type: "button", class: "run-button small", onclick: open }, "How was this generated?")));
 }
 
@@ -253,25 +265,33 @@ function usageBody(trace) {
 
 const TRACE_NAV = [["inputs", "Inputs"], ["steps", "Tool calls"], ["verification", "Verification"], ["output", "Output"], ["usage", "Usage"]];
 
+function modelInputs(trace, version) {
+  const user = section("user-message", "User message", "sent to the model", explainer("user_message", version), h("pre", { class: "mt-pre ag-pre" }, trace.user_message ?? "Not saved."));
+  const schema = trace.answer_schema ? section("answer-schema", "Answer schema", "sent to the model", explainer("answer_schema", version), mtPre(JSON.stringify(trace.answer_schema, null, 2))) : null;
+  if (isNative(trace)) {
+    return [absentCard("System prompt", trace.absent.system_prompt), absentCard("World model", trace.absent.world_model), absentCard("Tool definitions", trace.absent.tools),
+      section("builtin-tools", "Built-in tools", "provided by the CLI", chips(trace.builtin_tools.map((tool) => ["tool", tool]))), user, schema];
+  }
+  const sections = trace.system_prompt.sections;
+  return [section("system-prompt", "System prompt", "sent to the model", explainer("system_prompt", version), promptSections(sections, version)),
+    section("world-model", "World model", "inside the system prompt", worldModel(sections, version)),
+    section("tools", "Tool definitions", "sent to the model", toolList(trace.tools, version)), user, schema];
+}
+
 function traceView(trace, selected) {
   const version = trace.version.name;
-  const sections = trace.system_prompt.sections;
+  const native = isNative(trace);
   return h("div", { class: "ag-trace" },
     h("div", { class: "ag-trace-head" },
       h("a", { href: agentCaseHash("chat", selected.run, selected.arm, selected.binder) }, "← Back to the response"),
-      h("h2", {}, `How agent ${version ?? "?"} answered ${trace.binder}`),
+      h("h2", {}, native ? `How ${trace.identity.label} answered ${trace.binder}` : `How agent ${version ?? "?"} answered ${trace.binder}`),
       chips([["run", trace.run], ["auditor", trace.auditor_model], ["extraction", trace.extraction_model], ["cost", money(trace.usage.session_cost_usd)],
         ["latency", trace.usage.wall_seconds != null ? `${trace.usage.wall_seconds.toFixed(0)}s` : null]]),
       h("nav", { class: "ag-jump" }, TRACE_NAV.map(([id, label]) => h("a", { href: "#", onclick: (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); } }, label)))),
-    h("div", { class: "ag-group", id: "inputs" }, h("h2", { class: "ag-group-title" }, "Model inputs"),
-      section("system-prompt", "System prompt", "sent to the model", explainer("system_prompt", version), promptSections(sections, version)),
-      section("world-model", "World model", "inside the system prompt", worldModel(sections, version)),
-      section("tools", "Tool definitions", "sent to the model", toolList(trace.tools, version)),
-      section("user-message", "User message", "sent to the model", explainer("user_message", version), h("pre", { class: "mt-pre ag-pre" }, trace.user_message ?? "Not saved.")),
-      trace.answer_schema ? section("answer-schema", "Answer schema", "sent to the model", explainer("answer_schema", version), mtPre(JSON.stringify(trace.answer_schema, null, 2))) : null),
-    h("div", { id: "steps" }, section("steps-body", "Tool calls", `${trace.steps.length} in order`, explainer("steps", version), stepCounts(trace.steps),
+    h("div", { class: "ag-group", id: "inputs" }, h("h2", { class: "ag-group-title" }, "Model inputs"), modelInputs(trace, version)),
+    h("div", { id: "steps" }, section("steps-body", native ? "Steps" : "Tool calls", `${trace.steps.length} in order`, explainer("steps", version), stepCounts(trace.steps),
       trace.steps.length ? h("div", { class: "mt-steps ag-steps" }, trace.steps.map((step, i) => modelTrace.step(step, i))) : h("p", { class: "muted" }, "No tool calls were saved."))),
-    h("div", { id: "verification" }, section("verification-body", "Verification", "code and model", verificationBody(trace))),
+    h("div", { id: "verification" }, native ? absentCard("Verification", trace.absent.verification) : section("verification-body", "Verification", "code and model", verificationBody(trace))),
     h("div", { id: "output" }, section("output-body", "Final output", "what the coordinator sees", explainer("output", version),
       (trace.output.findings ?? []).length ? h("div", { class: "mt-cards" }, trace.output.findings.map((issue, i) => issueCard(issue, i, trace.binder))) : h("p", { class: "muted" }, "No issues were returned."),
       gradingPanel(trace))),
