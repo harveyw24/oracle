@@ -496,9 +496,10 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         ("Form FDA 1572", "Delegation log"),
         (SECTION_6, FORM_1572),
         Chip("person", "D/E tasks on the 1572"),
-        condition="IND studies. Held by delegation.task_outside_role and form1572.subinvestigator_not_listed",
+        condition=IND_STUDIES,
         fm=(10,),
-        cites="R1, R17 (FAQ Q7, Q32-33). Any D or E delegate who is not a sub-investigator already fails "
+        cites="Held by delegation.task_outside_role and form1572.subinvestigator_not_listed. "
+        "R1, R17 (FAQ Q7, Q32-33). Any D or E delegate who is not a sub-investigator already fails "
         "task_outside_role, and a sub-investigator fails subinvestigator_not_listed, so a third check would "
         "only repeat one of them. Extending the task set to B and C needs a source.",
     ),
