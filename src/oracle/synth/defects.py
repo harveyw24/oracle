@@ -796,7 +796,8 @@ def unlisted_staff_documents(b: Bench, _: str) -> None:
 
 @world_trap
 def departed_staff(b: Bench, target: str) -> None:
-    """Someone leaves a day after starting. A role with no one else gets a replacement, so no task is orphaned."""
+    """Someone leaves a day after starting. A role with no one else gets a replacement, so no task is orphaned.
+    Their file stays complete: they performed delegated tasks, so a missing GCP certificate would be a true finding."""
     p = b.person(target)
     p.delegation_end = p.delegation_start + timedelta(days=1)
     if not [q for q in b.world.people if q.role == p.role and q is not p and q.delegation_end is None]:
@@ -820,11 +821,6 @@ def departed_staff(b: Bench, target: str) -> None:
                 }
             )
         )
-
-
-@registers(TRAPS, "departed_staff")
-def departed_staff_records(b: Bench, target: str) -> None:
-    b.drop(GcpCertificate, is_person(b.person(target)))
 
 
 @world_trap
@@ -1006,9 +1002,10 @@ def roster_no_unaffiliated(b: Bench, _: str) -> list[Expected]:
     return expect("irb.composition_invalid")
 
 
-@defect
+@world_defect
 def advertisement_unapproved(b: Bench, _: str) -> list[Expected]:
-    b.one(Advertisement).irb_approval_stamp_date = None
+    """The advertisement never went to the IRB, so no letter lists it and the filed copy is an unstamped draft."""
+    b.world.records.ad_submitted = False
     return expect("advertisement.not_irb_approved")
 
 

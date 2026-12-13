@@ -266,6 +266,7 @@ class RecordsPlan(BaseModel):
     insurance_limit_usd: int
     ad_medium: str
     ad_version_date: date
+    ad_submitted: bool = Field(True, description="The advertisement went to the IRB with the initial submission")
     material_date: date
     crf_date: date
     crf_protocol_version: str
