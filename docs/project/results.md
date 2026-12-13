@@ -356,3 +356,29 @@ Cost and seconds are not comparable: the v3 arm read extractions cached from ear
 **Spend:** about $5.3 in total: $1.0 extraction diagnosis, $1.5 dev sessions and extraction, $0.6 dev judge, $0.7 holdout, $0.24 holdout judge and overhead estimate.
 
 **Decision:** PRODUCTION is v4. Revert by setting `PRODUCTION = "v3"` in `agents.py`.
+
+## Dataset v2 spot checks (2026-12-13)
+
+These runs measure how hard dataset v2 (`data/v2`, [benchmark-v2.md](benchmark-v2.md)) is. The score is F2 of precision and tier-weighted recall with severity credit. Recall is weighted recall (the old score). FP counts false positives. The judge is Sonnet 5.5 throughout, and every auditor ran at @medium.
+
+| Round | Arm | Binders | Score | Recall | Found | FP | Auditor $ | Data state |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| v2-spot-1 | native Haiku | e03, e09, e14 | 0.513 | 0.678 | 18/30 | 12 | 1.16 | before scans |
+| v2-spot-2 | native Haiku | e05, e16 | 0.752 | 0.839 | 17/23 | 6 | 0.68 | before scans |
+| v2-spot-2 | agent v3 | e05, e16 | 0.950 | 0.946 | 20/23 | 0 | 0.27 | before scans |
+| v2-spot-terra | Terra 6.1 | e03, e05 | 0.699 | 0.771 | 14/22 | 5 | unmetered | before scans |
+| v2-spot-4 | agent v4 | e09, e14 | 0.914 | 1.000 | 19/19 | 9 | 0.26 | with scans, before the prose fix |
+
+- **Unjudged runs.** `v2-spot-3` (native Haiku and agent v3 on e09 and e14) hit its run cap after the auditor sessions, and the merge of agent v4 then changed the configuration, so it was never judged.
+- **Holdout baselines, paused on the owner's request.** `v2-holdout-haiku` audited g01 to g05 ($2.46; $0.40 to $0.67 per binder), then stopped at its run cap before g06 and was not judged. `v2-holdout-agents` was stopped after agent v4 had audited g01 to g03 ($0.46), with no agent v3 sessions and no judging.
+- **Agent v4's false positives.** All nine on e09 and e14 come from scanned records: "file has no extractable text, so no GCP certificate (or calibration, or disclosure) is recorded." Its recall is perfect, because every expected finding is rule-detectable once a record is read.
+- **Generator flaws.** Native Haiku and Terra false positives exposed five generator flaws, all fixed before the freeze:
+  - an older CV that told a different career;
+  - archive files filed inside another person's folder;
+  - protocol section 17 contradicting the unblinding procedure;
+  - a coin-flip simile against 2:1 randomization;
+  - contradictory injury-payment text.
+- **Remaining native false positives.** These are judgment calls: a site activation notice not filed, temperature-log weekend gaps, participant materials not relisted on later IRB letters, and a GCP certificate without a printed expiry.
+- **Cost per binder on v2.**
+  - Native Haiku: $0.30 to $0.67, plus about $0.04 for the judge.
+  - Agent v4: $0.12 to $0.17 all in. Extraction alone is $0.10 to $0.14 (`.cache/extract-cost`), inside the $0.25 target.
