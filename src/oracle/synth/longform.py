@@ -101,7 +101,8 @@ VISITS = ["Screening", "Day 1", "Wk 2", "Wk 4", "Wk 8", "Wk 12", "Wk 16", "Wk 24
 
 SPECIFICS = re.compile(
     r"\b\d+\s*:\s*\d+\b|interactive (voice|web)|\bIVRS\b|\bIWRS\b|\bweeks? \d+|\d+[ -]weeks?|\bday \d+|\d+ hours"
-    r"|\b(?:\w+|\d+)[- ](?:months?|weeks?|days?|years?)\b|\b\d+ ?%|primary (endpoint|analysis|efficacy)"
+    r"|\bserum\b|\burine\b|\bhcg\b|\b(?:\w+|\d+)[- ](?:months?|weeks?|days?|years?)\b|\b\d+ ?%"
+    r"|primary (endpoint|analysis|efficacy)"
     r"|\boral(ly)?\b|by mouth|tablet|capsule|intravenous|\binfus|inject|\bvein\b|subcutaneous",
     re.IGNORECASE,
 )
@@ -480,6 +481,8 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
     signed = f.signature.signed_date.year if f.signature and f.signature.signed_date else year
     graduated = person.degree_year if person else signed - rng.randint(4, 12)
     start = person.site_start_year if person else signed
+    if person and person.role == Role.PRINCIPAL_INVESTIGATOR:
+        start = min(start, w.approval(IrbReview.INITIAL).letter_date.year)
     earlier = POSITIONS.get(position, ["Staff"])[1:]
     history = [[f"{start}-present", w.site_name, position]]
     bounds = [start - round((start - graduated) * i / max(len(earlier), 1)) for i in range(len(earlier) + 1)]
@@ -577,18 +580,16 @@ def _monitoring_report(r: Renderer) -> list:
     ]
 
 
-LOG_KEEPERS = {
-    "pharmacy": (Role.PHARMACIST, Role.COORDINATOR),
-    "freezer": (Role.LAB_TECHNICIAN, Role.NURSE, Role.COORDINATOR),
-}
+LOG_TASKS = {"pharmacy": "M", "freezer": "K"}
 
 
-def _temperature_log(r: Renderer, title: str, low: float, high: float, keepers: tuple[Role, ...]) -> list:
-    """Daily readings, each initialled by someone delegated on that day, so no entry predates its keeper."""
+def _temperature_log(r: Renderer, title: str, low: float, high: float, kind: EquipmentKind, task: str) -> list:
+    """Daily readings, each initialled by someone delegated that day with the storage task."""
+    asset = next(a for a in r.w.assets if a.kind == kind)
     rows = []
     day = r.w.siv_date - timedelta(days=28)
     while day <= r.w.as_of:
-        on_duty = r.w.on_duty(day, keepers)
+        on_duty = r.w.on_duty(day, task)
         if day.weekday() < 5 and on_duty:
             reading = round(r.rng.uniform(low, high), 1)
             rows.append(
@@ -604,6 +605,7 @@ def _temperature_log(r: Renderer, title: str, low: float, high: float, keepers: 
         day += timedelta(days=1)
     return [
         para(title, H1),
+        kv([("Asset ID", asset.asset_id), ("Equipment", asset.description), ("Serial number", asset.serial)]),
         grid(["Date", "Current", "Min", "Max", "Status", "Initials"], rows),
     ]
 
@@ -726,10 +728,10 @@ def other(r: Renderer, f: Other) -> list:
         "Site Contact List": lambda: _site_contacts(r),
         "IRB Registration and Roster": lambda: _irb_roster(r),
         "Temperature Log": lambda: _temperature_log(
-            r, "TEMPERATURE LOG: PHARMACY REFRIGERATOR (2-8 °C)", 3.1, 6.4, LOG_KEEPERS["pharmacy"]
+            r, "TEMPERATURE LOG: PHARMACY REFRIGERATOR (2-8 °C)", 3.1, 6.4, EquipmentKind.REFRIGERATOR, "M"
         ),
         "Freezer Temperature Log": lambda: _temperature_log(
-            r, "TEMPERATURE LOG: ULTRA-LOW FREEZER (-70 °C OR COLDER)", -81.5, -76.0, LOG_KEEPERS["freezer"]
+            r, "TEMPERATURE LOG: ULTRA-LOW FREEZER (-70 °C OR COLDER)", -81.5, -76.0, EquipmentKind.FREEZER, "K"
         ),
         "Screening and Enrollment Log": lambda: _empty_log(
             r,

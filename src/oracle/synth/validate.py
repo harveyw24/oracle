@@ -200,6 +200,9 @@ def clean_world_violations(w: World) -> list[str]:
         not any("J" in p.tasks for p in w.people) or EquipmentKind.BP_MONITOR in w.required_equipment,
         "vital signs are delegated but the site holds no blood pressure monitor",
     )
+    for version, signed_on in w.protocol_signed.items():
+        stamp = min((a.letter_date for a in w.approvals if a.protocol_version == version), default=None)
+        need(stamp is None or signed_on <= stamp, f"protocol {version} was signed after the IRB approved it")
     mail = w.correspondence
     need(
         mail["cda_signed"] < mail["welcome_letter"] < w.siv_date and mail["siv_confirmation"] < w.siv_date,
@@ -276,8 +279,9 @@ def log_violations(binder: Path, documents: list[Document], world: World) -> lis
             for pattern, fmt in PRINTED_DATES.items():
                 if re.fullmatch(pattern, line.strip()) and i + 5 < len(lines) and lines[i + 5].strip().isupper():
                     day, mark = datetime.strptime(line.strip(), fmt).date(), lines[i + 5].strip()
-                    if mark not in {p.initials for p in world.people if p.delegated_on(day)}:
-                        found.append(f"{doc.path}: {day} initialled {mark}, who was not delegated that day")
+                    task = "K" if "Freezer" in doc.facts.description else "M"
+                    if mark not in {p.initials for p in world.on_duty(day, task)}:
+                        found.append(f"{doc.path}: {day} initialled {mark}, who did not hold task {task} that day")
     return found
 
 

@@ -308,9 +308,9 @@ class World(BaseModel):
     def investigators(self) -> list[Person]:
         return [p for p in self.people if p.is_investigator]
 
-    def on_duty(self, day: date, roles: tuple[Role, ...]) -> list[Person]:
-        """People who may initial a record on `day`: delegated that day and in one of `roles`."""
-        return [p for p in self.people if p.role in roles and p.delegated_on(day)]
+    def on_duty(self, day: date, task: str) -> list[Person]:
+        """People who may initial a record on `day`: delegated that day with the task code the record needs."""
+        return [p for p in self.people if task in p.tasks and p.delegated_on(day)]
 
     def person(self, role: Role, index: int = 0) -> Person:
         return [p for p in self.people if p.role == role][index]
@@ -504,6 +504,7 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         "clinical_operations_manager": f"{staff.first_name()} {staff.last_name()}",
         "clinical_research_associate": f"{staff.first_name()} {staff.last_name()}",
     }
+    rng_sign = random.Random(f"{seed}:protocol-signed").randint(2, 12)
     protocol_versions = [("1.0", v1), ("2.0", v2)]
     consent_versions = [("1.0", v1 + timedelta(days=10)), ("2.0", v2 + timedelta(days=7))]
 
@@ -525,6 +526,7 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
             approval(IrbReview.CONTINUING_REVIEW, continuing_review, continuing_review + timedelta(days=364))
         )
     approvals.sort(key=lambda a: a.letter_date)
+    v2_signed = min(v2 + timedelta(days=rng_sign), *(a.letter_date for a in approvals if a.protocol_version == "2.0"))
     return World(
         seed=seed,
         as_of=as_of,
@@ -546,7 +548,10 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         irb_name=irb_name,
         irb_address=irb_address,
         approvals=approvals,
-        protocol_signed={"1.0": initial - timedelta(days=10), "2.0": siv - timedelta(days=3)},
+        protocol_signed={
+            "1.0": initial - timedelta(days=10),
+            "2.0": v2_signed,
+        },
         form1572_signed=amendment_approval + timedelta(days=5),
         disclosures_signed=amendment_approval + timedelta(days=7),
         siv_date=siv,
