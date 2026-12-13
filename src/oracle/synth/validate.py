@@ -250,6 +250,7 @@ def start_up_world_violations(w: World) -> list[str]:
     need(
         mail["cda_signed"] < plan.site_selection_visit < mail["welcome_letter"], "site selection visit is out of order"
     )
+    need(plan.site_selection_report < initial, "site was selected after the IRB approved it")
     need(
         plan.site_selection_visit < plan.site_selection_report <= plan.budget_date < plan.cta_executed,
         "selection report, budget and agreement are out of order",

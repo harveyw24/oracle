@@ -1,6 +1,6 @@
-# Dataset v5: the frozen benchmark candidate
+# Benchmark dataset v1 (generator refresh v5)
 
-Branch `refresh` (cut from `harder-binders`). This is the final refresh before the benchmark is frozen. It replaces the three folders `data/dev`, `data/hard` and `data/holdout` with two splits, **18 dev and 6 holdout binders**, a 3:1 ratio. Every binder has the start-up records switched on (`records=True`), so every check can fire. Holdout binders use worlds (seeds 201 to 206) that no dev binder uses. The freeze itself is not done: see [Freeze](#freeze).
+Branch `refresh` (cut from `harder-binders`). This is the final refresh before the benchmark is frozen. It replaces the three folders `data/dev`, `data/hard` and `data/holdout` with two splits, **18 dev and 6 holdout binders**, a 3:1 ratio. Every binder has the start-up records switched on (`records=True`), so every check can fire. Holdout binders use worlds (seeds 201 to 206) that no dev binder uses. Frozen as benchmark dataset **v1** on 2026-12-13: see [Freeze](#freeze).
 
 ## Layout
 
@@ -320,4 +320,8 @@ No Codex or Terra calls were made, and nothing was run on holdout.
 
 ## Freeze
 
-`python -m oracle.synth.freeze write` records `data/freeze.json`: a sha256 of every file under `data/holdout` and `data/keys` (517 files). `python -m oracle.synth.freeze check` and `tests/test_freeze.py` fail on any added, removed or changed file once the manifest exists. **The manifest is written but not committed.** The coordinator and the user review the binders first. To freeze: regenerate, rerun the gates, `python -m oracle.synth.freeze write`, and commit `data/freeze.json`.
+`python -m oracle.synth.freeze write data v1` records `data/freeze.json`: the dataset name, the freeze date and a sha256 of every file under `data/holdout` and `data/keys` (517 files). `tests/test_freeze.py` fails on any added, removed or changed file. Calibrate stamps each run's manifest with the dataset name and a fingerprint of the manifest, so a run says which edition of v1 it was graded on.
+
+Before the freeze the site selection visit, CDA, welcome letter, budget and agreements moved before the IRB's initial approval (the CDA is now drawn 60 to 120 days before it, not before the SIV), and `clean_world_violations` rejects a site selected after its IRB approval. Truth replay, the leak scan and determinism passed after the change. The Haiku spot check was not rerun: only start-up dates moved.
+
+**Editing v1.** v1 stays the benchmark. A defect found later is fixed in v1: regenerate, rerun the gates, `freeze write data v1`, commit, and rerun the evals the change affects (ask before any large run). Runs on the earlier edition then show a different fingerprint.

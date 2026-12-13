@@ -50,7 +50,7 @@ def test_the_clean_binder_reports_nothing_and_holds_every_record_type():
 
 @pytest.mark.parametrize(
     "field,shift",
-    [("cta_executed", 400), ("ip_ship_date", -60), ("insurance_end", -900), ("system_manual_date", 400)],
+    [("cta_executed", 900), ("ip_ship_date", -60), ("insurance_end", -900), ("system_manual_date", 400)],
 )
 def test_validator_rejects_incoherent_start_up_dates(field, shift):
     world = generate(116, records=True)

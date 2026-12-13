@@ -622,7 +622,7 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None, re
     }
     letters = random.Random(f"{seed}:correspondence")
     correspondence = {
-        "cda_signed": (cda := siv - timedelta(days=letters.randint(60, 120))),
+        "cda_signed": (cda := initial - timedelta(days=letters.randint(60, 120))),
         "welcome_letter": cda + timedelta(days=letters.randint(14, 30)),
         "siv_confirmation": siv - timedelta(days=letters.randint(14, 30)),
         "ip_notice": as_of - timedelta(days=letters.randint(0, 4)),

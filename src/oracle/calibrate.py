@@ -38,6 +38,7 @@ from oracle.isolation import auditor_workspace
 from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama, connect, strict_schema
 from oracle.naive import binder_text
 from oracle.session_log import SIDECAR_SUFFIX
+from oracle.synth import freeze
 from oracle.synth.dataset import SPLITS, Truth, binder_dirs, load_truth, truth_path
 
 MAX_SESSION_USD = 3.0
@@ -805,6 +806,7 @@ def main() -> None:
     manifest = {
         "protocol": "contextual-directory-grounded-grading-v1",
         "split": args.split,
+        **({"dataset": found} if (found := freeze.dataset(args.data)) else {}),
         "models": models,
         "judge": args.judge,
         **({"plugin_conditions": conditions} if conditions else {}),
