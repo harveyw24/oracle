@@ -6,9 +6,11 @@ from oracle.binder import (
     lab_key,
     person_key,
     protocol_key,
+    roster_gaps,
     same_address,
     same_lab_name,
     same_site_name,
+    system_duties,
     version_key,
 )
 from oracle.clia import ranges_gaps, waiver_gaps
@@ -24,6 +26,7 @@ from oracle.documents import (
     FinancialDisclosure,
     GcpCertificate,
     InvestigatorBrochure,
+    IpLabel,
     IrbDetermination,
     IrbLetter,
     IrbReview,
@@ -32,7 +35,9 @@ from oracle.documents import (
     MedicalLicense,
     ProtocolSignaturePage,
     Role,
+    SystemTrainingLog,
     TrainingLog,
+    UnblindingProcedure,
 )
 from oracle.graph.contract import Record, fact
 from oracle.sponsor import apply_sponsor
@@ -349,6 +354,40 @@ def equipment_records(binder: Binder) -> Iterator[Record]:
         yield fact("inventory_asset", asset=identifier, path=path)
 
 
+def start_up_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
+    if binder.start_up_file:
+        yield fact("start_up_file")
+    if binder.roster and (gaps := roster_gaps(binder.roster[1].members)):
+        yield fact("roster_gap", path=binder.roster[0].path, gaps="; ".join(gaps))
+    for doc, _ in binder.advertisements:
+        yield fact("advertisement_gap", path=doc.path)
+    for doc, agreement in binder.agreements:
+        signers = (agreement.institution_signature, agreement.counterparty_signature)
+        yield fact("cta", path=doc.path, executed=all(s is not None and s.signed for s in signers))
+    if binder.blinded:
+        yield fact("blinded_study", path=binder.protocol[0].path)
+    for doc, _ in binder.of(UnblindingProcedure):
+        yield fact("unblinding_procedure", path=doc.path)
+    for entry in binder.delegated(ctx.activation_date):
+        key = person_key(entry.name)
+        for system in system_duties(entry.tasks):
+            yield fact("system_duty", subject=f"person:{key}", name=entry.name, system=system)
+    for doc, log in binder.of(SystemTrainingLog):
+        for row in log.entries:
+            if row.name and row.system:
+                yield fact(
+                    "system_training",
+                    subject=f"person:{person_key(row.name)}",
+                    name=row.name,
+                    system=row.system,
+                    trained_on=row.training_date,
+                    access=row.access_granted_date,
+                    path=doc.path,
+                )
+    for doc, label in binder.of(IpLabel):
+        yield fact("ip_label", path=doc.path, caution=bool(label.caution_statement))
+
+
 def project(documents: list[Document], ctx: AuditContext) -> list[Record]:
     ctx = apply_sponsor(documents, ctx)
     binder = Binder(documents)
@@ -367,4 +406,5 @@ def project(documents: list[Document], ctx: AuditContext) -> list[Record]:
         *staff_records(binder, ctx),
         *laboratory_records(binder),
         *equipment_records(binder),
+        *start_up_records(binder, ctx),
     ]

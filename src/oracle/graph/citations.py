@@ -117,3 +117,41 @@ RANGES = appendix_c("Normal value(s)/range(s) for medical/laboratory/technical p
 EQUIPMENT = appendix_c("Records demonstrating fitness for purpose (e.g., maintenance and calibration) for equipment")
 SUB_I = faq_1572("sub-investigators: individuals who make a direct and significant contribution to the data")
 SECTION_4 = faq_1572('Section 4: labs "directly contributing to or supporting the clinical study"')
+
+IRB_COMPOSITION = cfr(
+    21,
+    "56.107",
+    "at least five members; at least one scientific and one nonscientific member; at least one member not "
+    "otherwise affiliated with the institution",
+)
+RECRUITING = Citation(
+    "guideline",
+    "FDA Information Sheet: Recruiting Study Subjects",
+    '"Advertisements should be reviewed and approved by the IRB as part of the package for initial review"',
+    "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/recruiting-study-subjects",
+)
+LABEL_STATEMENT = cfr(
+    21, "312.6(a)", '"Caution: New Drug--Limited by Federal (or United States) law to investigational use."'
+)
+E6_UNBLINDING = e6(
+    "Annex 1, section 2.11: the investigator should be prepared and capable from the start of the trial to perform "
+    "unblinding without undue delay"
+)
+E6_AGREEMENTS = e6(
+    "Annex 1, section 3.6.1: agreements with the investigator/institution documented prior to initiating"
+)
+E6_SYSTEM_TRAINING = e6(
+    "Annex 1, section 4.3.2: those using computerised systems are appropriately trained in their use"
+)
+SITE_ACTIVATION_POLICY = Citation(
+    "practice",
+    "NCI CCR, Clinical Site Activation Policy 206 R5",
+    "a site is activated after all pertinent agreements have been fully executed",
+    "https://ccrod.cancer.gov/confluence/download/attachments/195297678/206%20R5%20Clinical%20Site%20Activation%20Policy.pdf",
+)
+SYSTEM_ACCESS_PRACTICE = Citation(
+    "practice",
+    "Oracle InForm User Management Tool: regulatory requirements",
+    "a user is marked trained before account details are distributed",
+    "https://docs.oracle.com/en/industries/life-sciences/user-management-tool/user-guide/regulatory-requirements-umt.html",
+)

@@ -321,6 +321,15 @@ KIND_CONCEPTS = {
     "versioned_document": ["ProtocolVersion", "ConsentVersion", "IbEdition"],
     "name_conflict": ["Person"],
     "unknown_lab_ranges": ["ranges_for"],
+    "start_up_file": ["Study"],
+    "roster_gap": ["Irb"],
+    "advertisement_gap": ["Irb"],
+    "cta": ["Study"],
+    "blinded_study": ["ProtocolVersion"],
+    "unblinding_procedure": ["Study"],
+    "system_duty": ["delegated"],
+    "system_training": ["trained_on"],
+    "ip_label": ["Study"],
 }
 
 

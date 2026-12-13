@@ -9,8 +9,12 @@ from functools import cached_property
 from pydantic import BaseModel
 
 from oracle.documents import (
+    START_UP_RECORDS,
+    SYSTEM_TASKS,
     TASKS,
     Address,
+    Advertisement,
+    Agreement,
     ConsentForm,
     CurriculumVitae,
     DelegationEntry,
@@ -22,7 +26,9 @@ from oracle.documents import (
     InvestigatorBrochure,
     IrbDetermination,
     IrbLetter,
+    IrbMember,
     IrbReview,
+    IrbRoster,
     LabCertificate,
     MedicalLicense,
     NamedSite,
@@ -181,6 +187,29 @@ def same_version(a: str | None, b: str | None) -> bool:
     return bool(ka) and strip(ka) == strip(kb)
 
 
+BLINDED = re.compile(r"\b(?:single|double|triple)[- ]blind|\bblinded\b|\bmasked\b", re.IGNORECASE)
+MIN_IRB_MEMBERS = 5
+
+
+def roster_gaps(members: list[IrbMember]) -> list[str]:
+    """What 21 CFR 56.107(a), (c) and (d) require of a board that its roster does not show."""
+    voting = [m for m in members if m.voting is not False]
+    gaps = []
+    if len(voting) < MIN_IRB_MEMBERS:
+        gaps.append(f"{len(voting)} voting members, fewer than {MIN_IRB_MEMBERS}")
+    if not any(m.scientific is True for m in voting):
+        gaps.append("no scientific member")
+    if not any(m.scientific is False for m in voting):
+        gaps.append("no nonscientific member")
+    if not any(m.affiliated is False for m in voting):
+        gaps.append("no member unaffiliated with the institution")
+    return gaps
+
+
+def system_duties(tasks: list[str]) -> list[str]:
+    return [system for system, codes in SYSTEM_TASKS.items() if set(codes) & set(tasks)]
+
+
 @dataclass(frozen=True)
 class Person:
     key: str
@@ -229,6 +258,32 @@ class Binder:
         if signed:
             return max(signed, key=lambda pair: pair[1].signature.signed_date)
         return forms[0] if forms else None
+
+    @cached_property
+    def start_up_file(self) -> bool:
+        """Whether the binder carries the Appendix C start-up records, so that a missing one is reportable."""
+        return any(isinstance(d.facts, START_UP_RECORDS) for d in self.documents)
+
+    @cached_property
+    def blinded(self) -> bool:
+        return bool(self.protocol and BLINDED.search(self.protocol[1].title or ""))
+
+    @cached_property
+    def roster(self) -> tuple[Document, IrbRoster] | None:
+        return max(self.of(IrbRoster), key=lambda pair: pair[1].effective_date or date.min, default=None)
+
+    @cached_property
+    def agreements(self) -> list[tuple[Document, Agreement]]:
+        return [(d, f) for d, f in self.of(Agreement) if f.kind == "clinical_trial_agreement"]
+
+    @cached_property
+    def advertisements(self) -> list[tuple[Document, Advertisement]]:
+        """Advertisements whose approval stamp is absent or predates the version printed on them."""
+        return [
+            (d, f)
+            for d, f in self.of(Advertisement)
+            if not f.irb_approval_stamp_date or (f.version_date and f.irb_approval_stamp_date < f.version_date)
+        ]
 
     @cached_property
     def delegation_log(self) -> tuple[Document, DelegationLog] | None:
