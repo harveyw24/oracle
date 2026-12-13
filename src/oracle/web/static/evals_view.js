@@ -289,10 +289,14 @@ function progressChart(bench, info) {
   const names = bench.versions.map((v) => v.name);
   const datasets = info.versions.map((d, i) => ({ ...d, color: DATASET_COLORS[i % DATASET_COLORS.length] }));
   const here = datasets.find((d) => d.name === info.current);
-  const width = 1500, height = 250, left = 40, right = 170, top = 14, bottom = 40;
+  const width = Math.max(640, (document.querySelector("#content")?.clientWidth ?? 1500) - 110), height = 240, left = 44, right = 130, top = 14, bottom = 40;
   const slot = (width - left - right) / names.length;
+  const values = [...datasets.flatMap((d) => d.progress.map((p) => p.score)), ...(here?.baselines ?? []).map((b) => b.score)].filter((v) => v != null);
+  const low = Math.max(0, Math.floor((Math.min(1, ...values) - 0.05) * 10) / 10);
+  const ticks = Array.from({ length: Math.round((1 - low) / 0.1) + 1 }, (_, i) => Math.round((low + i * 0.1) * 10) / 10)
+    .filter((v, i, all) => all.length <= 6 || i % 2 === (all.length - 1) % 2);
   const x = (i) => left + slot * (i + 0.5);
-  const y = (v) => top + (1 - v) * (height - top - bottom);
+  const y = (v) => top + ((1 - v) / (1 - low || 1)) * (height - top - bottom);
   const production = new Set(datasets.flatMap((d) => d.progress.filter((p) => p.production).map((p) => p.version)));
   const lines = datasets.map((d) => {
     const byVersion = new Map(d.progress.map((p) => [p.version, p]));
@@ -318,9 +322,9 @@ function progressChart(bench, info) {
       svg("line", { x1: left, x2: width - right, y1: y(b.score), y2: y(b.score) }),
       svg("text", { x: width - right + 6, y: ly, class: "ev-progress-baseline-label" }, `${b.label.split(" · ").pop()} ${pct(b.score)}`));
   });
-  const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, class: "ev-chart", role: "img", "aria-label": "Holdout score by agent version, one line per dataset" },
-    [0, 0.25, 0.5, 0.75, 1].map((v) => svg("g", {},
-      svg("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), class: v ? "ev-grid-line" : "ev-axis" }),
+  const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, width, height, class: "ev-chart ev-progress-chart", role: "img", "aria-label": "Holdout score by agent version, one line per dataset" },
+    ticks.map((v) => svg("g", {},
+      svg("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), class: v > low ? "ev-grid-line" : "ev-axis" }),
       svg("text", { x: left - 6, y: y(v) + 3.5, class: "ev-axis-label", "text-anchor": "end" }, pct(v)))),
     names.map((name, i) => svg("text", { x: x(i), y: height - bottom + 16, class: "ev-axis-label ev-progress-tick", "text-anchor": "middle" }, name)),
     names.map((name, i) => production.has(name) ? svg("text", { x: x(i), y: height - bottom + 29, class: "ev-axis-label", "text-anchor": "middle" }, "production") : null),
@@ -334,17 +338,15 @@ function progressChart(bench, info) {
     chart);
 }
 
+const ARM_COLUMNS = ["Score", "Weighted recall", "Precision", "False positives", "Severity accuracy", "Cost / binder", "Latency / binder"];
+
 function armStats(arm) {
   const m = arm.metrics;
-  const stat = (label, value, note) => h("div", { class: "ev-stat" }, h("span", { class: "stat-label" }, label), h("span", { class: "ev-stat-value" }, value),
-    note ? h("span", { class: "stat-note" }, note) : null);
   const fmt = (key) => (m[key] == null ? "n/a" : METRIC[key].format(m[key]));
-  return [
-    stat("Score", fmt("score")), stat("Weighted recall", fmt("weighted_recall")), stat("Precision", fmt("precision")),
-    stat("False positives", m.false_positives == null ? "n/a" : String(Math.round(m.false_positives * 10) / 10),
-      m.false_positives_per_binder == null ? null : `${m.false_positives_per_binder.toFixed(2)} per binder`),
-    stat("Severity accuracy", fmt("severity_accuracy")), stat("Cost per binder", fmt("usd_per_binder")), stat("Latency per binder", fmt("seconds_per_binder")),
-  ];
+  const fp = m.false_positives == null ? "n/a" : String(Math.round(m.false_positives * 10) / 10);
+  const perBinder = m.false_positives_per_binder == null ? null : h("span", { class: "muted small" }, ` (${m.false_positives_per_binder.toFixed(1)}/binder)`);
+  return [fmt("score"), fmt("weighted_recall"), fmt("precision"), [fp, perBinder], fmt("severity_accuracy"), fmt("usd_per_binder"), fmt("seconds_per_binder")]
+    .map((value, i) => h("span", { class: `ev-cell${i === 0 ? " ev-cell-score" : ""}` }, value));
 }
 
 const EXTRA_LABELS = {
@@ -482,12 +484,12 @@ function armBody(arm, bench, route) {
 }
 
 function armCard(arm, bench, route, startOpen) {
-  const card = h("section", { class: `card ev-arm ${harnessClass(arm)}`, id: `arm-${arm.key}` });
+  const card = h("section", { class: `ev-arm ${harnessClass(arm)}`, id: `arm-${arm.key}` });
   const caret = h("span", { class: "ev-caret", "aria-hidden": "true" });
   const head = h("button", { type: "button", class: "ev-arm-head", "aria-expanded": "false" },
-    h("div", { class: "ev-arm-name" }, caret, h("span", { class: "ev-swatch" }), h("div", {}, h("strong", {}, arm.label),
+    h("div", { class: "ev-arm-name" }, caret, h("span", { class: "ev-swatch" }), h("div", {}, h("strong", {}, arm.version ? arm.label : modelOf(arm)),
       h("div", { class: "muted small" }, `${arm.harness} · ${arm.runs.length} run${arm.runs.length === 1 ? "" : "s"}${arm.complete ? "" : " · partial"}`))),
-    h("div", { class: "ev-arm-stats" }, armStats(arm)));
+    armStats(arm));
   let body = null;
   const toggle = (show) => {
     head.setAttribute("aria-expanded", String(show));
@@ -514,7 +516,9 @@ function armsSection(bench, route) {
     h("h2", { class: "ev-section" }, "Agents and baselines"),
     h("p", { class: "muted small ev-section-note" }, "Open an arm for its runs and a per-binder table. Open a binder for what it got right and wrong, and what it tried."),
     route.run && !target ? h("p", { class: "notice notice-warn" }, `Run ${route.run} is not in this dataset's ${bench.split} results. Pick the other split or dataset.`) : null,
-    bench.arms.length ? h("div", { class: "ev-arms" }, bench.arms.map((arm) => armCard(arm, bench, route, arm === target)))
+    bench.arms.length ? h("div", { class: "card ev-arms" },
+      h("div", { class: "ev-arm-columns", role: "row" }, h("span", {}, "Agent or baseline"), ARM_COLUMNS.map((c) => h("span", { class: "ev-cell" }, c))),
+      bench.arms.map((arm) => armCard(arm, bench, route, arm === target)))
       : h("p", { class: "muted" }, "No graded runs on this dataset yet."),
   ];
 }

@@ -71,7 +71,7 @@ def binder_totals(arm: Path, model: str, binder: str, split: str) -> tuple[float
     if backend:
         path = extraction_record(split, binder, backend, parsed[0].extraction)
         record = json.loads(path.read_text()) if path.exists() else {}
-        full = session.get("extraction_full_usd") or record.get("usd")
+        full = session.get("tool_full_usd") or record.get("usd") or session.get("extraction_full_usd")
         if cost is not None and full is not None:
             cost = cost - (session.get("tool_cost_usd") or 0.0) + full
         full_seconds = session.get("extraction_full_seconds") or record.get("seconds")

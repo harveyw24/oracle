@@ -238,6 +238,12 @@ class Metered:
     cost_usd: float = 0.0
     calls: int = 0
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    _last: threading.local = field(default_factory=threading.local, repr=False)
+
+    @property
+    def last_cost(self) -> float | None:
+        """Cost of this thread's most recent call."""
+        return getattr(self._last, "cost", None)
 
     @property
     def name(self) -> str:
@@ -248,6 +254,7 @@ class Metered:
             answer, cost = self.llm.run(system, prompt, schema)
         else:
             answer, cost = self.llm.generate(system, prompt, schema), 0.0
+        self._last.cost = cost
         with self._lock:
             self.cost_usd += cost
             self.calls += 1

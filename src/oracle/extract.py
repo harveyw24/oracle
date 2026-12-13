@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -126,19 +127,32 @@ class Cached:
 
     llm: LLM
     root: Path
+    full_usd: float = 0.0
+    unpriced_hits: int = 0
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     @property
     def name(self) -> str:
         return self.llm.name
 
     def generate(self, system: str, prompt: str, schema: dict) -> dict:
+        """A hit costs nothing now; the price the call first paid, kept beside the answer, still counts in full_usd."""
         key = hashlib.sha256(json.dumps([self.llm.name, system, prompt, schema]).encode()).hexdigest()
-        path = self.root / f"{key}.json"
+        path, price = self.root / f"{key}.json", self.root / f"{key}.usd"
         if path.exists():
+            with self._lock:
+                if price.exists():
+                    self.full_usd += float(price.read_text())
+                else:
+                    self.unpriced_hits += 1
             return json.loads(path.read_text())
         answer = self.llm.generate(system, prompt, schema)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(answer))
+        if (cost := getattr(self.llm, "last_cost", None)) is not None:
+            price.write_text(str(cost))
+            with self._lock:
+                self.full_usd += cost
         return answer
 
 

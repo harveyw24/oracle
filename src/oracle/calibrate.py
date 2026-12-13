@@ -339,6 +339,7 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
             extraction_record(binder_dir.parent.name, binder_dir.name, backend, version.extraction),
             session.get("tool_cost_usd") or 0.0,
             session.get("tool_seconds") or 0.0,
+            session.get("tool_full_usd"),
         ),
     }
 
@@ -348,13 +349,22 @@ def extraction_record(split: str, binder: str, backend: str, variant: str) -> Pa
     return EXTRACTION_COSTS / f"{split}-{binder}-{backend.replace(':', '_')}{suffix}.json"
 
 
-def extraction_full_cost(record: Path, paid: float, seconds: float) -> dict:
+def extraction_full_cost(record: Path, paid: float, seconds: float, full: float | None = None) -> dict:
     """What extracting this binder costs, in dollars and seconds, without the cache. A session that hit the cache paid
-    nothing, so per-binder cost and latency would flatter every arm after the first; the first uncached extraction
-    records them for the rest."""
+    nothing, so per-binder cost and latency would flatter every arm after the first. `full` is the priced cost of every
+    call, hits included; without it, the first session that paid anything records its spend for the rest. Seconds
+    count only when nothing came from the cache."""
     stored = json.loads(record.read_text()) if record.exists() else {}
-    if paid > 0 and (not stored or ("seconds" not in stored and seconds > 0)):
-        stored = {"usd": stored.get("usd", paid), **({"seconds": seconds} if seconds > 0 else {})}
+    fresh = full is not None and paid > 0 and abs(paid - full) < 1e-6
+    update = {}
+    if full is not None and full > 0 and stored.get("usd") != full:
+        update["usd"] = full
+    elif paid > 0 and not stored:
+        update["usd"] = paid
+    if seconds > 0 and (fresh or (full is None and paid > 0)) and "seconds" not in stored:
+        update["seconds"] = seconds
+    if update:
+        stored = {**stored, **update}
         record.parent.mkdir(parents=True, exist_ok=True)
         record.write_text(json.dumps(stored))
     return {"extraction_full_usd": stored.get("usd"), "extraction_full_seconds": stored.get("seconds")}

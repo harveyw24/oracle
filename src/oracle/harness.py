@@ -112,6 +112,7 @@ class Binder:
     review_sources: bool = False
     extraction: str = "v1"
     extraction_seconds: float = 0.0
+    cached: Cached | None = field(default=None, repr=False)
 
     def path(self, relative: str) -> Path:
         resolved = (self.root / relative).resolve()
@@ -125,9 +126,8 @@ class Binder:
             self.meter = Metered(llm)
             started = time.monotonic()
             cache = self.cache / VARIANTS[self.extraction].cache_namespace
-            self.documents = extract_binder(
-                Cached(self.meter, cache), self.root, workers=8, variant=self.extraction
-            ).documents
+            self.cached = Cached(self.meter, cache)
+            self.documents = extract_binder(self.cached, self.root, workers=8, variant=self.extraction).documents
             self.extraction_seconds = round(time.monotonic() - started, 1)
             for record in self.corrections:
                 edit_document(self.documents, record["path"], record["field"], record["new"])
@@ -139,7 +139,13 @@ class Binder:
     def state(self) -> dict:
         """What the session leaves behind: extraction spend, corrections and the findings they produce."""
         meter = (
-            {"calls": self.meter.calls, "cost_usd": round(self.meter.cost_usd, 4), "seconds": self.extraction_seconds}
+            {
+                "calls": self.meter.calls,
+                "cost_usd": round(self.meter.cost_usd, 4),
+                "seconds": self.extraction_seconds,
+                "full_usd": round(self.cached.full_usd, 4),
+                "unpriced_hits": self.cached.unpriced_hits,
+            }
             if self.meter
             else {}
         )
@@ -670,7 +676,9 @@ def _session(
         )  # fmt: skip
     state = outcome.pop("state")
     tool_results = externalize_results(outcome["tool_calls"])
-    extraction = {key: state[key] for key in ("calls", "cost_usd", "seconds") if key in state}
+    extraction = {
+        key: state[key] for key in ("calls", "cost_usd", "seconds", "full_usd", "unpriced_hits") if key in state
+    }
     extraction_cost = extraction.get("cost_usd", 0.0)
     findings = settle(outcome.pop("issues"), version.max_issues)
     extra: dict = {}
@@ -705,6 +713,11 @@ def _session(
         "wall_seconds": round(time.monotonic() - started, 1),
         "tool_cost_usd": extraction_cost,
         "tool_seconds": extraction.get("seconds", 0.0),
+        **(
+            {"tool_full_usd": extraction["full_usd"]}
+            if "full_usd" in extraction and not extraction.get("unpriced_hits")
+            else {}
+        ),
         "cost_usd": round(outcome["session_cost_usd"] + extraction_cost + verifier_cost, 4),
         "findings": findings,
         "corrections": state.get("corrections", []),
