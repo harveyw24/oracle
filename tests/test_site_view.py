@@ -3,7 +3,7 @@ from pathlib import Path
 from oracle.graph.catalog_requirements import REQUIREMENTS
 from oracle.graph.profiles import ProfileId
 from oracle.web.concepts_view import dataset_concepts
-from oracle.web.site_view import ATTACH, SHORT, site_schema
+from oracle.web.site_view import ATTACH, RELATION_HOME, SCOPES, SHORT, site_schema
 
 DATA = Path(__file__).parent.parent / "data"
 
@@ -32,3 +32,36 @@ def test_binder_marks_violated_chips_on_their_edges():
         "training.after_delegation_start",
         "form1572.lab_not_listed",
     }
+
+
+def test_every_chip_sits_on_the_node_its_scope_names():
+    board = site_schema(ProfileId.US_IND)
+    nodes = {n["id"]: n for n in board["nodes"]}
+    chips = {chip["req"]: chip for chip in board["chips"]}
+    assert {chip["scope"] for chip in board["chips"]} == set(SCOPES)
+    assert nodes[chips["license.expired"]["home"]]["label"] == "Medical license"
+    assert nodes[chips["cv.stale"]["home"]]["label"] == "CV"
+    assert nodes[chips["ib.missing"]["home"]]["label"] == "IB edition"
+    assert nodes[chips["identity.staff_name_mismatch"]["home"]]["kind"] == "card"
+    assert nodes[chips["protocol.signature_missing"]["home"]]["label"] == "Signature page"
+    assert nodes[chips["form1572.lab_not_listed"]["home"]]["label"] == "Form FDA 1572"
+    assert nodes[chips["training.after_delegation_start"]["home"]]["label"] == "Delegation entry"
+    for chip in board["chips"]:
+        assert chip["scope"] == "relation" or chip["fallback"] == chip["home"] or chip["scope"] == "record"
+        if chip["scope"] == "relation":
+            assert nodes[chip["home"]]["key"] in RELATION_HOME.values()
+
+
+def test_binder_places_pi_requirements_on_records_and_lists_them_all_on_the_card():
+    board = dataset_concepts(DATA, "hard", "hard-03")["board"]
+    nodes = {n["id"]: n for n in board["nodes"]}
+    pi = next(n for n in board["nodes"] if n["kind"] == "card" and n["sub"] == "Principal Investigator")
+    concerning = [c for c in board["chips"] if pi["id"] in c["nodes"]]
+    assert {c["scope"] for c in concerning} == {"record", "person", "relation"}
+    assert len(concerning) == 16
+    assert len({c["id"] for c in concerning}) == 16
+    expired = next(c for c in concerning if c["req"] == "license.expired")
+    assert nodes[expired["home"]]["label"] == "Medical license"
+    assert expired["status"] == "violated"
+    assert pi["id"] in expired["concerns"]
+    assert all(nodes[c["home"]]["kind"] == "pill" for c in concerning if c["scope"] == "record")

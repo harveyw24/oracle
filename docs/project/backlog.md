@@ -24,3 +24,4 @@ Work we intend to do in the two weeks after the Monday milestone. Not in scope b
 
 - Move the declarative rules onto the typed concept model so the schema view and the rule engine share one definition.
 - Automatic profile selection fails for non-IND binders; the true profile is supplied in diagnose and evals.
+- Automated ontology updates: watch new regulations and guidance (FDA, OHRP, ICH), propose ontology and requirement changes with citations, and route them through human review and the eval gate before they take effect.

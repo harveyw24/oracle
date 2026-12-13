@@ -249,3 +249,23 @@ The agent's three false positives:
 The baseline missed the late PI authorization on hard-03 and buried it at rank 6. Its false positives were mostly decoys and conventions, for example the 1572 file name containing "DRAFT", typed signatures and missing staff licenses.
 
 Two binders and one trial each is a signal, not a result. The next round adds hard-02, hard-04, hard-06 and hard-07.
+
+## LinkML ontology as one source, and in-prompt world model (2026-12-12)
+
+Branch `linkml-ontology`. `ontology/oracle.yaml` (LinkML 1.12.1, dev dependency) models people, role slots, delegation and training: Person, RoleSlot, Study, ProtocolVersion, Task, DelegationEntry, TrainingRecord, the dated events (DelegationAuthorized, DutiesStarted, DutiesEnded, TrainingCompleted, GcpCompleted, IrbApprovedVersion), eight relations with domain and range, and ten requirements with windows and conditions. Tiers stay in `CHECKS`.
+
+- **Extraction models.** `gen-pydantic` output (`src/oracle/ontology/models.py`, committed, checked current by a test) matches `documents.py` field for field for Address, NamedSite, DelegationEntry, DelegationLog, TrainingEntry and TrainingLog: names, order, types, enum values, descriptions and required-ness. Every delegation and training log in dev and hard validates to the same dump through both. The generated models do not replace `documents.py`. LinkML emits optional lists as `Optional[list]` defaulting to `None`, where documents use `default_factory=list`, so a swap would change behaviour for absent lists. `uv run python -m oracle.diagnose --split dev+hard` still finds 77/77 with no extras.
+- **Rule terms.** Tests tie the ontology to the code: role slots equal `SLOTS`, task codes equal `TASKS`, every slice requirement names real checks and agrees with the catalog entry.
+- **World model text.** `oracle.ontology.render` renders entities, relations, 8 role slots, 15 tasks, events with windows, and all 49 catalog entries (slice entries from the ontology, the rest from `catalog_requirements.py`) as plain text: 9.6k characters, about 2.4k tokens.
+- **Eval arm.** Model prefix `agent+onto:` adds the text to `INSTRUCTIONS` as the Claude CLI system prompt. `agent:` is unchanged.
+
+Run `runs/agent-v2-onto`: hard-03 and hard-05, one trial, Haiku auditor and extractor (extractions from the v1 cache, zero extraction calls), Sonnet grader.
+
+| Arm | Score | Top blocker first | F1 | Found | False positives | Auditor $ per binder | Turns (total) | Seconds |
+|---|---|---|---|---|---|---|---|---|
+| agent (v1) | 1.000 | 2/2 | 0.88 | 11/11 | 3 | 0.009 plus 0.08 extraction | 58 | 77 |
+| agent+onto (v2) | 1.000 | 2/2 | 0.92 | 11/11 | 2 | 0.009 | 35 | 30 |
+
+- **False positives.** The Justin Harding decoy and the duplicate continuing-review item are gone. The BP-monitor calibration stays. A new one appears: hard-03's draft Form 1572 reported as the only 1572 on file.
+- **Tool calls (v1 to v2, both binders).** read_document 38 to 21, search_documents 7 to 4, inspect_entity 5 to 2, run_checks 2 to 2, list_documents 2 to 2. Fewer turns and less document reading, same findings.
+- The v2 seconds exclude extraction, which v1 paid for. Compare turns and reads, not seconds. With n=2 and one trial this is a direction, not a result.

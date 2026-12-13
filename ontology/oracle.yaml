@@ -1,0 +1,306 @@
+id: https://oracle.example/ontology
+name: oracle
+description: >-
+  Slice of the oracle ontology covering people, role slots, delegation and training. The classes
+  Address, NamedSite, DelegationEntry, DelegationLog, TrainingRecord and TrainingLog are the fact models
+  the extractor fills. Events, relations and requirements carry the terms the rules use.
+default_prefix: oracle
+prefixes:
+  oracle: https://oracle.example/ontology/
+  linkml: https://w3id.org/linkml/
+imports:
+  - linkml:types
+default_range: string
+
+enums:
+  Role:
+    description: Role a person holds on the delegation log.
+    permissible_values:
+      principal_investigator:
+      sub_investigator:
+      coordinator:
+      nurse:
+      pharmacist:
+      lab_technician:
+      other:
+
+  RoleSlotId:
+    description: Slots a site fills. The two unlisted-on-the-log slots are real roles that need not appear as delegates.
+    permissible_values:
+      principal_investigator:
+        description: Principal Investigator
+        annotations: {min: "1", max: "1", on_1572: "Section 1, signs", tasks: "Any task, including D and E"}
+      sub_investigator:
+        description: Sub-investigator
+        annotations: {min: "0", max: "n", on_1572: "Section 6", tasks: "Any task, including D and E"}
+      coordinator:
+        description: Study coordinator
+        annotations: {min: "0", max: "n", on_1572: "No", tasks: "Any task except D and E"}
+      nurse:
+        description: Research nurse
+        annotations: {min: "0", max: "n", on_1572: "No", tasks: "Any task except D and E"}
+      pharmacist:
+        description: Pharmacist / IP manager
+        annotations: {min: "0", max: "n", on_1572: "No", tasks: "Any task except D and E"}
+      lab_technician:
+        description: Lab technician
+        annotations: {min: "0", max: "n", on_1572: "No", tasks: "Any task except D and E"}
+      lab_director:
+        description: Lab director
+        annotations: {min: "0", max: "n", on_1572: "Lab named in Section 4", tasks: "No delegated tasks"}
+      regulatory_coordinator:
+        description: Regulatory coordinator
+        annotations: {min: "0", max: "n", on_1572: "No", tasks: "Any task except D and E"}
+
+  TaskCode:
+    description: Delegable study task, coded as printed on the delegation log legend.
+    permissible_values:
+      A: {description: Obtain informed consent}
+      B: {description: Determine eligibility}
+      C: {description: Medical history / physical exam}
+      D: {description: AE assessment and causality, annotations: {investigator_only: "true"}}
+      E: {description: Prescribe study drug, annotations: {investigator_only: "true"}}
+      F: {description: Review lab and ECG results}
+      G: {description: CRF completion}
+      H: {description: Query resolution}
+      I: {description: Regulatory file maintenance}
+      J: {description: "Vital signs, weight and ECG"}
+      K: {description: "Specimen collection, processing and storage"}
+      L: {description: Study drug administration}
+      M: {description: "IP receipt, storage and accountability"}
+      N: {description: Randomization / IWRS}
+      O: {description: Specimen shipping}
+
+  RequirementId:
+    description: >-
+      Requirements of this slice. Each one names who it applies to, its condition, and its time window.
+      Tiers are not stated here: severity lives in CHECKS.
+    permissible_values:
+      training.gcp_missing:
+        description: A GCP certificate is on file
+        annotations:
+          applies_to: delegated_staff
+          condition: Staff currently on the delegation log
+          window: must exist
+          checks: training.gcp_missing
+      training.gcp_expired:
+        description: GCP training has not lapsed
+        annotations:
+          applies_to: delegated_staff
+          condition: Staff currently on the delegation log
+          window: "valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days"
+          anchor: activation_date
+          checks: "training.gcp_expired, training.gcp_expiring_soon"
+      training.protocol_missing:
+        description: Protocol training is recorded
+        annotations:
+          applies_to: delegated_staff
+          condition: Staff currently on the delegation log
+          window: must exist
+          checks: training.protocol_missing
+      training.protocol_version_outdated:
+        description: Protocol training is on the current version
+        annotations:
+          applies_to: delegated_staff
+          window: trained version equals the protocol version in force
+          checks: training.protocol_version_outdated
+      training.after_delegation_start:
+        description: Training precedes delegated duties
+        annotations:
+          applies_to: delegated_staff
+          window: "earliest TrainingCompleted <= DutiesStarted"
+          checks: training.after_delegation_start
+      training.before_irb_approval:
+        description: Training on an amendment follows its IRB approval
+        annotations:
+          applies_to: delegated_staff
+          window: "TrainingCompleted >= IrbApprovedVersion for the same version"
+          checks: training.before_irb_approval
+      delegation.pi_authorization_missing:
+        description: The PI authorized the delegation entry
+        annotations:
+          applies_to: delegated_staff
+          window: must exist
+          checks: delegation.pi_authorization_missing
+      delegation.authorized_after_start:
+        description: The PI authorized before duties started
+        annotations:
+          applies_to: delegated_staff
+          window: "DelegationAuthorized <= DutiesStarted"
+          checks: delegation.authorized_after_start
+      delegation.task_outside_role:
+        description: Investigator-only tasks (D, E) are held only by investigators
+        annotations:
+          applies_to: non_investigators
+          window: "task list excludes D and E"
+          checks: delegation.task_outside_role
+      delegation.log_missing:
+        description: A delegation of authority log exists
+        annotations:
+          applies_to: study
+          window: must exist
+          checks: delegation.log_missing
+
+classes:
+  Address:
+    attributes:
+      line:
+      city:
+      state: {description: Two-letter US state code}
+      zip:
+
+  NamedSite:
+    attributes:
+      name:
+      address: {range: Address}
+
+  Person:
+    description: A human on the study, identified by a normalised name across documents.
+    attributes:
+      name: {identifier: true, required: true}
+      roles: {range: Role, multivalued: true}
+
+  RoleSlot:
+    description: A position the site fills, with cardinality and the tasks it may hold.
+    attributes:
+      id: {identifier: true, range: RoleSlotId, required: true}
+      minimum: {range: integer}
+      maximum: {range: integer}
+      on_1572: {description: Where the slot appears on Form FDA 1572}
+      allowed_tasks: {range: TaskCode, multivalued: true}
+
+  Study:
+    attributes:
+      protocol_number: {identifier: true, required: true}
+      under_ind: {range: boolean}
+      site: {range: NamedSite}
+
+  ProtocolVersion:
+    description: One version of the protocol. The version in force is the latest the IRB approved.
+    attributes:
+      protocol_number: {required: true}
+      version: {required: true, description: "Version number only, e.g. '2.0'"}
+      version_date: {range: date}
+
+  Task:
+    attributes:
+      code: {range: TaskCode, identifier: true, required: true}
+      name:
+      investigator_only: {range: boolean}
+
+  DelegationEntry:
+    description: One row of the delegation log, delegating tasks to a person from a start date.
+    attributes:
+      name:
+      role: {range: Role}
+      tasks: {multivalued: true}
+      start_date: {range: date}
+      end_date: {range: date}
+      staff_signed: {range: boolean}
+      pi_authorized: {range: boolean, description: PI initials or authorization date present for this row}
+      pi_authorized_on: {range: date, description: "Date beside the PI's initials, if any"}
+
+  DelegationLog:
+    attributes:
+      doc_type: {equals_string: delegation_log, ifabsent: string(delegation_log)}
+      protocol_number:
+      site: {range: NamedSite}
+      principal_investigator:
+      entries: {range: DelegationEntry, multivalued: true, inlined_as_list: true}
+
+  TrainingRecord:
+    description: One person trained on one protocol version on one date.
+    aliases: [TrainingEntry]
+    attributes:
+      name:
+      protocol_version:
+      training_date: {range: date}
+
+  TrainingLog:
+    attributes:
+      doc_type: {equals_string: training_log, ifabsent: string(training_log)}
+      protocol_number:
+      entries: {range: TrainingRecord, multivalued: true, inlined_as_list: true}
+
+  Event:
+    abstract: true
+    description: Something that happened on a date. Rules compare event dates against each other and against activation.
+    attributes:
+      occurred_on: {range: date, required: true}
+
+  DelegationAuthorized:
+    is_a: Event
+    description: The PI authorizes a delegation entry. Date is pi_authorized_on.
+    attributes:
+      pi: {range: Person, required: true}
+      entry: {range: DelegationEntry, required: true}
+
+  DutiesStarted:
+    is_a: Event
+    description: Delegated duties begin. Date is the entry start_date.
+    attributes:
+      entry: {range: DelegationEntry, required: true}
+      person: {range: Person, required: true}
+
+  DutiesEnded:
+    is_a: Event
+    description: Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.
+    attributes:
+      entry: {range: DelegationEntry, required: true}
+      person: {range: Person, required: true}
+
+  TrainingCompleted:
+    is_a: Event
+    description: A person completes protocol training on a protocol version. Date is training_date.
+    attributes:
+      person: {range: Person, required: true}
+      protocol_version: {range: ProtocolVersion, required: true}
+
+  GcpCompleted:
+    is_a: Event
+    description: A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.
+    attributes:
+      person: {range: Person, required: true}
+      expires_on: {range: date}
+
+  IrbApprovedVersion:
+    is_a: Event
+    description: The IRB approves a protocol version. Training on that version cannot be dated earlier.
+    attributes:
+      protocol_version: {range: ProtocolVersion, required: true}
+
+slots:
+  fills:
+    description: A person fills a role slot.
+    domain: Person
+    range: RoleSlot
+    multivalued: true
+  delegated_to:
+    description: A delegation entry delegates duties to a person.
+    domain: DelegationEntry
+    range: Person
+  delegates_task:
+    description: A delegation entry covers a task.
+    domain: DelegationEntry
+    range: Task
+    multivalued: true
+  authorized_by:
+    description: A delegation entry is authorized by the PI.
+    domain: DelegationEntry
+    range: Person
+  on_log_of:
+    description: A delegation entry belongs to a study.
+    domain: DelegationEntry
+    range: Study
+  trained_on:
+    description: A training record is about one protocol version.
+    domain: TrainingRecord
+    range: ProtocolVersion
+  trained_person:
+    description: A training record belongs to a person.
+    domain: TrainingRecord
+    range: Person
+  version_of:
+    description: A protocol version belongs to a study.
+    domain: ProtocolVersion
+    range: Study

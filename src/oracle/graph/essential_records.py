@@ -1,0 +1,466 @@
+# ruff: noqa: E501
+# Record names are quoted exactly from the guideline, so long lines stay whole.
+"""ICH E6(R3) Appendix C essential records and how far the audit covers each.
+
+Names are exact from the Essential Records Table of the 16 June 2026 consolidated guideline (printed pp.79-81).
+This is the one place to update when a document type or check is added: set the row's status, doc types and
+requirement ids. `nodes` are board keys (spine node or person-record pill) the coverage table links to.
+"""
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+
+class Coverage(StrEnum):
+    CHECKED = "checked"
+    MODELED = "modeled"
+    NOT_GENERATED = "not_generated"
+    OUT_OF_SCOPE = "out_of_scope"
+
+
+COVERAGE_LABEL = {
+    Coverage.CHECKED: "Modeled and checked",
+    Coverage.MODELED: "Modeled, not checked",
+    Coverage.NOT_GENERATED: "Not generated yet",
+    Coverage.OUT_OF_SCOPE: "Out of scope for a site activation audit",
+}
+
+
+@dataclass(frozen=True)
+class EssentialRecord:
+    id: str
+    name: str
+    prestart: bool
+    holder: str
+    status: Coverage
+    doc_types: tuple[str, ...] = ()
+    requirements: tuple[str, ...] = ()
+    nodes: tuple[str, ...] = ()
+    note: str = ""
+    appendix_c: bool = True
+
+
+C, M, G, X = Coverage.CHECKED, Coverage.MODELED, Coverage.NOT_GENERATED, Coverage.OUT_OF_SCOPE
+SITE, SPONSOR, CONTRACTS = "site", "sponsor", "contracts office"
+AFTER = "accrues after the trial starts"
+SPONSOR_ONLY = "held by the sponsor, not the site file"
+
+RECORDS = (
+    EssentialRecord(
+        "1",
+        "Investigator's Brochure or basic product information brochure (e.g., summary of product characteristics, package leaflet or labelling)",
+        True,
+        "site, shared with sponsor",
+        C,
+        ("investigator_brochure",),
+        ("ib.missing",),
+        ("ib",),
+    ),
+    EssentialRecord(
+        "2",
+        "Signed protocol and subsequent amendments during the trial",
+        True,
+        "site, shared with sponsor",
+        C,
+        ("protocol", "protocol_signature_page"),
+        ("protocol.missing", "protocol.signature_missing", "document.version_missing"),
+        ("pv", "sigpage"),
+    ),
+    EssentialRecord(
+        "3",
+        "Dated, documented approval/favourable opinion of IRB/IEC of information provided to the IRB/IEC",
+        True,
+        SITE,
+        C,
+        ("irb_letter",),
+        (
+            "irb.approval_missing",
+            "irb.site_mismatch",
+            "irb.protocol_version_not_approved",
+            "irb.approval_expired",
+            "training.before_irb_approval",
+        ),
+        ("irba",),
+    ),
+    EssentialRecord("4", "IRB/IEC composition", True, "site, or a link to the IRB's roster", G, nodes=("irb",)),
+    EssentialRecord(
+        "5",
+        "Regulatory authority(ies) authorisation, approval and/or notification of the protocol and of subsequent amendments during the trial (where required)",
+        True,
+        SPONSOR,
+        X,
+        note="The sponsor holds it; the site gets an approval-to-initiate letter. " + SPONSOR_ONLY,
+    ),
+    EssentialRecord("6", "Completed signed and dated informed consent forms", False, SITE, X, note=AFTER),
+    EssentialRecord(
+        "7", "Completed participant identification code list and enrolment log", False, SITE, X, note=AFTER
+    ),
+    EssentialRecord(
+        "8",
+        "Notification by originating investigator to sponsor of serious adverse events (SAEs) and related reports; notification of SUSARs and other safety information",
+        False,
+        "site and sponsor",
+        X,
+        note=AFTER,
+    ),
+    EssentialRecord(
+        "9",
+        "Interim or annual reports to IRB/IEC and regulatory authority(ies) (where required)",
+        False,
+        SITE,
+        X,
+        note=AFTER,
+    ),
+    EssentialRecord("10", "Source records", False, SITE, X, note=AFTER),
+    EssentialRecord(
+        "11",
+        "Data and relevant metadata (including documentation of data corrections) in the data acquisition tools",
+        False,
+        SPONSOR,
+        X,
+        note=AFTER,
+    ),
+    EssentialRecord(
+        "12", "Final report to IRB/IEC and regulatory authority(ies), where required", False, SITE, X, note=AFTER
+    ),
+    EssentialRecord("13", "Interim (where applicable) and final clinical trial reports", False, SPONSOR, X, note=AFTER),
+    EssentialRecord(
+        "14",
+        "Sample of data acquisition tools (e.g., case report forms (CRFs), diaries, clinical outcome assessments, including patient-reported outcomes) that are provided to the investigator and/or IRB/IEC",
+        True,
+        SITE,
+        G,
+    ),
+    EssentialRecord(
+        "15a",
+        "Sample of information given to trial participants: Informed consent materials (including all applicable translations)",
+        True,
+        SITE,
+        C,
+        ("consent_form",),
+        ("irb.consent_version_not_approved",),
+        ("consent",),
+        "Translations are not generated.",
+    ),
+    EssentialRecord(
+        "15b",
+        "Sample of information given to trial participants: Any other documented information (e.g., instructions for use of an investigational product or a device)",
+        True,
+        SITE,
+        G,
+    ),
+    EssentialRecord(
+        "15c",
+        "Sample of information given to trial participants: Advertisement for participant recruitment",
+        True,
+        SITE,
+        G,
+    ),
+    EssentialRecord("16", "Arrangement between parties on the financial aspects of the trial", True, CONTRACTS, G),
+    EssentialRecord("17", "Insurance statement", True, f"{CONTRACTS} or sponsor", G),
+    EssentialRecord(
+        "18",
+        "Signed agreement between involved parties, for example: Investigator/institution and sponsor; Investigator/institution and service providers; Sponsor and service providers; Sponsor and IDMC and/or adjudication committee members",
+        True,
+        CONTRACTS,
+        G,
+    ),
+    EssentialRecord(
+        "19",
+        "Documentation of selection, assessment and oversight of service providers conducting important trial-related activities",
+        True,
+        SPONSOR,
+        X,
+        note=SPONSOR_ONLY,
+    ),
+    EssentialRecord(
+        "20",
+        "Relevant documents evidencing qualifications of investigator(s) and sub-investigator(s) (e.g., curriculum vitae) involved in conducting the trial",
+        True,
+        SITE,
+        C,
+        ("cv", "medical_license"),
+        (
+            "cv.missing",
+            "cv.unsigned",
+            "cv.stale",
+            "license.missing",
+            "license.state_mismatch",
+            "license.expired",
+            "planned.lab_director_qualification",
+            "planned.licensed_task_license",
+        ),
+        ("cv", "license"),
+    ),
+    EssentialRecord(
+        "21",
+        "Trial-specific training records",
+        True,
+        SITE,
+        C,
+        ("training_log", "gcp_certificate"),
+        (
+            "training.gcp_missing",
+            "training.gcp_expired",
+            "training.protocol_missing",
+            "training.protocol_version_outdated",
+            "training.after_delegation_start",
+        ),
+        ("gcp", "training"),
+    ),
+    EssentialRecord(
+        "22",
+        "Documentation of delegation of trial-related activities by the investigator",
+        True,
+        SITE,
+        C,
+        ("delegation_log",),
+        (
+            "delegation.log_missing",
+            "delegation.pi_authorization_missing",
+            "delegation.authorized_after_start",
+            "delegation.task_outside_role",
+        ),
+        ("delegation", "task"),
+    ),
+    EssentialRecord(
+        "23",
+        "Signature sheet documenting signatures and initials, unless only electronic signatures are used (of investigator and individuals delegated by the investigator) (can be combined with documentation of delegation above)",
+        True,
+        SITE,
+        M,
+        ("delegation_log",),
+        ("planned.log_resignature",),
+        ("delegation",),
+        "Combined with the delegation log; signatures are modeled, not checked.",
+    ),
+    EssentialRecord(
+        "24",
+        "Normal value(s)/range(s) for medical/laboratory/technical procedure(s) and/or test(s) included in the protocol",
+        True,
+        "site, if a local lab",
+        C,
+        ("lab_normal_ranges",),
+        ("lab.normal_ranges_missing", "lab.normal_ranges_wrong_lab", "planned.ranges_not_superseded"),
+        ("ranges",),
+    ),
+    EssentialRecord(
+        "25",
+        "Certification or accreditation or other documentation including of validation (where required) to confirm the suitability of medical/laboratory/technical procedures/tests used during the trial conduct",
+        True,
+        "site, or a central-resources link",
+        C,
+        ("lab_certificate",),
+        ("lab.certificate_missing", "lab.certificate_expired", "lab.identity_mismatch", "form1572.lab_not_listed"),
+        ("labcert", "lab"),
+    ),
+    EssentialRecord(
+        "26",
+        "Documentation of collection, processing and shipment of body fluids/tissue samples",
+        False,
+        SITE,
+        X,
+        note=AFTER,
+    ),
+    EssentialRecord("27", "Documentation of body fluids/tissue samples storage conditions", False, SITE, X, note=AFTER),
+    EssentialRecord(
+        "28", "Record of retained body fluids/tissue samples at the end of the trial", False, SITE, X, note=AFTER
+    ),
+    EssentialRecord(
+        "29",
+        "Sample of label(s) attached to investigational product container(s)",
+        False,
+        SPONSOR,
+        X,
+        note="Not asterisked; supplied by the sponsor.",
+    ),
+    EssentialRecord(
+        "30",
+        "Instructions for handling of investigational product(s) and trial-related materials (if not included in protocol or Investigator's Brochure), for example, pharmacy manual",
+        True,
+        "site or pharmacy",
+        G,
+    ),
+    EssentialRecord(
+        "31",
+        "Shipping records for investigational product(s) and trial-related materials",
+        True,
+        "site or pharmacy",
+        G,
+    ),
+    EssentialRecord(
+        "32",
+        "Certificate(s) of analysis of investigational product(s) shipped",
+        True,
+        SPONSOR,
+        X,
+        note="Sponsor TMF only. " + SPONSOR_ONLY,
+    ),
+    EssentialRecord("33", "Investigational product(s) accountability at investigator site", False, SITE, X, note=AFTER),
+    EssentialRecord(
+        "34",
+        "Documentation of investigational product storage conditions, including during shipment",
+        False,
+        SITE,
+        X,
+        note=AFTER,
+    ),
+    EssentialRecord(
+        "35", "Records of relabelling of investigational product at the investigator site", False, SITE, X, note=AFTER
+    ),
+    EssentialRecord(
+        "36",
+        "Documentation of investigational product destruction or alternative disposition",
+        False,
+        SITE,
+        X,
+        note=AFTER,
+    ),
+    EssentialRecord("37", "Emergency decoding procedures for blinded trials", True, "site, if blinded", G),
+    EssentialRecord("38", "Master randomisation list", True, SPONSOR, X, note=SPONSOR_ONLY),
+    EssentialRecord(
+        "39",
+        "Instructions for use of important trial-specific systems (e.g., interactive response technologies (IRTs) user manual, electronic CRF (eCRF) manual)",
+        True,
+        SITE,
+        G,
+    ),
+    EssentialRecord(
+        "40",
+        "Records demonstrating fitness for purpose (e.g., maintenance and calibration) for equipment used for important trial activities",
+        True,
+        SITE,
+        C,
+        ("equipment_inventory", "equipment_calibration"),
+        ("equipment.calibration_missing", "equipment.calibration_overdue", "equipment.id_mismatch"),
+        ("cal", "inv", "asset"),
+    ),
+    EssentialRecord("41", "Treatment allocation and decoding documentation", False, SPONSOR, X, note=AFTER),
+    EssentialRecord("42", "Completed participants screening log", False, SITE, X, note=AFTER),
+    EssentialRecord(
+        "43",
+        "Site monitoring reports (including site selection, initiation, routine and close-out)",
+        True,
+        "sponsor writes them; the site holds visit logs and letters",
+        G,
+        note="Only site selection and initiation reports are asterisked.",
+    ),
+    EssentialRecord("44", "Centralised monitoring reports", False, SPONSOR, X, note=SPONSOR_ONLY),
+    EssentialRecord(
+        "45",
+        "Records and reports of noncompliance including protocol deviations and corrective and preventative actions",
+        False,
+        "site and sponsor",
+        X,
+        note=AFTER,
+    ),
+    EssentialRecord(
+        "46", "Documentation of relevant communications and meetings", False, "site and sponsor", X, note=AFTER
+    ),
+    EssentialRecord("47", "Audit certificate", False, SPONSOR, X, note=SPONSOR_ONLY),
+    EssentialRecord(
+        "48",
+        "Documentation relating to data finalisation for analysis (e.g., query resolutions, SAE reconciliation, quality control reports, coding completion, output data sets)",
+        False,
+        SPONSOR,
+        X,
+        note=AFTER,
+    ),
+    EssentialRecord(
+        "49",
+        "Documentation of trial-specific computerised system validation (e.g., specifications, testing, validation report, change control)",
+        True,
+        SPONSOR,
+        X,
+        note=SPONSOR_ONLY,
+    ),
+    EssentialRecord(
+        "50",
+        "Documentation of the assessment of fitness for purpose for non-trial-specific computerised systems used in the trial (e.g., clinical practice computerised systems)",
+        True,
+        "site, e.g. the EHR",
+        G,
+    ),
+    EssentialRecord(
+        "51",
+        "Documentation relating to the statistical considerations and analysis (e.g., sample size calculations, analysis sets decisions, analysis data sets, analysis programs, quality control records and outputs)",
+        True,
+        SPONSOR,
+        X,
+        note=SPONSOR_ONLY,
+    ),
+    EssentialRecord(
+        "52",
+        "Trial-specific plans (e.g., risk management, monitoring, safety, data management, data validation and statistical analysis) and procedures",
+        True,
+        SPONSOR,
+        X,
+        note=SPONSOR_ONLY,
+    ),
+    EssentialRecord(
+        "53",
+        "Procedures, meeting minutes and submissions to the IDMC/adjudication committee(s)",
+        True,
+        SPONSOR,
+        X,
+        note=SPONSOR_ONLY,
+    ),
+    EssentialRecord(
+        "US-1572",
+        "Form FDA 1572 (Statement of Investigator)",
+        True,
+        SITE,
+        C,
+        ("form_1572",),
+        (
+            "form1572.missing",
+            "form1572.unsigned",
+            "form1572.signer_mismatch",
+            "form1572.protocol_mismatch",
+            "form1572.irb_mismatch",
+            "form1572.subinvestigator_not_listed",
+            "planned.investigator_tasks_on_1572",
+        ),
+        ("f1572",),
+        "US IND requirement, not an Appendix C row.",
+        appendix_c=False,
+    ),
+    EssentialRecord(
+        "US-FD",
+        "Financial disclosure forms (21 CFR 54)",
+        True,
+        SITE,
+        C,
+        ("financial_disclosure",),
+        ("financial_disclosure.missing",),
+        ("fd",),
+        "US IND requirement, not an Appendix C row.",
+        appendix_c=False,
+    ),
+)
+
+
+def coverage_rows(known_requirements: set[str]) -> list[dict]:
+    return [
+        {
+            "id": r.id,
+            "name": r.name,
+            "prestart": r.prestart,
+            "holder": r.holder,
+            "status": r.status.value,
+            "doc_types": list(r.doc_types),
+            "requirements": [q for q in r.requirements if q in known_requirements],
+            "nodes": list(r.nodes),
+            "note": r.note,
+            "appendix_c": r.appendix_c,
+        }
+        for r in RECORDS
+    ]
+
+
+def counts() -> dict[str, int]:
+    out = {s.value: 0 for s in Coverage}
+    for r in RECORDS:
+        if r.appendix_c:
+            out[r.status.value] += 1
+    return out
