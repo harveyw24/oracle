@@ -212,6 +212,28 @@ SPECS = [
         ["poc_lab", "name_variants:pi", "departed_staff:pharmacist", "unsigned_1572_copy"],
     ),
     _spec(
+        "f02",
+        "dev",
+        402,
+        "florence",
+        "Clean IND binder where everything looks wrong and nothing is: a form edition past its OMB date, an R2 GCP "
+        "course, a sponsor that allows 36-month-old CVs, a waived point-of-care lab, name variants, a departed "
+        "pharmacist, unfiled staff documents and a superseded ranges sheet",
+        traps=[
+            "omb_expired_1572",
+            "gcp_r2_course:nurse",
+            "sponsor_lenient_cv:subi",
+            "poc_lab",
+            "name_variants:pi",
+            "staff_name_variants:coordinator",
+            "departed_staff:pharmacist",
+            "unlisted_staff_documents",
+            "superseded_normal_ranges:central_lab",
+            "conditional_before_final",
+            "gcp_without_expiry:coordinator",
+        ],
+    ),
+    _spec(
         "hold-01",
         "holdout",
         201,

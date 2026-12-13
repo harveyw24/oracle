@@ -86,6 +86,8 @@ CLAIMS: dict[str, tuple[str, ...]] = {
     "sponsor_stricter_cv": ("cv.{t}", "sponsor.cv"),
     "sponsor_stricter_gcp": ("gcp.{t}", "sponsor.gcp"),
     "sponsor_lenient_cv": ("cv.{t}", "sponsor.cv"),
+    "omb_expired_1572": ("form1572.edition",),
+    "gcp_r2_course": ("gcp.{t}",),
     "poc_lab": ("lab.poc",),
     "drop_calibration": ("cal.{t}",),
     "calibration_overdue": ("cal.{t}",),

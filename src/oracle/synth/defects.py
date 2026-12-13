@@ -745,7 +745,7 @@ def superseded_normal_ranges(b: Bench, target: str) -> None:
 def name_variants(b: Bench, target: str) -> None:
     p = b.person(target)
     b.one(MedicalLicense, is_person(p)).person_name = f"{p.last.upper()}, {p.first.upper()} {p.middle[0]}"
-    b.one(CurriculumVitae, is_person(p)).person_name = f"{p.first} {p.middle} {p.last}, MD, PhD"
+    b.one(CurriculumVitae, is_person(p)).person_name = f"{p.first} {p.middle} {p.last}, MD"
     if p.role == Role.PRINCIPAL_INVESTIGATOR:
         for letter in b.all(IrbLetter):
             letter.facts.investigator_name = f"Dr. {p.first} {p.last}"
@@ -783,8 +783,30 @@ def unlisted_staff_documents(b: Bench, _: str) -> None:
 
 @world_trap
 def departed_staff(b: Bench, target: str) -> None:
+    """Someone leaves a day after starting. A role with no one else gets a replacement, so no task is orphaned."""
     p = b.person(target)
     p.delegation_end = p.delegation_start + timedelta(days=1)
+    if not [q for q in b.world.people if q.role == p.role and q is not p and q.delegation_end is None]:
+        fake = b.world.faker
+        start = p.delegation_end + timedelta(days=1)
+        b.world.people.append(
+            p.model_copy(
+                update={
+                    "first": fake.first_name(),
+                    "middle": fake.first_name(),
+                    "last": fake.last_name(),
+                    "delegation_start": start,
+                    "pi_authorized_on": start,
+                    "delegation_end": None,
+                    "trainings": [(version, start) for version, _ in p.trainings],
+                    "gcp_completed": b.world.as_of - timedelta(days=200),
+                    "gcp_expires": b.world.as_of - timedelta(days=200) + timedelta(days=GCP_YEARS * 365)
+                    if p.gcp_expires
+                    else None,
+                    "cv_signed": b.world.as_of - timedelta(days=90),
+                }
+            )
+        )
 
 
 @registers(TRAPS, "departed_staff")
@@ -876,3 +898,17 @@ def sponsor_lenient_cv(b: Bench, target: str) -> None:
     p = b.person(target)
     _sponsor_policy(b, cv_max_age_months=36)
     p.cv_signed = b.world.activation_date - timedelta(days=912)
+
+
+@world_trap
+def omb_expired_1572(b: Bench, _: str) -> None:
+    """The 1572 form edition carries an OMB expiration date that has passed; the signed form is still valid."""
+    b.world.form1572_omb_expires = b.world.as_of - timedelta(days=210)
+
+
+@world_trap
+def gcp_r2_course(b: Bench, target: str) -> None:
+    """A certificate for the ICH E6(R2) course, still the GCP training the site accepts."""
+    p = b.person(target)
+    p.gcp_provider, p.gcp_course = "CITI Program", "Good Clinical Practice (ICH E6(R2)) - Basic"
+    p.gcp_expires = p.gcp_completed + timedelta(days=GCP_YEARS * 365)

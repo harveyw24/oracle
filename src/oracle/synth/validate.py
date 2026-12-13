@@ -16,11 +16,13 @@ from oracle.binder import person_key, same_version
 from oracle.documents import (
     INVESTIGATOR_TASKS,
     ConsentForm,
+    CurriculumVitae,
     DelegationLog,
     Document,
     EquipmentKind,
     IrbDetermination,
     IrbLetter,
+    IrbReview,
     Other,
     Protocol,
     ProtocolSignaturePage,
@@ -89,6 +91,15 @@ def violations(documents: list[Document], as_of: date) -> list[str]:
         issue = next((d for (k, v), d in issued.items() if k == kind and same_version(v, version)), None)
         return issue if issue and day and day < issue else None
 
+    for log in _facts(documents, DelegationLog):
+        active = {t for e in log.entries if e.end_date is None or e.end_date >= as_of for t in e.tasks}
+        ever = {t for e in log.entries for t in e.tasks}
+        if orphaned := sorted(ever - active):
+            found.append(f"delegation log: task(s) {', '.join(orphaned)} have no active delegate on {as_of}")
+    for cv in _facts(documents, CurriculumVitae):
+        printed = {t.strip(" .") for t in (cv.person_name or "").split(",")[1:]}
+        if extra := sorted(printed - set(cv.degrees) - {"Jr", "Sr", "II", "III"}):
+            found.append(f"CV for {cv.person_name}: header credential(s) {extra} appear nowhere in its degrees")
     ended = {
         person_key(e.name or ""): e.end_date
         for log in _facts(documents, DelegationLog)
@@ -144,6 +155,7 @@ def clean_world_violations(w: World) -> list[str]:
     horizon = w.activation_date + CLEAN_MARGIN
     protocols, consents = dict(w.protocol_versions), dict(w.consent_versions)
     current_protocol, current_consent = w.protocol_versions[-1][0], w.consent_versions[-1][0]
+    need(w.ib_edition[1] < w.approval(IrbReview.INITIAL).letter_date, "IB edition is newer than the first IRB approval")
     need(w.siv_date < w.as_of < w.activation_date, "SIV, audit date and activation are out of order")
 
     for a in w.approvals:

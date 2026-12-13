@@ -169,8 +169,9 @@ def protocol(r: Renderer, f: Protocol) -> list:
         else []
     )
     regulatory = (
-        f"This study is conducted under IND {f.ind_number}. Before participating, each investigator signs "
-        "Form FDA 1572 and provides financial disclosure information to the sponsor."
+        f"This study is conducted under IND {f.ind_number}. Before enrolling participants, the principal "
+        "investigator signs Form FDA 1572, which lists the sub-investigators, and each investigator provides "
+        "financial disclosure information to the sponsor."
         if f.ind_number
         else "This study is not conducted under an IND."
     )
@@ -412,7 +413,7 @@ def irb_letter(r: Renderer, f: IrbLetter) -> list:
     items = [["Protocol", f.approved_protocol_version or ""]] + [
         ["Informed Consent Form", v] for v in f.approved_consent_versions
     ]
-    items += [["Investigator's Brochure", "Acknowledged"]]
+    items += [["Investigator's Brochure", f"Edition {w.ib_edition[0]} acknowledged"]]
     title, opening = {
         IrbReview.INITIAL: ("NOTICE OF INITIAL APPROVAL", "The IRB conducted initial review of this research"),
         IrbReview.AMENDMENT: ("NOTICE OF APPROVAL: MODIFICATION", "The IRB reviewed the requested modification"),

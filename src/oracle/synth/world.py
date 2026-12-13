@@ -523,7 +523,10 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         phase=rng.choice(["2", "2", "3"]),
         protocol_versions=protocol_versions,
         consent_versions=consent_versions,
-        ib_edition=(str(rng.randint(3, 9)), as_of - timedelta(days=rng.randint(90, 300))),
+        ib_edition=(
+            str(rng.randint(3, 9)),
+            min(as_of - timedelta(days=rng.randint(90, 300)), initial - timedelta(days=30)),
+        ),
         site_name=rng.choice(SITE_NAMES).format(city=city),
         site_address=Address(line=f"{rng.randint(10, 999)} {fake.street_name()}", city=city, state=state, zip=zip_code),
         irb_name=irb_name,

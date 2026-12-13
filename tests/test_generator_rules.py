@@ -131,3 +131,36 @@ def test_the_same_binder_passes_the_default_and_fails_the_sponsor():
     assert [f for f in audit(plain, context) if f.check == "cv.stale"] == []
     assert apply_sponsor(truth.documents, context).cv_max_age_months == 12
     assert apply_sponsor(plain, context).cv_max_age_months == 24
+
+
+def test_a_departed_sole_role_holder_is_replaced_so_no_task_is_orphaned():
+    from oracle.synth.build import build
+
+    spec = next(s for s in SPECS if s.id == "dev-02")
+    truth, world = make(spec)
+    assert violations(truth.documents, world.as_of) == []
+    assert [p.role for p in world.people].count(Role.PHARMACIST) == 2
+    gone = [p for p in world.people if p.role == Role.PHARMACIST and p.delegation_end]
+    for p in gone:
+        p.delegation_end = None
+    world.people = [
+        p for p in world.people if not (p.role == Role.PHARMACIST and p.delegation_end is None and p not in gone)
+    ]
+    world.people[[p.name for p in world.people].index(gone[0].name)].delegation_end = world.as_of - timedelta(days=1)
+    assert any("no active delegate" in v for v in violations(build(world, "flat"), world.as_of))
+
+
+def test_ib_edition_predates_the_irb_approval_that_acknowledges_it():
+    from oracle.documents import IrbReview
+
+    for seed in range(40):
+        world = generate(seed)
+        assert world.ib_edition[1] < world.approval(IrbReview.INITIAL).letter_date
+
+
+def test_a_credential_in_a_cv_header_must_appear_in_its_degrees():
+    from oracle.documents import CurriculumVitae, Document, Signature
+
+    cv = CurriculumVitae(person_name="Ann B. Lee, MD, PhD", degrees=["MD"], signature=Signature(signed=True))
+    problems = violations([Document(path="cv.pdf", facts=cv)], world_as_of := generate(1).as_of)
+    assert any("PhD" in p for p in problems) and world_as_of
