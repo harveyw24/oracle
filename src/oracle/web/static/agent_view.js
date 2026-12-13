@@ -267,8 +267,9 @@ function verificationCard(trace) {
   return h("section", { class: "card card-pad tr-section" },
     h("div", { class: "card-head" }, h("h2", {}, "Corrections and verification"), h("p", {}, `Verification: ${check.mode}`)),
     trace.corrections.length ? h("ul", { class: "plain-list" }, trace.corrections.map((row) => h("li", {},
-      h("strong", {}, `${basename(row.path)} · ${row.field}`), h("span", { class: "mono small" }, ` ${JSON.stringify(row.old)} → ${JSON.stringify(row.new)}`),
-      h("blockquote", { class: "quote" }, `“${row.quote}”`)))) : null,
+      h("strong", {}, `${basename(row.path)} · ${row.field}`),
+      h("span", { class: "mono small" }, ` ${JSON.stringify(row.old) ?? "Previous value unavailable"} → ${JSON.stringify(row.new) ?? "New value unavailable"}`),
+      row.quote ? h("blockquote", { class: "quote" }, `“${row.quote}”`) : null))) : null,
     dropped.length ? h("div", {}, h("h3", {}, "Dropped by code"), h("ul", { class: "plain-list" }, dropped.map((row) => h("li", {}, h("strong", {}, row.title), h("div", { class: "muted small" }, row.reason))))) : null,
     pass ? h("details", { class: "tr-fold" }, h("summary", {}, h("strong", {}, "Verifier pass"), h("span", { class: "muted small" }, `${pass.verdicts.length} verdicts · ${pass.dropped.length} dropped`)),
       h("div", { class: "tr-fold-body" }, expandable(JSON.stringify(pass, null, 2)))) : null);
