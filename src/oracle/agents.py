@@ -21,7 +21,15 @@ BASE_TOOLS = (
 )
 
 
-LATER_FIELDS = {"catalog", "report", "max_session_usd", "max_corrections", "request_limit", "timeout_seconds"}
+LATER_FIELDS = {
+    "toolset",
+    "catalog",
+    "report",
+    "max_session_usd",
+    "max_corrections",
+    "request_limit",
+    "timeout_seconds",
+}
 
 
 @dataclass(frozen=True)
@@ -44,6 +52,7 @@ class AgentVersion:
     changes: tuple[str, ...] = ()
     title: str = ""
     base: str | None = None
+    toolset: int | None = None
     catalog: bool | None = None
     report: str | None = None
     max_session_usd: float | None = None
@@ -237,6 +246,7 @@ V5 = AgentVersion(
     prompt="auditor-v5.md",
     world_model=True,
     catalog=False,
+    toolset=2,
     tools=V3.tools,
     skills=("triage", "correct-extraction", "review", "prioritize", "verify-draft", "cite-evidence"),
     verify="in-loop",
@@ -257,6 +267,10 @@ V5 = AgentVersion(
         " compare). Per-document requirement facts, the conditional-requirements principle and uncited conventions are"
         " removed; a ripple-effect principle asks for the root cause and the downstream issues it causes.",
         "World model: render(catalog=False), the new ontology render without the requirement catalog.",
+        "Toolset 2: read_document reads PDF pages by range and names the next range; search_documents returns page"
+        " numbers, a total and next_offset; inspect_entity shows an entity's role, tasks, duties, connections, check"
+        " status (passed, violated, not evaluated) and dependency paths; get_requirements looks up by check id,"
+        " requirement, document type, role, person or topic, with paging.",
         "One prioritized report: the agent tiers its own issues P0-P3 by the world model's criteria and orders check"
         " findings and its own issues together. Code orders by tier (check findings keep their catalog tier), keeps the"
         " agent's order within a tier, puts reinstated findings at the end of their tier, and caps from the bottom.",
@@ -274,6 +288,7 @@ V5_1 = AgentVersion(
     prompt="auditor-v5.md",
     world_model=True,
     catalog=True,
+    toolset=2,
     tools=V5.tools,
     skills=V5.skills,
     verify="in-loop",

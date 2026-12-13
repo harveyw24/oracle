@@ -22,7 +22,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, create_model
 from pydantic_ai import ModelRetry, RunContext
 
-from oracle import ocr, review
+from oracle import ocr, review, tools_v1
 from oracle.agents import AGENTS, V1, AgentVersion
 from oracle.context import AuditContext
 from oracle.documents import Document
@@ -342,11 +342,13 @@ ALL_TOOLS = {tool.__name__: tool for tool in [*TOOLS, correct_fact, review_issue
 
 
 def tools_for(version: AgentVersion) -> list:
-    """A version with a prioritized report drafts tiered issues, so its review_issues takes that shape."""
+    """Versions before toolset 2 keep the tools they ran with. A prioritized report drafts tiered issues, so its
+    review_issues takes that shape."""
     from pydantic_ai import Tool
 
+    tools = ALL_TOOLS if version.toolset else {**ALL_TOOLS, **tools_v1.TOOLS}
     return [
-        Tool(review_tiered_issues, name=name) if version.report and name == "review_issues" else ALL_TOOLS[name]
+        Tool(review_tiered_issues, name=name) if version.report and name == "review_issues" else tools[name]
         for name in version.tools
     ]
 

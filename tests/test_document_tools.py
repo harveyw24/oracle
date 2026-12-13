@@ -28,3 +28,17 @@ def test_search_documents_gives_pages_and_paginates(tmp_path, monkeypatch):
     assert first == {"matches": ["log.pdf p.1: entry one", "log.pdf p.2: entry two"], "total": 3, "next_offset": 2}
     assert harness.search_documents(ctx, "entry", offset=2)["matches"] == ["log.pdf p.3: entry three"]
     assert harness.search_documents(ctx, "entry", path="other")["total"] == 0
+
+
+def test_versions_before_toolset_2_keep_the_tools_they_ran_with():
+    from oracle.agents import AGENTS
+
+    def parameters(name):
+        return {
+            t["name"]: list(t["parameters"]["properties"])
+            for t in harness.tool_definitions(AGENTS[name])
+            if t["name"] in ("read_document", "get_requirements")
+        }
+
+    assert parameters("v4.2") == {"get_requirements": ["topic"], "read_document": ["path", "page"]}
+    assert parameters("v5") == {"get_requirements": ["query", "offset"], "read_document": ["path", "pages"]}
