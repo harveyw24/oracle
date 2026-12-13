@@ -57,3 +57,5 @@
 - IRB approvals must name the versions approved so far, not the versions effective by date. A continuing review before the amendment approval cannot list protocol 2.0 (f02).
 - Generated consent text must carry every protocol obligation a reader can cross-check (contraception and pregnancy testing), or a careful auditor flags a real gap (f02).
 - A one-day-delegate pharmacist (`departed_staff`) with no GCP on file is an intended trap; naive auditors will still flag it, which is defensible.
+- Corpus `objectives` text may not state study weeks, diaries or future sample use: the protocol schedule and consent are code-set and Haiku reads the mismatch as a defect (f04). Non-IND IRB letters must not acknowledge an IB, and no document may add a sentence that implies a record the binder does not hold (a "sub-investigators confirm they read the protocol" line made Haiku demand signatures).
+- Calibrate reserves at least $0.50 per priced session (`Budget.MIN_SESSION_USD`), so `--max-usd` below 0.5 refuses to start. A Haiku session on a long binder cost about $0.31; the Sonnet judge without `--review-extras` about $0.02.

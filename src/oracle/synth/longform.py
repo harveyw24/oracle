@@ -103,10 +103,13 @@ SPECIFICS = re.compile(
     r"\b\d+\s*:\s*\d+\b|interactive (voice|web)|\bIVRS\b|\bIWRS\b|\bweeks? \d+|\d+[ -]weeks?|\bday \d+|\d+ hours"
     r"|blood pressure|\bmmhg\b|systolic|diastolic|hypertens|\bserum\b|\burine\b|\bhcg\b"
     r"|\b(?:\w+|\d+)[- ](?:months?|weeks?|days?|years?)\b|\b\d+ ?%"
-    r"|primary (endpoint|analysis|efficacy)"
+    r"|diary|future (use|research)|primary (endpoint|analysis|efficacy)"
     r"|\boral(ly)?\b|by mouth|tablet|capsule|intravenous|\binfus|inject|\bvein\b|subcutaneous",
     re.IGNORECASE,
 )
+
+
+OBJECTIVE_CONFLICTS = re.compile(r"\bweeks? \d+|\d+[ -]weeks?|\bday \d+|diary|future (use|research)", re.IGNORECASE)
 
 
 def corpus(r: Renderer, section: str, fallback: str) -> list[str]:
@@ -114,6 +117,8 @@ def corpus(r: Renderer, section: str, fallback: str) -> list[str]:
     found = passages(r.w.product).get(section, [])
     if section != "objectives":
         found = [p for p in found if not SPECIFICS.search(p)]
+    else:
+        found = [p for p in found if not OBJECTIVE_CONFLICTS.search(p)]
     return [p.replace("{product}", r.w.product) for p in found or [fallback]]
 
 
@@ -257,12 +262,7 @@ def protocol(r: Renderer, f: Protocol) -> list:
             "IRB approval of the current protocol and consent form is on file. " + regulatory
         ),
         *(
-            [
-                para(
-                    "The principal investigator oversees the sub-investigators and confirms that each one has "
-                    "read the current protocol before performing study tasks."
-                )
-            ]
+            [para("The principal investigator oversees the sub-investigators and the tasks delegated to them.")]
             if major > 1
             else []
         ),
@@ -433,7 +433,8 @@ def irb_letter(r: Renderer, f: IrbLetter) -> list:
     items = [["Protocol", f.approved_protocol_version or ""]] + [
         ["Informed Consent Form", v] for v in f.approved_consent_versions
     ]
-    items += [["Investigator's Brochure", f"Edition {w.ib_edition[0]} acknowledged"]]
+    if w.ind_number:
+        items += [["Investigator's Brochure", f"Edition {w.ib_edition[0]} acknowledged"]]
     title, opening = {
         IrbReview.INITIAL: ("NOTICE OF INITIAL APPROVAL", "The IRB conducted initial review of this research"),
         IrbReview.AMENDMENT: ("NOTICE OF APPROVAL: MODIFICATION", "The IRB reviewed the requested modification"),
@@ -627,6 +628,7 @@ def _temperature_log(r: Renderer, title: str, low: float, high: float, kind: Equ
         para(title, H1),
         kv([("Asset ID", asset.asset_id), ("Equipment", asset.description), ("Serial number", asset.serial)]),
         grid(["Date", "Current", "Min", "Max", "Status", "Initials"], rows),
+        para("Weekend and holiday temperatures are captured by the continuous monitoring system.", SMALL),
     ]
 
 

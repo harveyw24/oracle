@@ -266,7 +266,12 @@ SPECS = [
         "stale for this sponsor. Also an amendment trained on before IRB approval, a calibration overdue, and a "
         "form 1572 that omits the central lab. Behind an R2 GCP course, a departed pharmacist and a superseded "
         "ranges sheet.",
-        ["sponsor_stricter_gcp:nurse", "amendment_pending", "calibration_overdue:asset0", "form1572_drop_lab:central_lab"],
+        [
+            "sponsor_stricter_gcp:nurse",
+            "amendment_pending",
+            "calibration_overdue:asset0",
+            "form1572_drop_lab:central_lab",
+        ],
         ["gcp_r2_course:coordinator", "unlisted_staff_documents", "superseded_normal_ranges:central_lab"],
     ),
     _spec(
