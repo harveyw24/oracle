@@ -28,7 +28,7 @@ from oracle.binder import person_key
 from oracle.context import AuditContext
 from oracle.definitions import REQUIREMENTS
 from oracle.documents import Document
-from oracle.extract import VARIANTS, Cached, extract_binder, read_pdf
+from oracle.extract import VARIANTS, Cached, extract_binder
 from oracle.findings import CHECKS, rank
 from oracle.graph.catalog_requirements import SLOTS
 from oracle.graph.profiles import ProfileId
@@ -41,7 +41,7 @@ from oracle.session_log import externalize_results, parse_stream, pydantic_calls
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 
-PAGE_CHARS = 8000
+READ_CHARS = 12_000
 MAX_HITS = 40
 MAX_ISSUES = 10
 MAX_CORRECTIONS = 12
@@ -158,24 +158,45 @@ def list_documents(ctx: RunContext[Binder]) -> list[str]:
     return sorted(p.relative_to(ctx.deps.root).as_posix() for p in ctx.deps.root.rglob("*.pdf"))
 
 
-def read_document(ctx: RunContext[Binder], path: str, page: int = 1) -> str:
-    """Read one PDF's text, 8000 characters per page. Pages count from 1."""
-    text = read_pdf(ctx.deps.path(path))
-    pages = max(1, -(-len(text) // PAGE_CHARS))
-    return f"[{path} page {page} of {pages}]\n{text[(page - 1) * PAGE_CHARS : page * PAGE_CHARS]}"
+def read_document(ctx: RunContext[Binder], path: str, pages: str = "") -> str:
+    """Read a PDF's text by page. pages is a page number or range such as "3" or "2-5" (default: from page 1).
+    Returns as many of those pages as fit in 12,000 characters; the header gives the page count and the range to
+    request next when more remain. Page numbers match the PDF's own pages and are the ones to cite."""
+    texts = review.pages(ctx.deps.path(path))
+    if not texts:
+        return f"[{path}: no text layer]"
+    first, dash, last = pages.partition("-")
+    start = max(1, int(first or 1))
+    end = min(len(texts), int(last) if last else len(texts) if dash or not first else start)
+    if start > len(texts):
+        raise ModelRetry(f"{path} has {len(texts)} pages")
+    shown, size = [], 0
+    for number in range(start, end + 1):
+        text = texts[number - 1]
+        if shown and size + len(text) > READ_CHARS:
+            break
+        shown.append(f"--- page {number} ---\n{text}")
+        size += len(text)
+    last_shown = start + len(shown) - 1
+    more = f"; next: pages={last_shown + 1}-{end}" if last_shown < end else ""
+    return f"[{path} pages {start}-{last_shown} of {len(texts)}{more}]\n" + "".join(shown)
 
 
-def search_documents(ctx: RunContext[Binder], pattern: str) -> list[str]:
-    """Search every PDF's text for a case-insensitive regular expression. Returns file: matching line."""
+def search_documents(ctx: RunContext[Binder], pattern: str, path: str = "", offset: int = 0) -> dict:
+    """Search PDF text for a case-insensitive regular expression, in every PDF or in the PDFs whose path contains
+    path. Returns matching lines as "file p.N: line", the total match count, and next_offset when more remain."""
     expression = re.compile(pattern, re.IGNORECASE)
     hits = []
     for pdf in sorted(ctx.deps.root.rglob("*.pdf")):
-        for line in read_pdf(pdf).splitlines():
-            if expression.search(line):
-                hits.append(f"{pdf.relative_to(ctx.deps.root).as_posix()}: {line.strip()[:200]}")
-                if len(hits) == MAX_HITS:
-                    return hits
-    return hits
+        name = pdf.relative_to(ctx.deps.root).as_posix()
+        if path.lower() not in name.lower():
+            continue
+        for number, text in enumerate(review.pages(pdf), 1):
+            lines = (line.strip()[:200] for line in text.splitlines() if expression.search(line))
+            hits += [f"{name} p.{number}: {line}" for line in lines]
+    page = hits[offset : offset + MAX_HITS]
+    more = offset + len(page) < len(hits)
+    return {"matches": page, "total": len(hits), "next_offset": offset + len(page) if more else None}
 
 
 def finding_row(index: int, f) -> dict:
