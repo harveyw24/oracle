@@ -527,3 +527,23 @@ of the per-document Haiku arms noisy; the batch arm's lower cost comes from 43% 
 - Most remaining findings changed come from documents the key types as other but the auditor reads as a sponsor task
   matrix, an IP accountability log or a consent form. Some of those added findings may match held-out key findings,
   so "findings changed" measures disagreement with the rules on truth documents, not harm.
+
+## Agents v4.2, v5, v5.1 and v5.2 on dataset v4.1 dev, set A (2026-12-13)
+
+Same six binders and settings as the v4 run above, on the fixed dataset. v5.2 is v5 with extraction v5 (notes,
+classification rule, low effort), extracted cold, so its cost and latency include extraction.
+
+| Arm | Score | Precision | Recall | Found | FP | Top blocker first | Paid $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v4.2 | 0.551 | 0.815 | 0.541 | 66/122 | 15 | 0.833 | 0.05 | 99 |
+| v5 | 0.638 | 0.743 | **0.697** | **85/122** | 29 | 0.833 | 0.09 | 167 |
+| v5.1 | **0.653** | 0.713 | **0.697** | **85/122** | 33 | 0.833 | 0.09 | 179 |
+| v5.2 | 0.634 | **0.757** | 0.664 | 81/122 | **26** | **1.000** | 0.23 (cold) | 335 (cold) |
+
+Run: `runs/hc-v5-v41-dev-a`.
+
+- **The dataset fix removed the population and stamp-order false positives** (0 and at most 1 per arm, from about 8).
+- **The classification rule halves version-date false positives**: 6 for v5.2 against 10 and 11 for v5 and v5.1.
+- **The v5 family stays ahead of v4.2 by 0.08-0.10.** Between v5, v5.1 and v5.2 the spread (0.634-0.653) is within
+  run-to-run variance: v5 moved from 0.600 to 0.638 between the v4 and v4.1 runs.
+- Late IRB deviation reports (18 expected) remain the largest miss: 4 at best.
