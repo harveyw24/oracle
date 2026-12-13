@@ -400,3 +400,21 @@ v4.1 changes: extraction variant v3 puts a hidden OCR text layer (rapidocr-onnxr
 **Where the v4 false positives came from:** nearly all of the 23 were scans the text extractor read as empty (a GCP, calibration, CLIA or CAP certificate looking missing). With OCR one remained. The tightened rejection was exercised once in v4.1 (rejected, not accepted) and zero times in v4; it is covered by a unit test only, not shown to matter here.
 
 **Spend:** about $2.9: dev $1.67 sessions plus $0.33 judge, holdout $0.75 plus $0.16. The calibrate budget reserves `--session-usd` per concurrent worker, so 4 workers at $0.75 hit a $3 cap after $1.2 of real spend; resumed with $0.4 per session.
+
+## Dataset v3 spot checks (2026-12-13)
+
+These runs measure how much headroom dataset v3 (`data/v3`, [benchmark-v3.md](benchmark-v3.md)) gives agent v4. v3 adds three held-out issue types that no auditor check defines. Same protocol as the v2 spot checks: F2 score, Sonnet 5.5 judge, no `--review-extras` (unmatched findings count as false positives), auditors at @medium. No holdout run.
+
+| Round | Arm | Binders | Score | Weighted recall | Found | Held-out found | FP | Auditor $ | Judge $ |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| v3-spot | agent v4 (Haiku 5.5) | k09, k14 | 0.777 | 0.806 | 19/23 | 0/4 | 9 | 0.07 + 0.05 extraction | 0.09 |
+| v3-spot | native Haiku 5.5 | k09, k14 | 0.586 | 0.778 | 17/23 | 4/4 | 23 | 0.84 | 0.10 |
+| v3-spot-2 | agent v4 (Haiku 5.5) | k03 | 0.654 | 0.641 | 10/14 | 0/3 | 4 | 0.16 | 0.05 |
+| v3-spot-2 | native Haiku 5.5 | k03 | 0.652 | 0.846 | 12/14 | 2/3 | 8 | 0.38 | 0.06 |
+
+Runs: `runs/v3-spot-agent`, `runs/v3-spot-haiku`, `runs/v3-spot-2-agent`, `runs/v3-spot-2-haiku`. Spend about $1.85 of the $3 cap.
+
+- **Agent v4 found every shared finding but one and no held-out finding.** On k09 and k14 its 19 hits are exactly the 19 shared findings; on k03 it missed one shared finding (`form1572.subinvestigator_not_listed`) and all three held-out ones. Its false positives are again the scanned records ("no readable text").
+- **Native Haiku found 6 of 7 held-out findings.** It quoted the sponsor task matrix against the delegation log ("Jody C. Cox, CCRC is delegated Task B (determine eligibility), which the sponsor matrix limits to investigators") and did the DARF arithmetic ("the balance still reads 24 (should be 23)"; "shipment SHP-246854 received 24 kits, but the DARF records 12 received"). The held-out types are resolvable from the pages; v4 misses them because it trusts its rule engine.
+- **Generator flaw found and fixed after the first round.** The DARF's second removal said kits were retained as reserve samples "per pharmacy manual", which the manual does not say; Haiku reported it on k14. It is now a second damaged-kit return. Hazmat certificate filenames were also changed to each layout's style after round 2. Both changes came before the freeze; k09 and k14 were judged on the pre-fix files.
+- **Remaining native false positives** include v2-era judgment calls (lab kits in the supply room against the welcome letter's quarantine sentence, sub-investigators without a protocol agreement page, temperature-log weekend gaps) and misreads of scanned GCP certificates.

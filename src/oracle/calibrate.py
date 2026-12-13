@@ -38,7 +38,7 @@ from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama
 from oracle.naive import binder_text
 from oracle.session_log import SIDECAR_SUFFIX
 from oracle.synth import freeze
-from oracle.synth.dataset import SPLITS, Truth, binder_dirs, load_truth, truth_path
+from oracle.synth.dataset import SPLITS, Truth, binder_dirs, load_truth, load_world, truth_path
 
 MAX_SESSION_USD = 3.0
 TOOL_RESULT_CHARS = 2000
@@ -902,7 +902,7 @@ def main() -> None:
         parser.error(f"{PLUGIN_SUFFIX} applies only to claude: models")
     conditions = plugin_conditions(models)
     prompt_contract = [TASK, DIRECTORY_INPUT, CODEX_DIRECTORY_INPUT, FINDINGS_SCHEMA, GRADING_CONTRACT]
-    keys = {binder.name: answer_key(load_truth(binder)) for binder in dirs}
+    keys = {binder.name: answer_key(load_truth(binder), load_world(binder)) for binder in dirs}
     manifest = {
         "protocol": "contextual-directory-grounded-grading-v1",
         "split": args.split,

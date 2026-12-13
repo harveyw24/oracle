@@ -10,11 +10,12 @@ from oracle.binder import lab_key, person_key, same_lab_name
 from oracle.checks import audit
 from oracle.context import AuditContext
 from oracle.documents import Document
-from oracle.findings import CHECKS, Finding, Tier
+from oracle.findings import Finding, Tier
 from oracle.graph.profiles import ProfileId
 from oracle.graph.workflow import GraphCoverage, verify_binder
-from oracle.synth.dataset import Truth, load_truth
+from oracle.synth.dataset import Truth, load_truth, load_world
 from oracle.synth.defects import Expected
+from oracle.synth.truth.verify import check_tier, held_out_findings
 
 TIER_WEIGHT = {Tier.P0: 4.0, Tier.P1: 2.5, Tier.P2: 1.5, Tier.P3: 1.0}
 
@@ -60,6 +61,7 @@ def replay_truth(binder_dir: Path, *, graph: bool = False) -> TruthReplay:
             raise ValueError(issue)
     else:
         findings = audit(truth.documents, context)
+    findings = [*findings, *held_out_findings(load_world(binder_dir), truth.documents)]
     expected = Counter((item.check, item.subject) for item in truth.expected)
     found = Counter((item.check, item.subject) for item in findings)
     return TruthReplay(
@@ -113,9 +115,9 @@ def score(truth: Truth, predictions: list[Prediction], documents: list[Document]
         else:
             false_positives.append(predicted)
 
-    gain = {p: TIER_WEIGHT[CHECKS[e[0]].tier] for e, p in hits}
+    gain = {p: TIER_WEIGHT[check_tier(e[0])] for e, p in hits}
     dcg = sum(gain.get(p, 0) / math.log2(i + 2) for i, p in enumerate(ranked))
-    ideal = sorted((TIER_WEIGHT[CHECKS[c].tier] for c, _ in expected), reverse=True)
+    ideal = sorted((TIER_WEIGHT[check_tier(c)] for c, _ in expected), reverse=True)
     idcg = sum(g / math.log2(i + 2) for i, g in enumerate(ideal))
     tiered = [(e, p) for e, p in hits if tiers.get(p) is not None]
     return BinderScore(
@@ -125,7 +127,7 @@ def score(truth: Truth, predictions: list[Prediction], documents: list[Document]
         false_positives=[_key(*p) for p in false_positives],
         false_negatives=[_key(*e) for e in unmatched],
         ndcg=dcg / idcg if idcg else None,
-        tier_agreement=(sum(tiers[p] == CHECKS[e[0]].tier for e, p in tiered) / len(tiered)) if tiered else None,
+        tier_agreement=(sum(tiers[p] == check_tier(e[0]) for e, p in tiered) / len(tiered)) if tiered else None,
         **(_extraction_accuracy(truth, documents) if documents is not None else {}),
     )
 
@@ -162,7 +164,7 @@ def summarize(scores: list[BinderScore]) -> Summary:
     fn = sum(len(s.false_negatives) for s in scores)
     precision = tp / (tp + fp) if tp + fp else 1.0
     recall = tp / (tp + fn) if tp + fn else 1.0
-    tier_of = lambda key: CHECKS[key.split(" @ ")[0]].tier
+    tier_of = lambda key: check_tier(key.split(" @ ")[0])
     by_tier = {}
     for tier in Tier:
         want = [k for s in scores for k in s.expected if tier_of(k) == tier]

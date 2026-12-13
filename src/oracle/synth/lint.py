@@ -10,6 +10,7 @@ another one removed, and the truth replay only notices after the damage is done.
 from itertools import combinations
 
 from oracle.synth.defects import DEFECTS, TRAPS, WORLD_DEFECTS, WORLD_TRAPS
+from oracle.synth.truth import defects as held_out
 
 CLAIMS: dict[str, tuple[str, ...]] = {
     "drop_irb_approval": ("irb",),
@@ -111,11 +112,12 @@ CLAIMS: dict[str, tuple[str, ...]] = {
     "gcp_renewed": ("gcp.{t}",),
     "cv_superseded": ("cv.{t}",),
     "calibration_prior": ("cal.{t}",),
+    **held_out.CLAIMS,
 }
 
 
 def declared() -> set[str]:
-    return set(DEFECTS) | set(WORLD_DEFECTS) | set(TRAPS) | set(WORLD_TRAPS)
+    return set(DEFECTS) | set(WORLD_DEFECTS) | set(TRAPS) | set(WORLD_TRAPS) | set(held_out.CLAIMS)
 
 
 def _overlap(a: str, b: str) -> bool:

@@ -11,6 +11,7 @@ from faker import Faker
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from oracle.documents import Address, EquipmentKind, IrbDetermination, IrbMember, IrbReview, Role
+from oracle.synth.truth.records import HeldOutRecords
 
 SITE_CITIES = [
     ("Boston", "MA", "02114"),
@@ -330,6 +331,9 @@ class World(BaseModel):
         False,
         description="Protocols carry the full appendices and CVs the full career",
         exclude_if=lambda value: not value,
+    )
+    held_out: HeldOutRecords | None = Field(
+        None, description="Records only held-out issue types read (dataset v3)", exclude_if=lambda value: value is None
     )
     faker: Faker | None = Field(None, exclude=True, repr=False)
 

@@ -26,6 +26,7 @@ from oracle.documents import (
 )
 from oracle.synth.corpus import passages
 from oracle.synth.pdf import BODY, H1, H2, SMALL, Renderer, grid, kv, para
+from oracle.synth.truth.render import held_out_page
 from oracle.synth.world import EXPECTED_REACTIONS, TRAINING_YEARS
 
 EQUIPMENT_PROCEDURES = {
@@ -941,6 +942,8 @@ def _irb_roster(r: Renderer) -> list:
 def other(r: Renderer, f: Other) -> list:
     w = r.w
     kind = f.description or ""
+    if (page := held_out_page(r, kind)) is not None:
+        return page
     builders = {
         "SIV Report": lambda: _monitoring_report(r),
         "Sponsor Welcome Letter": lambda: _welcome_letter(r),

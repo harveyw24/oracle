@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import PurePosixPath
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from oracle.binder import lab_key, person_key, same_lab_name, version_key, version_text
 from oracle.clia import NONWAIVED, key
@@ -65,6 +65,10 @@ from oracle.synth.world import (
 class Expected(BaseModel):
     check: str
     subject: str
+    title: str | None = Field(
+        None, description="Held-out types only: the auditor has no check to name it", exclude_if=lambda v: v is None
+    )
+    tier: int | None = Field(None, description="Held-out types only: 0 (P0) to 3 (P3)", exclude_if=lambda v: v is None)
 
 
 @dataclass
