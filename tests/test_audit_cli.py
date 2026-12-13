@@ -5,7 +5,6 @@ import pymupdf
 from typer.testing import CliRunner
 
 from oracle import cli
-from oracle.agent import ACTIONS
 from oracle.findings import CHECKS
 
 
@@ -28,14 +27,13 @@ def test_audit_prints_ranked_provisional_recommendations_for_partial_extraction(
 
     report = audit_json(tmp_path)
 
-    assert ACTIONS.keys() == CHECKS.keys()
     assert report["status"] == "incomplete"
     assert report["documents_extracted"] == 1
     assert list(report["extraction_errors"]) == ["unreadable.pdf"]
     recs = report["recommendations"]
     assert [rec["priority"] for rec in recs] == sorted(rec["priority"] for rec in recs)
     assert recs[0]["check"] == "form1572.missing"
-    assert recs[0]["action"] == ACTIONS["form1572.missing"]
+    assert recs[0]["action"] == CHECKS["form1572.missing"].action
     signature = next(rec for rec in recs if rec["check"] == "protocol.signature_missing")
     assert signature["evidence"] == ["Protocol.PDF"]
 
@@ -68,7 +66,7 @@ def test_graph_audit_selects_profile_from_protocol_and_defers_missing_checks_for
     assert report["graph"]["selection"]["evidence"] == ["Arbitrary folder/record.pdf"]
     finding = next(rec for rec in report["recommendations"] if rec["check"] == "protocol.signature_missing")
     assert finding["evidence"] == ["Arbitrary folder/record.pdf"]
-    assert finding["action"] == ACTIONS["protocol.signature_missing"]
+    assert finding["action"] == CHECKS["protocol.signature_missing"].action
     assert "Annex 1, section 2.5.1" in finding["requirement_source"]
     assert any(rec["check"] == "form1572.missing" for rec in report["recommendations"])
 

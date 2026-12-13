@@ -3,14 +3,17 @@ from pathlib import Path
 from oracle.definitions import REQUIREMENTS
 from oracle.graph.profiles import ProfileId
 from oracle.web.concepts_view import dataset_concepts
-from oracle.web.site_view import ATTACH, RELATION_HOME, SCOPES, SHORT, site_schema
+from oracle.web.site_view import PILLS, RELATION_HOME, SCOPES, SPINE, site_schema
 
 DATA = Path(__file__).parent.parent / "data"
 
 
 def test_every_requirement_is_attached_and_labelled():
-    ids = {entry.id for entry in REQUIREMENTS}
-    assert ids == set(ATTACH) == set(SHORT)
+    homes = {"record": set(PILLS), "entity": set(SPINE), "relation": set(RELATION_HOME), "person": {None}}
+    assert set(homes) == set(SCOPES)
+    for entry in REQUIREMENTS:
+        assert entry.chip.label, entry.id
+        assert entry.chip.home in homes[entry.chip.scope], entry.id
 
 
 def test_schema_has_a_chip_for_each_attachment_point():

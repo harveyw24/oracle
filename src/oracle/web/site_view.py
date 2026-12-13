@@ -6,7 +6,7 @@ in columns, edges between them, and chips that carry a requirement (schema: tier
 
 from pathlib import PurePosixPath
 
-from oracle.definitions import LAB_DIRECTOR, PI, SUB
+from oracle.definitions import BY_ID, LAB_DIRECTOR, PI, SUB
 from oracle.graph.catalog_requirements import catalog
 from oracle.graph.codify import rule_text
 from oracle.graph.essential_records import COVERAGE_LABEL, coverage_rows
@@ -107,104 +107,6 @@ RELATION_HOME = {
 }
 SCOPES = ("record", "entity", "person", "relation")
 
-ATTACH = {
-    **{f"cv.{k}": ("record", "cv") for k in ("missing", "unsigned", "stale")},
-    **{f"license.{k}": ("record", "license") for k in ("missing", "state_mismatch", "expired")},
-    "financial_disclosure.missing": ("record", "fd"),
-    "training.gcp_missing": ("record", "gcp"),
-    "training.gcp_expired": ("record", "gcp"),
-    "training.protocol_missing": ("record", "training"),
-    "training.protocol_version_outdated": ("record", "training"),
-    "training.after_delegation_start": ("relation", "training>delegation"),
-    "delegation.pi_authorization_missing": ("record", "delegation"),
-    "delegation.authorized_after_start": ("record", "delegation"),
-    "delegation.task_outside_role": ("record", "delegation"),
-    "planned.log_resignature": ("record", "delegation"),
-    "planned.licensed_task_license": ("record", "proflic"),
-    "planned.lab_director_qualification": ("record", "cv"),
-    "form1572.subinvestigator_not_listed": ("relation", "f1572>card"),
-    "planned.investigator_tasks_on_1572": ("person",),
-    "identity.staff_name_mismatch": ("person",),
-    "planned.lab_director_signature": ("person",),
-    "protocol.missing": ("entity", "pv"),
-    "document.version_missing": ("entity", "pv"),
-    "protocol.signature_missing": ("relation", "sigpage>pv"),
-    "pi.identity_mismatch": ("entity", "study"),
-    "delegation.log_missing": ("entity", "task"),
-    "irb.approval_missing": ("entity", "irba"),
-    "irb.site_mismatch": ("entity", "irba"),
-    "irb.protocol_version_not_approved": ("relation", "irba>pv"),
-    "irb.approval_expired": ("relation", "irba>pv"),
-    "training.before_irb_approval": ("relation", "irba>pv"),
-    "irb.consent_version_not_approved": ("relation", "irba>consent"),
-    "form1572.missing": ("entity", "f1572"),
-    "form1572.unsigned": ("entity", "f1572"),
-    "form1572.signer_mismatch": ("entity", "f1572"),
-    "form1572.protocol_mismatch": ("entity", "f1572"),
-    "form1572.irb_mismatch": ("relation", "f1572>irb"),
-    "form1572.lab_not_listed": ("relation", "f1572>lab"),
-    "lab.identity_mismatch": ("relation", "f1572>lab"),
-    "ib.missing": ("entity", "ib"),
-    "lab.certificate_missing": ("entity", "lab"),
-    "lab.certificate_expired": ("relation", "labcert>lab"),
-    "lab.normal_ranges_missing": ("entity", "lab"),
-    "lab.normal_ranges_wrong_lab": ("relation", "ranges>lab"),
-    "planned.ranges_not_superseded": ("relation", "ranges>lab"),
-    "equipment.calibration_missing": ("entity", "asset"),
-    "equipment.calibration_overdue": ("relation", "cal>asset"),
-    "equipment.id_mismatch": ("relation", "inv>asset"),
-}
-SHORT = {
-    "cv.missing": "on file",
-    "cv.unsigned": "signed and dated",
-    "cv.stale": "signed within 24 mo",
-    "license.missing": "on file",
-    "license.state_mismatch": "state = site state",
-    "license.expired": "valid thru activation +90d",
-    "financial_disclosure.missing": "on file (1572 listed)",
-    "training.gcp_missing": "on file",
-    "training.gcp_expired": "within 36 mo, +90d warn",
-    "training.protocol_missing": "recorded",
-    "training.protocol_version_outdated": "version in force",
-    "training.after_delegation_start": "trained ≤ start",
-    "delegation.pi_authorization_missing": "PI authorized",
-    "delegation.authorized_after_start": "PI authorized ≤ start",
-    "delegation.task_outside_role": "D/E: investigators only",
-    "form1572.subinvestigator_not_listed": "listed on 1572 §6",
-    "planned.investigator_tasks_on_1572": "D/E tasks on the 1572",
-    "planned.licensed_task_license": "professional license valid",
-    "planned.log_resignature": "annual re-signature",
-    "identity.staff_name_mismatch": "same person across docs",
-    "planned.lab_director_qualification": "CV on file",
-    "planned.lab_director_signature": "signs the lab certificate",
-    "protocol.missing": "protocol on file",
-    "protocol.signature_missing": "PI signed current version",
-    "pi.identity_mismatch": "same PI on every record",
-    "irb.approval_missing": "IRB letter exists",
-    "irb.protocol_version_not_approved": "approves version in force",
-    "irb.approval_expired": "covers activation +90d",
-    "irb.site_mismatch": "names this site",
-    "training.before_irb_approval": "training on or after approval",
-    "document.version_missing": "document control",
-    "irb.consent_version_not_approved": "approved consent version",
-    "form1572.missing": "on file",
-    "form1572.unsigned": "signed and dated",
-    "form1572.irb_mismatch": "names the approving IRB",
-    "form1572.lab_not_listed": "lists protocol labs §4",
-    "form1572.signer_mismatch": "signed by the PI",
-    "form1572.protocol_mismatch": "matches the protocol",
-    "ib.missing": "IB on file",
-    "delegation.log_missing": "delegation log exists",
-    "lab.certificate_missing": "CLIA/CAP certificate",
-    "lab.certificate_expired": "valid thru activation +90d",
-    "lab.normal_ranges_missing": "normal ranges on file",
-    "lab.identity_mismatch": "name matches certificate",
-    "lab.normal_ranges_wrong_lab": "ranges for a lab in use",
-    "planned.ranges_not_superseded": "current revision",
-    "equipment.calibration_missing": "calibration per kind",
-    "equipment.calibration_overdue": "due ≥ activation +90d",
-    "equipment.id_mismatch": "id matches inventory",
-}
 EVENT_KINDS = {
     "license": ["license_expiry"],
     "training.gcp": ["gcp_expiry"],
@@ -270,10 +172,9 @@ class Board:
 
     def attach(self) -> None:
         for entry in self.items["requirements"]:
-            where = ATTACH.get(entry["id"])
-            if where:
-                for anchor in self.anchors(entry, *where):
-                    self.chips.append(self.chip(entry, anchor))
+            chip = BY_ID[entry["id"]].chip
+            for anchor in self.anchors(entry, chip.scope, chip.home):
+                self.chips.append(self.chip(entry, anchor))
         if self.verdicts:
             self.settle()
 
@@ -353,7 +254,7 @@ class Board:
         chip = {
             "id": f"{entry['id']}@{anchor['key']}",
             "req": entry["id"],
-            "label": SHORT[entry["id"]],
+            "label": BY_ID[entry["id"]].chip.label,
             "statement": entry["statement"],
             "window": entry["window_text"],
             "condition": entry["condition"],
