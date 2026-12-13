@@ -2,7 +2,7 @@
 beside the auditor's rules so that both together reproduce every expected finding."""
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from oracle.binder import person_key
 from oracle.definitions import Tier
@@ -20,6 +20,15 @@ DISPOSITION = "IP Excursion Disposition Letter"
 DEVLOG = "Protocol Deviation Log"  # replaces the blank template log the noise documents file
 IRBLOG = "IRB Correspondence Log"
 CERT = "Central Laboratory Processing Certification"
+SYNOPSIS = "Protocol Synopsis"
+DEA = "DEA Controlled Substance Registration Certificate"
+ASSENT = "IRB-Approved Assent Form"
+TRANSLATED = "IRB-Approved Translated Consent Form"
+SHORT_SUMMARY = "IRB-Approved Short Form Written Summary"
+CHILDREN = "IRB Determination for Research Involving Children"
+PERMISSION = "Parental Permission Signature Page"
+BOTH_PARENTS = {"50.53"}
+SCHEDULE = {"opioid": "2", "benzodiazepine": "4"}
 IP_TASK = "M"
 PROCESSING_TASK = "K"
 MATRIX_INVESTIGATOR_TASKS = {"B", "C", "D", "E", "F"}
@@ -74,6 +83,29 @@ HELD_OUT: dict[str, HeldOutCheck] = {
         Tier.P2,
         "ICH E6(R2) 4.1.5 and 4.2.4 (qualified, informed staff for delegated duties); sponsor site management plan",
     ),
+    "dea.registration_inadequate": HeldOutCheck(
+        "Controlled-substance investigational product is not covered by the investigator's DEA registration",
+        Tier.P1,
+        "21 CFR 1301.11(a), 1301.13(a) and (e)(1)(iv) (research only with the substances for which registration was "
+        "granted); 21 CFR 1301.12 (separate registration for each place where substances are dispensed); "
+        "21 CFR 312.69; 21 CFR 1308.12(b)(1), 1308.14(c)",
+    ),
+    "consent.assent_missing": HeldOutCheck(
+        "Study enrolling children has no IRB-approved assent form",
+        Tier.P1,
+        "21 CFR 50.55(a) and (g) (IRB provisions for soliciting and documenting the assent of children)",
+    ),
+    "consent.parental_permission_incomplete": HeldOutCheck(
+        "Parental permission does not provide for both parents where the IRB's risk category requires it",
+        Tier.P1,
+        "21 CFR 50.55(e) (both parents for research approved under 50.53 or 50.54, with stated exceptions); 50.55(f)",
+    ),
+    "consent.translation_missing": HeldOutCheck(
+        "Non-English speakers are eligible but no current IRB-approved translated consent form is on file",
+        Tier.P2,
+        "21 CFR 50.20 (information given in language understandable to the subject); 21 CFR 50.27(a); 50.27(b)(2) "
+        "(short form with an IRB-approved written summary)",
+    ),
 }
 
 
@@ -101,6 +133,19 @@ def plus_months(day: date, months: int) -> date:
         except ValueError:
             continue
     raise AssertionError
+
+
+def business_days(start: date, end: date) -> int:
+    """Working days after `start` up to and including `end` (Monday to Friday)."""
+    return sum(1 for n in range(1, (end - start).days + 1) if (start + timedelta(days=n)).weekday() < 5)
+
+
+def plus_business_days(start: date, days: int) -> date:
+    day = start
+    while days:
+        day += timedelta(days=1)
+        days -= day.weekday() < 5
+    return day
 
 
 def _has(docs: list[Document], description: str) -> bool:
@@ -269,14 +314,14 @@ def deviations(world: World, docs: list[Document]) -> list[Finding]:
         if not dev.major:
             continue
         sub = submitted.get(dev.irb_ref or "")
-        if sub is None or (sub.day - dev.day).days > plan.deviation_window_days:
+        if sub is None or business_days(dev.day, sub.day) > plan.deviation_window_days:
             when = f"reported {sub.day}" if sub else "never reported"
             found.append(
                 Finding(
                     check="deviation.irb_report_late",
                     subject=f"deviation:{dev.ref}",
                     message=f"Major deviation {dev.ref} of {dev.day} was {when}; the sponsor window is "
-                    f"{plan.deviation_window_days} days",
+                    f"{plan.deviation_window_days} business days",
                     evidence=[
                         d.path for d in docs if isinstance(d.facts, Other) and d.facts.description in (DEVLOG, IRBLOG)
                     ],
@@ -308,7 +353,80 @@ def certifications(world: World, docs: list[Document]) -> list[Finding]:
     return found
 
 
-VERIFIERS = (matrix_tasks, hazmat, darf, handling, loggers, deviations, certifications)
+def _config_finding(check: str, message: str, docs: list[Document], *descriptions: str) -> Finding:
+    evidence = [d.path for d in docs if isinstance(d.facts, Other) and (d.facts.description or "") in descriptions]
+    return Finding(check=check, subject="study", message=message, evidence=evidence)
+
+
+def configuration(world: World, docs: list[Document]) -> list[Finding]:
+    """Requirements that follow from what the trial is (product, population, languages), read from the synopsis."""
+    held = world.held_out
+    config = held.config if held else None
+    if config is None or not _has(docs, SYNOPSIS):
+        return []
+    found = []
+    if schedule := SCHEDULE.get(config.product_kind):
+        dea = held.dea if _has(docs, DEA) else None
+        covered = (
+            dea is not None
+            and schedule in dea.schedules.split()
+            and dea.expires > world.activation_date
+            and dea.other_location is None
+            and person_key(dea.registrant) == person_key(world.pi.name)
+        )
+        if not covered:
+            found.append(
+                _config_finding(
+                    "dea.registration_inadequate",
+                    f"Schedule {schedule} product; "
+                    + (
+                        f"registration {dea.number} of {dea.registrant} lists {dea.schedules}, expires "
+                        f"{dea.expires}, at {dea.other_location or 'the site'}"
+                        if dea
+                        else "no DEA registration"
+                    ),
+                    docs,
+                    SYNOPSIS,
+                    DEA,
+                )
+            )
+    if config.pediatric and not (held.assent_approved_on and _has(docs, ASSENT)):
+        found.append(_config_finding("consent.assent_missing", "Children enrolled; no assent form", docs, SYNOPSIS))
+    if config.pediatric and config.risk_category in BOTH_PARENTS and _has(docs, CHILDREN):
+        signers = held.permission_signers if _has(docs, PERMISSION) else None
+        if not signers or signers < 2:
+            found.append(
+                _config_finding(
+                    "consent.parental_permission_incomplete",
+                    f"Approved under 21 CFR {config.risk_category}; the permission page provides for "
+                    f"{signers or 'no'} parent signature",
+                    docs,
+                    CHILDREN,
+                    PERMISSION,
+                )
+            )
+    if config.spanish:
+        summary = held.short_form_summary_on is not None and _has(docs, SHORT_SUMMARY)
+        current = [
+            t
+            for t in held.translations
+            if _has(docs, f"{TRANSLATED}: {t.language} {t.consent_version}")
+            and (t.consent_version == config.consent_version if t.kind == "full" else summary)
+        ]
+        if not current:
+            found.append(
+                _config_finding(
+                    "consent.translation_missing",
+                    f"Spanish speakers eligible; no Spanish consent of version {config.consent_version}",
+                    docs,
+                    SYNOPSIS,
+                    *(f"{TRANSLATED}: {t.language} {t.consent_version}" for t in held.translations),
+                )
+            )
+    return found
+
+
+VERIFIERS = (matrix_tasks, hazmat, darf, handling, loggers, deviations, certifications, configuration)
 
 
 def held_out_findings(world: World | None, docs: list[Document]) -> list[Finding]:

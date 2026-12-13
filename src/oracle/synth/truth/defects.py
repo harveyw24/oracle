@@ -13,6 +13,7 @@ from oracle.synth.truth.records import (
     Certification,
     Darf,
     DarfRow,
+    DeaRegistration,
     Deviation,
     HandlingRow,
     HazmatTraining,
@@ -20,10 +21,16 @@ from oracle.synth.truth.records import (
     IrbSubmission,
     LoggerReport,
     SitePlan,
+    StudyConfig,
+    TranslatedConsent,
 )
 from oracle.synth.truth.verify import (
+    ASSENT,
+    BOTH_PARENTS,
     CERT,
+    CHILDREN,
     DARF,
+    DEA,
     DEVLOG,
     DISPOSITION,
     HANDLING,
@@ -34,9 +41,15 @@ from oracle.synth.truth.verify import (
     IRBLOG,
     LOGGER,
     MATRIX,
+    PERMISSION,
     PLAN,
     PROCESSING_TASK,
     SHIPPING_TASK,
+    SHORT_SUMMARY,
+    SYNOPSIS,
+    TRANSLATED,
+    business_days,
+    plus_business_days,
     plus_months,
     plus_years,
 )
@@ -71,6 +84,17 @@ CLAIMS: dict[str, tuple[str, ...]] = {
     "certification_missing": ("cert.{t}",),
     "certification_near_limit": ("cert.{t}",),
     "certification_not_delegated": ("cert.{t}",),
+    "configured": ("config",),
+    "dea_other_location": ("dea",),
+    "dea_former_pi": ("dea",),
+    "dea_schedule_missing": ("dea",),
+    "dea_expires_before_activation": ("dea",),
+    "assent_missing": ("assent",),
+    "translation_missing": ("translation",),
+    "translation_outdated": ("translation",),
+    "short_form_no_summary": ("translation",),
+    "permission_one_parent": ("permission",),
+    "deviation_found_late": ("deviation.{t}",),
 }
 PROVIDER = "BioShip Compliance Institute"
 COURSE = (
@@ -306,6 +330,9 @@ def attach_v4(b: Bench, seed: int) -> None:
             if sub.ref == d.irb_ref:
                 sub.summary = sub.summary.replace(d.ref, f"DV-{i:03d}")
         d.ref = f"DV-{i:03d}"
+    noticed = random.Random(f"{seed}:occurred")
+    for d in held.deviations:
+        d.occurred = d.day - timedelta(days=noticed.choice([0, 0, 1, 2, 3]))
     initial = w.activation_date - timedelta(days=rng.randint(200, 300))
     held.irb_log += [
         IrbSubmission(
@@ -407,7 +434,8 @@ def deviation_report_late(b: Bench, target: str) -> list[Expected]:
     """21 CFR 312.66 and ICH E6(R2) 4.5.4: deviations affecting subjects' rights or safety go to the IRB; the sponsor's
     site management plan fixes the window. The IRB correspondence log shows the report after the window."""
     d = _major(b, int(target))
-    _submission(b, d).day = d.day + timedelta(days=b.world.held_out.plan.deviation_window_days + 1 + b.world.seed % 2)
+    late = b.world.held_out.plan.deviation_window_days + 1 + b.world.seed % 2
+    _submission(b, d).day = plus_business_days(d.day, late)
     return held_out("deviation.irb_report_late", f"deviation:{d.ref}")
 
 
@@ -421,8 +449,9 @@ def deviation_unreported(b: Bench, target: str) -> list[Expected]:
 
 @v4_trap
 def deviation_at_limit(b: Bench, target: str) -> None:
+    """On the last allowed business day, which is several calendar days past the window's number."""
     d = _major(b, int(target))
-    _submission(b, d).day = d.day + timedelta(days=b.world.held_out.plan.deviation_window_days)
+    _submission(b, d).day = plus_business_days(d.day, b.world.held_out.plan.deviation_window_days)
 
 
 @v4_trap
@@ -442,7 +471,7 @@ def certification_lapsed(b: Bench, target: str) -> list[Expected]:
 @defect
 def certification_missing(b: Bench, target: str) -> list[Expected]:
     p = b.person(target)
-    assert PROCESSING_TASK in p.tasks
+    assert PROCESSING_TASK in p.tasks and (p.delegation_end is None or p.delegation_end > b.world.as_of)
     b.world.held_out.certifications.remove(_cert_of(b, p))
     b.docs = [d for d in b.docs if not (isinstance(d.facts, Other) and d.facts.description == f"{CERT}: {p.name}")]
     return held_out("training.sponsor_certification_lapsed", subject(p))
@@ -524,3 +553,178 @@ def hazmat_not_shipper(b: Bench, target: str) -> None:
     p = b.person(target)
     assert SHIPPING_TASK not in p.tasks
     _add_hazmat(b, p, b.world.as_of - timedelta(days=365 * 4 + 20), random.Random(f"{b.world.seed}:{p.name}"))
+
+
+PRODUCT_KINDS = ("antibody", "opioid", "benzodiazepine", "small_molecule")
+
+
+def _other(b: Bench, slot: str, name: str, description: str) -> None:
+    path = b.path(slot, version=name) if slot == "icf" else b.path(slot, name=name)
+    b.docs.append(Document(path=path, facts=Other(description=description)))
+
+
+def _drop_other(b: Bench, description: str) -> None:
+    doomed = [d for d in b.docs if isinstance(d.facts, Other) and d.facts.description == description]
+    assert doomed, f"nothing filed as {description}"
+    b.docs = [d for d in b.docs if d not in doomed]
+
+
+def _translation_name(t: TranslatedConsent) -> str:
+    return f"{TRANSLATED}: {t.language} {t.consent_version}"
+
+
+@v4_trap
+def configured(b: Bench, target: str) -> None:
+    """The trial's configuration, `<product>.<ped|adult>.<es|en>`, and the clean records it requires: a DEA
+    registration at the site listing the product's schedule, an IRB-approved assent form for children, an
+    IRB-approved Spanish consent of the current version. Look-alikes need nothing more: a Schedule IV product needs
+    schedule 4 only, adults give their own consent, English-only eligibility needs no translation."""
+    kind, population, language = target.split(".")
+    assert kind in PRODUCT_KINDS and population in ("adult", "ped52", "ped53") and language in ("en", "es", "esshort")
+    w, rng = b.world, random.Random(f"{b.world.seed}:config")
+    held = w.held_out
+    held.config = StudyConfig(
+        product_kind=kind,
+        pediatric=population != "adult",
+        spanish=language != "en",
+        risk_category=f"50.{population[3:]}" if population != "adult" else None,
+        short_form=language == "esshort",
+        protocol_version=w.protocol_versions[-1][0],
+        consent_version=w.consent_versions[-1][0],
+    )
+    _other(b, "other", "Protocol_Synopsis", SYNOPSIS)
+    consent_day = w.consent_versions[-1][1]
+    if kind in ("opioid", "benzodiazepine"):
+        held.dea = DeaRegistration(
+            registrant=w.pi.name,
+            number=f"B{w.pi.last[0].upper()}{rng.randint(1000000, 9999999)}",
+            schedules="2 2N 3 3N 4 5" if kind == "opioid" else "3 3N 4 5",
+            expires=w.activation_date + timedelta(days=rng.randint(200, 900)),
+        )
+        _other(b, "pharmacy", "DEA_Registration_Certificate", DEA)
+    if held.config.pediatric:
+        held.assent_approved_on = consent_day + timedelta(days=rng.randint(8, 20))
+        assert held.assent_approved_on < w.as_of
+        _other(b, "icf", f"{held.config.consent_version}_Assent", ASSENT)
+        held.permission_signers = 2 if held.config.risk_category in BOTH_PARENTS else 1
+        _other(b, "icf", f"{held.config.consent_version}_Parental_Permission", PERMISSION)
+        _other(b, "other", "IRB_Pediatric_Risk_Determination", CHILDREN)
+    if held.config.spanish:
+        t = TranslatedConsent(
+            language="Spanish",
+            kind="short" if held.config.short_form else "full",
+            consent_version=held.config.consent_version,
+            approved_on=min(w.as_of - timedelta(days=3), consent_day + timedelta(days=rng.randint(10, 40))),
+        )
+        held.translations.append(t)
+        _other(b, "icf", f"{t.consent_version}_ES" if t.kind == "full" else "Short_Form_ES", _translation_name(t))
+        if held.config.short_form:
+            held.short_form_summary_on = t.approved_on
+            _other(b, "icf", f"{t.consent_version}_Short_Form_Summary", SHORT_SUMMARY)
+
+
+@defect
+def dea_schedule_missing(b: Bench, _: str) -> list[Expected]:
+    """21 CFR 1301.13(e)(1)(iv): research only with the substances for which registration was granted. The
+    certificate lists 2N (non-narcotic Schedule II) but not 2; oxycodone is a Schedule II narcotic (1308.12(b)(1))."""
+    dea = b.world.held_out.dea
+    assert b.world.held_out.config.product_kind == "opioid"
+    dea.schedules = "2N 3 3N 4 5"
+    return held_out("dea.registration_inadequate")
+
+
+@defect
+def dea_expires_before_activation(b: Bench, _: str) -> list[Expected]:
+    """Valid on the audit date, expired by activation (practitioner registrations run three years)."""
+    w = b.world
+    gap = (w.activation_date - w.as_of).days
+    assert gap > 2 and w.held_out.dea
+    w.held_out.dea.expires = w.as_of + timedelta(days=1 + w.seed % (gap - 1))
+    return held_out("dea.registration_inadequate")
+
+
+@defect
+def assent_missing(b: Bench, _: str) -> list[Expected]:
+    """21 CFR 50.55(a): the IRB provides for the assent of children. The binder enrolls 8-17 year olds and files the
+    parental permission (the consent form) but no assent form."""
+    assert b.world.held_out.config.pediatric
+    _drop_other(b, ASSENT)
+    b.world.held_out.assent_approved_on = None
+    return held_out("consent.assent_missing")
+
+
+@defect
+def translation_missing(b: Bench, _: str) -> list[Expected]:
+    """21 CFR 50.20: consent in language understandable to the subject. Spanish speakers are eligible; no Spanish
+    consent form is filed."""
+    held = b.world.held_out
+    assert held.config.spanish and not held.config.short_form
+    for t in held.translations:
+        _drop_other(b, _translation_name(t))
+    held.translations = []
+    return held_out("consent.translation_missing")
+
+
+@defect
+def translation_outdated(b: Bench, _: str) -> list[Expected]:
+    """Chain: the consent revision obliges a revised translation. The Spanish form on file is the version the
+    amendment replaced."""
+    w, held = b.world, b.world.held_out
+    assert held.config.spanish and not held.config.short_form and len(w.consent_versions) > 1
+    t = held.translations[0]
+    _drop_other(b, _translation_name(t))
+    t.consent_version, t.approved_on = w.consent_versions[0][0], w.consent_versions[0][1] + timedelta(days=16)
+    _other(b, "icf", f"{t.consent_version}_ES", _translation_name(t))
+    return held_out("consent.translation_missing")
+
+
+@defect
+def dea_other_location(b: Bench, _: str) -> list[Expected]:
+    """21 CFR 1301.12: a separate registration for each place where controlled substances are dispensed. The PI's
+    certificate is registered at a private practice, not the site whose pharmacy stores and dispenses the product."""
+    dea = b.world.held_out.dea
+    assert dea is not None
+    dea.other_location = f"{b.world.pi.last} Medical Associates, private practice office"
+    return held_out("dea.registration_inadequate")
+
+
+@defect
+def dea_former_pi(b: Bench, _: str) -> list[Expected]:
+    """Chain from a change of PI (21 CFR 1301.52(b): a registration is not transferred without written consent). The
+    certificate filed for the product is the departed PI's; the new PI holds none."""
+    w = b.world
+    former = next(p for p in w.people if p.role == Role.PRINCIPAL_INVESTIGATOR and p.delegation_end is not None)
+    w.held_out.dea.registrant = former.name
+    w.held_out.dea.number = f"B{former.last[0].upper()}{w.held_out.dea.number[2:]}"
+    return held_out("dea.registration_inadequate")
+
+
+@defect
+def short_form_no_summary(b: Bench, _: str) -> list[Expected]:
+    """21 CFR 50.27(b)(2): a short form needs the IRB-approved written summary of what is said. The Spanish short form
+    is filed; the summary is not."""
+    held = b.world.held_out
+    assert held.config.short_form
+    _drop_other(b, SHORT_SUMMARY)
+    held.short_form_summary_on = None
+    return held_out("consent.translation_missing")
+
+
+@defect
+def permission_one_parent(b: Bench, _: str) -> list[Expected]:
+    """21 CFR 50.55(e): research approved under 50.53 needs the permission of both parents (with stated exceptions).
+    The IRB letter files the study under 50.53; the permission page has one parent signature line."""
+    held = b.world.held_out
+    assert held.config.risk_category in BOTH_PARENTS
+    held.permission_signers = 1
+    return held_out("consent.parental_permission_incomplete")
+
+
+@v4_trap
+def deviation_found_late(b: Bench, target: str) -> None:
+    """The deviation happened well before the site became aware of it; the report is within the window counted from
+    awareness, as the plan counts it, but late counted from occurrence."""
+    d = _major(b, int(target))
+    window = b.world.held_out.plan.deviation_window_days
+    assert business_days(d.day, _submission(b, d).day) <= window
+    d.occurred = d.day - timedelta(days=window + 3 + b.world.seed % 6)

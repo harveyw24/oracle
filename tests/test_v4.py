@@ -14,6 +14,9 @@ NEW = {
     "ip.shipment_excursion_unresolved",
     "deviation.irb_report_late",
     "training.sponsor_certification_lapsed",
+    "dea.registration_inadequate",
+    "consent.assent_missing",
+    "consent.translation_missing",
 }
 
 

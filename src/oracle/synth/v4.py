@@ -69,15 +69,54 @@ def _new(index: int, clean: bool, twin: BinderSpec) -> tuple[list[str], list[str
         else:
             defects.append(f"certification_lapsed:{pick('lab_technician2', 'lab_technician3')}")
         defects.append(f"certification_lapsed:{pick('nurse5', 'nurse7', 'nurse4')}")
+        if index % 3 != 1:
+            defects.append(f"certification_missing:{pick('nurse1', 'nurse8')}")
     defects.append(f"deviation_report_late:{index % 3}")
     defects.append(f"deviation_report_late:{3 + index % 3}")
     defects.append(f"deviation_unreported:{6 + index % 2}")
     return defects, traps
 
 
+KINDS = ("opioid", "benzodiazepine", "antibody", "small_molecule")
+DEA_DEFECTS = ("dea_schedule_missing", "dea_expires_before_activation", "dea_other_location")
+
+
+def _configuration(index: int, clean: bool, twin: BinderSpec) -> tuple[list[str], list[str]]:
+    """The trial's configuration (product, population, languages) and the defects that break what it requires.
+    Look-alike binders carry the same configuration with every record in place, or a configuration that needs none."""
+    pi_change = any(name == "pi_change" for name, _ in twin.defects)
+    kind = "opioid" if pi_change else KINDS[index % 4]
+    pediatric, spanish = index % 3 == 1, index % 2 == 0
+    population = ("ped53" if index % 2 == 0 else "ped52") if pediatric else "adult"
+    short_form = spanish and index % 6 == 2
+    language = ("esshort" if short_form else "es") if spanish else "en"
+    traps = [f"configured:{kind}.{population}.{language}", f"deviation_found_late:{(index + 1) % 3}"]
+    if clean:
+        return [], traps
+    defects = []
+    if pi_change:
+        defects.append("dea_former_pi")
+    elif kind == "opioid":
+        defects.append(DEA_DEFECTS[index // 4 % 3])
+    elif kind == "benzodiazepine" and index % 8 == 5:
+        defects.append("dea_expires_before_activation")
+    if pediatric and index % 6 != 4:
+        defects.append("assent_missing")
+    if population == "ped53" and index != 10:
+        defects.append("permission_one_parent")
+    if short_form:
+        if index != 8:
+            defects.append("short_form_no_summary")
+    elif spanish and index % 8 != 6:
+        defects.append("translation_missing" if index % 4 == 0 else "translation_outdated")
+    return defects, traps
+
+
 def _v4(spec: BinderSpec, index: int) -> BinderSpec:
     """The twin's seed plus an offset, moved on until the world is valid (large teams can share a name or initials)."""
     defects, traps = _new(index, spec.id in CLEAN, spec)
+    config_defects, config_traps = _configuration(index, spec.id in CLEAN, spec)
+    defects, traps = [*defects, *config_defects], [*traps, *config_traps]
     update = {
         "id": ("p" if spec.split == "dev" else "q") + spec.id[1:],
         "staffing": "xlarge",
@@ -89,7 +128,7 @@ def _v4(spec: BinderSpec, index: int) -> BinderSpec:
         candidate = spec.model_copy(update={**update, "seed": seed})
         try:
             make(candidate)
-        except ValueError, AssertionError, IndexError:
+        except ValueError, AssertionError, IndexError, StopIteration:
             continue
         return candidate
     raise ValueError(f"no valid seed for {spec.id}")
