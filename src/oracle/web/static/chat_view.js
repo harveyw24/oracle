@@ -44,7 +44,7 @@ function chatSession(dataset, route, binder, options) {
   const restore = route !== "new" && (!route || route === stored?.id) ? stored : null;
   const session = {
     id: route && route !== "new" ? route : restore?.id ?? null,
-    binder: binder ?? restore?.binder ?? options.binders[0]?.id ?? "",
+    binder: binder ?? restore?.binder ?? "",
     model: restore?.model ?? options.default_model,
     draft: restore?.draft ?? "",
     pending: restore?.pending ?? null,
@@ -69,10 +69,6 @@ function chatOptionList(rows, selected, missingLabel) {
     rows.some((row) => row.id === selected) ? null : h("option", { value: selected, selected: true, disabled: true }, missingLabel),
     rows.map((row) => h("option", { value: row.id, selected: row.id === selected }, row.label)),
   ];
-}
-
-function chatAvatar(large = false) {
-  return h("span", { class: large ? "chat-avatar chat-avatar-large" : "chat-avatar", "aria-hidden": "true" }, "O");
 }
 
 function chatMessage(text) {
@@ -156,16 +152,14 @@ function chatAnswer(session, turn, activity) {
     turn.actual_usd > 0 ? money(turn.actual_usd) : null,
     turn.model_calls ? `${turn.model_calls} model ${turn.model_calls === 1 ? "call" : "calls"}` : null,
   ].filter(Boolean).join(" · ");
-  return h("article", { class: "chat-assistant", "aria-label": "Oracle's answer" }, chatAvatar(),
-    h("div", { class: "chat-answer" },
-      h("div", { class: "chat-author" }, "Oracle"),
-      turn.error ? h("p", { class: "notice notice-warn" }, turn.error) : null,
-      reply,
-      findings,
-      activity,
-      h("div", { class: "chat-meta" },
-        facts ? h("span", { class: "muted small" }, facts) : null,
-        session.arm ? h("a", { href: traceHash(session.id, session.arm, turn.case) }, "View trace ↗") : null)));
+  return h("article", { class: "chat-answer", "aria-label": "Assistant reply" },
+    turn.error ? h("p", { class: "notice notice-warn" }, turn.error) : null,
+    reply,
+    findings,
+    activity,
+    h("div", { class: "chat-meta" },
+      facts ? h("span", { class: "muted small" }, facts) : null,
+      session.arm ? h("a", { href: traceHash(session.id, session.arm, turn.case) }, "View trace ↗") : null));
 }
 
 async function chatPage() {
@@ -223,19 +217,32 @@ async function chatPage() {
     failTurn("The request was interrupted. Check Traces before retrying the message.");
   }
   if (routeError) session.error = routeError;
-  if (!session.id && !requestedBinder && !binders.has(session.binder)) session.binder = options.binders[0]?.id ?? "";
+  if (!session.id && session.binder && !binders.has(session.binder)) {
+    session.binder = "";
+    session.error ??= { text: "This binder is unavailable in the current dataset. Choose another binder to continue." };
+  }
   if (!session.id && !models.has(session.model)) session.model = options.default_model;
   save();
 
-  const binderSelect = h("select", { "aria-label": "Binder", onchange: () => {
-    session.binder = binderSelect.value;
-    session.error = null;
-    save();
-    paintControls();
-    paintError();
-  } }, chatOptionList(options.binders.map((row) => ({ ...row, label: `Binder ${row.id}` })), session.binder,
-    session.binder ? `Binder ${session.binder} unavailable` : "Choose a binder"));
-  const modelSelect = h("select", { "aria-label": "Model", onchange: () => {
+  const binderPicker = h("button", {
+    type: "button", class: "chat-add-binder", "aria-label": "Choose binder", "aria-haspopup": "dialog",
+    onclick: () => openChatBinderPicker({
+      binders: options.binders, selected: session.binder, opener: binderPicker,
+      onSelect: (id) => {
+        session.binder = id;
+        session.error = null;
+        save();
+        paintControls();
+        paintError();
+      },
+    }),
+  }, h("span", { "aria-hidden": "true" }, "+"));
+  const binderLabel = h("span", { class: "chat-binder-label" });
+  const binderChip = h("button", {
+    type: "button", class: "chat-binder-chip", "aria-haspopup": "dialog",
+    onclick: () => openChatBinderPreview({ binder: binders.get(session.binder), opener: binderChip }),
+  }, h("span", { class: "file-icon file-icon-folder", "aria-hidden": "true" }), binderLabel);
+  const modelSelect = h("select", { class: "chat-model", "aria-label": "Model", onchange: () => {
     session.model = modelSelect.value;
     hosted.checked = false;
     session.error = null;
@@ -245,11 +252,10 @@ async function chatPage() {
     refreshEstimate();
   } }, chatOptionList(options.models, session.model, "Model unavailable"));
   const activation = h("time");
-  const agent = h("span", { class: "chat-context-value" });
-  const openBinder = h("a", { class: "chat-open-binder" }, "Open binder ↗");
+  const activationContext = h("span", { class: "chat-context" }, "Planned activation ", activation);
+  const agent = h("span");
   const hosted = h("input", { type: "checkbox", id: "chat-hosted", onchange: () => paintComposer() });
   const consent = h("label", { class: "chat-hosted", for: "chat-hosted" }, hosted, h("span", {}));
-  const local = h("span", {}, "Runs locally on Ollama");
   const estimate = h("span", { class: "chat-estimate", hidden: true });
   const errorBox = h("div", { class: "chat-error-box", hidden: true });
   const errorText = h("span", { role: "status" });
@@ -264,12 +270,13 @@ async function chatPage() {
     },
   });
   input.value = session.draft;
-  const sendButton = h("button", { type: "submit", class: "btn-primary chat-send" });
+  const sendButton = h("button", { type: "submit", class: "btn-primary chat-send", "aria-label": "Send", title: "Send" },
+    h("span", { "aria-hidden": "true" }, "↑"));
   const stateLine = h("p", { class: "chat-state", role: "status" });
   const followUp = chatPrompts(CHAT_PROMPTS.followUp, "Suggested follow-up questions");
-  const empty = h("div", { class: "chat-empty" }, chatAvatar(true),
-    h("h2", {}, "Ask Oracle about a binder"),
-    h("p", {}, "The first message audits the selected binder for activation. Then ask about findings, evidence, or next steps."),
+  const empty = h("div", { class: "chat-empty" },
+    h("h2", {}, "Ask about a binder"),
+    h("p", {}, "Choose a binder and ask about activation, expiring documents, or missing records."),
     chatPrompts(CHAT_PROMPTS.audit, "Suggested audit questions"));
   const historyList = h("div", { class: "chat-history" });
   const pendingList = h("div", { class: "chat-pending" });
@@ -279,18 +286,13 @@ async function chatPage() {
   const page = h("div", { class: "chat" },
     h("header", { class: "chat-bar" },
       h("div", { class: "chat-bar-inner" },
-        h("h1", {}, "Binder chat"),
-        h("div", { class: "chat-selects" },
-          h("label", { class: "chat-field" }, h("span", {}, "Binder"), binderSelect),
-          h("label", { class: "chat-field" }, h("span", {}, "Model"), modelSelect)),
-        h("div", { class: "chat-context", "aria-label": "Audit context" },
-          h("div", { class: "chat-field" }, h("span", {}, "Planned activation"), activation),
-          h("div", { class: "chat-field" }, h("span", {}, "Agent"), agent)),
-        h("div", { class: "chat-bar-actions" }, openBinder, newButton))),
+        h("h1", {}, "Binder chat"), newButton)),
     thread,
     h("div", { class: "chat-composer" }, errorBox,
-      h("form", { class: "chat-box", onsubmit: (event) => { event.preventDefault(); send(); } }, input, sendButton),
-      h("div", { class: "chat-foot" }, local, consent, estimate)));
+      h("form", { class: "chat-box", onsubmit: (event) => { event.preventDefault(); send(); } },
+        binderChip, input,
+        h("div", { class: "chat-tools" }, binderPicker, modelSelect, sendButton)),
+      h("div", { class: "chat-foot" }, activationContext, agent, consent, estimate)));
   let lastAnswer = null;
   let renderedTurns = 0;
 
@@ -310,29 +312,33 @@ async function chatPage() {
     const binder = binders.get(session.binder);
     const model = models.get(session.model);
     const follow = Boolean(session.turns.length);
-    binderSelect.disabled = modelSelect.disabled = Boolean(session.id || session.pending || conversationUnavailable);
-    activation.textContent = binder?.activation ?? "Unavailable";
+    const locked = Boolean(session.id || session.pending || conversationUnavailable);
+    modelSelect.disabled = locked;
+    modelSelect.title = model?.label ?? "Model unavailable";
+    binderPicker.disabled = locked || !options.binders.length;
+    binderPicker.title = locked ? "Start a new chat to change binders" : options.binders.length ? "Choose binder" : "No binders available";
+    binderChip.hidden = !binder;
+    binderLabel.textContent = binder ? `Binder ${binder.id}` : "";
+    binderChip.title = binder ? `Browse documents in ${binderLabel.textContent}` : "";
+    activationContext.hidden = !binder?.activation;
+    activation.textContent = binder?.activation ?? "";
     activation.dateTime = binder?.activation ?? "";
-    agent.textContent = session.version ?? "Unavailable";
-    openBinder.hidden = !binder;
-    if (binder) openBinder.href = binderHash(binder.id);
+    agent.hidden = !session.version;
+    agent.textContent = session.version ? `Agent ${session.version}` : "";
     consent.hidden = !model?.hosted;
     hosted.disabled = !model?.hosted || Boolean(session.pending) || conversationUnavailable;
     consent.lastElementChild.textContent = session.model.startsWith("codex:")
       ? "Allow use of hosted plan credits for this turn"
       : `Allow hosted spend for this turn (cap ${money(options.cap_usd)})`;
-    local.hidden = !model || model.hosted;
     input.disabled = conversationUnavailable;
-    input.placeholder = follow ? "Ask a follow-up about this binder" : "Ask a question or run the binder audit";
-    sendButton.textContent = follow ? "Send" : "Run audit";
+    input.placeholder = follow ? "Ask a follow-up" : "Ask about activation readiness";
     paintComposer();
   }
 
   function paintComposer() {
-    const follow = Boolean(session.turns.length);
     const available = binders.has(session.binder) && models.has(session.model);
     sendButton.disabled = !available || conversationUnavailable || Boolean(session.pending) ||
-      (follow && !session.draft.trim()) || (models.get(session.model)?.hosted && !hosted.checked);
+      !session.draft.trim() || (models.get(session.model)?.hosted && !hosted.checked);
   }
 
   function paintError() {
@@ -394,8 +400,7 @@ async function chatPage() {
       activityTurn = { pending, ...chatActivity() };
       pendingList.replaceChildren(
         chatMessage(pending.message || CHAT_PROMPTS.audit[0]),
-        h("div", { class: "chat-assistant", "aria-label": "Oracle's progress" }, chatAvatar(),
-          h("div", { class: "chat-answer" }, h("div", { class: "chat-author" }, "Oracle"), stateLine, activityTurn.content)),
+        h("div", { class: "chat-answer", "aria-label": "Assistant activity" }, stateLine, activityTurn.content),
       );
       requestAnimationFrame(() => {
         if (activityTurn?.pending === pending) scrollTo(pendingList);
@@ -574,7 +579,7 @@ async function chatPage() {
     input.focus();
     try {
       const job = await request("turns", {
-        binder: session.binder, model: session.model, conversation: session.id, message: message || null,
+        binder: session.binder, model: session.model, conversation: session.id, message,
         allow_hosted: Boolean(allowHosted),
       });
       session.id = job.conversation;
@@ -598,7 +603,7 @@ async function chatPage() {
   }
 
   function newChat() {
-    const next = chatSession(dataset, "new", session.binder, options);
+    const next = chatSession(dataset, "new", null, options);
     chatSave(dataset, next);
     if (location.hash === "#/chat") render();
     else location.hash = "#/chat";

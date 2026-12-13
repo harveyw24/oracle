@@ -13,7 +13,8 @@ async function waitFor(expression, message) {
     if (value) return value;
     await sleep(100);
   }
-  throw Error(message + " at " + await evaluate("location.hash"));
+  const view = await evaluate("[location.hash, document.querySelector('main > .empty p')?.textContent].filter(Boolean).join(' — ')");
+  throw Error(message + " at " + view);
 }
 
 async function visit(hash, ready) {
@@ -65,12 +66,27 @@ try {
   await waitFor("document.querySelector('.explorer-bar button:last-child').getAttribute('aria-pressed') === 'true'", "As-filed mode did not open");
   await click(".binder-links .btn-primary");
 
-  const binderChosen = "document.querySelector('.chat-bar [aria-label=Binder]')?.value === " + JSON.stringify(binder.id);
-  await waitFor(binderChosen, "Chat selected the wrong binder");
+  const binderChosen = "document.querySelector('.chat-binder-chip:not([hidden])')?.textContent.trim() === " + JSON.stringify(`Binder ${binder.id}`);
+  await waitFor(binderChosen + " && location.hash === '#/chat'", "Chat selected the wrong binder");
   await waitFor("document.querySelector('.chat-context')?.textContent.includes(" + JSON.stringify(binder.activation_date) + ")", "Activation date missing");
-  await waitFor("document.querySelector('.chat-send:not(:disabled)') || document.querySelector('.chat-box textarea')", "Composer unavailable");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-empty:not([hidden])'))"), true, "Handoff started a model call");
+  assert.equal(await evaluate("document.querySelector('.chat-send[aria-label=Send]').disabled"), true, "Blank message can be sent");
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-tools select[aria-label=Model] + .chat-send'))"),
+    true, "Model picker is missing beside Send");
   await type(".chat-box textarea", "Which issue blocks activation?");
+  await click(".chat-binder-chip");
+  await waitFor("document.querySelector('.chat-binder-preview[open] .chat-binder-file')", "Binder documents did not open in Chat");
+  await evaluate("(() => { const file = document.querySelector('.chat-binder-preview .chat-binder-file'); for (let parent = file.parentElement; parent; parent = parent.parentElement) { if (parent.matches('details')) parent.querySelector('summary').click(); } })()");
+  await click(".chat-binder-preview .chat-binder-file");
+  await waitFor("document.querySelector('.chat-binder-preview iframe')?.src.includes('/files/')", "PDF did not open in Chat");
+  assert.match(await evaluate("fetch(document.querySelector('.chat-binder-preview iframe').src).then(response => response.headers.get('content-type'))"),
+    /^application\/pdf/, "Binder preview received an invalid PDF response");
+  await capture("chat-binder-preview");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await waitFor("!document.querySelector('.chat-binder-preview[open]') && document.activeElement.matches('.chat-binder-chip')", "Escape did not restore focus to the binder chip");
+  assert.equal(await evaluate("location.hash"), "#/chat", "Binder preview navigated away from Chat");
+  assert.equal(await evaluate("document.querySelector('.chat-box textarea').value"), "Which issue blocks activation?", "Binder preview lost the draft");
   await click(".chat-send");
   await waitFor("document.querySelector('.chat-thread')?.textContent.includes('Reading the protocol')", "Tool activity never appeared");
   await capture("chat-activity");
@@ -82,6 +98,7 @@ try {
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-markdown ol'))"), true, "Ordered list missing");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-markdown img, .chat-markdown a[href^=\"javascript:\"]'))"), false, "Unsafe markup was rendered");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-answer a[href^=\"#/trace/\"]'))"), true, "Trace link missing");
+  assert.equal(await evaluate("document.querySelector('[aria-label=\"Assistant reply\"]').textContent.trim().startsWith('Oracle')"), false, "Assistant reply repeats the responder name");
   assert.equal(await evaluate("performance.getEntriesByType('resource').some(entry => new URL(entry.name).pathname.endsWith('/trace'))"),
     false, "Chat fetched a full trace to display the saved answer");
   await capture("chat-answer");
@@ -107,7 +124,16 @@ try {
   await waitFor("document.querySelectorAll('.chat-markdown h3').length === 2", "Chat did not reopen after trace inspection");
   await evaluate("[...document.querySelectorAll('.chat-bar button, .chat-bar a')].find(el => el.textContent.trim() === 'New chat')?.click()");
   await waitFor("document.querySelector('.chat-empty:not([hidden])')", "New chat did not start a fresh thread");
-  await visit("#/chat/new/unavailable-fixture", "document.querySelector('.chat-context')?.textContent.toLowerCase().includes('unavailable')");
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-binder-chip:not([hidden])'))"), false, "New chat inherited the previous binder");
+  await type(".chat-box textarea", "Ready to audit?");
+  assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "Message without a binder can be sent");
+  await click(".chat-add-binder");
+  await waitFor("document.activeElement.matches('.chat-binder-picker input[type=search]')", "Binder picker did not focus its search input");
+  await type(".chat-binder-picker input[type=search]", binder.id);
+  await click(`.chat-binder-picker [data-binder="${binder.id}"]`);
+  await waitFor(binderChosen + " && !document.querySelector('.chat-binder-picker[open]')", "Binder selection did not attach to Chat");
+  assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), false, "A binder and message did not enable Send");
+  await visit("#/chat/new/unavailable-fixture", "document.querySelector('.chat-error-box:not([hidden])')?.textContent.includes('unavailable')");
   assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "An unknown binder can be sent to the runner");
 
   await send("Emulation.setDeviceMetricsOverride", { width: 430, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -115,6 +141,10 @@ try {
   await checkViewport("Mobile binder list");
   await visit("#/chat/new/" + binder.id, binderChosen);
   await checkViewport("Mobile Chat");
+  await click(".chat-binder-chip");
+  await waitFor("document.querySelector('.chat-binder-preview .chat-binder-file')", "Mobile binder preview did not load");
+  await checkViewport("Mobile binder preview");
+  await click(".chat-binder-preview header button");
   await visit("#/ontology/binder/" + binder.id + "/truth/", "document.querySelector('.ontology h1')");
   await visit("#/runs", "document.querySelector('.ev-page h1')");
   await evaluate("[...document.querySelectorAll('button')].find(el => el.textContent.trim() === 'Dev')?.click()");

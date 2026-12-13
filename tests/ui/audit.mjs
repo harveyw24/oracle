@@ -57,7 +57,7 @@ async function openView(name, hash, width) {
   const search = `?layout=${name}-${width}`;
   const expression = `location.search === ${JSON.stringify(search)} &&
     decodeURIComponent(location.hash) === ${JSON.stringify(decodeURIComponent(hash))} &&
-    document.querySelector("main").childElementCount > 0`;
+    document.querySelector("main")?.childElementCount > 0`;
   await send("Page.navigate", { url: `${base}/${search}${hash}` });
   for (let attempt = 0; attempt < 100; attempt++) {
     try {
