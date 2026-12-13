@@ -90,6 +90,19 @@ PROTOCOL_CONTENTS = [
     ("F", "Adverse Event Definitions and Assessment"),
     ("G", "Protocol Deviations"),
 ]
+# Corpus prose contradicted the unblinding procedure (who may unblind) and itself (who pays for injuries).
+UNBLINDING = (
+    "Participants, investigators, site staff and the sponsor's study team remain blinded to treatment assignment. "
+    "The blind is broken for an individual participant only when knowing the treatment is needed for that "
+    "participant's emergency care. The investigator unblinds through the IRT as described in the site's "
+    "emergency unblinding procedure, records the reason and time in the source record, and informs the sponsor "
+    "promptly. Other participants remain blinded."
+)
+INJURY = (
+    "If you are hurt because you took part in this study, tell the study doctor right away. The study doctor "
+    "will arrange medical treatment for you. Ask the study team who pays for this care before you sign this "
+    "form. You do not give up any of your legal rights by signing this form."
+)
 APPENDICES = [
     (
         "B",
@@ -395,7 +408,11 @@ def protocol(r: Renderer, f: Protocol) -> list:
         *section(r, "14", "Benefit-Risk Assessment", "benefit_risk", "The expected benefit supports the risk."),
         *section(r, "15", "Participant Discontinuation", "discontinuation", "Participants may withdraw at any time."),
         *section(r, "16", "Contraception and Pregnancy", "pregnancy", "Pregnancy must be reported to the sponsor."),
-        *section(r, "17", "Blinding and Unblinding", "unblinding", "The blind is broken only in an emergency."),
+        *(
+            [para("17 Blinding and Unblinding", H2), para(UNBLINDING)]
+            if w.long_documents
+            else section(r, "17", "Blinding and Unblinding", "unblinding", "The blind is broken only in an emergency.")
+        ),
         *section(r, "18", "Quality Assurance and Quality Control", "quality", "The sponsor audits sites."),
         *section(r, "19", "Ethical Conduct of the Study", "ethics_conduct", "The study follows GCP."),
         *section(r, "20", "Publication Policy", "publication", "Results are published by the sponsor."),
@@ -463,7 +480,12 @@ def consent(r: Renderer, f: ConsentForm) -> list:
         *prose(r, "consent_purpose", "This study tests a new medicine."),
         para("What will happen if I take part?", H2),
         para(
-            f"You will be assigned by chance, like flipping a coin, to receive either {w.product} or a placebo. "
+            (
+                "You will be assigned by chance"
+                if w.long_documents
+                else "You will be assigned by chance, like flipping a coin,"
+            )
+            + f" to receive either {w.product} or a placebo. "
             "A placebo looks like the study drug but contains no active medicine. Neither you nor the study team "
             "will know which one you receive. You will take the study drug for about 24 weeks and return for a "
             "safety visit about 4 weeks later. Visits include blood tests, a physical examination and "
@@ -498,7 +520,11 @@ def consent(r: Renderer, f: ConsentForm) -> list:
         para("What happens to my blood samples?", H2),
         *prose(r, "consent_samples", "Samples are used only for this study."),
         para("What if I am injured because of the study?", H2),
-        *prose(r, "consent_injury", "Tell the study doctor right away."),
+        *(
+            [para(INJURY, CONSENT_BODY)]
+            if w.long_documents
+            else prose(r, "consent_injury", "Tell the study doctor right away.")
+        ),
         para("Authorization to use and share my health information", H2),
         *prose(r, "consent_privacy", "Your health information is kept private."),
         para("Will I be told about new information?", H2),
