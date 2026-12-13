@@ -36,6 +36,7 @@ role = Var("role")
 tasks = Var("tasks")
 form_path = Var("form_path")
 approved = Var("approved")
+tests = Var("tests")
 
 study = match("study")
 investigator = match("investigator", subject=subject, name=name)
@@ -413,6 +414,20 @@ RULES = (
         (listed_lab, absent(match("lab_normal_ranges", lab=lab))),
         (path,),
         message="No normal ranges for {name}",
+    ),
+    Rule(
+        "lab.normal_ranges_incomplete",
+        subject,
+        (match("lab_ranges_gap", subject=subject, name=name, tests=tests, path=path),),
+        (path,),
+        message="Ranges for {name} omit protocol test(s) {tests}",
+    ),
+    Rule(
+        "lab.certificate_type_insufficient",
+        subject,
+        (match("lab_waiver_gap", subject=subject, name=name, tests=tests, path=path),),
+        (path,),
+        message="{name} holds a Certificate of Waiver but runs nonwaived test(s) {tests}",
     ),
     *lapse(
         "lab_certificate",

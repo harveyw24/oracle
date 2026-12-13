@@ -205,6 +205,7 @@ class Lab(BaseModel):
     name: str
     address: Address
     clia_number: str
+    clia_type: str = "compliance"
     clia_effective: date
     clia_expires: date
     cap_number: str | None
@@ -394,6 +395,7 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         clia_number=f"{(rng.randint(10, 52), CLIA_STATE_CODES[state])[1]:02d}D{rng.randint(1000000, 9999999)}",
         clia_effective=(local_effective := as_of - timedelta(days=rng.randint(100, 500))),
         clia_expires=local_effective + timedelta(days=729),
+        clia_type="accreditation",
         cap_number=str(rng.randint(1000000, 9999999)),
         cap_effective=local_effective + timedelta(days=30),
         normals_effective=local_effective + timedelta(days=60),

@@ -11,6 +11,7 @@ from oracle.binder import (
     same_site_name,
     version_key,
 )
+from oracle.clia import ranges_gaps, waiver_gaps
 from oracle.context import AuditContext, months_before
 from oracle.documents import (
     INVESTIGATOR_ROLES,
@@ -298,6 +299,15 @@ def laboratory_records(binder: Binder) -> Iterator[Record]:
         for ranges_doc, record in ranges:
             if same_lab_name(lab.name, record.laboratory_name):
                 yield fact("lab_normal_ranges", lab=index, path=ranges_doc.path)
+    for check_fact, gaps in (("lab_ranges_gap", ranges_gaps(binder)), ("lab_waiver_gap", waiver_gaps(binder))):
+        for gap in gaps:
+            yield fact(
+                check_fact,
+                subject=f"lab:{lab_key(gap.lab_name)}",
+                name=gap.lab_name,
+                tests=", ".join(gap.tests),
+                path=gap.path,
+            )
     known = [lab.name for _, lab in binder.labs] + [cert.laboratory.name for _, cert in certificates]
     if binder.protocol and binder.protocol[1].central_laboratory:
         known.append(binder.protocol[1].central_laboratory)

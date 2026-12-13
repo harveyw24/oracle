@@ -127,6 +127,8 @@ def build(world: World, layout: str) -> list[Document]:
                 ind_number=w.ind_number,
                 phase=w.phase,
                 central_laboratory=w.labs[1].name,
+                local_lab_tests=w.protocol_tests["local"],
+                central_lab_tests=w.protocol_tests["central"],
                 required_equipment=w.required_equipment,
             ),
             protocol=w.protocol_number,
@@ -267,6 +269,7 @@ def build(world: World, layout: str) -> list[Document]:
             LabCertificate(
                 laboratory=site,
                 certifier="CLIA",
+                certificate_type=lab.clia_type,
                 certificate_number=lab.clia_number,
                 effective_date=lab.clia_effective,
                 expiration_date=lab.clia_expires,

@@ -310,6 +310,8 @@ KIND_CONCEPTS = {
     "lab_candidate": ["certifies"],
     "lab_certificate": ["certifies"],
     "lab_normal_ranges": ["ranges_for"],
+    "lab_ranges_gap": ["ranges_for"],
+    "lab_waiver_gap": ["ranges_for"],
     "required_equipment": ["requires"],
     "calibration": ["calibrates"],
     "inventory": ["inventories"],

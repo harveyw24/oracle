@@ -47,6 +47,29 @@ SECTIONS = {
     "and alternatives to taking part. 4 paragraphs.",
     "consent_rights": "Informed consent form, 8th-grade reading level: costs, payment, compensation for injury, "
     "confidentiality and the right to withdraw. 4 paragraphs.",
+    "benefit_risk": "Benefit-risk assessment for participants in the study. 3 paragraphs.",
+    "discontinuation": "Stopping study treatment and withdrawal of participants from the study. 3 paragraphs.",
+    "pregnancy": "Contraception requirements, pregnancy testing and reporting of pregnancy. 3 paragraphs.",
+    "unblinding": "Maintaining the blind and emergency unblinding. 2 paragraphs.",
+    "quality": "Quality assurance and quality control, audits and inspections. 3 paragraphs.",
+    "ethics_conduct": "Ethical conduct of the study and protection of participants. 3 paragraphs.",
+    "publication": "Publication policy and use of study results. 2 paragraphs.",
+    "ib_properties": "Investigator's Brochure: physical, chemical and pharmaceutical properties and formulation of "
+    "{product}. 3 paragraphs.",
+    "ib_guidance": "Investigator's Brochure: guidance for investigators on managing risks and monitoring "
+    "participants taking {product}. 3 paragraphs.",
+    "consent_alternatives": "Informed consent form, 8th-grade reading level: other treatments you could choose "
+    "instead of taking part. 2 paragraphs.",
+    "consent_injury": "Informed consent form, 8th-grade reading level: what happens if you are injured because of "
+    "the study. 2 paragraphs.",
+    "consent_privacy": "Informed consent form, 8th-grade reading level: how your health information will be used "
+    "and shared (privacy authorization). 4 paragraphs.",
+    "consent_pregnancy": "Informed consent form, 8th-grade reading level: pregnancy, breastfeeding and birth "
+    "control during the study. 2 paragraphs.",
+    "consent_samples": "Informed consent form, 8th-grade reading level: how your blood samples will be used and "
+    "what happens to leftover samples. 2 paragraphs.",
+    "consent_new_information": "Informed consent form, 8th-grade reading level: you will be told about new "
+    "information that could change your mind about staying in the study. 2 paragraphs.",
 }
 
 SYSTEM = (

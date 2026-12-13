@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 
 from oracle.binder import Binder, lab_key, same_address, same_lab_name
+from oracle.clia import ranges_gaps, waiver_gaps
 from oracle.context import AuditContext
 from oracle.documents import LabCertificate, LabNormalRanges
 from oracle.findings import Finding
@@ -10,6 +11,20 @@ from oracle.findings import Finding
 
 def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
     yield from protocol_labs(b)
+    for gap in ranges_gaps(b):
+        yield Finding(
+            check="lab.normal_ranges_incomplete",
+            subject=f"lab:{lab_key(gap.lab_name)}",
+            message=f"Ranges for {gap.lab_name} omit protocol test(s) {', '.join(gap.tests)}",
+            evidence=[gap.path, b.protocol[0].path],
+        )
+    for gap in waiver_gaps(b):
+        yield Finding(
+            check="lab.certificate_type_insufficient",
+            subject=f"lab:{lab_key(gap.lab_name)}",
+            message=f"{gap.lab_name} holds a Certificate of Waiver but runs nonwaived test(s) {', '.join(gap.tests)}",
+            evidence=[gap.path, b.protocol[0].path],
+        )
     yield from unknown_ranges(b)
     certs = [(d, f) for d, f in b.of(LabCertificate) if f.laboratory]
     normals = b.of(LabNormalRanges)

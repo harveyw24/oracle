@@ -16,6 +16,7 @@ from pathlib import PurePosixPath
 from pydantic import BaseModel
 
 from oracle.binder import lab_key, person_key, version_key, version_text
+from oracle.clia import NONWAIVED, key
 from oracle.documents import (
     Address,
     ConsentForm,
@@ -23,6 +24,7 @@ from oracle.documents import (
     DelegationLog,
     Document,
     EquipmentCalibration,
+    EquipmentKind,
     FinancialDisclosure,
     Form1572,
     GcpCertificate,
@@ -89,6 +91,8 @@ class Bench:
         return self.world.labs[{"local_lab": 0, "central_lab": 1}[target]]
 
     def asset(self, target: str):
+        if target in EquipmentKind:
+            return next(a for a in self.world.assets if a.kind == target)
         return self.world.assets[int(target.removeprefix("asset"))]
 
 
@@ -421,6 +425,25 @@ def drop_normal_ranges(b: Bench, target: str) -> list[Expected]:
     lab = b.lab(target)
     b.drop(LabNormalRanges, lambda f: f.laboratory_name == lab.name)
     return expect("lab.normal_ranges_missing", f"lab:{lab_key(lab.name)}")
+
+
+@world_defect
+def ranges_missing_analyte(b: Bench, target: str) -> list[Expected]:
+    """The ranges sheet omits a test the protocol assigns to that laboratory."""
+    lab = b.lab(target)
+    role = "central" if target == "central_lab" else "local"
+    omitted = b.world.protocol_tests[role][0]
+    lab.analytes = [a for a in lab.analytes if a != omitted]
+    return expect("lab.normal_ranges_incomplete", f"lab:{lab_key(lab.name)}")
+
+
+@world_defect
+def lab_certificate_type_insufficient(b: Bench, target: str) -> list[Expected]:
+    """A Certificate of Waiver for a laboratory that runs nonwaived protocol tests."""
+    lab = b.lab(target)
+    assert NONWAIVED & {key(t) for t in b.world.protocol_tests["local"]}, "no nonwaived protocol test"
+    lab.clia_type, lab.cap_number, lab.cap_effective = "waiver", None, None
+    return expect("lab.certificate_type_insufficient", f"lab:{lab_key(lab.name)}")
 
 
 # Equipment
@@ -790,3 +813,24 @@ def unsigned_1572_copy(b: Bench, _: str) -> None:
     copy.signature = Signature(signed=False)
     stem = PurePosixPath(signed_doc.path)
     b.docs.append(Document(path=str(stem.with_name(f"{stem.stem}_blank_template.pdf")), facts=copy))
+
+
+@world_trap
+def poc_lab(b: Bench, _: str) -> None:
+    """Urine pregnancy and dipstick tests run in the clinic under their own Certificate of Waiver."""
+    w, local = b.world, b.world.labs[0]
+    w.labs.append(
+        Lab(
+            name=f"{w.site_name} Point-of-Care Testing",
+            address=w.site_address,
+            clia_number=f"{local.clia_number[:-1]}{(int(local.clia_number[-1]) + 1) % 10}",
+            clia_type="waiver",
+            clia_effective=local.clia_effective,
+            clia_expires=local.clia_expires,
+            cap_number=None,
+            cap_effective=None,
+            normals_effective=local.normals_effective,
+            analytes=["Urine pregnancy test", "Urine dipstick"],
+        )
+    )
+    w.protocol_tests["poc"] = ["Urine pregnancy test", "Urine dipstick"]

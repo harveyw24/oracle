@@ -117,6 +117,13 @@ class Protocol(BaseModel):
     ind_number: str | None = Field(None, description="IND number if the study is under an IND, else null")
     phase: str | None = None
     central_laboratory: str | None = None
+    local_lab_tests: list[str] = Field(
+        default_factory=list,
+        description="Tests the protocol assigns to the site's local laboratory (eligibility and safety), as named",
+    )
+    central_lab_tests: list[str] = Field(
+        default_factory=list, description="Tests the protocol assigns to the central laboratory, as named"
+    )
     required_equipment: list[EquipmentKind] = Field(
         default_factory=list, description="Equipment the protocol procedures require at the site"
     )
@@ -245,6 +252,9 @@ class LabCertificate(BaseModel):
     doc_type: Literal[DocType.LAB_CERTIFICATE] = DocType.LAB_CERTIFICATE
     laboratory: NamedSite | None = None
     certifier: Literal["CLIA", "CAP"] | None = None
+    certificate_type: Literal["waiver", "compliance", "accreditation"] | None = Field(
+        None, description="CLIA certificate type printed on a CLIA certificate; null for a CAP certificate"
+    )
     certificate_number: str | None = None
     effective_date: date | None = None
     expiration_date: date | None = None

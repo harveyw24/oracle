@@ -48,6 +48,8 @@ ACTIONS = {
     "lab.certificate_missing": "Obtain and file the laboratory's certification for the testing location.",
     "lab.certificate_expired": "Obtain a current certificate from the laboratory that covers planned activation.",
     "lab.certificate_expiring_soon": "Confirm the renewal timeline with the lab and request the updated certificate.",
+    "lab.certificate_type_insufficient": "Request a Compliance or Accreditation certificate for the lab.",
+    "lab.normal_ranges_incomplete": "Request ranges that cover every protocol test the laboratory performs.",
     "lab.normal_ranges_missing": "Request and file the laboratory's reference ranges for study tests.",
     "lab.identity_mismatch": "Verify the testing location and reconcile Form FDA 1572 and the laboratory certificate.",
     "equipment.calibration_missing": "Obtain and file the calibration record for the protocol-required equipment.",

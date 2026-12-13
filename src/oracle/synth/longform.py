@@ -184,6 +184,12 @@ def protocol(r: Renderer, f: Protocol) -> list:
             "childbearing potential. Samples for "
             f"{', '.join(w.protocol_tests['central'])} are analyzed by the central laboratory, {f.central_laboratory}, "
             "according to the laboratory manual."
+            + (
+                f" {' and '.join(w.protocol_tests['poc']).capitalize()} tests are performed in the clinic at the "
+                "point of care."
+                if "poc" in w.protocol_tests
+                else ""
+            )
         ),
         *(para(EQUIPMENT_PROCEDURES[k][1]) for k in kinds),
         para(

@@ -35,7 +35,14 @@ from oracle.synth.longform import consent, cv, investigator_brochure, irb_letter
 from oracle.synth.pdf import BODY, H1, H2, SMALL, Renderer, grid, kv, para
 from oracle.synth.world import World
 
+CLIA_TITLES = {
+    "waiver": "CERTIFICATE OF WAIVER",
+    "compliance": "CERTIFICATE OF COMPLIANCE",
+    "accreditation": "CERTIFICATE OF ACCREDITATION",
+}
 ANALYTE_RANGES = {
+    "Urine pregnancy test": ("qualitative", "negative"),
+    "Urine dipstick": ("qualitative", "negative"),
     "Hemoglobin": ("g/dL", "12.0-15.5 (F); 13.5-17.5 (M)"),
     "Hematocrit": ("%", "36-46 (F); 41-53 (M)"),
     "WBC": ("10^3/uL", "4.5-11.0"),
@@ -232,7 +239,7 @@ def lab_certificate(r: Renderer, f: LabCertificate) -> list:
     return [
         para("DEPARTMENT OF HEALTH AND HUMAN SERVICES — CENTERS FOR MEDICARE &amp; MEDICAID SERVICES", SMALL),
         para("CLINICAL LABORATORY IMPROVEMENT AMENDMENTS", H2),
-        para("CERTIFICATE OF ACCREDITATION", H1),
+        para(CLIA_TITLES[f.certificate_type or "accreditation"], H1),
         kv(
             [
                 ("Laboratory Name and Address", r.site(lab)),
