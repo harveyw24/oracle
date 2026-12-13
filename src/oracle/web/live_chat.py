@@ -119,7 +119,13 @@ class LiveChat:
                     "activation": truth.activation_date.isoformat(),
                 }
             )
-        return {"models": MODELS, "default_model": DEFAULT_MODEL, "binders": binders, "cap_usd": self.cap_usd}
+        return {
+            "models": MODELS,
+            "default_model": DEFAULT_MODEL,
+            "agent_version": VERSION,
+            "binders": binders,
+            "cap_usd": self.cap_usd,
+        }
 
     def estimate(self, model: str, kind: str) -> dict:
         option = model_option(model)
@@ -155,10 +161,13 @@ class LiveChat:
         return found
 
     def conversation(self, conversation: str) -> dict:
-        state = read_object(self.folder(conversation), "conversation.json")
+        folder = self.folder(conversation)
+        state = read_object(folder, "conversation.json")
         if not state:
             raise ChatError(404, f"No conversation {conversation}")
-        return {"id": conversation, **state, "arm": arm_name(state["model"])}
+        manifest = read_object(folder, "manifest.json")
+        arm = next(iter(manifest.get("models", [])), arm_name(state["model"]))
+        return {"id": conversation, **state, "arm": arm, "agent_version": arm_identity(arm, manifest)["version"]}
 
     def start(self, conversation: str | None, binder: str, model: str, message: str | None, allow_hosted: bool) -> dict:
         option = model_option(model)

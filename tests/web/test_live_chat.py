@@ -58,6 +58,7 @@ def test_options_default_to_local_ollama_with_hosted_models_listed_as_opt_ins(tm
     http, _ = client(tmp_path)
     options = http.get("/api/agent/chat/options").json()
     assert options["default_model"] == "ollama:qwen3:8b"
+    assert options["agent_version"] == "v3"
     assert [(m["id"], m["hosted"]) for m in options["models"]] == [
         ("ollama:qwen3:8b", False),
         ("ollama:qwen3.5:9b", False),
@@ -108,6 +109,7 @@ def test_a_follow_up_continues_the_audit_session_and_every_turn_is_saved_as_a_ru
 
     state = http.get(f"/api/agent/chat/conversations/{conversation}").json()
     assert [t["turn"] for t in state["turns"]] == [1, 2] and state["arm"] == "agent-v3:claude:claude-haiku-5-5"
+    assert state["agent_version"] == "v3"
     runs = http.get("/api/agent/runs").json()
     live = next(run for run in runs if run["id"] == conversation)
     assert [c["binder"] for c in live["arms"][0]["cases"]] == ["d11", "d11.t2"]
