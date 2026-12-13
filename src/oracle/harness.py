@@ -111,6 +111,7 @@ class Binder:
     corrections: list[dict] = field(default_factory=list)
     review_sources: bool = False
     extraction: str = "v1"
+    extraction_seconds: float = 0.0
 
     def path(self, relative: str) -> Path:
         resolved = (self.root / relative).resolve()
@@ -122,9 +123,11 @@ class Binder:
         if self.documents is None:
             llm = connect(self.extraction_model) if self.live_extraction else NoCalls(self.extraction_model)
             self.meter = Metered(llm)
+            started = time.monotonic()
             self.documents = extract_binder(
                 Cached(self.meter, self.cache), self.root, workers=8, variant=self.extraction
             ).documents
+            self.extraction_seconds = round(time.monotonic() - started, 1)
             for record in self.corrections:
                 edit_document(self.documents, record["path"], record["field"], record["new"])
         return self.documents
@@ -134,7 +137,11 @@ class Binder:
 
     def state(self) -> dict:
         """What the session leaves behind: extraction spend, corrections and the findings they produce."""
-        meter = {"calls": self.meter.calls, "cost_usd": round(self.meter.cost_usd, 4)} if self.meter else {}
+        meter = (
+            {"calls": self.meter.calls, "cost_usd": round(self.meter.cost_usd, 4), "seconds": self.extraction_seconds}
+            if self.meter
+            else {}
+        )
         findings = [finding_row(i, f) for i, f in enumerate(self.findings(), 1)] if self.documents else []
         return {**meter, "corrections": self.corrections, "findings": findings}
 
@@ -655,7 +662,7 @@ def _session(
         )  # fmt: skip
     state = outcome.pop("state")
     tool_results = externalize_results(outcome["tool_calls"])
-    extraction = {key: state[key] for key in ("calls", "cost_usd") if key in state}
+    extraction = {key: state[key] for key in ("calls", "cost_usd", "seconds") if key in state}
     extraction_cost = extraction.get("cost_usd", 0.0)
     findings = settle(outcome.pop("issues"), version.max_issues)
     extra: dict = {}
@@ -684,6 +691,7 @@ def _session(
         "extraction_model": binder.extraction_model,
         "wall_seconds": round(time.monotonic() - started, 1),
         "tool_cost_usd": extraction_cost,
+        "tool_seconds": extraction.get("seconds", 0.0),
         "cost_usd": round(outcome["session_cost_usd"] + extraction_cost + verifier_cost, 4),
         "findings": findings,
         "corrections": state.get("corrections", []),

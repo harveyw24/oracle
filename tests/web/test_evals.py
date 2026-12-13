@@ -98,3 +98,20 @@ def test_a_regrade_replaces_its_source_run_under_the_stronger_judge():
     opus = {"key": "haiku", "sessions": "s1", "judge": "claude:claude-opus-5-5", "run": "base-opus"}
     rerun = {"key": "haiku", "sessions": "s2", "judge": "claude:claude-sonnet-5-5", "run": "again"}
     assert [p["run"] for p in regrades_resolved([sonnet, opus, rerun])] == ["base-opus", "again"]
+
+
+def test_agent_cost_and_latency_count_a_full_extraction_when_the_session_hit_the_cache(tmp_path, monkeypatch):
+    import oracle.calibrate as calibrate
+    from oracle.web.evals import session_totals
+
+    monkeypatch.setattr(calibrate, "EXTRACTION_COSTS", tmp_path / "costs")
+    model = "agent-v3:claude:claude-haiku-5-5@medium"
+    record = calibrate.extraction_record("dev", "d01", "claude:claude-haiku-5-5", "v1")
+    record.parent.mkdir()
+    record.write_text(json.dumps({"usd": 0.06, "seconds": 40.0}))
+    arm = tmp_path / model
+    arm.mkdir()
+    cached = {"cost_usd": 0.01, "tool_cost_usd": 0.0, "wall_seconds": 30.0, "tool_seconds": 0.5}
+    (arm / "d01.session.json").write_text(json.dumps(cached))
+    usd, seconds = session_totals(arm, model, ["d01"], "dev")
+    assert (round(usd, 3), seconds) == (0.07, 69.5)
