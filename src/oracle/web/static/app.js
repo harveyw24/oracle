@@ -19,7 +19,7 @@ const state = {
   runBinder: null,
   ontologyProfile: null,
   ontologyRoute: null,
-  truth: localStorage.getItem("truth") === "on",
+  keyOpen: localStorage.getItem("keyPane") !== "closed",
   view: localStorage.getItem("view") === "filed" ? "filed" : "organized",
   folders: new Map(),
 };
@@ -112,7 +112,7 @@ async function render() {
   parseHash();
   if (state.section === "binders") localStorage.setItem("lastBinders", location.hash || "#/binders");
   document.body.dataset.section = state.section;
-  document.body.classList.toggle("truth-on", state.truth);
+  document.body.classList.toggle("key-closed", !state.keyOpen);
   for (const link of document.querySelectorAll(".sections a")) {
     const active = link.dataset.section === state.section;
     link.classList.toggle("active", active);
@@ -201,16 +201,16 @@ function findingsBadge(binder) {
   const count = findingCount(binder);
   return h(
     "span",
-    { class: `tier tier-${worstTier(binder) ?? "none"}`, title: `${count} expected finding${count === 1 ? "" : "s"}` },
+    { class: `tier tier-${worstTier(binder) ?? "none"}`, title: count ? `${count} expected issue${count === 1 ? "" : "s"}` : "Clean: nothing to report" },
     count === 0 ? "clean" : count,
   );
 }
 
 const TIER_INFO = {
-  P0: { name: "Regulatory gate", note: "A federal rule is not met. The site cannot lawfully start." },
-  P1: { name: "Activation gate", note: "The sponsor or IRB will not activate the site until it is fixed." },
-  P2: { name: "Before first participant", note: "Fix before enrolling anyone." },
-  P3: { name: "Hygiene", note: "Track and tidy. Does not block activation." },
+  P0: { name: "Regulatory blocker", note: "A federal rule is not met. The site cannot lawfully start the study." },
+  P1: { name: "Activation blocker", note: "The sponsor or IRB will not activate the site until it is fixed." },
+  P2: { name: "Enrollment blocker", note: "The site can be activated, but this must be fixed before the first participant enrolls." },
+  P3: { name: "Follow-up", note: "Does not block activation or enrollment: something expiring soon, or paperwork to tidy." },
 };
 
 function splitNote(note) {
@@ -218,20 +218,11 @@ function splitNote(note) {
   return colon > 0 && colon < 70 ? [note.slice(0, colon), note.slice(colon + 1).trim()] : [null, note];
 }
 
-function tierBar(counts, total = null) {
-  const sum = TIERS.reduce((n, t) => n + counts[t], 0);
-  const width = total ?? sum;
-  return h("div", { class: "tier-bar", title: TIERS.map((t) => `${t} ${counts[t]}`).join(" · ") },
-    sum ? TIERS.filter((t) => counts[t]).map((t) => h("span", { class: `seg seg-${t}`, style: `flex-grow:${counts[t]}` })) : h("span", { class: "seg seg-clean" }),
-    width > sum ? h("span", { class: "seg seg-empty", style: `flex-grow:${width - sum}` }) : null);
-}
-
 function overview(binders) {
   const filter = state.binderFilter ?? "all";
   const shown = binders.filter((b) => filter === "all" || b.split === filter);
   const totals = Object.fromEntries(TIERS.map((t) => [t, binders.reduce((s, b) => s + b.findings_by_tier[t], 0)]));
   const allFindings = binders.reduce((s, b) => s + findingCount(b), 0);
-  const most = Math.max(...binders.map(findingCount), 1);
   const setFilter = (value) => { state.binderFilter = value; render(); };
   const stat = (label, value, note) => h("div", { class: "card card-pad stat" }, h("span", { class: "stat-label" }, label), h("span", { class: "stat-value" }, value), note ? h("span", { class: "stat-note" }, note) : null);
   return h("div", { class: "page" }, h("div", { class: "page-inner" },
@@ -239,9 +230,9 @@ function overview(binders) {
       h("p", { class: "muted" }, "Synthetic site binders and what a correct audit should report for each.")),
     h("div", { class: "stat-row" },
       stat("Binders", binders.length, SPLITS.map((sp) => `${binders.filter((b) => b.split === sp).length} ${sp}`).join(" · ")),
-      stat("Expected findings", allFindings, `${binders.filter((b) => !findingCount(b)).length} binders should audit clean`),
-      h("div", { class: "card card-pad stat stat-wide" }, h("span", { class: "stat-label" }, "Findings by tier"), tierBar(totals),
-        h("div", { class: "tier-legend" }, TIERS.map((t) => h("span", { title: TIER_INFO[t].note }, h("span", { class: `dot dot-${t}` }), h("strong", {}, totals[t]), ` ${TIER_INFO[t].name}`))))),
+      stat("Expected issues", allFindings, `${binders.filter((b) => !findingCount(b)).length} binders should audit clean`),
+      h("div", { class: "card card-pad stat stat-wide" }, h("span", { class: "stat-label" }, "Issues by tier"),
+        h("div", { class: "tier-counts" }, TIERS.map((t) => h("div", { class: "tier-count", title: TIER_INFO[t].note }, h("span", { class: "tier-count-value" }, totals[t]), h("span", { class: "tier-count-name" }, tierBadge(t), TIER_INFO[t].name)))))),
     h("div", { class: "toolbar" },
       h("div", { class: "segmented", role: "group", "aria-label": "Split" },
         [["all", "All"], ["dev", "Dev"], ["holdout", "Holdout"]].map(([value, label]) => h("button", { type: "button", class: filter === value ? "active" : null, onclick: () => setFilter(value) }, label))),
@@ -259,10 +250,10 @@ function overview(binders) {
             h("div", { class: "muted small" }, LAYOUTS[b.layout] ?? b.layout)),
           h("td", { class: "scenario-cell" }, headline ? h("div", { class: "scenario-head" }, headline) : null, h("div", { class: "scenario-body" }, body)),
           h("td", { class: "expect-cell" },
-            h("div", { class: "expect-top" }, h("strong", {}, count ? `${count} finding${count === 1 ? "" : "s"}` : "Clean"), tierBar(b.findings_by_tier, most)),
+            h("div", { class: "expect-top" }, count ? h("strong", {}, `${count} issue${count === 1 ? "" : "s"}`) : h("span", { class: "badge badge-good" }, "✓ Clean")),
             count ? h("ul", { class: "expect-list" }, b.expected.map((e) => h("li", {}, h("span", { class: `dot dot-${e.tier}`, title: `${e.tier} ${TIER_INFO[e.tier].name}` }),
               h("span", { class: "expect-title" }, e.title), h("span", { class: "expect-subject" }, e.subject))))
-              : h("p", { class: "muted small" }, "Nothing should be reported.")),
+              : h("p", { class: "muted small" }, "A correct audit reports no issues.")),
           h("td", { class: "right traps-cell" }, b.traps.length ? h("span", { class: "badge", title: b.traps.map(humanize).join(", ") }, b.traps.length) : h("span", { class: "muted" }, "0")));
       })),
     )),
@@ -270,7 +261,7 @@ function overview(binders) {
 }
 
 async function binderView(id) {
-  const [detail, truth] = await Promise.all([api.binder(id), state.truth ? api.truth(id) : null]);
+  const [detail, truth] = await Promise.all([api.binder(id), api.truth(id)]);
   const s = detail.summary;
   const [headline, body] = splitNote(s.note);
   return h(
@@ -294,7 +285,7 @@ async function binderView(id) {
         meta("Filed as", LAYOUTS[s.layout] ?? s.layout),
       ),
     ),
-    h("div", { class: "binder-body" }, browser(detail, truth), viewer(detail), truth ? truthPanel(id, truth) : null),
+    h("div", { class: "binder-body" }, browser(detail, truth), viewer(detail), truthPanel(id, truth)),
   );
 }
 
@@ -436,16 +427,38 @@ function viewer(detail) {
   );
 }
 
+function setKeyOpen(open) {
+  state.keyOpen = open;
+  localStorage.setItem("keyPane", open ? "open" : "closed");
+  render();
+}
+
+function keyVerdict(truth) {
+  const n = truth.expected.length, traps = truth.traps.length;
+  const trapText = traps ? ` and leaves ${traps} trap${traps === 1 ? "" : "s"} alone` : "";
+  if (!n) return h("div", { class: "key-verdict clean" },
+    h("div", { class: "key-verdict-main" }, h("span", { class: "key-verdict-mark" }, "✓"), h("span", { class: "key-verdict-word" }, "Clean binder")),
+    h("p", {}, `A correct audit reports no issues${trapText}. Anything reported is a false positive.`));
+  const counts = TIERS.map((t) => [t, truth.expected.filter((f) => f.tier === t).length]).filter(([, c]) => c);
+  return h("div", { class: "key-verdict" },
+    h("div", { class: "key-verdict-main" }, h("span", { class: "key-verdict-count" }, n), h("span", { class: "key-verdict-word" }, `issue${n === 1 ? "" : "s"} to report`)),
+    h("p", {}, `A correct audit reports these, most urgent first${trapText}.`),
+    h("div", { class: "key-verdict-tiers" }, counts.map(([t, c]) => h("span", { class: "key-verdict-tier", title: TIER_INFO[t].note }, tierBadge(t), ` ${c} ${TIER_INFO[t].name.toLowerCase()}`))));
+}
+
 function truthPanel(id, truth) {
-  const counts = Object.fromEntries(TIERS.map((t) => [t, truth.expected.filter((f) => f.tier === t).length]));
   const n = truth.expected.length;
+  if (!state.keyOpen) return h("aside", { class: "truth truth-rail" },
+    h("button", { type: "button", class: "truth-rail-button", title: "Show the answer key", onclick: () => setKeyOpen(true) },
+      h("span", { class: n ? "truth-rail-count" : "truth-rail-count clean" }, n || "✓"), h("span", { class: "truth-rail-label" }, "Answer key")));
   return h(
     "aside",
     { class: "truth" },
     h("div", { class: "truth-head" },
-      h("div", { class: "truth-title" }, h("h2", {}, "Answer key"), h("span", { class: "badge badge-warn" }, "never shown to the auditor")),
-      h("p", {}, n ? `A correct audit reports these ${n} finding${n === 1 ? "" : "s"}, most urgent first.` : "A correct audit reports nothing. This binder is clean."),
-      n ? tierBar(counts) : null),
+      h("div", { class: "truth-title" }, h("h2", {}, "Answer key"),
+        h("span", { class: "truth-title-side" }, h("span", { class: "badge badge-warn" }, "never shown to the auditor"),
+          h("button", { type: "button", class: "btn-sm btn-ghost", title: "Collapse the answer key", onclick: () => setKeyOpen(false) }, "Hide ›"))),
+      keyVerdict(truth)),
     n ? h("ol", { class: "key-list" }, truth.expected.map((f) => keyFinding(id, f))) : null,
     h("section", { class: "truth-section" },
       h("h3", {}, "Traps", h("span", { class: "count" }, truth.traps.length)),
@@ -658,12 +671,5 @@ function runCaseView(result, run, model) {
       traceLink ? h("a", { class: "btn btn-sm", href: traceLink }, "Inputs, reasoning and tool results →") : null) : null);
 }
 
-const toggle = document.getElementById("truth-toggle");
-toggle.checked = state.truth;
-toggle.addEventListener("change", () => {
-  state.truth = toggle.checked;
-  localStorage.setItem("truth", state.truth ? "on" : "off");
-  render();
-});
 window.addEventListener("hashchange", render);
 render();

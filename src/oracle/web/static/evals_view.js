@@ -90,7 +90,7 @@ function datasetCard(bench) {
         d ? h("span", { class: `badge ${d.matches ? "badge-good" : "badge-bad"}` }, d.matches ? "matches the freeze" : "files changed since the freeze") : null)),
     h("dl", { class: "meta" },
       meta("Split", bench.split === "holdout" ? "Holdout (benchmark)" : "Dev (tuning)"),
-      meta("Binders", bench.binders), meta("Expected findings", bench.expected),
+      meta("Binders", bench.binders), meta("Expected issues", bench.expected),
       d ? meta("Frozen", d.frozen) : null, d ? meta("Fingerprint", h("span", { class: "mono" }, d.fingerprint)) : null));
 }
 

@@ -1,6 +1,6 @@
 # oracle.web
 
-A local dashboard for the synthetic eBinder benchmark. Binders lists every binder in `data/` with an inline PDF viewer and an Answer key toggle (injected defects, traps, expected findings, true facts). Chat runs the agent live on a dev binder. Evaluations charts each agent version against the native Haiku baseline. Traces opens any saved or live session step by step. Ontology shows the requirement graph. It is a dev tool today and will become the product UI, so ground truth stays behind the toggle.
+A local dashboard for the synthetic eBinder benchmark. Binders lists every binder in `data/` with an inline PDF viewer and a collapsible Answer key pane (expected issues, traps, planted faults, true facts). Chat runs the agent live on a dev binder. Evaluations charts each agent version against the native Haiku baseline. Traces opens any saved or live session step by step. Ontology shows the requirement graph. It is a benchmark dev tool, so the answer key is always shown on binder pages; it never reaches an auditor, which reads a PDF-only copy.
 
 ## Run
 

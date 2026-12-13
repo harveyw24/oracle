@@ -17,15 +17,8 @@
 .sections a:hover { color: var(--text); }
 .sections a.active { color: var(--text); border-bottom-color: var(--accent); }
 
-.truth-toggle { position: relative; margin-left: auto; display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; color: var(--text-2); padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px; font-weight: 550; white-space: nowrap; }
-.truth-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.truth-toggle:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.truth-toggle:hover { background: var(--surface-2); }
-.truth-toggle:has(input:checked) { background: var(--warn-soft); border-color: #fcd34d; color: #92400e; }
 .switch { width: 28px; height: 16px; border-radius: 9px; background: #d1d5db; position: relative; transition: background 0.15s; }
 .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform 0.15s; box-shadow: 0 1px 2px #0003; }
-.truth-toggle input:checked + .switch { background: #f59e0b; }
-.truth-toggle input:checked + .switch::after { transform: translateX(12px); }
 
 .layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); height: calc(100vh - var(--topbar)); }
 body[data-section="binders"] .layout { grid-template-columns: 1fr; }
@@ -58,16 +51,6 @@ body:is([data-section="chat"], [data-section="trace"], [data-section="ontology"]
 
 .stat-row { display: grid; grid-template-columns: 180px 220px minmax(0, 1fr); gap: 14px; margin-bottom: 20px; }
 .stat-wide { gap: 10px; }
-.tier-bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; min-width: 60px; background: transparent; }
-.tier-bar .seg { display: block; min-width: 4px; }
-.seg-P0 { background: var(--p0); }
-.seg-P1 { background: var(--p1); }
-.seg-P2 { background: var(--p2); }
-.seg-P3 { background: var(--p3); }
-.seg-clean { flex-grow: 1; background: var(--good); opacity: 0.35; }
-.seg-empty { background: #eef0f3; }
-.tier-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--text-2); }
-.tier-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .table-card { overflow: hidden; }
 .binder-table td { padding: 16px; }
@@ -104,14 +87,13 @@ body:is([data-section="chat"], [data-section="trace"], [data-section="ontology"]
 .binder-title { min-width: 0; max-width: 980px; }
 .binder-title .eyebrow { margin-bottom: 4px; }
 .binder-title-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-.binder-note { color: var(--text-2); font-size: 13px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.binder-note:hover { -webkit-line-clamp: unset; }
+.binder-note { color: var(--text-2); font-size: 13px; line-height: 1.55; }
 .meta { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 0; }
 .meta dt { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .meta dd { margin: 2px 0 0; font-weight: 600; white-space: nowrap; }
 
-.binder-body { flex: 1; display: grid; grid-template-columns: minmax(260px, 30%) minmax(0, 1fr); min-height: 0; }
-.truth-on .binder-body { grid-template-columns: minmax(240px, 24%) minmax(0, 1fr) minmax(340px, 32%); }
+.binder-body { flex: 1; display: grid; grid-template-columns: minmax(240px, 24%) minmax(0, 1fr) minmax(340px, 32%); min-height: 0; }
+.key-closed .binder-body { grid-template-columns: minmax(260px, 28%) minmax(0, 1fr) 48px; }
 .browser { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); border-right: 1px solid var(--border); }
 .explorer-bar { padding: 14px 14px 10px; border-bottom: 1px solid var(--border); }
 .explorer-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
@@ -192,7 +174,6 @@ body:is([data-section="chat"], [data-section="trace"], [data-section="ontology"]
 .fact-table th, .fact-table td { border: 1px solid var(--border); padding: 3px 5px; text-align: left; vertical-align: top; white-space: nowrap; overflow-wrap: normal; }
 .fact-table th { background: #f3f5f7; font-weight: 600; }
 
-body:not([data-section="binders"]) .truth-toggle { display: none; }
 .run-id { overflow-wrap: anywhere; }
 .run-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .run-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
@@ -242,8 +223,8 @@ body:not([data-section="binders"]) .truth-toggle { display: none; }
   .run-columns { grid-template-columns: 1fr; }
   .run-score-grid { grid-template-columns: 1fr; }
   .layout { grid-template-columns: 200px minmax(0, 1fr); }
-  .truth-on .binder-body { grid-template-columns: minmax(205px, 38%) minmax(0, 1fr); grid-template-rows: minmax(160px, 1fr) minmax(130px, 28%); }
-  .truth-on .truth { grid-column: 1 / -1; border-left: 0; border-top: 1px solid #ecdcc3; }
+  body:not(.key-closed) .binder-body { grid-template-columns: minmax(205px, 38%) minmax(0, 1fr); grid-template-rows: minmax(160px, 1fr) minmax(130px, 28%); }
+  body:not(.key-closed) .truth { grid-column: 1 / -1; border-left: 0; border-top: 1px solid #ecdcc3; }
 }
 @media (max-width: 730px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
@@ -253,19 +234,38 @@ body:not([data-section="binders"]) .truth-toggle { display: none; }
   .brand span { display: none; }
   .sections a { padding: 6px 7px; font-size: 12px; }
   .binder-head { padding: 12px 16px; }
-  .binder-body, .truth-on .binder-body { display: flex; flex-direction: column; overflow-y: auto; }
+  .binder-body { display: flex; flex-direction: column; overflow-y: auto; }
   .browser { flex: 0 0 260px; border-right: 0; border-bottom: 1px solid var(--border); }
   .viewer { flex: 0 0 auto; min-height: 54vh; }
   .viewer-empty { min-height: 160px; }
-  .truth-on .truth { flex: 0 0 auto; overflow-y: visible; }
+  .truth { flex: 0 0 auto; overflow-y: visible; }
   .run-model-row { grid-template-columns: minmax(0, 1fr) auto; }
   .run-index-score { grid-row: 2; }
   .run-model-row .run-button { grid-row: 1 / 3; grid-column: 2; }
 }
 @media (max-width: 440px) {
   .truth-label { display: none; }
-  .truth-toggle { padding: 6px; }
   .brand { font-size: 14px; }
   .topbar { padding-inline: 8px; gap: 6px; }
   .sections a { padding-inline: 6px; }
 }
+.truth-title-side { display: inline-flex; align-items: center; gap: 6px; }
+.key-verdict { display: grid; gap: 6px; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
+.key-verdict.clean { background: var(--good-soft); border-color: #a7f3d0; }
+.key-verdict-main { display: flex; align-items: baseline; gap: 8px; }
+.key-verdict-count { font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.key-verdict-mark { font-size: 26px; font-weight: 700; line-height: 1; color: var(--good); }
+.key-verdict-word { font-size: 16px; font-weight: 650; }
+.key-verdict.clean .key-verdict-word { color: #065f46; }
+.key-verdict p { margin: 0; font-size: 12.5px; color: var(--text-2); }
+.key-verdict-tiers { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 2px; font-size: 12.5px; color: var(--text-2); }
+.key-verdict-tier { display: inline-flex; align-items: center; gap: 2px; }
+.truth-rail { padding: 14px 0; display: flex; justify-content: center; align-items: flex-start; }
+.truth-rail-button { height: auto; flex-direction: column; gap: 10px; padding: 10px 6px; border: 0; background: transparent; }
+.truth-rail-count { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 13px; background: var(--p1-soft); color: var(--p1); font-weight: 700; font-size: 12.5px; }
+.truth-rail-count.clean { background: var(--good-soft); color: var(--good); }
+.truth-rail-label { writing-mode: vertical-rl; font-size: 12.5px; font-weight: 600; color: var(--text-2); letter-spacing: 0.02em; }
+.tier-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
+.tier-count { display: grid; gap: 4px; }
+.tier-count-value { font-size: 22px; font-weight: 680; font-variant-numeric: tabular-nums; }
+.tier-count-name { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-2); }
