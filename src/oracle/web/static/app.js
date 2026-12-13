@@ -3,6 +3,10 @@ const SPLITS = ["dev", "holdout"];
 const ACRONYMS = { irb: "IRB", ind: "IND", pi: "PI", cv: "CV", gcp: "GCP", id: "ID", ib: "IB", fdf: "FDF", ecg: "ECG", bp: "BP" };
 const LAYOUTS = { florence: "Numbered folders", nih: "NIH-style tabs", flat: "No folders" };
 const VIEWS = { organized: "Organized", filed: "As filed" };
+const VIEW_NOTES = {
+  organized: "Grouped into standard binder sections by document type.",
+  filed: "The folders exactly as the site filed them. This is what the auditor sees.",
+};
 const SIGNATURES = { signed: "Signed", unsigned: "Unsigned", not_applicable: "n/a" };
 const ENUM_VALUE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
 
@@ -16,7 +20,7 @@ const state = {
   ontologyProfile: null,
   ontologyRoute: null,
   truth: localStorage.getItem("truth") === "on",
-  view: localStorage.getItem("view") === "organized" ? "organized" : "filed",
+  view: localStorage.getItem("view") === "filed" ? "filed" : "organized",
   folders: new Map(),
 };
 const cache = new Map();
@@ -83,7 +87,11 @@ function binderHash(id, path = null) {
 
 function parseHash() {
   const [, section = "binders", id = null, kind, ...rest] = location.hash.split("/");
-  state.section = ["agent", "runs", "ontology"].includes(section) ? section : "binders";
+  if (section === "agent") {
+    location.replace("#/chat");
+    return;
+  }
+  state.section = ["runs", "ontology", "chat", "trace"].includes(section) ? section : "binders";
   const binderTab = state.section === "ontology" && id === "binder";
   state.ontologyProfile = state.section === "ontology" && id && !binderTab ? decodeURIComponent(id) : null;
   state.ontologyRoute = binderTab
@@ -116,8 +124,8 @@ async function render() {
   const content = document.getElementById("content");
   const side = document.getElementById("sidebar");
   try {
-    if (state.section === "agent") {
-      const page = await agentPage();
+    if (state.section === "chat" || state.section === "trace") {
+      const page = state.section === "chat" ? await chatPage() : await tracePage();
       if (version !== renderVersion) return;
       side.replaceChildren();
       content.replaceChildren(page);
@@ -147,6 +155,7 @@ async function render() {
       return;
     }
     const binders = await api.binders();
+    state.binderIds = binders.map((b) => b.id);
     if (version !== renderVersion) return;
     const sameBinder = content.dataset.binderId === String(state.binderId);
     const scrolled = [".explorer-scroll", ".truth"].map((sel) => [sel, document.querySelector(sel)?.scrollTop ?? 0]);
@@ -194,72 +203,111 @@ function findingsBadge(binder) {
   return h(
     "span",
     { class: `tier tier-${worstTier(binder) ?? "none"}`, title: `${count} expected finding${count === 1 ? "" : "s"}` },
-    count === 0 ? "clean" : `${count} finding${count === 1 ? "" : "s"}`,
+    count === 0 ? "clean" : count,
   );
 }
 
+const TIER_INFO = {
+  P0: { name: "Regulatory gate", note: "A federal rule is not met. The site cannot lawfully start." },
+  P1: { name: "Activation gate", note: "The sponsor or IRB will not activate the site until it is fixed." },
+  P2: { name: "Before first participant", note: "Fix before enrolling anyone." },
+  P3: { name: "Hygiene", note: "Track and tidy. Does not block activation." },
+};
+
+function splitNote(note) {
+  const colon = note.indexOf(":");
+  return colon > 0 && colon < 70 ? [note.slice(0, colon), note.slice(colon + 1).trim()] : [null, note];
+}
+
+function tierBar(counts, total = null) {
+  const sum = TIERS.reduce((n, t) => n + counts[t], 0);
+  const width = total ?? sum;
+  return h("div", { class: "tier-bar", title: TIERS.map((t) => `${t} ${counts[t]}`).join(" · ") },
+    sum ? TIERS.filter((t) => counts[t]).map((t) => h("span", { class: `seg seg-${t}`, style: `flex-grow:${counts[t]}` })) : h("span", { class: "seg seg-clean" }),
+    width > sum ? h("span", { class: "seg seg-empty", style: `flex-grow:${width - sum}` }) : null);
+}
+
+function tierLegend() {
+  return h("div", { class: "tier-legend" }, TIERS.map((t) => h("span", { title: TIER_INFO[t].note }, h("span", { class: `dot dot-${t}` }), `${t} ${TIER_INFO[t].name}`)));
+}
+
 function overview(binders) {
+  const filter = state.binderFilter ?? "all";
+  const shown = binders.filter((b) => filter === "all" || b.split === filter);
   const totals = Object.fromEntries(TIERS.map((t) => [t, binders.reduce((s, b) => s + b.findings_by_tier[t], 0)]));
-  const countCell = (n, tier) => h("td", { class: `num ${n ? "" : "zero"}` }, n ? tierBadge(tier, n) : "0");
-  return h(
-    "div",
-    { class: "page" },
-    h("header", { class: "page-head" }, h("h1", {}, "Binder overview"), h("p", { class: "muted" }, `${binders.length} synthetic eBinders. Expected findings by tier and the defects injected into each.`)),
-    h(
-      "table",
-      { class: "grid" },
-      h("thead", {}, h("tr", {}, ["Split", "Binder", "Difficulty", "Scenario", "Layout", "IND", ...TIERS, "Total", "Defects"].map((c) => h("th", {}, c)))),
-      h(
-        "tbody",
-        {},
-        binders.map((b) =>
-          h(
-            "tr",
-            { class: "clickable", onclick: () => (location.hash = binderHash(b.id)) },
-            h("td", {}, h("span", { class: `split split-${b.split}` }, b.split)),
-            h("td", { class: "mono" }, b.id),
-            h("td", {}, b.difficulty),
-            h("td", {}, b.note),
-            h("td", {}, LAYOUTS[b.layout] ?? b.layout),
-            h("td", {}, b.under_ind ? "Yes" : "No"),
-            TIERS.map((t) => countCell(b.findings_by_tier[t], t)),
-            h("td", { class: "num" }, findingCount(b)),
-            h("td", { class: "defects" }, b.defects.length ? b.defects.map((d) => h("code", {}, d)) : h("span", { class: "muted" }, "none")),
-          ),
-        ),
-      ),
-      h(
-        "tfoot",
-        {},
-        h("tr", {}, h("td", { colspan: 5 }, "Total"), TIERS.map((t) => h("td", { class: "num" }, totals[t])), h("td", { class: "num" }, binders.reduce((s, b) => s + findingCount(b), 0)), h("td")),
-      ),
-    ),
-  );
+  const allFindings = binders.reduce((s, b) => s + findingCount(b), 0);
+  const most = Math.max(...binders.map(findingCount), 1);
+  const setFilter = (value) => { state.binderFilter = value; render(); };
+  const stat = (label, value, note) => h("div", { class: "card card-pad stat" }, h("span", { class: "stat-label" }, label), h("span", { class: "stat-value" }, value), note ? h("span", { class: "stat-note" }, note) : null);
+  return h("div", { class: "page" }, h("div", { class: "page-inner" },
+    h("header", { class: "page-head" }, h("h1", {}, "Binders"),
+      h("p", { class: "muted" }, "Synthetic site binders and what a correct audit should report for each.")),
+    h("div", { class: "stat-row" },
+      stat("Binders", binders.length, SPLITS.map((sp) => `${binders.filter((b) => b.split === sp).length} ${sp}`).join(" · ")),
+      stat("Expected findings", allFindings, `${binders.filter((b) => !findingCount(b)).length} binders should audit clean`),
+      h("div", { class: "card card-pad stat stat-wide" }, h("span", { class: "stat-label" }, "Findings by tier"), tierBar(totals),
+        h("div", { class: "tier-legend" }, TIERS.map((t) => h("span", { title: TIER_INFO[t].note }, h("span", { class: `dot dot-${t}` }), h("strong", {}, totals[t]), ` ${TIER_INFO[t].name}`))))),
+    h("div", { class: "toolbar" },
+      h("div", { class: "segmented", role: "group", "aria-label": "Split" },
+        [["all", "All"], ["dev", "Dev"], ["holdout", "Holdout"]].map(([value, label]) => h("button", { type: "button", class: filter === value ? "active" : null, onclick: () => setFilter(value) }, label))),
+      h("span", { class: "muted small" }, `${shown.length} binders`)),
+    h("div", { class: "card table-card" }, h("table", { class: "table binder-table" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Binder"), h("th", {}, "Scenario"), h("th", {}, "Should report"), h("th", { class: "right" }, "Traps"))),
+      h("tbody", {}, shown.map((b) => {
+        const [headline, body] = splitNote(b.note);
+        const count = findingCount(b);
+        return h("tr", { class: "clickable", onclick: () => (location.hash = binderHash(b.id)) },
+          h("td", { class: "binder-cell" },
+            h("div", { class: "binder-id" }, h("span", { class: "mono" }, b.id), b.split === "holdout" ? h("span", { class: "badge badge-accent" }, "holdout") : null),
+            h("div", { class: "binder-tags" }, h("span", { class: `badge ${b.difficulty === "hard" ? "badge-warn" : ""}` }, b.difficulty),
+              h("span", { class: "badge badge-outline" }, b.under_ind ? "IND" : "Non-IND")),
+            h("div", { class: "muted small" }, LAYOUTS[b.layout] ?? b.layout)),
+          h("td", { class: "scenario-cell" }, headline ? h("div", { class: "scenario-head" }, headline) : null, h("div", { class: "scenario-body" }, body)),
+          h("td", { class: "expect-cell" },
+            h("div", { class: "expect-top" }, h("strong", {}, count ? `${count} finding${count === 1 ? "" : "s"}` : "Clean"), tierBar(b.findings_by_tier, most)),
+            count ? h("ul", { class: "expect-list" }, b.expected.map((e) => h("li", {}, h("span", { class: `dot dot-${e.tier}`, title: `${e.tier} ${TIER_INFO[e.tier].name}` }),
+              h("span", { class: "expect-title" }, e.title), h("span", { class: "expect-subject" }, e.subject))))
+              : h("p", { class: "muted small" }, "Nothing should be reported.")),
+          h("td", { class: "right traps-cell" }, b.traps.length ? h("span", { class: "badge", title: b.traps.map(humanize).join(", ") }, b.traps.length) : h("span", { class: "muted" }, "0")));
+      })),
+    )),
+  ));
 }
 
 async function binderView(id) {
   const [detail, truth] = await Promise.all([api.binder(id), state.truth ? api.truth(id) : null]);
   const s = detail.summary;
+  const [headline, body] = splitNote(s.note);
   return h(
     "div",
     { class: `binder ${state.docPath ? "reading" : "browsing"}` },
     h(
       "header",
       { class: "binder-head" },
-      h("div", {}, h("a", { href: "#/binders", class: "eyebrow" }, "All binders"),
-        h("h1", { class: "mono" }, s.id), h("p", { class: "muted" }, s.note)),
+      h("div", { class: "binder-title" },
+        h("div", { class: "binder-nav" }, h("a", { href: "#/binders", class: "eyebrow" }, "← All binders"), neighbours(id)),
+        h("div", { class: "binder-title-row" }, h("h1", { class: "mono" }, s.id),
+          h("span", { class: `badge ${s.difficulty === "hard" ? "badge-warn" : ""}` }, s.difficulty),
+          h("span", { class: "badge badge-outline" }, s.under_ind ? "IND study" : "Non-IND study"),
+          s.split === "holdout" ? h("span", { class: "badge badge-accent" }, "holdout") : null),
+        h("p", { class: "binder-note" }, headline ? h("strong", {}, `${headline}. `) : null, body)),
       h(
         "dl",
         { class: "meta" },
-        meta("Filed as", LAYOUTS[s.layout] ?? s.layout),
-        meta("Regulation", s.under_ind ? "IND study" : "Non-IND study"),
         meta("Audit date", s.as_of),
         meta("Planned activation", s.activation_date),
-        meta("Types and status from", h("span", { class: "source", title: "Document types, dates and status come from these facts" }, detail.facts_source)),
+        meta("Filed as", LAYOUTS[s.layout] ?? s.layout),
       ),
     ),
     h("div", { class: "binder-body" }, browser(detail, truth), viewer(detail), truth ? truthPanel(id, truth) : null),
   );
+}
+
+function neighbours(id) {
+  const ids = (state.binderIds ?? []);
+  const at = ids.indexOf(id);
+  const link = (offset, label) => ids[at + offset] ? h("a", { href: binderHash(ids[at + offset]), class: "btn btn-sm btn-ghost", title: ids[at + offset] }, label) : null;
+  return at < 0 ? null : h("span", { class: "binder-steps" }, link(-1, "‹ Prev"), link(1, "Next ›"));
 }
 
 function meta(label, value) {
@@ -291,14 +339,15 @@ function browser(detail, truth) {
     h(
       "div",
       { class: "explorer-bar" },
-      h("div", { class: "explorer-heading" }, h("h2", {}, "Documents"), h("span", { class: "muted small" }, `${count} files`)),
+      h("div", { class: "explorer-heading" }, h("h2", {}, "Documents"), h("span", { class: "muted small" }, `${count} PDFs`)),
       h(
         "div",
         { class: "segmented", role: "group", "aria-label": "Folder layout" },
         Object.entries(VIEWS).map(([view, label]) =>
-          h("button", { type: "button", "aria-pressed": String(view === state.view), class: view === state.view ? "active" : null, onclick: () => switchView(view) }, label),
+          h("button", { type: "button", "aria-pressed": String(view === state.view), class: view === state.view ? "active" : null, title: VIEW_NOTES[view], onclick: () => switchView(view) }, label),
         ),
       ),
+      h("p", { class: "muted small explorer-note" }, VIEW_NOTES[state.view]),
     ),
     h(
       "div",
@@ -377,8 +426,8 @@ function viewer(detail) {
       h("div", { class: "viewer-filename", title: path }, h("strong", {}, basename(path)),
         path.includes("/") ? h("span", { class: "muted small" }, path.split("/").slice(0, -1).join(" / ")) : null),
       h("span", { class: "viewer-actions" },
-        h("a", { href: url, target: "_blank", rel: "noopener", class: "run-button" }, "Open PDF"),
-        h("a", { href: binderHash(id), class: "run-button" }, "Close")),
+        h("a", { href: url, target: "_blank", rel: "noopener", class: "btn btn-sm" }, "Open PDF"),
+        h("a", { href: binderHash(id), class: "btn btn-sm" }, "Close")),
     ),
     row ? h("dl", { class: "meta viewer-meta" },
       row.doc_type ? meta("Type", humanize(row.doc_type)) : null,
@@ -393,33 +442,43 @@ function viewer(detail) {
 }
 
 function truthPanel(id, truth) {
-  const injection = (i) => h("li", {}, h("code", {}, i.name), i.target ? h("span", { class: "muted" }, ` on ${i.target}`) : null);
+  const counts = Object.fromEntries(TIERS.map((t) => [t, truth.expected.filter((f) => f.tier === t).length]));
+  const n = truth.expected.length;
   return h(
     "aside",
     { class: "truth" },
-    h("h2", {}, "Expected findings", h("span", { class: "count" }, truth.expected.length)),
-    truth.expected.length
-      ? h("ol", { class: "findings" }, truth.expected.map((f) => finding(id, f)))
-      : h("p", { class: "muted" }, "None. This binder should audit clean."),
-    h("h2", {}, "Injected defects"),
-    truth.defects.length ? h("ul", { class: "injections" }, truth.defects.map(injection)) : h("p", { class: "muted" }, "None"),
-    h("h2", {}, "Traps"),
-    truth.traps.length ? h("ul", { class: "injections" }, truth.traps.map(injection)) : h("p", { class: "muted" }, "None"),
-    h("h2", {}, "Document facts"),
-    state.docPath ? facts(truth.facts[state.docPath]) : h("p", { class: "muted" }, "Select a document to see its true facts."),
+    h("div", { class: "truth-head" },
+      h("div", { class: "truth-title" }, h("h2", {}, "Answer key"), h("span", { class: "badge badge-warn" }, "never shown to the auditor")),
+      h("p", {}, n ? `A correct audit reports these ${n} finding${n === 1 ? "" : "s"}, most urgent first.` : "A correct audit reports nothing. This binder is clean."),
+      n ? tierBar(counts) : null),
+    n ? h("ol", { class: "key-list" }, truth.expected.map((f) => keyFinding(id, f))) : null,
+    h("section", { class: "truth-section" },
+      h("h3", {}, "Traps", h("span", { class: "count" }, truth.traps.length)),
+      h("p", { class: "muted small" }, "These look wrong but are fine. Reporting them is a false positive."),
+      truth.traps.length ? h("ul", { class: "trap-list" }, truth.traps.map(injectionRow)) : h("p", { class: "muted small" }, "None")),
+    truth.defects.length ? h("details", { class: "truth-section" },
+      h("summary", {}, h("h3", {}, "How the faults were planted", h("span", { class: "count" }, truth.defects.length))),
+      h("ul", { class: "trap-list" }, truth.defects.map(injectionRow))) : null,
+    h("section", { class: "truth-section" }, h("h3", {}, "Document facts"),
+      state.docPath ? facts(truth.facts[state.docPath]) : h("p", { class: "muted small" }, "Select a document to see the facts it was generated from.")),
   );
 }
 
-function finding(id, f) {
-  return h(
-    "li",
-    {},
-    h("div", { class: "finding-head" }, tierBadge(f.tier), h("span", { class: "finding-title" }, f.title)),
-    h("div", { class: "finding-meta mono" }, f.check, " · ", f.subject),
+function injectionRow(i) {
+  return h("li", {}, h("div", { class: "trap-name" }, humanize(i.name), i.target ? h("span", { class: "muted" }, ` · ${humanize(i.target)}`) : null),
+    i.note ? h("div", { class: "trap-note" }, i.note) : null);
+}
+
+function keyFinding(id, f) {
+  return h("li", { class: `key-item key-${f.tier}` },
+    h("div", { class: "key-top" }, tierBadge(f.tier), h("span", { class: "key-tier" }, TIER_INFO[f.tier].name), h("span", { class: "key-subject" }, f.subject_label)),
+    h("div", { class: "key-title" }, f.title),
+    h("div", { class: "key-action" }, f.action),
     f.documents.length
-      ? h("ul", { class: "evidence" }, f.documents.map((path) => h("li", {}, h("a", { href: binderHash(id, path), class: path === state.docPath ? "active" : "" }, basename(path)))))
-      : h("div", { class: "muted small" }, "No document in the binder; the finding is an absence."),
-  );
+      ? h("div", { class: "key-docs" }, f.documents.map((path) => h("a", { href: binderHash(id, path), class: `doc-chip ${path === state.docPath ? "active" : ""}`, title: path },
+        h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }), basename(path))))
+      : h("div", { class: "muted small" }, "Nothing to point at: the record is missing."),
+    h("div", { class: "key-check mono" }, f.check));
 }
 
 function facts(record) {

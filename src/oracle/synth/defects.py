@@ -704,12 +704,14 @@ def drop_version_date(b: Bench, target: str) -> list[Expected]:
 
 @world_trap
 def trained_on_approval_day(b: Bench, target: str) -> None:
+    """Protocol training dated the same day as the IRB approval. Training on the approval day is allowed."""
     p, amendment = b.person(target), b.world.approval(IrbReview.AMENDMENT)
     p.trainings = [(amendment.protocol_version, amendment.letter_date)]
 
 
 @trap
 def staff_name_variants(b: Bench, target: str) -> None:
+    """A staff member's name is written differently across records (nickname, initial, credential). Same person."""
     p = b.person(target)
     b.one(GcpCertificate, is_person(p)).person_name = f"{p.last.upper()}, {p.first.upper()} {p.middle[0]}"
     for log in b.all(TrainingLog):
@@ -720,6 +722,7 @@ def staff_name_variants(b: Bench, target: str) -> None:
 
 @trap
 def conditional_before_final(b: Bench, _: str) -> None:
+    """A conditional IRB approval precedes the final approval. Only the final approval counts, and it is on file."""
     w = b.world
     initial = w.approval(IrbReview.INITIAL)
     letter = IrbLetter(
@@ -738,6 +741,7 @@ def conditional_before_final(b: Bench, _: str) -> None:
 
 @trap
 def irb_other_site_letter(b: Bench, _: str) -> None:
+    """An IRB letter for an affiliate site is filed here. It does not apply to this site and is not a defect."""
     initial = next(d for d in b.all(IrbLetter, lambda f: f.review == IrbReview.INITIAL and f.approval_date))
     copy = initial.facts.model_copy(deep=True)
     copy.site_name = _other_site(b.world)
@@ -747,6 +751,7 @@ def irb_other_site_letter(b: Bench, _: str) -> None:
 
 @trap
 def superseded_normal_ranges(b: Bench, target: str) -> None:
+    """An older lab normal ranges sheet sits next to the current one. The current sheet governs."""
     lab = b.lab(target)
     current = b.all(LabNormalRanges, lambda f: f.laboratory_name == lab.name)[0]
     old = current.facts.model_copy(update={"effective_date": current.facts.effective_date - timedelta(days=430)})
@@ -756,6 +761,7 @@ def superseded_normal_ranges(b: Bench, target: str) -> None:
 
 @trap
 def name_variants(b: Bench, target: str) -> None:
+    """An investigator's name is written differently across records (nickname, initial, suffix). Same person."""
     p = b.person(target)
     b.one(MedicalLicense, is_person(p)).person_name = f"{p.last.upper()}, {p.first.upper()} {p.middle[0]}"
     b.one(CurriculumVitae, is_person(p)).person_name = f"{p.first} {p.middle} {p.last}, MD"
@@ -766,6 +772,7 @@ def name_variants(b: Bench, target: str) -> None:
 
 @trap
 def lab_alias(b: Bench, target: str) -> None:
+    """A lab appears under a short alias on some records. Same lab, same CLIA number."""
     lab = b.lab(target)
     for cert in _lab_certs(b, lab):
         cert.laboratory.name = f"{lab.name}, Inc."
@@ -776,6 +783,7 @@ def lab_alias(b: Bench, target: str) -> None:
 
 @trap
 def unlisted_staff_documents(b: Bench, _: str) -> None:
+    """CVs or certificates for people not on the delegation log are filed. Extra paperwork is not a defect."""
     fake, w = b.world.faker, b.world
     first, last = fake.first_name(), fake.last_name()
     signed = b.all(CurriculumVitae)[0].facts.signature.model_copy(update={"signer": f"{first} {last}"})
@@ -825,6 +833,7 @@ def departed_staff(b: Bench, target: str) -> None:
 
 @world_trap
 def gcp_without_expiry(b: Bench, target: str) -> None:
+    """A GCP certificate prints no expiry date. It was completed 30 months ago, inside the three-year renewal window."""
     p = b.person(target)
     p.gcp_expires, p.gcp_provider = None, "NIDA Clinical Trials Network"
     p.gcp_completed = b.world.activation_date - timedelta(days=30 * 30)
@@ -832,6 +841,7 @@ def gcp_without_expiry(b: Bench, target: str) -> None:
 
 @trap
 def misleading_1572_filename(b: Bench, _: str) -> None:
+    """A signed, current Form 1572 has DRAFT in its file name. The content is final."""
     doc = operative_1572(b)
     path = PurePosixPath(doc.path)
     doc.path = str(path.with_name(f"{path.stem}_DRAFT_v2.pdf"))
@@ -839,6 +849,7 @@ def misleading_1572_filename(b: Bench, _: str) -> None:
 
 @trap
 def unsigned_1572_copy(b: Bench, _: str) -> None:
+    """An unsigned copy of the Form 1572 sits beside the signed one. The signed form is on file."""
     signed_doc = operative_1572(b)
     copy = signed_doc.facts.model_copy(deep=True)
     copy.signature = Signature(signed=False)
@@ -1064,6 +1075,7 @@ def label_without_caution(b: Bench, _: str) -> list[Expected]:
 
 @trap
 def cta_draft_copy(b: Bench, _: str) -> None:
+    """A redline draft of the trial agreement is filed next to the executed copy."""
     final = next(d for d in b.all(Agreement, lambda f: f.kind == "clinical_trial_agreement"))
     draft = final.facts.model_copy(deep=True)
     draft.institution_signature, draft.counterparty_signature = Signature(signed=False), Signature(signed=False)

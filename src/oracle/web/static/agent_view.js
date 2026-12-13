@@ -390,15 +390,17 @@ async function architectureView(route) {
   return page;
 }
 
-async function agentPage() {
-  const route = agentRoute();
+function routeParts() {
+  return location.hash.split("/").slice(2).map(decodeURIComponent);
+}
+
+async function chatPage() {
+  return h("div", { class: "page agent-page" }, await liveView({ rest: routeParts() }));
+}
+
+async function tracePage() {
   const runs = await agentApi.runs();
-  let body;
-  if (route.view === "architecture") body = await architectureView(route);
-  else if (route.view === "live") body = await liveView(route);
-  else if (route.view === "trace") {
-    const selected = pickCase(runs, route.rest);
-    body = selected ? traceView(await agentApi.trace(selected.run.id, selected.arm.name, selected.binder), selected) : h("p", { class: "muted" }, "No saved agent session matches this link.");
-  } else body = await chatView(runs, route);
-  return h("div", { class: "page agent-page" }, agentHeader(route), body);
+  const selected = pickCase(runs, routeParts());
+  const body = selected ? traceView(await agentApi.trace(selected.run.id, selected.arm.name, selected.binder), selected) : h("p", { class: "muted" }, "No saved session matches this link.");
+  return h("div", { class: "page agent-page" }, body);
 }

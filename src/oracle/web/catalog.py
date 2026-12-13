@@ -22,6 +22,7 @@ from oracle.graph.concepts import schema
 from oracle.graph.ontology import ontology
 from oracle.graph.profiles import ProfileId
 from oracle.synth.dataset import Truth, binder_dirs, load_truth
+from oracle.synth.defects import DEFECTS, TRAPS, WORLD_DEFECTS, WORLD_TRAPS
 from oracle.web.ontology_graph import profile_graph
 from oracle.web.site_view import site_schema
 
@@ -135,6 +136,12 @@ EVIDENCE_TYPES: dict[str, set[DocType]] = {
 }
 
 
+class Brief(BaseModel):
+    tier: str
+    title: str
+    subject: str
+
+
 class BinderSummary(BaseModel):
     id: str
     split: str
@@ -146,6 +153,8 @@ class BinderSummary(BaseModel):
     activation_date: date
     findings_by_tier: dict[str, int]
     defects: list[str]
+    expected: list[Brief]
+    traps: list[str]
 
 
 class Signing(StrEnum):
@@ -190,13 +199,16 @@ class BinderDetail(BaseModel):
 class Injection(BaseModel):
     name: str
     target: str
+    note: str = ""
 
 
 class ExpectedFinding(BaseModel):
     check: str
     subject: str
+    subject_label: str
     tier: str
     title: str
+    action: str
     documents: list[str]
 
 
@@ -211,7 +223,43 @@ def find_binder(data_root: Path, binder_id: str) -> Path | None:
     return next((d for d in binder_dirs(data_root, "all") if d.name == binder_id), None)
 
 
+def subject_names(documents: list[Document]) -> dict[str, str]:
+    names = {}
+    for doc in documents:
+        for field in ("person_name", "investigator_name"):
+            if isinstance(name := getattr(doc.facts, field, None), str) and name:
+                names.setdefault(f"person:{person_key(name)}", name)
+        lab = getattr(doc.facts, "laboratory", None)
+        if name := getattr(doc.facts, "laboratory_name", None) or getattr(lab, "name", None):
+            names.setdefault(f"lab:{lab_key(name)}", name)
+    return names
+
+
+def subject_label(subject: str, names: dict[str, str]) -> str:
+    if subject in names:
+        return names[subject]
+    if subject == "study":
+        return "Study"
+    kind, _, rest = subject.partition(":")
+    words = [w.upper() if w in ACRONYMS else w for w in (rest or kind).replace("-", " ").replace("_", " ").split()]
+    label = " ".join(words)
+    return label[:1].upper() + label[1:]
+
+
+ACRONYMS = {"bp", "ecg", "ekg", "irb", "cta", "ip", "pi", "cv", "gcp", "ib", "edc", "irt"}
+
+
+def ranked(truth: Truth) -> list:
+    return sorted(truth.expected, key=lambda e: (CHECKS[e.check].tier, e.check, e.subject))
+
+
+def injection_note(name: str) -> str:
+    fn = {**DEFECTS, **WORLD_DEFECTS, **TRAPS, **WORLD_TRAPS}.get(name)
+    return (fn.__doc__ or "").split("\n")[0].strip() if fn else ""
+
+
 def summarize(truth: Truth) -> BinderSummary:
+    names = subject_names(truth.documents)
     tiers = {f"P{tier}": 0 for tier in range(4)}
     for e in truth.expected:
         tiers[CHECKS[e.check].tier.name] += 1
@@ -227,6 +275,11 @@ def summarize(truth: Truth) -> BinderSummary:
         activation_date=truth.activation_date,
         findings_by_tier=tiers,
         defects=[name for name, _ in spec.defects],
+        expected=[
+            Brief(tier=CHECKS[e.check].tier.name, title=CHECKS[e.check].title, subject=subject_label(e.subject, names))
+            for e in ranked(truth)
+        ],
+        traps=[name for name, _ in spec.traps],
     )
 
 
@@ -381,19 +434,22 @@ def evidence(check: str, finding_subject: str, documents: list[Document]) -> lis
 
 
 def ground_truth(truth: Truth) -> GroundTruth:
+    names = subject_names(truth.documents)
     expected = [
         ExpectedFinding(
             check=e.check,
             subject=e.subject,
+            subject_label=subject_label(e.subject, names),
             tier=CHECKS[e.check].tier.name,
             title=CHECKS[e.check].title,
+            action=CHECKS[e.check].action,
             documents=evidence(e.check, e.subject, truth.documents),
         )
-        for e in sorted(truth.expected, key=lambda e: (CHECKS[e.check].tier, e.check, e.subject))
+        for e in ranked(truth)
     ]
     return GroundTruth(
-        defects=[Injection(name=n, target=t) for n, t in truth.spec.defects],
-        traps=[Injection(name=n, target=t) for n, t in truth.spec.traps],
+        defects=[Injection(name=n, target=t, note=injection_note(n)) for n, t in truth.spec.defects],
+        traps=[Injection(name=n, target=t, note=injection_note(n)) for n, t in truth.spec.traps],
         expected=expected,
         facts={doc.path: doc.facts.model_dump(mode="json") for doc in truth.documents},
     )
