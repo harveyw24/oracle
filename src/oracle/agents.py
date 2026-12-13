@@ -1,6 +1,7 @@
 """Named, immutable agent versions: prompt, toolset, skills, verification and the model for each step.
 
-A run records the version's config in its manifest. A new version names its parent and lists exactly what changed.
+A run records the version's config in its manifest. A version's parent follows from its name (v3.2 branches from v3,
+v3 follows v2), and it lists exactly what changed.
 """
 
 from dataclasses import asdict, dataclass
@@ -31,9 +32,16 @@ class AgentVersion:
     cite: bool = False
     review_sources: bool = False
     models: tuple[tuple[str, str], ...] = (("extraction", "arm"), ("auditor", "arm"))
-    parent: str | None = None
     changes: tuple[str, ...] = ()
     title: str = ""
+
+    @property
+    def parent(self) -> str | None:
+        head, dot, _ = self.name.rpartition(".")
+        if dot:
+            return head
+        number = int(self.name.removeprefix("v"))
+        return f"v{number - 1}" if number > 1 else None
 
     def instructions(self) -> str:
         text = (PROMPTS / self.prompt).read_text().strip()
@@ -47,6 +55,7 @@ class AgentVersion:
         """JSON-shaped, so it compares equal to the copy a run directory stored."""
         return {
             **{key: list(value) if isinstance(value, tuple) else value for key, value in asdict(self).items()},
+            "parent": self.parent,
             "models": dict(self.models),
             "prompt_sha256": sha256((PROMPTS / self.prompt).read_bytes()).hexdigest(),
             "instructions_sha256": sha256(self.instructions().encode()).hexdigest(),
@@ -72,7 +81,6 @@ V2 = AgentVersion(
     prompt="auditor-v1.md",
     world_model=True,
     tools=BASE_TOOLS,
-    parent="v1",
     changes=("Appends the rendered ontology world model (entities, role slots, tasks, dated events, requirements).",),
 )
 V3 = AgentVersion(
@@ -84,7 +92,6 @@ V3 = AgentVersion(
     skills=("triage", "correct-extraction", "guided-review", "verify-draft", "cite-evidence"),
     verify="in-loop",
     cite=True,
-    parent="v2",
     changes=(
         "Prompt v3: situation, role, tasks, principles and skills replace the four-step instruction list.",
         "Reviewer principles: content over labels, conditional requirements, conventions, extraction first,"
@@ -94,24 +101,6 @@ V3 = AgentVersion(
         "Evidence: code attaches page, quote and requirement source to check issues; uncited model-only issues drop.",
     ),
 )
-V3_PASS = AgentVersion(
-    name="v3-pass",
-    title="Adds a separate verifier",
-    prompt="auditor-v3.md",
-    world_model=True,
-    tools=V3.tools,
-    skills=V3.skills,
-    verify="in-loop+pass",
-    cite=True,
-    models=(("extraction", "arm"), ("auditor", "arm"), ("verifier", "arm")),
-    parent="v3",
-    changes=(
-        "Verification skill in a separate context: a fresh call with prompts/verifier-v1.md, which never saw the"
-        " proposing session, keeps or drops each model-only issue against its cited pages. Its model is a step of"
-        " its own, so a different model can verify.",
-    ),
-)
-
 V3_1 = AgentVersion(
     name="v3.1",
     title="Reviews the page behind each issue",
@@ -122,7 +111,6 @@ V3_1 = AgentVersion(
     verify="in-loop",
     cite=True,
     review_sources=True,
-    parent="v3",
     changes=(
         "review_issues shows the page text behind each check-backed issue and asks for correct_fact when the text"
         " contradicts it. Targets check findings that rest on one misread fact (an end date, a required-equipment"
@@ -130,7 +118,25 @@ V3_1 = AgentVersion(
     ),
 )
 
-AGENTS = {version.name: version for version in (V1, V2, V3, V3_PASS, V3_1)}
+V3_2 = AgentVersion(
+    name="v3.2",
+    title="Adds a separate verifier",
+    prompt="auditor-v3.md",
+    world_model=True,
+    tools=V3.tools,
+    skills=V3.skills,
+    verify="in-loop+pass",
+    cite=True,
+    models=(("extraction", "arm"), ("auditor", "arm"), ("verifier", "arm")),
+    changes=(
+        "Verification skill in a separate context: a fresh call with prompts/verifier-v1.md, which never saw the"
+        " proposing session, keeps or drops each model-only issue against its cited pages. Its model is a step of"
+        " its own, so a different model can verify.",
+    ),
+)
+
+AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2)}
+RENAMED = {"v3-pass": "v3.2"}
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}
 
 
@@ -141,6 +147,7 @@ def parse_spec(spec: str) -> tuple[AgentVersion, str] | None:
             return AGENTS[name], spec.removeprefix(prefix)
     if spec.startswith("agent-"):
         name, _, backend = spec.removeprefix("agent-").partition(":")
+        name = RENAMED.get(name, name)
         if name in AGENTS and backend:
             return AGENTS[name], backend
     return None

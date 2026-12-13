@@ -21,7 +21,7 @@ from oracle.graph.catalog_requirements import catalog
 from oracle.graph.concepts import schema
 from oracle.graph.ontology import ontology
 from oracle.graph.profiles import ProfileId
-from oracle.synth.dataset import Truth, binder_dirs, load_truth
+from oracle.synth.dataset import BRIEFS, Truth, binder_dirs, load_truth
 from oracle.synth.defects import DEFECTS, TRAPS, WORLD_DEFECTS, WORLD_TRAPS
 from oracle.web.ontology_graph import profile_graph
 from oracle.web.site_view import site_schema
@@ -156,13 +156,14 @@ class BinderSummary(BaseModel):
     layout: str
     under_ind: bool
     title: str
+    aim: str
+    catch: str
     note: str
     as_of: date
     activation_date: date
     findings_by_tier: dict[str, int]
     defects: list[str]
     expected: list[Brief]
-    traps: list[Injection]
 
 
 class Signing(StrEnum):
@@ -299,6 +300,8 @@ def summarize(truth: Truth) -> BinderSummary:
         layout=spec.layout,
         under_ind=spec.under_ind,
         title=spec.title,
+        aim=BRIEFS.get(spec.id, ("", ""))[0],
+        catch=BRIEFS.get(spec.id, ("", ""))[1],
         note=spec.note,
         as_of=truth.as_of,
         activation_date=truth.activation_date,
@@ -308,7 +311,6 @@ def summarize(truth: Truth) -> BinderSummary:
             Brief(tier=CHECKS[e.check].tier.name, title=CHECKS[e.check].title, subject=subject_label(e.subject, names))
             for e in ranked(truth)
         ],
-        traps=[trap(n, t) for n, t in spec.traps],
     )
 
 

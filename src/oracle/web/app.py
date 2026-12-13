@@ -96,6 +96,13 @@ def create_app(data_root: Path, runs_root: Path | None = None, chat: LiveChat | 
             raise HTTPException(404, f"No binder {split}/{binder_id}")
         return result
 
+    @app.get("/api/agents/{name}")
+    def agent_version(name: str) -> dict:
+        result = agent_view.version_detail(name)
+        if result is None:
+            raise HTTPException(404, "no such agent version")
+        return result
+
     @app.get("/api/agent/runs")
     def agent_runs() -> list[dict]:
         return agent_view.list_agent_runs(run_dir, data_root)

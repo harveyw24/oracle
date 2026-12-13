@@ -3,7 +3,7 @@ import re
 from hashlib import sha256
 from pathlib import Path
 
-from oracle.agents import parse_spec
+from oracle.agents import RENAMED, parse_spec
 from oracle.calibration_grading import answer_key
 from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
@@ -184,7 +184,7 @@ def arm_identity(model: str, manifest: dict) -> dict:
     recorded = manifest.get("agents", {}).get(model)
     parsed = parse_spec(model)
     if recorded or parsed:
-        name = recorded["name"] if recorded else parsed[0].name
+        name = RENAMED.get(recorded["name"], recorded["name"]) if recorded else parsed[0].name
         backend = recorded["backend"] if recorded else parsed[1]
         return {
             "kind": "agent",

@@ -11,7 +11,7 @@ def graded_run(root: Path, name: str, model: str, binders: list[str], score: flo
     arm = root / name / model
     arm.mkdir(parents=True)
     (root / name / "manifest.json").write_text(json.dumps({"split": "holdout", "models": [model]}))
-    head = {"score": score, "top_blocker_first": 0.5, "f1": 0.7, "false_positives": 6}
+    head = {"score": score, "recall": 0.6, "precision": 0.8, "top_blocker_first": 0.5, "false_positives": 6}
     (root / name / "summary.json").write_text(json.dumps({"models": {model: {"headline": head, "binders": binders}}}))
     for binder in binders:
         (arm / f"{binder}.session.json").write_text(json.dumps({"cost_usd": cost, "wall_seconds": 100}))
@@ -27,10 +27,44 @@ def test_runs_of_one_arm_average_into_one_point_and_retired_binders_are_left_out
     assert (arm["label"], len(arm["runs"]), arm["complete"]) == ("Haiku 5.5 (claude -p)", 2, True)
     assert arm["metrics"] == {
         "score": 0.6,
+        "recall": 0.6,
+        "precision": 0.8,
         "top_blocker_first": 0.5,
         "false_positives_per_binder": 1.0,
         "usd_per_binder": 0.3,
         "seconds_per_binder": 100.0,
     }
     assert bench["baseline"]["metrics"]["score"] == 0.6
-    assert [v["name"] for v in bench["versions"]] == ["v1", "v2", "v3", "v3-pass", "v3.1"]
+    assert [v["name"] for v in bench["versions"]] == ["v1", "v2", "v3", "v3.1", "v3.2"]
+    assert [v["parent"] for v in bench["versions"]] == [None, "v1", "v2", "v3", "v3"]
+
+
+def test_a_summary_without_precision_derives_it_from_the_counts(tmp_path):
+    graded_run(tmp_path, "a", "codex:gpt-5.6-terra", HOLDOUT, 0.5, 0.2)
+    summary = tmp_path / "a" / "summary.json"
+    data = json.loads(summary.read_text())
+    data["models"]["codex:gpt-5.6-terra"]["headline"] = {"score": 0.5, "found": 6, "expected": 12, "false_positives": 2}
+    summary.write_text(json.dumps(data))
+    [arm] = benchmark(tmp_path, DATA, "holdout")["arms"]
+    assert (arm["harness"], arm["metrics"]["recall"], arm["metrics"]["precision"]) == ("Codex CLI", 0.5, 0.75)
+
+
+def test_an_old_run_of_v3_pass_counts_as_v3_2():
+    from oracle.web.runs import arm_identity
+
+    recorded = {
+        "agents": {"agent-v3-pass:claude:claude-haiku-5-5": {"name": "v3-pass", "backend": "claude:claude-haiku-5-5"}}
+    }
+    assert arm_identity("agent-v3-pass:claude:claude-haiku-5-5", recorded)["version"] == "v3.2"
+    assert arm_identity("agent-v3-pass:claude:claude-haiku-5-5", {})["version"] == "v3.2"
+
+
+def test_a_version_shows_its_lineage_prompt_context_tools_and_skills():
+    from oracle.web.agent_view import version_detail
+
+    v1, v32 = version_detail("v1"), version_detail("v3.2")
+    assert (v1["lineage"], v1["world_model"], v1["skills"], len(v1["tools"])) == (["v1"], None, [], 7)
+    assert v32["lineage"] == ["v1", "v2", "v3", "v3.2"]
+    assert [s["title"] for s in v32["skills"]][0] == "Triage the checks"
+    assert v32["world_model"].startswith("WORLD MODEL.") and v32["verifier_prompt"]
+    assert version_detail("v9") is None

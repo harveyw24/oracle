@@ -12,7 +12,15 @@ from oracle.synth import freeze
 from oracle.synth.dataset import binder_dirs, load_truth
 from oracle.web.runs import arm_identity, child, current_binders, is_legacy, read_object
 
-METRICS = ("score", "top_blocker_first", "false_positives_per_binder", "usd_per_binder", "seconds_per_binder")
+METRICS = (
+    "score",
+    "recall",
+    "precision",
+    "top_blocker_first",
+    "false_positives_per_binder",
+    "usd_per_binder",
+    "seconds_per_binder",
+)
 BASELINE = "claude:claude-haiku-5-5"
 MODEL_NAMES = {
     "claude-haiku-5-5": "Haiku 5.5",
@@ -28,14 +36,19 @@ def model_name(spec: str) -> str:
     return MODEL_NAMES.get(bare, bare)
 
 
-def arm_key(model: str, identity: dict) -> tuple[str, str]:
+HARNESSES = {"claude": "claude -p", "codex": "Codex CLI"}
+
+
+def arm_key(model: str, identity: dict) -> tuple[str, str, str]:
+    """Key, label and harness: Oracle for an agent version, otherwise the native CLI that ran the model."""
     if identity["kind"] == "agent":
         return (
             f"{identity['version']}:{identity['backend']}",
             f"{identity['version']} · {model_name(identity['backend'])}",
+            "Oracle",
         )
-    cli = "Codex CLI" if model.startswith("codex:") else "claude -p"
-    return model.split("@")[0], f"{model_name(model)} ({cli})"
+    harness = HARNESSES.get(model.partition(":")[0], model.partition(":")[0])
+    return model.split("@")[0], f"{model_name(model)} ({harness})", harness
 
 
 def session_totals(arm: Path, model: str, binders: list[str]) -> tuple[float | None, float | None]:
@@ -67,26 +80,34 @@ def run_points(path: Path, split: str, current: set[str], size: int) -> list[dic
         if identity["kind"] == "plugin":
             continue
         usd, seconds = session_totals(arm, model, binders)
-        key, label = arm_key(model, identity)
+        key, label, harness = arm_key(model, identity)
+        found, expected, false_positives = head.get("found"), head.get("expected"), head.get("false_positives") or 0
         points.append(
             {
                 "run": path.name,
                 "model": model,
                 "key": key,
                 "label": label,
+                "harness": harness,
                 "kind": identity["kind"],
                 "version": identity["version"],
                 "binders": len(binders),
                 "complete": len(binders) >= size,
                 "dataset": manifest.get("dataset"),
                 "score": head["score"],
+                "recall": head.get("recall", ratio(found, expected)),
+                "precision": head.get("precision", ratio(found, (found or 0) + false_positives)),
                 "top_blocker_first": head.get("top_blocker_first"),
-                "false_positives_per_binder": round((head.get("false_positives") or 0) / len(binders), 2),
+                "false_positives_per_binder": round(false_positives / len(binders), 2),
                 "usd_per_binder": round(usd / len(binders), 4) if usd is not None else None,
                 "seconds_per_binder": round(seconds / len(binders), 1),
             }
         )
     return points
+
+
+def ratio(part: int | None, whole: int | None) -> float | None:
+    return round(part / whole, 3) if part is not None and whole else None
 
 
 def mean(values: list) -> float | None:
@@ -103,7 +124,7 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
     for point in points:
         arm = arms.setdefault(
             point["key"],
-            {key: point[key] for key in ("key", "label", "kind", "version", "model")} | {"runs": []},
+            {key: point[key] for key in ("key", "label", "harness", "kind", "version", "model")} | {"runs": []},
         )
         arm["runs"].append({key: point[key] for key in ("run", "binders", "complete", "dataset", *METRICS)})
     for arm in arms.values():

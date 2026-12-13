@@ -87,7 +87,7 @@ Changelog so far:
 | v1 | — | Four numbered instructions over seven read-only tools |
 | v2 | v1 | Rendered ontology world model appended to the prompt |
 | v3 | v2 | Persona and principles prompt with skills; `correct_fact`; `review_issues`; evidence and quote check |
-| v3-pass | v3 | Separate-context verifier call on model-only issues |
+| v3.2 (was v3-pass) | v3 | Separate-context verifier call on model-only issues |
 
 ## 5. Overfitting guards
 
@@ -131,7 +131,7 @@ After each dev run:
 Verification is the agent's core skill. Compare designs in one run with a shared baseline:
 
 - **In-loop** (`v3`): the auditor calls `review_issues` on its draft and decides itself.
-- **Separate context** (`v3-pass`): after the session, a fresh call that never saw the auditor's reasoning keeps or drops each model-only issue from the cited pages. Its model can differ from the auditor's (`models.verifier`).
+- **Separate context** (`v3.2`, formerly `v3-pass`): after the session, a fresh call that never saw the auditor's reasoning keeps or drops each model-only issue from the cited pages. Its model can differ from the auditor's (`models.verifier`).
 
 Attribute each removed false positive to the review tool, the verifier verdict or the quote check by reading `dropped`, `verification` and the `review_issues` call in the session file.
 
@@ -168,7 +168,7 @@ uv run python -c "from pathlib import Path; from oracle.web.app import serve; \
 
 The user should rule on these.
 
-1. **Verifier model.** v3-pass verifies with the auditor's own model (Haiku) to keep arms comparable. Should the default verifier be Sonnet, at about $0.01 to $0.02 more per binder?
+1. **Verifier model.** v3.2 verifies with the auditor's own model (Haiku) to keep arms comparable. Should the default verifier be Sonnet, at about $0.01 to $0.02 more per binder?
 2. **Uncited model-only issues.** v3 drops any issue without a check id whose quote is not on the cited page. This is strict. Keep it, or downgrade such issues to a separate "needs review" list?
 3. **Dev acceptance thresholds.** Section 3 uses 3 binders or half the cohort, and a 50% cost ceiling. Are these the right numbers?
 4. **Promotion gap.** Is 0.10 F1 the right tolerance for the dev-to-holdout gap?

@@ -2,7 +2,7 @@ import json
 import re
 from pathlib import Path
 
-from oracle.agents import PROMPTS, parse_spec
+from oracle.agents import AGENTS, PROMPTS, parse_spec
 from oracle.session_log import SIDECAR_SUFFIX
 from oracle.web.evals import arm_key
 from oracle.web.runs import arm_identity, child, current_binders, paths_with_suffix, read_object, trace_steps
@@ -292,4 +292,42 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
             "draft_findings": session.get("draft_findings"),
             "verifier_prompt": verifier_prompt,
         },
+    }
+
+
+SKILL = re.compile(r"^\*\*(.+?)\.\*\* ", re.M)
+
+
+def skill_list(text: str) -> list[dict]:
+    parts = SKILL.split(text)
+    return [{"title": title, "text": body.strip()} for title, body in zip(parts[1::2], parts[2::2], strict=True)]
+
+
+def version_detail(name: str) -> dict | None:
+    """Everything an agent version is: its prompt sections, world model, skills, tools and the model for each step."""
+    from oracle.harness import tool_definitions as offered
+
+    version = AGENTS.get(name)
+    if version is None:
+        return None
+    lineage = [version.name]
+    while AGENTS[lineage[0]].parent:
+        lineage.insert(0, AGENTS[lineage[0]].parent)
+    sections = split_prompt(version.instructions())
+    pick = lambda key: next((s["text"] for s in sections if s["id"] == key), None)
+    skills = pick("skills")
+    return {
+        "name": version.name,
+        "title": version.title,
+        "lineage": lineage,
+        "changes": list(version.changes),
+        "models": dict(version.models),
+        "verify": version.verify,
+        "cite": version.cite,
+        "prompt_file": version.prompt,
+        "prompt": [s for s in sections if s["id"] not in ("world_model", "skills")],
+        "world_model": pick("world_model"),
+        "skills": skill_list(skills.split("\n", 1)[1]) if skills else [],
+        "tools": offered(version),
+        "verifier_prompt": (PROMPTS / "verifier-v1.md").read_text().strip() if "pass" in version.verify else None,
     }

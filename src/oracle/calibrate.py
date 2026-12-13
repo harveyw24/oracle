@@ -696,6 +696,8 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path =
             "headline": {
                 "score": rate(scores["weight_found"], scores["weight_expected"]),
                 "top_blocker_first": rate(scores["top1_hits"], scores["binders_with_issues"]),
+                "precision": precision,
+                "recall": recall,
                 "f1": round(2 * precision * recall / (precision + recall), 3) if precision and recall else None,
                 "found": sum(hits.values()),
                 "expected": sum(totals.values()),

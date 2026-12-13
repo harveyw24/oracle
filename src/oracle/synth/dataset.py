@@ -99,6 +99,107 @@ TITLES = {
     "h06": "Non-IND timing and lab gaps",
 }
 
+BRIEFS = {
+    "d01": (
+        "Restraint on a clean IND binder.",
+        "Hard: thirteen look-alikes, from an old 1572 edition to a lenient sponsor CV rule, each invite a false"
+        " positive.",
+    ),
+    "d02": (
+        "Restraint on a clean IND binder.",
+        "Easier: six common look-alikes, such as a 1572 file named DRAFT and training on the approval day.",
+    ),
+    "d03": (
+        "Whether equipment, lab tests and certificates cover what the protocol needs.",
+        "Hard: each gap only shows when protocol procedures are read against calibrations, ranges and CLIA type.",
+    ),
+    "d04": (
+        "Following one PI change through every document.",
+        "Hard: each document looks fine alone; only the date of the change shows what is stale.",
+    ),
+    "d05": (
+        "Applying only the requirements a non-IND study has.",
+        "Tricky: expecting a 1572, IB or disclosure gives false positives; the real gaps are a consent version and"
+        " dates.",
+    ),
+    "d06": (
+        "Sponsor rules that are stricter than the defaults.",
+        "Tricky: the nurse's GCP passes the usual three years but fails this sponsor's 24 months.",
+    ),
+    "d07": (
+        "IRB composition and start-up agreements.",
+        "Tricky: the gaps are absences; you have to count the roster and know the agreement should be there.",
+    ),
+    "d08": (
+        "Start-up records in a non-IND study.",
+        "Tricky: a missing countersignature and a missing procedure are easy to skim past.",
+    ),
+    "d09": (
+        "Recruitment material, labels and system access.",
+        "Tricky: mostly enrollment issues that look minor, plus a license that lapses soon but not yet.",
+    ),
+    "d10": (
+        "Lapses that are barely visible.",
+        "Hard: a GCP with only a completion date and a calibration due after activation are easy to wave through.",
+    ),
+    "d11": (
+        "Date comparisons at the boundary.",
+        "Hard: same-day and off-by-one dates, such as a license that expires on activation day.",
+    ),
+    "d12": (
+        "Non-IND applicability plus lab gaps.",
+        "Tricky: must not ask for IND documents, and must know a nurse cannot hold an investigator task.",
+    ),
+    "d13": (
+        "Knock-on effects of staff turnover.",
+        "Hard: a sub-I added after the 1572 creates gaps elsewhere, and one calibration names the wrong asset.",
+    ),
+    "d14": (
+        "Whether the 1572 is the right form, for this protocol, signed by the PI.",
+        "Hard: the 1572 looks complete; an approval letter for another site is a decoy.",
+    ),
+    "d15": (
+        "Whether IRB approval covers this site and this version.",
+        "Tricky: the letter looks valid but names another site, and the amendment is only conditional.",
+    ),
+    "d16": (
+        "Basic start-up documents that were never collected.",
+        "Easier: obvious absences; the catch is a blank 1572 template beside the unsigned real one.",
+    ),
+    "d17": (
+        "Missing IND documents and authorizations.",
+        "Mostly straightforward absences; a calibration for an unknown asset needs ids matched.",
+    ),
+    "d18": (
+        "A sparse binder pulled from a sponsor portal.",
+        "Hard: many records are missing, so the audit must reason from what is absent.",
+    ),
+    "h01": (
+        "Restraint on a clean IND binder.",
+        "Tricky: seven look-alikes, from an unsigned blank 1572 to a redline agreement draft.",
+    ),
+    "h02": (
+        "Non-IND applicability with gaps across consent, training and labs.",
+        "Tricky: seven issues spread across the binder, while none of the IND documents apply.",
+    ),
+    "h03": (
+        "Breadth: many unrelated small gaps.",
+        "Hard: seven gaps across seven document types; recall depends on reading all of them.",
+    ),
+    "h04": (
+        "Late changes and approvals that lapse.",
+        "Hard: a sub-I added after the 1572, a lapsed continuing review and a license that ends on activation day.",
+    ),
+    "h05": (
+        "Who is named on which document, in which role.",
+        "Tricky: a former PI on the 1572 and a nurse delegated prescribing look routine at a glance.",
+    ),
+    "h06": (
+        "Non-IND timing and lab gaps.",
+        "Hard: several issues need two dates compared, such as training after delegation.",
+    ),
+}
+
 SPECS = [
     _spec(
         "d01",
