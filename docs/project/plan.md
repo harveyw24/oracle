@@ -83,7 +83,7 @@ Every requirement in `definitions.py` has a check. These were removed from the o
 - The lab director's CV is on file, and the director on the CLIA or CAP certificate matches the lab. Needs a generated lab director.
 - The normal ranges on file are the lab's current revision. No verified source says how to tell a newer sheet exists.
 
-## Agent v4.1 is production; dataset v3 is the benchmark (2026-12-13)
+## Agent v4.2 is production; dataset v3 is the benchmark (2026-12-13)
 
 v4.1 (extraction variant v3 with local OCR for image-only PDFs, stricter rejections, prompt v4.1) scored 1.000 on the
 v2 holdout against v4's 0.849, so dataset v2 is saturated. Dataset v3 ([benchmark-v3.md](benchmark-v3.md), `data/v3`,
@@ -100,6 +100,11 @@ Terra failed m01 and m03: it ran the repo Python to rasterize scans and the bind
 extraction cache now prices each entry, so later runs report a full extraction cost; entries written before
 2026-12-13 12:00 carry no price and the dashboard shows their cost as n/a.
 
-Next: v4.2 (a world-model pass on the v3 dev misses, mostly the new issue types). Promote it only if it beats v4.1 on
-the v3 holdout on score, precision, cost and latency.
+v4.2 (wrapped-date rejoin, sponsor task matrix and IP accountability checks, prompt v4.2) scored 0.97 on the v3
+holdout (61/64, 2 false positives) against v4.1's 0.88 (0 false positives), and 0.98-0.99 on both v3 dev halves. The
+user promoted it on 2026-12-13 despite the two extra false positives. Two of v3's three held-out issue types now have
+checks, so only hazmat training still measures unseen types.
+
+Hill climbing is paused: the next session reviews the improvements, the eval runbook (stale: it still describes the
+old headline metrics and a Codex judge), budget, goals and the datasets before another round.
 
