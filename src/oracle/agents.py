@@ -186,7 +186,7 @@ V4_1 = AgentVersion(
 
 AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1)}
 RENAMED = {"v3-pass": "v3.2"}
-PRODUCTION = "v4"
+PRODUCTION = "v4.1"
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}
 
 

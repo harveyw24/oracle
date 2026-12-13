@@ -203,7 +203,10 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
 
 def version_card(name: str, arms: dict) -> dict:
     version = AGENTS[name]
-    measured = arms.get(f"{name}:{BASELINE}")
+    on_haiku = [
+        arm for key, arm in arms.items() if arm["version"] == name and key.split("@")[0] == f"{name}:{BASELINE}"
+    ]
+    measured = max(on_haiku, key=lambda arm: len(arm["runs"]), default=None)
     return {
         "name": name,
         "title": version.title,
