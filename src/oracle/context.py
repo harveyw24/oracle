@@ -2,15 +2,16 @@ from datetime import date, timedelta
 
 from pydantic import BaseModel, model_validator
 
+from oracle.definitions import CV_MONTHS, GCP_MONTHS, WARNING_DAYS
 from oracle.findings import Finding
 
 
 class AuditContext(BaseModel):
     as_of: date
     activation_date: date
-    warning_days: int = 90
-    cv_max_age_months: int | None = 24
-    gcp_validity_months: int | None = 36
+    warning_days: int = WARNING_DAYS
+    cv_max_age_months: int | None = CV_MONTHS
+    gcp_validity_months: int | None = GCP_MONTHS
     authorization_grace_days: int = 30
 
     @model_validator(mode="after")

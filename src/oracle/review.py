@@ -10,8 +10,8 @@ from difflib import SequenceMatcher
 from functools import cache
 from pathlib import Path
 
+from oracle.definitions import OWNER
 from oracle.extract import read_pdf
-from oracle.graph.catalog_requirements import REQUIREMENTS
 from oracle.graph.profiles import requirement_source
 
 QUOTE_WORDS = 25
@@ -118,7 +118,7 @@ def locate(root: Path, path: str, terms: tuple[list[str], list[str]]) -> dict | 
 
 
 def requirement_for(check: str) -> dict | None:
-    entry = next((e for e in REQUIREMENTS if check in e.checks), None)
+    entry = OWNER.get(check)
     if entry is None:
         return None
     return {"statement": entry.statement, "source": requirement_source(check), "cites": entry.cites}

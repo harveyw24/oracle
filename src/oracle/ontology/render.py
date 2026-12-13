@@ -6,17 +6,10 @@ Role slots and every other requirement come from the catalog, so the text covers
 
 import yaml
 
+from oracle.definitions import DELEGATED, INVESTIGATORS, MUST_EXIST, NON_INVESTIGATORS, REQUIREMENTS, Requirement
 from oracle.documents import INVESTIGATOR_ROLES
 from oracle.findings import CHECKS
-from oracle.graph.catalog_requirements import (
-    DELEGATED,
-    INVESTIGATORS,
-    NON_INVESTIGATORS,
-    REQUIREMENTS,
-    SLOTS,
-    Entry,
-    tier_of,
-)
+from oracle.graph.catalog_requirements import SLOTS
 from oracle.ontology import SCHEMA
 
 AUDIENCES = {
@@ -46,13 +39,13 @@ def tier(checks: list[str] | tuple[str, ...], planned: str = "planned") -> str:
     return f"P{min(CHECKS[c].tier for c in checks)}" if checks else planned
 
 
-def entry_line(entry: Entry) -> str:
+def entry_line(entry: Requirement) -> str:
     parts = [f"{entry.id} [{audience(entry.applies_to)}] {entry.statement}."]
-    if entry.window_text != "Must exist":
-        parts.append(f"Window: {entry.window_text}.")
+    if entry.window.text != MUST_EXIST.text:
+        parts.append(f"Window: {entry.window.text}.")
     if entry.condition:
         parts.append(f"If: {entry.condition}.")
-    parts.append(tier(entry.checks) if entry.checks else f"planned {tier_of(entry).name}")
+    parts.append(tier(entry.check_ids) if entry.checks else f"planned {entry.tier.name}")
     return " ".join(parts)
 
 

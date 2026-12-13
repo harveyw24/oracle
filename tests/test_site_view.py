@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from oracle.graph.catalog_requirements import REQUIREMENTS
+from oracle.definitions import REQUIREMENTS
 from oracle.graph.profiles import ProfileId
 from oracle.web.concepts_view import dataset_concepts
 from oracle.web.site_view import ATTACH, RELATION_HOME, SCOPES, SHORT, site_schema

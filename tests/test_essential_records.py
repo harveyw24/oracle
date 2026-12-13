@@ -1,5 +1,5 @@
+from oracle.definitions import REQUIREMENTS
 from oracle.documents import DocType
-from oracle.graph.catalog_requirements import REQUIREMENTS
 from oracle.graph.essential_records import RECORDS, Coverage, counts
 from oracle.web.site_view import SPINE
 

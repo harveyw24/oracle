@@ -25,10 +25,11 @@ from oracle import review
 from oracle.agents import AGENTS, V1, AgentVersion
 from oracle.binder import person_key
 from oracle.context import AuditContext
+from oracle.definitions import REQUIREMENTS
 from oracle.documents import Document
 from oracle.extract import Cached, extract_binder, read_pdf
 from oracle.findings import CHECKS, rank
-from oracle.graph.catalog_requirements import REQUIREMENTS, SLOTS
+from oracle.graph.catalog_requirements import SLOTS
 from oracle.graph.profiles import ProfileId
 from oracle.graph.projection import project
 from oracle.graph.workflow import verify_binder
@@ -190,10 +191,10 @@ def get_requirements(ctx: RunContext[Binder], topic: str) -> list[dict]:
         {
             "statement": entry.statement,
             "applies_to": entry.applies_to,
-            "window": entry.window_text,
+            "window": entry.window.text,
             "condition": entry.condition,
             "status": entry.status,
-            "checks": list(entry.checks),
+            "checks": list(entry.check_ids),
         }
         for entry in REQUIREMENTS
         if roles & set(entry.applies_to if isinstance(entry.applies_to, tuple) else (entry.applies_to,))

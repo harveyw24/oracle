@@ -7,9 +7,10 @@ from typing import Literal, Union, get_args, get_origin
 import pytest
 
 from oracle import documents
+from oracle.definitions import REQUIREMENTS
 from oracle.documents import TASKS
 from oracle.findings import CHECKS
-from oracle.graph.catalog_requirements import REQUIREMENTS, SLOTS
+from oracle.graph.catalog_requirements import SLOTS
 from oracle.ontology import MODELS, generate_models, models
 from oracle.ontology.render import render, schema, tokens
 
@@ -111,7 +112,7 @@ def test_slice_requirements_use_real_checks_and_agree_with_the_catalog():
         checks = [c.strip() for c in value["annotations"]["checks"].split(",")]
         assert all(c in CHECKS for c in checks), rid
         if rid in catalog:
-            assert tuple(checks) == catalog[rid].checks, rid
+            assert tuple(checks) == catalog[rid].check_ids, rid
             assert value["description"] == catalog[rid].statement, rid
 
 

@@ -1,7 +1,8 @@
 from collections import Counter
 from pathlib import Path
 
-from oracle.graph.catalog_requirements import REQUIREMENTS, SLOTS, catalog
+from oracle.definitions import REQUIREMENTS
+from oracle.graph.catalog_requirements import SLOTS, catalog
 from oracle.graph.profiles import PROFILES, ProfileId
 from oracle.web.concepts_view import dataset_concepts
 
@@ -13,7 +14,7 @@ def lines(binder: str) -> dict:
 
 
 def test_every_profile_check_is_in_exactly_one_checked_entry():
-    counted = Counter(check for entry in REQUIREMENTS if entry.status == "checked" for check in entry.checks)
+    counted = Counter(check for entry in REQUIREMENTS if entry.status == "checked" for check in entry.check_ids)
     for profile in (ProfileId.US_IND, ProfileId.US_NON_IND):
         assert all(counted[check] == 1 for check in PROFILES[profile].checks)
     assert set(counted) == set(PROFILES[ProfileId.US_IND].checks)

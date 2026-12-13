@@ -6,7 +6,8 @@ in columns, edges between them, and chips that carry a requirement (schema: tier
 
 from pathlib import PurePosixPath
 
-from oracle.graph.catalog_requirements import LAB_DIRECTOR, PI, SUB, catalog
+from oracle.definitions import LAB_DIRECTOR, PI, SUB
+from oracle.graph.catalog_requirements import catalog
 from oracle.graph.codify import rule_text
 from oracle.graph.essential_records import COVERAGE_LABEL, coverage_rows
 from oracle.graph.essential_records import counts as coverage_counts
