@@ -5,14 +5,17 @@ import json
 import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pymupdf
 from pydantic import BaseModel, ValidationError
 
+from oracle import generic_record
 from oracle.binder import normalize_document
+from oracle.core_fields import core_fields, core_gaps
 from oracle.documents import FACT_MODELS, DocType, Document
+from oracle.generic_record import GenericRecord
 from oracle.llm import LLM
 
 DESCRIPTIONS = {
@@ -125,6 +128,42 @@ def rejoin_wrapped_dates(text: str) -> str:
     return WRAPPED_DATE.sub(join, text)
 
 
+SYSTEM = (
+    "You read documents from a clinical-trial site regulatory binder and return JSON that matches the schema. "
+    "Copy values exactly as written. Use null when a value is absent; never guess. Dates are YYYY-MM-DD. "
+    "Split addresses into street line, city, two-letter state and ZIP. "
+    "Form edition dates and OMB expiration dates printed on blank forms are not signature or expiry dates."
+)
+
+SYSTEM_V5 = """\
+You read one document from a clinical-trial site's regulatory binder and fill the JSON schema with what the document \
+states.
+
+Why it matters: a rule engine compares these fields across the binder's documents. It checks a license's expiry \
+against the study's activation date, the name on a certificate against the delegation log, the version on a consent \
+form against the IRB approval. A wrong value raises a false finding or hides a real one, so a wrong value is worse \
+than null. Fields described as needed by the checks are the ones the rules read.
+
+Formats vary. The same kind of document looks different at each institution: CVs in different layouts, a license \
+verification printout or a wallet card, training certificates from different providers. Find each field by its \
+meaning, not by its position on the page or the exact label beside it.
+
+Dates. When a page shows several dates, choose each by its meaning: the date signed, issued, effective or completed, \
+the date it expires, the version date. A form's edition date, a print or download date and an OMB expiration date \
+are none of these. Write dates as YYYY-MM-DD.
+
+Tables. Return one entry per row. A cell whose text wraps onto the next line belongs to the same row; rejoin it. A \
+blank cell is null.
+
+Never infer. A value that is absent or illegible is null: do not compute it from other values or fill in what is \
+typical. Copy names, numbers and versions as printed. Split addresses into street line, city, two-letter state and \
+ZIP."""
+
+PROMPT = "Extract the fields of this {described}.\n\nFile path: {path}\n\n{text}"
+PROMPT_V5 = "Document type: {doc_type}\nWhat it is: {described}\n\nFile path: {path}\n\n{text}"
+CORE_NOTE = "Needed by the checks."
+
+
 @dataclass(frozen=True)
 class Variant:
     descriptions: dict[DocType, str]
@@ -134,6 +173,11 @@ class Variant:
     rejoin_dates: bool = False
     refinements: dict[DocType, str] = field(default_factory=dict)
     refinable: frozenset[DocType] = frozenset()
+    system: str = SYSTEM
+    prompt: str = PROMPT
+    core: bool = False
+    generic: bool = False
+    effort: str | None = None
 
     def described(self, doc_type: DocType) -> str:
         return {**DESCRIPTIONS, **self.descriptions, **self.refinements}[doc_type]
@@ -143,31 +187,39 @@ class Variant:
         return "ocr" if self.ocr else ""
 
 
+V4 = Variant(
+    V3_DESCRIPTIONS,
+    V4_SCHEMA_NOTES,
+    True,
+    ocr=True,
+    rejoin_dates=True,
+    refinements=V4_REFINEMENTS,
+    refinable=V4_REFINABLE,
+)
+V5 = replace(V4, system=SYSTEM_V5, prompt=PROMPT_V5, core=True, generic=True, effort="low")
+
 VARIANTS = {
     "v1": Variant({}, {}, False),
     "v2": Variant(V2_DESCRIPTIONS, V2_SCHEMA_NOTES, True),
     "v3": Variant(V3_DESCRIPTIONS, V2_SCHEMA_NOTES, True, ocr=True),
-    "v4": Variant(
-        V3_DESCRIPTIONS,
-        V4_SCHEMA_NOTES,
-        True,
-        ocr=True,
-        rejoin_dates=True,
-        refinements=V4_REFINEMENTS,
-        refinable=V4_REFINABLE,
-    ),
+    "v4": V4,
+    "v5": V5,
+    "v5-medium": replace(V5, effort="medium"),
 }
-
-SYSTEM = (
-    "You read documents from a clinical-trial site regulatory binder and return JSON that matches the schema. "
-    "Copy values exactly as written. Use null when a value is absent; never guess. Dates are YYYY-MM-DD. "
-    "Split addresses into street line, city, two-letter state and ZIP. "
-    "Form edition dates and OMB expiration dates printed on blank forms are not signature or expiry dates."
-)
 
 
 class Classification(BaseModel):
     doc_type: DocType
+
+
+def cache_key(name: str, system: str, prompt: str, schema: dict, effort: str | None = None) -> str:
+    """A request at a set effort is a different request; one at the default keeps the key it always had."""
+    request = [name, system, prompt, schema, *([effort] if effort else [])]
+    return hashlib.sha256(json.dumps(request).encode()).hexdigest()
+
+
+def ask(llm: LLM, system: str, prompt: str, schema: dict, effort: str | None) -> dict:
+    return llm.generate(system, prompt, schema, effort=effort) if effort else llm.generate(system, prompt, schema)
 
 
 @dataclass
@@ -184,9 +236,9 @@ class Cached:
     def name(self) -> str:
         return self.llm.name
 
-    def generate(self, system: str, prompt: str, schema: dict) -> dict:
+    def generate(self, system: str, prompt: str, schema: dict, effort: str | None = None) -> dict:
         """A hit costs nothing now; the price the call first paid, kept beside the answer, still counts in full_usd."""
-        key = hashlib.sha256(json.dumps([self.llm.name, system, prompt, schema]).encode()).hexdigest()
+        key = cache_key(self.llm.name, system, prompt, schema, effort)
         path, price = self.root / f"{key}.json", self.root / f"{key}.usd"
         if path.exists():
             with self._lock:
@@ -195,7 +247,7 @@ class Cached:
                 else:
                     self.unpriced_hits += 1
             return json.loads(path.read_text())
-        answer = self.llm.generate(system, prompt, schema)
+        answer = ask(self.llm, system, prompt, schema, effort)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(answer))
         if (cost := getattr(self.llm, "last_cost", None)) is not None:
@@ -209,6 +261,16 @@ class Cached:
 class Extraction:
     documents: list[Document]
     errors: dict[str, str] = field(default_factory=dict)
+    records: dict[str, GenericRecord] = field(default_factory=dict)
+    gaps: dict[str, list[str]] = field(default_factory=dict)
+
+
+@dataclass
+class Read:
+    document: Document | None
+    error: str | None = None
+    record: GenericRecord | None = None
+    gaps: list[str] = field(default_factory=list)
 
 
 def read_pdf(path: Path) -> str:
@@ -232,7 +294,30 @@ def fact_schema(doc_type: DocType, variant: Variant = VARIANTS["v1"]) -> dict:
         for owner in (schema, *schema.get("$defs", {}).values()):
             if owner.get("title") == name and field_name in owner.get("properties", {}):
                 owner["properties"][field_name]["description"] = note
+    if variant.core:
+        mark_core(schema, core_fields()[doc_type])
     return schema
+
+
+def nested(schema: dict, prop: dict) -> dict | None:
+    """The object schema a property holds, directly, as a list item or as one branch of an optional."""
+    for node in (prop, prop.get("items", {}), *prop.get("anyOf", ())):
+        ref = node.get("$ref") or node.get("items", {}).get("$ref")
+        if ref:
+            return schema["$defs"][ref.rsplit("/", 1)[-1]]
+    return None
+
+
+def mark_core(schema: dict, paths: frozenset[str]) -> None:
+    for path in sorted(paths):
+        *parents, name = path.split(".")
+        owner = schema
+        for parent in parents:
+            owner = nested(schema, owner["properties"][parent])
+        prop = owner["properties"][name]
+        description = prop.get("description", "")
+        if CORE_NOTE not in description:
+            prop["description"] = f"{description.rstrip('.')}. {CORE_NOTE}" if description else CORE_NOTE
 
 
 def classify(llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1"]) -> DocType:
@@ -241,7 +326,7 @@ def classify(llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1
     prompt = f"Classify this document.\n\nTypes:\n{kinds}\n\nFile path: {rel_path}\n\n{text[:3000]}"
     schema = Classification.model_json_schema()
     schema["$defs"]["DocType"]["enum"] = [t.value for t in DocType if t in descriptions]
-    doc_type = Classification.model_validate(llm.generate(SYSTEM, prompt, schema)).doc_type
+    doc_type = Classification.model_validate(ask(llm, variant.system, prompt, schema, variant.effort)).doc_type
     if doc_type not in variant.refinable:
         return doc_type
     return refine(llm, rel_path, text, doc_type, variant)
@@ -257,26 +342,37 @@ def refine(llm: LLM, rel_path: str, text: str, base: DocType, variant: Variant) 
     )
     schema = Classification.model_json_schema()
     schema["$defs"]["DocType"]["enum"] = [t.value for t in options]
-    return Classification.model_validate(llm.generate(SYSTEM, prompt, schema)).doc_type
+    return Classification.model_validate(ask(llm, variant.system, prompt, schema, variant.effort)).doc_type
 
 
 def extract_document(
     llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1"]
 ) -> tuple[Document | None, str | None]:
+    read = read_one(llm, rel_path, text, variant)
+    return read.document, read.error
+
+
+def read_one(llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1"]) -> Read:
     try:
         doc_type = classify(llm, rel_path, text, variant)
     except (ValidationError, json.JSONDecodeError) as error:
-        return None, f"Classification failed: {error}".splitlines()[0]
-
-    model = FACT_MODELS[doc_type]
-    described = variant.described(doc_type)
-    prompt = f"Extract the fields of this {described}.\n\nFile path: {rel_path}\n\n{text[:MAX_EXTRACT_CHARS]}"
+        return Read(None, f"Classification failed: {error}".splitlines()[0])
+    generic = variant.generic and doc_type == DocType.OTHER
+    described = generic_record.DESCRIPTION if generic else variant.described(doc_type)
+    prompt = variant.prompt.format(
+        doc_type=doc_type.value, described=described, path=rel_path, text=text[:MAX_EXTRACT_CHARS]
+    )
+    schema = GenericRecord.model_json_schema() if generic else fact_schema(doc_type, variant)
     try:
-        answer = llm.generate(SYSTEM, prompt, fact_schema(doc_type, variant))
-        document = Document(path=rel_path, facts=model.model_validate({**answer, "doc_type": doc_type}))
-        return (normalize_document(document) if variant.normalize else document), None
+        answer = ask(llm, variant.system, prompt, schema, variant.effort)
+        if generic:
+            record = GenericRecord.model_validate(answer).normalized()
+            return Read(Document(path=rel_path, facts=record.facts()), record=record)
+        document = Document(path=rel_path, facts=FACT_MODELS[doc_type].model_validate({**answer, "doc_type": doc_type}))
     except (ValidationError, json.JSONDecodeError) as error:
-        return None, f"{doc_type} extraction failed: {error}".splitlines()[0]
+        return Read(None, f"{doc_type} extraction failed: {error}".splitlines()[0])
+    document = normalize_document(document) if variant.normalize else document
+    return Read(document, gaps=core_gaps(document) if variant.core else [])
 
 
 def extract_binder(llm: LLM, binder: Path, workers: int = 4, variant: str = "v1") -> Extraction:
@@ -297,11 +393,15 @@ def extract_binder(llm: LLM, binder: Path, workers: int = 4, variant: str = "v1"
                 continue
             if chosen.rejoin_dates:
                 text = rejoin_wrapped_dates(text)
-            pending[rel_path] = pool.submit(extract_document, llm, rel_path, text, chosen)
+            pending[rel_path] = pool.submit(read_one, llm, rel_path, text, chosen)
         for rel_path, future in pending.items():
-            document, error = future.result()
-            if document is not None:
-                result.documents.append(document)
-            if error:
-                result.errors[rel_path] = error
+            read = future.result()
+            if read.document is not None:
+                result.documents.append(read.document)
+            if read.error:
+                result.errors[rel_path] = read.error
+            if read.record:
+                result.records[rel_path] = read.record
+            if read.gaps:
+                result.gaps[rel_path] = read.gaps
     return result

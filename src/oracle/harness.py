@@ -25,9 +25,11 @@ from pydantic_ai import ModelRetry, RunContext
 from oracle import ocr, review, tools_v1
 from oracle.agents import AGENTS, V1, AgentVersion
 from oracle.context import AuditContext
+from oracle.core_fields import GAP_NOTE, core_gaps
 from oracle.documents import Document
 from oracle.extract import VARIANTS, Cached, extract_binder
 from oracle.findings import CHECKS, rank
+from oracle.generic_record import GenericRecord
 from oracle.graph.profiles import ProfileId
 from oracle.graph.workflow import verify_binder
 from oracle.isolation import REPO, auditor_workspace, outside
@@ -107,7 +109,7 @@ class NoCalls:
     def __init__(self, name: str) -> None:
         self.name = name
 
-    def generate(self, system: str, prompt: str, schema: dict) -> dict:
+    def generate(self, system: str, prompt: str, schema: dict, effort: str | None = None) -> dict:
         raise RuntimeError(f"{self.name}: extraction not cached and live extraction is off")
 
 
@@ -127,6 +129,7 @@ class Binder:
     extraction_seconds: float = 0.0
     cached: Cached | None = field(default=None, repr=False)
     max_corrections: int = MAX_CORRECTIONS
+    records: dict[str, GenericRecord] = field(default_factory=dict, repr=False)
 
     def path(self, relative: str) -> Path:
         resolved = (self.root / relative).resolve()
@@ -141,11 +144,18 @@ class Binder:
             started = time.monotonic()
             cache = self.cache / VARIANTS[self.extraction].cache_namespace
             self.cached = Cached(self.meter, cache)
-            self.documents = extract_binder(self.cached, self.root, workers=8, variant=self.extraction).documents
+            extraction = extract_binder(self.cached, self.root, workers=8, variant=self.extraction)
+            self.documents, self.records = extraction.documents, extraction.records
             self.extraction_seconds = round(time.monotonic() - started, 1)
             for record in self.corrections:
                 edit_document(self.documents, record["path"], record["field"], record["new"])
         return self.documents
+
+    def gaps(self, document: Document) -> dict:
+        """Core fields read as null, for a variant that flags them; empty otherwise."""
+        if not VARIANTS[self.extraction].core or not (fields := core_gaps(document)):
+            return {}
+        return {"core_fields_null": {"fields": fields, "note": GAP_NOTE}}
 
     def findings(self) -> list:
         return rank(verify_binder(self.extracted(), self.context, self.profile)[0])
@@ -232,9 +242,15 @@ def run_checks(ctx: RunContext[Binder]) -> list[dict]:
 
 def get_facts(ctx: RunContext[Binder], path: str) -> dict:
     """Return the facts extracted from one document, to compare against its text."""
-    for document in ctx.deps.extracted():
+    binder = ctx.deps
+    for document in binder.extracted():
         if document.path == path:
-            return document.facts.model_dump(mode="json")
+            record = binder.records.get(path)
+            return {
+                **document.facts.model_dump(mode="json"),
+                **({"record": record.model_dump(mode="json")} if record else {}),
+                **binder.gaps(document),
+            }
     raise ValueError(f"No extracted document at {path}")
 
 
@@ -247,7 +263,7 @@ def inspect_entity(ctx: RunContext[Binder], name: str) -> dict:
     and depends_on_its_facts, each fact traced to the checks that read it, the findings it feeds and their owners.
     An unknown or ambiguous name returns the entity names to choose from. Large shared logs say "use get_facts"."""
     b = ctx.deps
-    return lookup.inspect(b.extracted(), b.context, b.profile, name)
+    return lookup.inspect(b.extracted(), b.context, b.profile, name, generic=b.records, gaps=b.gaps)
 
 
 def get_requirements(ctx: RunContext[Binder], query: str, offset: int = 0) -> dict:

@@ -305,7 +305,46 @@ V5_1 = AgentVersion(
     changes=("World model: render(catalog=True), which adds the requirement catalog to the rendered ontology.",),
 )
 
-AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1)}
+V5_2 = AgentVersion(
+    name="v5.2",
+    base="v5",
+    title="Extraction v5: fields by meaning, core fields flagged, generic records",
+    prompt="auditor-v5.md",
+    world_model=True,
+    catalog=False,
+    toolset=2,
+    tools=V5.tools,
+    skills=V5.skills,
+    verify="in-loop",
+    cite=True,
+    extraction="v5",
+    max_issues=40,
+    reinstate=True,
+    strict_rejections=True,
+    report="prioritized",
+    max_session_usd=3.0,
+    max_corrections=12,
+    request_limit=60,
+    timeout_seconds=900,
+    changes=(
+        "Extraction v5 system prompt: says why a wrong value is worse than null, that one document type looks different"
+        " across institutions so fields are found by meaning, how to choose among several dates, how to read tables,"
+        " and never to infer.",
+        'Extraction v5 document prompt names the type and what it is instead of "Extract the fields of this ...".',
+        'Core fields: the fields the checks read, computed by projecting probe documents, are marked "Needed by the'
+        ' checks" in the extraction schema.',
+        "A core field extracted as null is flagged in get_facts and in inspect_entity's documents as core_fields_null,"
+        " to re-read the page: a misread or a real gap. No new check.",
+        "A document classified as other is read into a generic record (title, issuer, document date, people and"
+        " organizations with roles, labelled dates, signatures, stated requirements); its facts stay Other with the"
+        " title as description. get_facts shows the record, and inspect_entity lists the records that name the entity"
+        " under named_in_other_documents.",
+        "Extraction effort is part of the variant and passed to the Claude CLI: low for v5 (v5-medium for comparison);"
+        " cached answers are keyed by effort.",
+    ),
+)
+
+AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2)}
 RENAMED = {"v3-pass": "v3.2"}
 PRODUCTION = "v4.2"
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}

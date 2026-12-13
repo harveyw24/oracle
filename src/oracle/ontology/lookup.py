@@ -3,10 +3,11 @@
 import json
 from collections.abc import Callable
 
-from oracle.binder import lab_key, person_key
+from oracle.binder import lab_key, person_key, same_lab_name
 from oracle.context import AuditContext
 from oracle.definitions import CHECKS, OWNER, REQUIREMENTS, Requirement
 from oracle.documents import DocType, Document
+from oracle.generic_record import GenericRecord
 from oracle.graph.catalog_requirements import SLOTS
 from oracle.graph.concepts import DOC_LABELS, DUTIES, LABELS, PARTY_DOC_LABELS, instance
 from oracle.graph.contract import Match, Record, Rule, Var
@@ -166,7 +167,39 @@ def dependencies(records: list[Record], findings: list[dict]) -> list[dict]:
     return rows
 
 
-def documents_of(documents: list[Document], paths: set[str]) -> list[dict]:
+def no_gaps(document: Document) -> dict:
+    return {}
+
+
+def names_entity(node: dict, name: str) -> bool:
+    own = node["id"].split(":", 1)[-1]
+    if node["class"] == "Person":
+        return person_key(name) == own
+    return node["class"] in PARTY_DUTY and (lab_key(name) == own or same_lab_name(node["label"], name))
+
+
+def named_in(node: dict, records: dict[str, GenericRecord]) -> list[dict]:
+    """Documents with no dedicated type that name the entity, with the roles they give it and their labelled dates."""
+    rows = []
+    for path, record in sorted(records.items()):
+        roles = sorted({role or "named" for name, role in record.names() if names_entity(node, name)})
+        if not roles:
+            continue
+        rows.append(
+            {
+                "path": path,
+                "title": record.title,
+                "issuer": record.issuer,
+                "document_date": record.document_date and record.document_date.isoformat(),
+                "named_as": roles,
+                "dates": [{"label": d.label, "date": d.date.isoformat()} for d in record.dates if d.date],
+                "signatures": [s.model_dump(mode="json") for s in record.signatures],
+            }
+        )
+    return rows
+
+
+def documents_of(documents: list[Document], paths: set[str], gaps: Callable[[Document], dict] = no_gaps) -> list[dict]:
     rows = []
     for document in documents:
         if document.path not in paths:
@@ -178,12 +211,22 @@ def documents_of(documents: list[Document], paths: set[str]) -> list[dict]:
                 "path": document.path,
                 "doc_type": facts.pop("doc_type"),
                 **({"facts": facts} if small else {"facts": "large; use get_facts"}),
+                **gaps(document),
             }
         )
     return rows
 
 
-def inspect(documents: list[Document], ctx: AuditContext, choice: ProfileId, name: str) -> dict:
+def inspect(
+    documents: list[Document],
+    ctx: AuditContext,
+    choice: ProfileId,
+    name: str,
+    generic: dict[str, GenericRecord] | None = None,
+    gaps: Callable[[Document], dict] = no_gaps,
+) -> dict:
+    """generic holds the records read from documents with no dedicated type; gaps flags a document's null core
+    fields. Both add to the answer only when they have something to show."""
     trace = build_trace(documents, ctx, choice)
     graph = instance(documents, ctx, trace)
     found = resolve(graph, name)
@@ -215,7 +258,8 @@ def inspect(documents: list[Document], ctx: AuditContext, choice: ProfileId, nam
                 for c in [connection(e, node["id"], nodes)]
             }.values()
         ),
-        "documents": documents_of(documents, paths),
+        "documents": documents_of(documents, paths, gaps),
+        **({"named_in_other_documents": other} if (other := named_in(node, generic or {})) else {}),
         "findings": [
             {"check": f["check"], "tier": f["tier"], "message": f["message"], "documents": f["evidence"]}
             for f in findings
