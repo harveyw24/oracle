@@ -33,7 +33,7 @@ from oracle.documents import (
     Role,
     TrainingLog,
 )
-from oracle.findings import CHECKS, Tier
+from oracle.findings import CHECKS
 from oracle.graph.codify import record_text
 from oracle.graph.contract import Match, Record, Rule
 from oracle.graph.ontology import clause_matches
@@ -330,7 +330,7 @@ def constrains(rule: Rule) -> list[str]:
 
 
 def gate(check: str) -> str:
-    return "monitor" if CHECKS[check].tier == Tier.P3 else "activation"
+    return CHECKS[check].gate
 
 
 def schema(profile: ProfileId) -> dict:
