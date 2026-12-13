@@ -49,6 +49,11 @@ class BinderSpec(BaseModel):
     held_out: bool = Field(
         False, description="File the records held-out issue types read (dataset v3)", exclude_if=lambda value: not value
     )
+    harder: bool = Field(
+        False,
+        description="File the records of the dataset v4 held-out types (needs held_out)",
+        exclude_if=lambda value: not value,
+    )
     defects: list[tuple[str, str]] = []
     traps: list[tuple[str, str]] = []
     title: str = ""
@@ -651,7 +656,7 @@ SPECS = [
 
 def make(spec: BinderSpec) -> tuple[Truth, World]:
     world_defects, defects = WORLD_DEFECTS | held_out.WORLD_DEFECTS, DEFECTS | held_out.DEFECTS
-    world_traps, traps = WORLD_TRAPS | held_out.WORLD_TRAPS, TRAPS | held_out.TRAPS
+    world_traps, traps = WORLD_TRAPS | held_out.WORLD_TRAPS, TRAPS | held_out.TRAPS | held_out.V4_TRAPS
     unknown = {n for n, _ in spec.defects} - world_defects.keys() - defects.keys()
     unknown |= {n for n, _ in spec.traps} - world_traps.keys() - traps.keys()
     if unknown:
@@ -680,6 +685,8 @@ def make(spec: BinderSpec) -> tuple[Truth, World]:
     bench.docs = build(world, spec.layout)
     if spec.held_out:
         held_out.attach(bench, spec.seed)
+        if spec.harder:
+            held_out.attach_v4(bench, spec.seed)
     for name, target in spec.traps:
         if name in traps:
             traps[name](bench, target)
@@ -692,7 +699,8 @@ def make(spec: BinderSpec) -> tuple[Truth, World]:
     if problems := violations(bench.docs, world.as_of):
         raise ValueError(f"{spec.id}: impossible timeline: {problems}")
     if len(paths) != len(set(paths)):
-        raise ValueError(f"{spec.id}: two documents share a path; one PDF would overwrite the other")
+        shared = sorted({p for p in paths if paths.count(p) > 1})
+        raise ValueError(f"{spec.id}: two documents share a path {shared}; one PDF would overwrite the other")
     truth = Truth(
         spec=spec,
         as_of=world.as_of,
