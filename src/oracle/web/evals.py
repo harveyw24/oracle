@@ -4,6 +4,7 @@ Runs on retired binders are archived, not deleted. Several runs of one arm avera
 has one number per metric.
 """
 
+from hashlib import sha256
 from pathlib import Path
 
 from oracle.agents import AGENTS, PRODUCTION
@@ -87,6 +88,10 @@ def run_points(path: Path, split: str, current: set[str], size: int) -> list[dic
         points.append(
             {
                 "run": path.name,
+                "judge": summary.get("judge", manifest.get("judge")),
+                "sessions": sha256(
+                    b"".join((arm / f"{b}.session.json").read_bytes() for b in sorted(binders))
+                ).hexdigest(),
                 "model": model,
                 "key": key,
                 "label": label,
@@ -111,6 +116,23 @@ def run_points(path: Path, split: str, current: set[str], size: int) -> list[dic
     return points
 
 
+JUDGE_RANK = ("opus", "sonnet")
+
+
+def regrades_resolved(points: list[dict]) -> list[dict]:
+    """A regrade copies an arm's sessions into a new run under another judge. Count those sessions once, under the
+    strongest judge, so a regrade replaces its source instead of averaging with it."""
+    rank = lambda point: next(
+        (i for i, name in enumerate(JUDGE_RANK) if name in (point["judge"] or "")), len(JUDGE_RANK)
+    )
+    best: dict[tuple, dict] = {}
+    for point in points:
+        group = (point["key"], point["sessions"])
+        if group not in best or rank(point) < rank(best[group]):
+            best[group] = point
+    return [point for point in points if best[(point["key"], point["sessions"])] is point]
+
+
 def severity_fallback(report: dict) -> float | None:
     """Older summaries hold severity per class but no pooled accuracy."""
     correct, found = report.get("severity_correct_recall_by_class"), report.get("recall_by_class")
@@ -132,7 +154,7 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
     dirs = binder_dirs(data_root, split)
     current = current_binders(data_root) or set()
     folders = sorted((p for p in root.iterdir() if p.is_dir() and not p.is_symlink()), key=lambda p: p.stat().st_mtime)
-    points = [point for path in folders for point in run_points(path, split, current, len(dirs))]
+    points = regrades_resolved([point for path in folders for point in run_points(path, split, current, len(dirs))])
     arms: dict[str, dict] = {}
     for point in points:
         arm = arms.setdefault(

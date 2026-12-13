@@ -89,3 +89,12 @@ def test_run_status_tells_complete_running_and_stopped_runs_apart(tmp_path):
     live = tmp_path / "live-20261213-dev-01"
     live.mkdir()
     assert run_status(live, [{"graded": 0, "requested": 2}]) == "live"
+
+
+def test_a_regrade_replaces_its_source_run_under_the_stronger_judge():
+    from oracle.web.evals import regrades_resolved
+
+    sonnet = {"key": "haiku", "sessions": "s1", "judge": "claude:claude-sonnet-5-5", "run": "base"}
+    opus = {"key": "haiku", "sessions": "s1", "judge": "claude:claude-opus-5-5", "run": "base-opus"}
+    rerun = {"key": "haiku", "sessions": "s2", "judge": "claude:claude-sonnet-5-5", "run": "again"}
+    assert [p["run"] for p in regrades_resolved([sonnet, opus, rerun])] == ["base-opus", "again"]
