@@ -32,6 +32,9 @@ class AgentVersion:
     cite: bool = False
     review_sources: bool = False
     models: tuple[tuple[str, str], ...] = (("extraction", "arm"), ("auditor", "arm"))
+    extraction: str = "v1"
+    max_issues: int = 10
+    reinstate: bool = False
     changes: tuple[str, ...] = ()
     title: str = ""
 
@@ -135,9 +138,32 @@ V3_2 = AgentVersion(
     ),
 )
 
-AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2)}
+V4 = AgentVersion(
+    name="v4",
+    title="Better extraction inputs, checks kept unless rejected",
+    prompt="auditor-v4.md",
+    world_model=True,
+    tools=V3.tools,
+    skills=V3.skills,
+    verify="in-loop",
+    cite=True,
+    extraction="v2",
+    max_issues=20,
+    reinstate=True,
+    changes=(
+        "Extraction v2: sharper document-type descriptions (unblinding procedure, delegation, training, calibration,"
+        " budget, agreement), a signature description that counts a printed name with a date, normalizers that mark"
+        " such a signature signed and treat a delegation log with no entries as no log.",
+        "Reinstate-or-justify: code keeps every run_checks finding unless the answer rejects it in rejected_checks"
+        " with a quote that is on the cited page; reinstated findings and rejections are logged.",
+        "Check issues are ordered by engine rank. The answer holds up to 20 issues.",
+        "Prompt v4: drops the sentence that an older CV is not a defect, which contradicts cv.stale.",
+    ),
+)
+
+AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4)}
 RENAMED = {"v3-pass": "v3.2"}
-PRODUCTION = "v3"
+PRODUCTION = "v4"
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}
 
 

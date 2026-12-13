@@ -19,7 +19,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, create_model
 from pydantic_ai import ModelRetry, RunContext
 
 from oracle import review
@@ -77,6 +77,13 @@ class CitedAnswer(BaseModel):
     issues: list[CitedIssue] = Field(max_length=MAX_ISSUES)
 
 
+class Rejection(BaseModel):
+    check: str = Field(description="Check id of the run_checks finding")
+    subject: str = Field(description="Subject of that finding, as run_checks shows it")
+    reason: str
+    citation: Citation = Field(description="The page text that shows the fact behind the finding is different")
+
+
 class Reply(BaseModel):
     reply: str = Field(description="Answer to the coordinator's question in plain text, citing check ids and files")
 
@@ -103,6 +110,8 @@ class Binder:
     meter: Metered | None = field(default=None, repr=False)
     corrections: list[dict] = field(default_factory=list)
     review_sources: bool = False
+    extraction: str = "v1"
+    extraction_seconds: float = 0.0
 
     def path(self, relative: str) -> Path:
         resolved = (self.root / relative).resolve()
@@ -114,7 +123,11 @@ class Binder:
         if self.documents is None:
             llm = connect(self.extraction_model) if self.live_extraction else NoCalls(self.extraction_model)
             self.meter = Metered(llm)
-            self.documents = extract_binder(Cached(self.meter, self.cache), self.root, workers=8).documents
+            started = time.monotonic()
+            self.documents = extract_binder(
+                Cached(self.meter, self.cache), self.root, workers=8, variant=self.extraction
+            ).documents
+            self.extraction_seconds = round(time.monotonic() - started, 1)
             for record in self.corrections:
                 edit_document(self.documents, record["path"], record["field"], record["new"])
         return self.documents
@@ -124,7 +137,11 @@ class Binder:
 
     def state(self) -> dict:
         """What the session leaves behind: extraction spend, corrections and the findings they produce."""
-        meter = {"calls": self.meter.calls, "cost_usd": round(self.meter.cost_usd, 4)} if self.meter else {}
+        meter = (
+            {"calls": self.meter.calls, "cost_usd": round(self.meter.cost_usd, 4), "seconds": self.extraction_seconds}
+            if self.meter
+            else {}
+        )
         findings = [finding_row(i, f) for i, f in enumerate(self.findings(), 1)] if self.documents else []
         return {**meter, "corrections": self.corrections, "findings": findings}
 
@@ -303,10 +320,17 @@ def tool_definitions(version: AgentVersion) -> list[dict]:
 def answer_type(version: AgentVersion, follow_up: bool = False) -> type[BaseModel]:
     if follow_up:
         return Reply
-    return CitedAnswer if version.cite else Answer
+    base = CitedAnswer if version.cite else Answer
+    if version.max_issues == MAX_ISSUES and not version.reinstate:
+        return base
+    fields = {
+        "issues": (list[CitedIssue if version.cite else Issue], Field(max_length=version.max_issues)),
+        **({"rejected_checks": (list[Rejection], Field(default_factory=list))} if version.reinstate else {}),
+    }
+    return create_model(base.__name__, **fields)
 
 
-def settle(issues: list[Issue]) -> list[dict]:
+def settle(issues: list[Issue], limit: int = MAX_ISSUES) -> list[dict]:
     """A known check keeps its catalogued severity; an unknown check id is dropped."""
     return [
         issue.model_copy(
@@ -314,7 +338,7 @@ def settle(issues: list[Issue]) -> list[dict]:
             if issue.check in CHECKS
             else {"check": None}
         ).model_dump()
-        for issue in issues[:MAX_ISSUES]
+        for issue in issues[:limit]
     ]
 
 
@@ -340,6 +364,50 @@ def present(root: Path, settled: list[dict], findings: list[dict]) -> tuple[list
         else:
             dropped.append({**issue, "reason": "no citation quote found on the cited pages"})
     return kept, dropped
+
+
+def assign_findings(issues: list[dict], findings: list[dict]) -> list[dict | None]:
+    """The finding behind each check issue, one finding per issue: a named match first, then the next of that check."""
+    free = list(findings)
+    assigned = []
+    for issue in issues:
+        pool = [f for f in free if issue["check"] and f["check"] == issue["check"]]
+        named = [f for f in pool if review.mentions(issue["title"], f)]
+        chosen = (named or pool or [None])[0]
+        if chosen is not None:
+            free.remove(chosen)
+        assigned.append(chosen)
+    return assigned
+
+
+def reinstate(
+    root: Path, kept: list[dict], findings: list[dict], rejections: list[dict], limit: int
+) -> tuple[list[dict], dict]:
+    """Every check finding stays in the answer unless the agent rejected it with a quote found on the cited page."""
+    assigned = assign_findings(kept, findings)
+    accepted = [r for r in rejections if review.verified_citations(root, [r.get("citation") or {}])]
+    rejected = {(r["check"], r["subject"]) for r in accepted}
+    covered = {id(f) for f in assigned if f}
+    added = [
+        (
+            f["rank"],
+            {
+                "title": f["message"], "severity": f["severity"], "documents": f["documents"], "check": f["check"],
+                "evidence": review.check_evidence(root, f), "requirement": review.requirement_for(f["check"]),
+            },
+        )
+        for f in findings
+        if id(f) not in covered and (f["check"], f["subject"]) not in rejected
+    ]  # fmt: skip
+    rows = [(f["rank"] if f else None, issue) for issue, f in zip(kept, assigned, strict=True)] + added
+    checked = sorted((row for row in rows if row[0] is not None), key=lambda row: row[0])
+    ordered = [issue for _, issue in checked] + [issue for rank, issue in rows if rank is None]
+    log = {
+        "reinstated": [{"check": a["check"], "title": a["title"]} for _, a in added],
+        "rejections": [{**r, "accepted": r in accepted} for r in rejections],
+        "over_limit": [i["title"] for i in ordered[limit:]],
+    }
+    return ordered[:limit], log
 
 
 def prompt_for(context: AuditContext, task: str) -> str:
@@ -578,6 +646,7 @@ def _session(
 ) -> dict:  # fmt: skip
     version = version or AGENTS["v2" if world_model else "v1"]
     binder.review_sources = version.review_sources
+    binder.extraction = version.extraction
     resume = resume or {}
     prompt = follow_up or prompt_for(binder.context, task)
     started = time.monotonic()
@@ -593,12 +662,19 @@ def _session(
         )  # fmt: skip
     state = outcome.pop("state")
     tool_results = externalize_results(outcome["tool_calls"])
-    extraction = {key: state[key] for key in ("calls", "cost_usd") if key in state}
+    extraction = {key: state[key] for key in ("calls", "cost_usd", "seconds") if key in state}
     extraction_cost = extraction.get("cost_usd", 0.0)
-    findings = settle(outcome.pop("issues"))
+    findings = settle(outcome.pop("issues"), version.max_issues)
     extra: dict = {}
     if version.cite:
         findings, extra["dropped"] = present(binder.root, findings, state.get("findings", []))
+    if version.reinstate and follow_up is None:
+        rejections = (
+            (outcome["raw_output"] or {}).get("rejected_checks", []) if isinstance(outcome["raw_output"], dict) else []
+        )
+        findings, extra["reinstatement"] = reinstate(
+            binder.root, findings, state.get("findings", []), rejections, version.max_issues
+        )
     verifier_cost = 0.0
     if "pass" in version.verify and isinstance(model, str) and follow_up is None:
         step = dict(version.models).get("verifier", "arm")
@@ -615,6 +691,7 @@ def _session(
         "extraction_model": binder.extraction_model,
         "wall_seconds": round(time.monotonic() - started, 1),
         "tool_cost_usd": extraction_cost,
+        "tool_seconds": extraction.get("seconds", 0.0),
         "cost_usd": round(outcome["session_cost_usd"] + extraction_cost + verifier_cost, 4),
         "findings": findings,
         "corrections": state.get("corrections", []),
@@ -696,6 +773,7 @@ def main() -> None:
         extraction_model=args.extraction_model,
         cache=Path(args.cache),
         review_sources=AGENTS[args.version].review_sources,
+        extraction=AGENTS[args.version].extraction,
         corrections=json.loads(Path(args.corrections_file).read_text()) if args.corrections_file else [],
     )
     serve(binder, Path(args.meter_file), AGENTS[args.version])

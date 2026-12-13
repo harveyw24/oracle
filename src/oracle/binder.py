@@ -32,9 +32,11 @@ from oracle.documents import (
     LabCertificate,
     MedicalLicense,
     NamedSite,
+    Other,
     Protocol,
     ProtocolSignaturePage,
     Role,
+    Signature,
     TrainingLog,
 )
 
@@ -204,6 +206,26 @@ def roster_gaps(members: list[IrbMember]) -> list[str]:
     if not any(m.affiliated is False for m in voting):
         gaps.append("no member unaffiliated with the institution")
     return gaps
+
+
+def normalize_signature(signature: Signature | None) -> Signature | None:
+    """A name with a date in the signature field is a signature; a blank line carries neither."""
+    if signature and not signature.signed and signature.signer and signature.signed_date:
+        return signature.model_copy(update={"signed": True})
+    return signature
+
+
+def normalize_document(document: Document) -> Document:
+    """A delegation log with no entries is no delegation log; every signature field gets normalize_signature."""
+    facts = document.facts
+    if isinstance(facts, DelegationLog) and not facts.entries:
+        return Document(path=document.path, facts=Other())
+    updates = {
+        name: normalize_signature(getattr(facts, name))
+        for name, field in type(facts).model_fields.items()
+        if field.annotation in (Signature | None, Signature)
+    }
+    return Document(path=document.path, facts=facts.model_copy(update=updates)) if updates else document
 
 
 def system_duties(tasks: list[str]) -> list[str]:

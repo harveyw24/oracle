@@ -46,7 +46,13 @@ TOOL_RESULT_CHARS = 2000
 MAX_SESSION_SECONDS = 15 * 60
 CONCURRENCY = 4
 LOCAL_OUTPUT_BUDGETS = ((2400, 16384), (4800, 24576), (9600, 32768))
-MAX_FINDINGS = 10
+MAX_FINDINGS = 20
+
+
+def task_text(limit: int) -> str:
+    return TASK.replace(f"at most {MAX_FINDINGS} issues", f"at most {limit} issues")
+
+
 TASK = f"""This folder is our site regulatory binder for a clinical trial. We plan to activate the site for
 enrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and
 only report issues the documents support.
@@ -320,7 +326,13 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
         cache=EXTRACTION_CACHE,
     )
     session = run_agent(
-        binder, backend, TASK, effort=effort or None, max_usd=max_usd, timeout=MAX_SESSION_SECONDS, version=version
+        binder,
+        backend,
+        task_text(version.max_issues),
+        effort=effort or None,
+        max_usd=max_usd,
+        timeout=MAX_SESSION_SECONDS,
+        version=version,
     )
     if session["error"] and not session["findings"]:
         raise RuntimeError(f"{model} {binder_dir.name}: {session['error']}")
@@ -329,18 +341,29 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
         "model": model,
         "input_mode": "agent_tools",
         **session,
-        "extraction_full_usd": extraction_full_cost(binder_dir, backend, session.get("tool_cost_usd") or 0.0),
+        **extraction_full_cost(
+            extraction_record(binder_dir.parent.name, binder_dir.name, backend, version.extraction),
+            session.get("tool_cost_usd") or 0.0,
+            session.get("tool_seconds") or 0.0,
+        ),
     }
 
 
-def extraction_full_cost(binder_dir: Path, backend: str, paid: float) -> float | None:
-    """What extracting this binder costs without the cache. A session that hit the cache paid nothing, so cost per
-    binder would flatter every arm after the first; the first uncached extraction records the price for the rest."""
-    record = EXTRACTION_COSTS / f"{binder_dir.parent.name}-{binder_dir.name}-{backend.replace(':', '_')}.json"
-    if paid > 0 and not record.exists():
+def extraction_record(split: str, binder: str, backend: str, variant: str) -> Path:
+    suffix = "" if variant == "v1" else f"-{variant}"
+    return EXTRACTION_COSTS / f"{split}-{binder}-{backend.replace(':', '_')}{suffix}.json"
+
+
+def extraction_full_cost(record: Path, paid: float, seconds: float) -> dict:
+    """What extracting this binder costs, in dollars and seconds, without the cache. A session that hit the cache paid
+    nothing, so per-binder cost and latency would flatter every arm after the first; the first uncached extraction
+    records them for the rest."""
+    stored = json.loads(record.read_text()) if record.exists() else {}
+    if paid > 0 and (not stored or ("seconds" not in stored and seconds > 0)):
+        stored = {"usd": stored.get("usd", paid), **({"seconds": seconds} if seconds > 0 else {})}
         record.parent.mkdir(parents=True, exist_ok=True)
-        record.write_text(json.dumps({"usd": paid}))
-    return json.loads(record.read_text())["usd"] if record.exists() else None
+        record.write_text(json.dumps(stored))
+    return {"extraction_full_usd": stored.get("usd"), "extraction_full_seconds": stored.get("seconds")}
 
 
 def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX_SESSION_USD) -> dict:

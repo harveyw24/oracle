@@ -9,7 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from oracle.agents import AGENTS, PRODUCTION, parse_spec
-from oracle.calibrate import EXTRACTION_COSTS
+from oracle.calibrate import extraction_record
 from oracle.llm import codex_usd
 from oracle.synth import freeze
 from oracle.synth.dataset import binder_dirs, load_truth
@@ -57,27 +57,29 @@ def arm_key(model: str, identity: dict) -> tuple[str, str, str]:
 
 
 def session_totals(arm: Path, model: str, binders: list[str], split: str) -> tuple[float | None, float | None]:
-    """Agent cost counts a full extraction even when the session read it from the cache."""
+    """Agent cost and latency count a full extraction even when the session read it from the cache."""
     usd, seconds = 0.0, 0.0
     parsed = parse_spec(model)
     backend = parsed[1].partition("@")[0] if parsed else None
     for binder in binders:
         session = read_object(arm, f"{binder}.session.json")
-        cost = session.get("cost_usd")
-        if backend and cost is not None:
-            full = session.get("extraction_full_usd")
-            if full is None:
-                record = EXTRACTION_COSTS / f"{split}-{binder}-{backend.replace(':', '_')}.json"
-                full = json.loads(record.read_text())["usd"] if record.exists() else None
-            if full is not None:
+        cost, wall = session.get("cost_usd"), session.get("wall_seconds") or 0
+        if backend:
+            path = extraction_record(split, binder, backend, parsed[0].extraction)
+            record = json.loads(path.read_text()) if path.exists() else {}
+            full = session.get("extraction_full_usd") or record.get("usd")
+            if cost is not None and full is not None:
                 cost = cost - (session.get("tool_cost_usd") or 0.0) + full
+            full_seconds = session.get("extraction_full_seconds") or record.get("seconds")
+            if full_seconds is not None and "tool_seconds" in session:
+                wall = wall - session["tool_seconds"] + full_seconds
         if cost is None and model.startswith("codex:"):
             cost = codex_usd(model, session.get("usage"))
         if cost is None:
             usd = None
         elif usd is not None:
             usd += cost
-        seconds += session.get("wall_seconds") or 0
+        seconds += wall
     return usd, seconds
 
 

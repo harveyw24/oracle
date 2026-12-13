@@ -335,3 +335,24 @@ Runs `runs/baseline-holdout-v1` (native) and `runs/oracle-holdout-v1` (Oracle ag
 **Grader check.** Opus 5.5 regraded every saved session (`runs/baseline-holdout-v1-opus-judge`, `runs/oracle-holdout-v1-opus-judge`, $2.38). On the 195 Oracle decisions the judges agreed on all of them. On the 78 native decisions they disagreed on 8, and on reading each against the auditor text Opus was right every time: Sonnet shifted all six decisions on Haiku h02 one slot (each expected finding got its neighbour's match, so the found count stayed 6 by coincidence), wrote "No prediction about GCP... wait" and recorded a miss for Terra's explicit GCP finding on h02, and refused Terra's "ranges labelled Atlas rather than Covalent" as Covalent's missing ranges on h06. Twelve sampled agreements were all correct, and every Oracle miss is absent from the predictions. Sonnet stays the judge for agent arms; the match step now makes each decision copy its expected finding's title, so a slot shift fails validation and retries.
 
 Oracle v2 to v3.2 are within one finding of each other on holdout; the binders are close to saturated for the agent, so hill climbing should use dev and harder cases.
+
+## Agent v4 hill-climb (2026-12-13)
+
+Runs `runs/hc-v4-dev` (18 dev binders, 83 expected) and `runs/hc-v4-holdout` (6 binders, 39 expected), Haiku 5.5 @medium for extraction and auditor, Sonnet 5.5 judge, score is the F2 headline. v3 and v4 ran together in each directory on the current data (after 84f6b99). v4 = extraction variant v2 + reinstate-or-justify + 20-issue cap + prompt without the older-CV sentence.
+
+| Split | Arm | Score | Weighted recall | Found | False positives | F1 | Top blocker first | Auditor $/binder | s/binder |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev | v3 | 0.959 | 0.967 | 80/83 | 5 | 0.952 | 18/18 | 0.009 | 28 |
+| dev | v4 | 0.985 | 0.993 | 82/83 | 4 | 0.970 | 18/18 | 0.073 | 75 |
+| holdout | v3 | 0.983 | 0.985 | 38/39 | 1 | 0.974 | 0.8 | 0.017 | 35 |
+| holdout | v4 | 0.988 | 0.985 | 38/39 | 0 | 0.987 | 1.0 | 0.088 | 75 |
+
+Cost and seconds are not comparable: the v3 arm read extractions cached from earlier runs, while v4 changed the extraction prompts and extracted live (about $0.065 and 45 s per binder). Session-only cost was equal within noise.
+
+**Extraction before and after** (diagnose against truth.json, dev, Haiku): the CTA "not executed" false finding went from 8 of 18 binders to 0 in d03, d06, d10, d14. The unblinding procedure filed as IP handling (d06, d10) was fixed; d18's deviation log read as a delegation log (missed `delegation.log_missing`) was fixed. Residual: a temperature log still reads as calibration in d06 and d14, and one calibration certificate was read as a lab certificate in one pass.
+
+**What moved the score.** v4 recovered `cv.stale` (d03) and `delegation.log_missing` (d18) and removed the CTA and unblinding false positives. One reinstatement happened (d03, a check finding the model had dropped). Two rejections were accepted in the dev run. One was wrong: in d08 the agent rejected `blinding.emergency_procedure_missing` with a quote that is on the page but only shows the protocol mentions unblinding, so d08 still misses it. The quote gate checks that the text exists, not that it supports the rejection.
+
+**Spend:** about $5.3 in total: $1.0 extraction diagnosis, $1.5 dev sessions and extraction, $0.6 dev judge, $0.7 holdout, $0.24 holdout judge and overhead estimate.
+
+**Decision:** PRODUCTION is v4. Revert by setting `PRODUCTION = "v3"` in `agents.py`.
