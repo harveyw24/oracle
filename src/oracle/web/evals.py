@@ -9,7 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from oracle.agents import AGENTS, PRODUCTION, parse_spec
-from oracle.calibrate import extraction_record
+from oracle.calibrate import extraction_record, f_beta, headline, load_adjudications
 from oracle.llm import codex_usd
 from oracle.synth import freeze
 from oracle.synth.dataset import binder_dirs, load_truth
@@ -17,15 +17,19 @@ from oracle.web.runs import arm_identity, child, current_binders, is_legacy, rea
 
 METRICS = (
     "score",
+    "weighted_recall",
     "recall",
     "precision",
+    "f1",
     "top_blocker_first",
     "severity_accuracy",
     "severity_mean_error",
+    "false_positives",
     "false_positives_per_binder",
     "usd_per_binder",
     "seconds_per_binder",
 )
+PROGRESS = ("score", "weighted_recall", "false_positives_per_binder", "usd_per_binder")
 BASELINE = "claude:claude-haiku-5-5"
 MODEL_NAMES = {
     "claude-haiku-5-5": "Haiku 5.5",
@@ -58,34 +62,75 @@ def arm_key(model: str, identity: dict) -> tuple[str, str, str]:
     return model.split("@")[0], f"{harness} · {model_name(model)}", harness
 
 
-def session_totals(arm: Path, model: str, binders: list[str], split: str) -> tuple[float | None, float | None]:
+def binder_totals(arm: Path, model: str, binder: str, split: str) -> tuple[float | None, float]:
     """Agent cost and latency count a full extraction even when the session read it from the cache."""
-    usd, seconds = 0.0, 0.0
     parsed = parse_spec(model)
     backend = parsed[1].partition("@")[0] if parsed else None
-    for binder in binders:
-        session = read_object(arm, f"{binder}.session.json")
-        cost, wall = session.get("cost_usd"), session.get("wall_seconds") or 0
-        if backend:
-            path = extraction_record(split, binder, backend, parsed[0].extraction)
-            record = json.loads(path.read_text()) if path.exists() else {}
-            full = session.get("extraction_full_usd") or record.get("usd")
-            if cost is not None and full is not None:
-                cost = cost - (session.get("tool_cost_usd") or 0.0) + full
-            full_seconds = session.get("extraction_full_seconds") or record.get("seconds")
-            if full_seconds is not None and "tool_seconds" in session:
-                wall = wall - session["tool_seconds"] + full_seconds
-        if cost is None and model.startswith("codex:"):
-            cost = codex_usd(model, session.get("usage"))
-        if cost is None:
-            usd = None
-        elif usd is not None:
-            usd += cost
-        seconds += wall
-    return usd, seconds
+    session = read_object(arm, f"{binder}.session.json")
+    cost, wall = session.get("cost_usd"), session.get("wall_seconds") or 0
+    if backend:
+        path = extraction_record(split, binder, backend, parsed[0].extraction)
+        record = json.loads(path.read_text()) if path.exists() else {}
+        full = session.get("extraction_full_usd") or record.get("usd")
+        if cost is not None and full is not None:
+            cost = cost - (session.get("tool_cost_usd") or 0.0) + full
+        full_seconds = session.get("extraction_full_seconds") or record.get("seconds")
+        if full_seconds is not None and "tool_seconds" in session:
+            wall = wall - session["tool_seconds"] + full_seconds
+    if cost is None and model.startswith("codex:"):
+        cost = codex_usd(model, session.get("usage"))
+    return cost, wall
 
 
-def run_points(path: Path, split: str, current: set[str], size: int) -> list[dict]:
+def session_totals(arm: Path, model: str, binders: list[str], split: str) -> tuple[float | None, float | None]:
+    rows = [binder_totals(arm, model, binder, split) for binder in binders]
+    costs = [cost for cost, _ in rows]
+    return (None if None in costs else sum(costs)), sum(wall for _, wall in rows)
+
+
+def binder_score(truth, session: dict, judgment: dict, model: str, binder: str, reviewed: dict) -> float | None:
+    """The run score formula on one binder; None when the binder has nothing expected."""
+    if "expected" not in judgment:
+        return None
+    findings = session.get("findings", [])
+    labels = [
+        reviewed.get((binder, model, findings[row["prediction"]]["title"]), row["label"])
+        for row in judgment.get("unmatched", [])
+    ]
+    tally = headline(truth, findings, judgment, labels)
+    reported = tally["true_positives"] + tally["false_positives"]
+    precision = tally["true_positives"] / reported if reported else None
+    credit = tally["weight_credit"] / tally["weight_expected"] if tally["weight_expected"] else None
+    return f_beta(precision, credit)
+
+
+def run_cases(arm: Path, model: str, report: dict, split: str, dirs: dict[str, Path], reviewed: dict) -> list[dict]:
+    cases = []
+    for binder in report["binders"]:
+        row = report.get("per_binder", {}).get(binder, {})
+        usd, seconds = binder_totals(arm, model, binder, split)
+        session, judgment = read_object(arm, f"{binder}.session.json"), read_object(arm, f"{binder}.judge.json")
+        score = (
+            binder_score(load_truth(dirs[binder]), session, judgment, model, binder, reviewed)
+            if binder in dirs
+            else None
+        )
+        cases.append(
+            {
+                "binder": binder,
+                "found": row.get("found"),
+                "expected": row.get("expected"),
+                "false_positives": row.get("false_positives"),
+                "reported": row.get("predictions"),
+                "score": score,
+                "usd": round(usd, 4) if usd is not None else None,
+                "seconds": round(seconds, 1),
+            }
+        )
+    return cases
+
+
+def run_points(path: Path, split: str, current: set[str], dirs: dict[str, Path], reviewed: dict) -> list[dict]:
     summary, manifest = read_object(path, "summary.json"), read_object(path, "manifest.json")
     if manifest.get("split") != split:
         return []
@@ -115,9 +160,13 @@ def run_points(path: Path, split: str, current: set[str], size: int) -> list[dic
                 "kind": identity["kind"],
                 "version": identity["version"],
                 "binders": len(binders),
-                "complete": len(binders) >= size,
+                "complete": len(binders) >= len(dirs),
+                "cases": run_cases(arm, model, report, split, dirs, reviewed),
                 "dataset": manifest.get("dataset"),
                 "score": head["score"],
+                "weighted_recall": head.get("weighted_recall"),
+                "f1": head.get("f1"),
+                "false_positives": false_positives,
                 "recall": head.get("recall", ratio(found, expected)),
                 "precision": head.get("precision", ratio(found, (found or 0) + false_positives)),
                 "top_blocker_first": head.get("top_blocker_first"),
@@ -170,7 +219,10 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
     dirs = binder_dirs(data_root, split)
     current = current_binders(data_root) or set()
     folders = sorted((p for p in root.iterdir() if p.is_dir() and not p.is_symlink()), key=lambda p: p.stat().st_mtime)
-    points = regrades_resolved([point for path in folders for point in run_points(path, split, current, len(dirs))])
+    named, reviewed = {d.name: d for d in dirs}, load_adjudications()
+    points = regrades_resolved(
+        [point for path in folders for point in run_points(path, split, current, named, reviewed)]
+    )
     arms: dict[str, dict] = {}
     for point in points:
         arm = arms.setdefault(
@@ -178,7 +230,20 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
             {key: point[key] for key in ("key", "label", "harness", "kind", "version", "model")} | {"runs": []},
         )
         arm["runs"].append(
-            {key: point[key] for key in ("run", "binders", "complete", "dataset", "severity_matched", *METRICS)}
+            {
+                key: point[key]
+                for key in (
+                    "run",
+                    "model",
+                    "judge",
+                    "binders",
+                    "complete",
+                    "dataset",
+                    "cases",
+                    "severity_matched",
+                    *METRICS,
+                )
+            }
         )
     for arm in arms.values():
         arm["metrics"] = {metric: mean([run[metric] for run in arm["runs"]]) for metric in METRICS}

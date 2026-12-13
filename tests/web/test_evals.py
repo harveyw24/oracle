@@ -12,6 +12,7 @@ def graded_run(root: Path, name: str, model: str, binders: list[str], score: flo
     arm.mkdir(parents=True)
     (root / name / "manifest.json").write_text(json.dumps({"split": "holdout", "models": [model]}))
     head = {"score": score, "recall": 0.6, "precision": 0.8, "top_blocker_first": 0.5, "false_positives": 6}
+    head["weighted_recall"] = 0.7
     head |= {"severity_accuracy": 0.9, "severity_mean_error": 0.1, "severity_matched": 10}
     (root / name / "summary.json").write_text(json.dumps({"models": {model: {"headline": head, "binders": binders}}}))
     for binder in binders:
@@ -28,14 +29,29 @@ def test_runs_of_one_arm_average_into_one_point_and_retired_binders_are_left_out
     assert (arm["label"], len(arm["runs"]), arm["complete"]) == ("Native Claude · Haiku 5.5", 2, True)
     assert arm["metrics"] == {
         "score": 0.6,
+        "weighted_recall": 0.7,
         "recall": 0.6,
         "precision": 0.8,
+        "f1": None,
         "top_blocker_first": 0.5,
         "severity_accuracy": 0.9,
         "severity_mean_error": 0.1,
+        "false_positives": 6.0,
         "false_positives_per_binder": 1.0,
         "usd_per_binder": 0.3,
         "seconds_per_binder": 100.0,
+    }
+    first = arm["runs"][0]
+    assert (first["model"], [c["binder"] for c in first["cases"]]) == ("claude:claude-haiku-5-5", HOLDOUT)
+    assert first["cases"][0] | {"binder": None} == {
+        "binder": None,
+        "found": None,
+        "expected": None,
+        "false_positives": None,
+        "reported": None,
+        "score": None,
+        "usd": 0.2,
+        "seconds": 100.0,
     }
     assert bench["baseline"]["metrics"]["score"] == 0.6 and arm["severity_matched"] == 20
     assert [v["name"] for v in bench["versions"]] == ["v1", "v2", "v3", "v3.1", "v3.2", "v4", "v4.1"]
