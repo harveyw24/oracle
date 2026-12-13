@@ -32,6 +32,10 @@ TOPICS = {
     "pi": ("principal investigator",),
     "identity": ("name",),
     "document": ("version",),
+    "blinding": ("unblind", "blind", "decod"),
+    "ip_label": ("label", "caution"),
+    "agreement": ("agreement", "contract"),
+    "advertisement": ("advertis", "recruit"),
 }
 
 SOURCE_NOTE = "If the source text contradicts the finding, fix the fact with correct_fact; do not report it."
@@ -188,6 +192,25 @@ def verified_citations(root: Path, citations: list[dict]) -> list[dict]:
         for c in citations
         if (page := find_quote(root, c.get("path", ""), c.get("quote", ""), c.get("page"))) is not None
     ]
+
+
+YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
+
+
+def refutes(root: Path, finding: dict, rejection: dict) -> bool:
+    """A rejection stands only if its quote is on the cited page and bears on the fact the finding rests on: it names
+    the finding's subject (or, for a study-level finding, its topic) and, for a dated finding, shows a date."""
+    citation = rejection.get("citation") or {}
+    if not verified_citations(root, [citation]):
+        return False
+    quote = normalize(citation["quote"])
+    names, _ = subject_terms(finding["subject"], "")
+    if names:
+        if not any(name.lower() in quote for name in names):
+            return False
+    elif finding["subject"] == "study" and not any(w in quote for w in TOPICS.get(topic_of(finding["check"]), ("",))):
+        return False
+    return not DATE.search(finding["message"]) or bool(YEAR.search(quote))
 
 
 VERIFIER_SYSTEM = (Path(__file__).parent / "prompts" / "verifier-v1.md").read_text().strip()

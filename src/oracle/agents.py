@@ -35,6 +35,7 @@ class AgentVersion:
     extraction: str = "v1"
     max_issues: int = 10
     reinstate: bool = False
+    strict_rejections: bool = False
     changes: tuple[str, ...] = ()
     title: str = ""
 
@@ -161,7 +162,29 @@ V4 = AgentVersion(
     ),
 )
 
-AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4)}
+V4_1 = AgentVersion(
+    name="v4.1",
+    title="Reads scanned pages, accepts only refuting rejections",
+    prompt="auditor-v4.1.md",
+    world_model=True,
+    tools=V3.tools,
+    skills=V3.skills,
+    verify="in-loop",
+    cite=True,
+    extraction="v3",
+    max_issues=20,
+    reinstate=True,
+    strict_rejections=True,
+    changes=(
+        "Extraction v3: image-only PDFs get a hidden text layer from local OCR (rapidocr, 330 dpi) before any reader"
+        " sees them; temperature and usage logs are described as other, not calibration. Own extraction cache.",
+        "A rejection is accepted only if its quote is on the cited page, names the finding's subject (or its topic for"
+        " a study-level finding) and, for a dated finding, shows a date.",
+        "Prompt v4.1: tells the agent what a rejection quote must show.",
+    ),
+)
+
+AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1)}
 RENAMED = {"v3-pass": "v3.2"}
 PRODUCTION = "v4"
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}

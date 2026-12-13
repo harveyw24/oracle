@@ -64,3 +64,45 @@ def test_reinstate_keeps_unrejected_findings_in_engine_order(tmp_path):
     }
     again, log = reinstate(tmp_path, kept, findings, [rejection], 20)
     assert len(again) == 2 and not log["rejections"][0]["accepted"]
+
+
+def test_strict_rejection_must_refute_the_finding(tmp_path):
+    import pymupdf
+
+    pdf = pymupdf.open()
+    pdf.new_page().insert_text((72, 72), "Equipment Type freezer\nCalibrated 2026\nGeneric text only")
+    pdf.save(tmp_path / "cal.pdf")
+    findings = [finding(1, "equipment.calibration_missing", "equipment:freezer")]
+    findings[0]["message"] = "Protocol requires freezer. No associated calibration record was found"
+
+    def rejection(quote):
+        return {
+            "check": "equipment.calibration_missing",
+            "subject": "equipment:freezer",
+            "reason": "x",
+            "citation": {"path": "cal.pdf", "page": 1, "quote": quote},
+        }
+
+    on_topic = reinstate(tmp_path, [], findings, [rejection("Equipment Type freezer")], 20, strict=True)[1]
+    off_topic = reinstate(tmp_path, [], findings, [rejection("Generic text only")], 20, strict=True)[1]
+    lenient = reinstate(tmp_path, [], findings, [rejection("Generic text only")], 20)[1]
+    assert on_topic["rejections"][0]["accepted"]
+    assert not off_topic["rejections"][0]["accepted"] and lenient["rejections"][0]["accepted"]
+
+
+def test_scanned_pdf_gets_text_layer(tmp_path):
+    import pymupdf
+
+    from oracle.extract import read_pdf
+    from oracle.ocr import add_text_layers
+    from oracle.synth.scan import rasterize
+
+    source = pymupdf.open()
+    source.new_page().insert_text((72, 100), "CERTIFICATE OF CALIBRATION\nAsset ID FRZ-659", fontsize=18)
+    path = tmp_path / "scan.pdf"
+    source.save(path)
+    rasterize(path)
+    assert read_pdf(path) == ""
+    assert add_text_layers(tmp_path, tmp_path / "cache") == ["scan.pdf"]
+    assert "FRZ-659" in read_pdf(path)
+    assert add_text_layers(tmp_path, tmp_path / "cache") == []

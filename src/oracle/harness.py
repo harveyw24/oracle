@@ -22,13 +22,13 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, create_model
 from pydantic_ai import ModelRetry, RunContext
 
-from oracle import review
+from oracle import ocr, review
 from oracle.agents import AGENTS, V1, AgentVersion
 from oracle.binder import person_key
 from oracle.context import AuditContext
 from oracle.definitions import REQUIREMENTS
 from oracle.documents import Document
-from oracle.extract import Cached, extract_binder, read_pdf
+from oracle.extract import VARIANTS, Cached, extract_binder, read_pdf
 from oracle.findings import CHECKS, rank
 from oracle.graph.catalog_requirements import SLOTS
 from oracle.graph.profiles import ProfileId
@@ -124,8 +124,9 @@ class Binder:
             llm = connect(self.extraction_model) if self.live_extraction else NoCalls(self.extraction_model)
             self.meter = Metered(llm)
             started = time.monotonic()
+            cache = self.cache / VARIANTS[self.extraction].cache_namespace
             self.documents = extract_binder(
-                Cached(self.meter, self.cache), self.root, workers=8, variant=self.extraction
+                Cached(self.meter, cache), self.root, workers=8, variant=self.extraction
             ).documents
             self.extraction_seconds = round(time.monotonic() - started, 1)
             for record in self.corrections:
@@ -381,11 +382,16 @@ def assign_findings(issues: list[dict], findings: list[dict]) -> list[dict | Non
 
 
 def reinstate(
-    root: Path, kept: list[dict], findings: list[dict], rejections: list[dict], limit: int
+    root: Path, kept: list[dict], findings: list[dict], rejections: list[dict], limit: int, strict: bool = False
 ) -> tuple[list[dict], dict]:
-    """Every check finding stays in the answer unless the agent rejected it with a quote found on the cited page."""
+    """Every check finding stays in the answer unless the agent rejected it with a quote that refutes its fact."""
     assigned = assign_findings(kept, findings)
+    by_key = {(f["check"], f["subject"]): f for f in findings}
     accepted = [r for r in rejections if review.verified_citations(root, [r.get("citation") or {}])]
+    if strict:
+        accepted = [
+            r for r in accepted if (f := by_key.get((r.get("check"), r.get("subject")))) and review.refutes(root, f, r)
+        ]
     rejected = {(r["check"], r["subject"]) for r in accepted}
     covered = {id(f) for f in assigned if f}
     added = [
@@ -647,6 +653,8 @@ def _session(
     version = version or AGENTS["v2" if world_model else "v1"]
     binder.review_sources = version.review_sources
     binder.extraction = version.extraction
+    if VARIANTS[version.extraction].ocr:
+        ocr.add_text_layers(binder.root, binder.cache / "scan-text")
     resume = resume or {}
     prompt = follow_up or prompt_for(binder.context, task)
     started = time.monotonic()
@@ -673,7 +681,12 @@ def _session(
             (outcome["raw_output"] or {}).get("rejected_checks", []) if isinstance(outcome["raw_output"], dict) else []
         )
         findings, extra["reinstatement"] = reinstate(
-            binder.root, findings, state.get("findings", []), rejections, version.max_issues
+            binder.root,
+            findings,
+            state.get("findings", []),
+            rejections,
+            version.max_issues,
+            version.strict_rejections,
         )
     verifier_cost = 0.0
     if "pass" in version.verify and isinstance(model, str) and follow_up is None:
