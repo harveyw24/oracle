@@ -1,11 +1,12 @@
-// The Evaluations landing page: dataset, metric charts per arm against the Haiku baseline, score against cost and
-// latency, and the agent version tree with a details dialog.
-// Data: /api/evals?split=, /api/agents/<name>, /api/runs.
+// Evaluations: dataset, progress across agent versions, metric charts per arm against the Haiku baseline, score against
+// cost and latency, the agent version tree, and one expandable card per arm with its runs, binders, grading and trace.
+// Routes: #/runs, #/runs/<run>[/<model>[/<binder>]] opens that arm, run and binder inline.
+// Data: /api/evals?split=, /api/datasets, /api/agents/<name>, /api/runs, the run case and trace endpoints.
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 const EVAL_METRICS = [
   { key: "score", label: "Score", note: "F2 of precision and recall weighted by tier (P0 8, P1 4, P2 2, P3 1), with half credit for a severity one class off. A miss counts four times a false alarm.", format: pct, max: 1, better: "higher" },
-  { key: "recall", label: "Recall", note: "Share of the answer key's issues found, each counted once. Misses are false negatives.", format: pct, max: 1, better: "higher" },
+  { key: "weighted_recall", label: "Weighted recall", note: "Share of the answer key found, each issue weighted by tier (P0 8, P1 4, P2 2, P3 1). Misses are false negatives.", format: pct, max: 1, better: "higher" },
   { key: "precision", label: "Precision", note: "Share of reported issues that are real: in the key, or judged valid. The rest are false positives.", format: pct, max: 1, better: "higher" },
   { key: "severity_accuracy", label: "Severity accuracy", note: "Share of found issues reported at the key's tier, pooled over every found issue. An arm that found nothing has no bar.", format: pct, max: 1, better: "higher" },
   { key: "usd_per_binder", label: "Cost", note: "Dollars per binder, extraction included. Terra is priced at the API list price.", format: (v) => `$${v.toFixed(2)}`, better: "lower" },
@@ -13,17 +14,17 @@ const EVAL_METRICS = [
 ];
 const METRIC = Object.fromEntries([...EVAL_METRICS,
   { key: "severity_mean_error", label: "Mean tier error", format: (v) => `${v.toFixed(2)} tiers` },
+  { key: "f1", label: "F1", format: pct },
+  { key: "false_positives_per_binder", label: "False positives per binder", format: (v) => v.toFixed(2) },
   { key: "top_blocker_first", label: "Top tier first", format: pct },
 ].map((m) => [m.key, m]));
-const HARNESS_SHORT = { "Native Claude": "Native Claude", "Native Codex": "Native Codex" };
 const HARNESS_CLASS = { Oracle: "oracle", "Native Claude": "claude", "Native Codex": "codex" };
+const SPLIT_VALUES = ["holdout", "dev"];
 const harnessClass = (arm) => `h-${HARNESS_CLASS[arm.harness] ?? "other"}`;
-const armName = (arm) => (arm.version ? arm.version : arm.label.split(" (")[0]);
-const family = (arm) => armName(arm).replace(/ [\d.]+$/, "");
-const tickName = (arm, arms) => (arm.version || arms.filter((a) => !a.version && family(a) === family(arm)).length > 1 ? armName(arm) : family(arm));
-const armSub = (arm) => (arm.version ? arm.label.split(" · ")[1] ?? "" : HARNESS_SHORT[arm.harness] ?? arm.harness);
-
-const pointLabel = (arm) => (arm.version && armSub(arm) === "Haiku 5.5" ? arm.version : `${armName(arm)} ${armSub(arm)}`);
+const modelOf = (arm) => arm.label.split(" · ").pop();
+const armSub = (arm) => (arm.version ? arm.label.split(" · ")[1] ?? "" : "");
+const tickName = (arm) => (arm.version ? arm.version : modelOf(arm));
+const pointLabel = (arm) => (arm.version && armSub(arm) === "Haiku 5.5" ? arm.version : arm.version ? `${arm.version} ${armSub(arm)}` : modelOf(arm));
 
 const evalApi = {
   benchmark: (split) => fetchJson(`/api/evals?split=${split}`, true),
@@ -69,7 +70,7 @@ function metricChart(metric, arms, baseline) {
         svg("title", {}, tooltip(arm, metric.key === "severity_accuracy" ? [metric.key, "severity_mean_error"] : [metric.key]) + (metric.key === "severity_accuracy" && arm.severity_matched ? `\nover ${arm.severity_matched} found issues` : "")),
         svg("rect", { x, y: y(value), width: bar, height: Math.max(1, y(0) - y(value)), rx: 4 }),
         svg("text", { x: x + bar / 2, y: y(value) - 5, class: "ev-value" }, metric.format(value)),
-        svg("text", { x: x + bar / 2, y: height - 20, class: "ev-tick" }, tickName(arm, rows)),
+        svg("text", { x: x + bar / 2, y: height - 20, class: "ev-tick" }, tickName(arm)),
         svg("text", { x: x + bar / 2, y: height - 7, class: "ev-tick ev-sub" }, arm.version && armSub(arm) === "Haiku 5.5" ? "" : armSub(arm)));
     }),
     base != null ? svg("g", { class: "ev-baseline" },
@@ -269,27 +270,6 @@ function datasetCard(bench, info) {
       d ? meta("Frozen", d.frozen) : null, d ? meta("Fingerprint", h("span", { class: "mono" }, d.fingerprint)) : null));
 }
 
-const RUN_STATUS = {
-  complete: ["badge-good", "Complete", "Every arm graded every binder it asked for."],
-  running: ["badge-warn", "Running", "Files changed in the last 15 minutes."],
-  incomplete: ["badge-bad", "Incomplete", "Failed or stopped: some binders were never audited or graded."],
-  live: ["badge-outline", "Live chat", "Chat turns, not graded."],
-};
-
-function runStatus(status) {
-  const [cls, label, note] = RUN_STATUS[status] ?? ["badge-outline", status ?? "unknown", ""];
-  return h("span", { class: `badge ${cls}`, title: note }, label);
-}
-
-function runRows(runs) {
-  return h("table", { class: "table" },
-    h("thead", {}, h("tr", {}, ["Run", "Status", "Split", "Arms", "Graded"].map((c) => h("th", {}, c)))),
-    h("tbody", {}, runs.map((run) => h("tr", { class: `clickable${run.status === "incomplete" ? " ev-run-failed" : ""}`, onclick: () => (location.hash = runHash(run.id)) },
-      h("td", { class: "mono" }, run.id), h("td", {}, runStatus(run.status)), h("td", {}, run.split ?? "n/a"),
-      h("td", {}, run.models.map((m) => m.name).join(", ")),
-      h("td", {}, run.models.map((m) => `${m.graded}/${m.requested}`).join(", "))))));
-}
-
 function legend(bench) {
   const swatch = (cls, text) => h("span", {}, h("span", { class: `ev-swatch ${cls}` }), text);
   return h("div", { class: "ev-legend small muted" },
@@ -302,27 +282,267 @@ const SATURATED = 0.95;
 function versionTags(v, info) {
   return [v.name === info.latest ? "latest" : null, v.best_agent && v.best_agent.score >= SATURATED ? "saturated" : null].filter(Boolean);
 }
-async function evalsIndex(runs) {
+
+const DATASET_COLORS = ["#4f46e5", "#f47230", "#00b894", "#d946ef", "#0ea5e9", "#ca8a04"];
+
+function progressChart(bench, info) {
+  const names = bench.versions.map((v) => v.name);
+  const datasets = info.versions.map((d, i) => ({ ...d, color: DATASET_COLORS[i % DATASET_COLORS.length] }));
+  const here = datasets.find((d) => d.name === info.current);
+  const width = 1500, height = 250, left = 40, right = 170, top = 14, bottom = 40;
+  const slot = (width - left - right) / names.length;
+  const x = (i) => left + slot * (i + 0.5);
+  const y = (v) => top + (1 - v) * (height - top - bottom);
+  const production = new Set(datasets.flatMap((d) => d.progress.filter((p) => p.production).map((p) => p.version)));
+  const lines = datasets.map((d) => {
+    const byVersion = new Map(d.progress.map((p) => [p.version, p]));
+    const runs = [];
+    names.forEach((name, i) => {
+      if (!byVersion.has(name)) runs.push(null);
+      else (runs.at(-1) ? runs.at(-1) : runs[runs.push([]) - 1]).push([x(i), y(byVersion.get(name).score)]);
+    });
+    const current = d.name === info.current;
+    return svg("g", { class: "ev-progress-series", style: `--series:${d.color}`, "data-current": current ? "1" : null },
+      runs.filter(Boolean).filter((r) => r.length > 1).map((r) => svg("path", { d: `M${r.map((p) => p.join(",")).join("L")}`, class: "ev-progress-line", "stroke-width": current ? 2.5 : 1.75 })),
+      names.flatMap((name, i) => byVersion.has(name) ? [svg("g", {},
+        svg("title", {}, `${name} on dataset ${d.name}\nScore: ${pct(byVersion.get(name).score)}\nWeighted recall: ${pct(byVersion.get(name).weighted_recall)}\nFalse positives per binder: ${byVersion.get(name).false_positives_per_binder?.toFixed(2) ?? "n/a"}\nCost per binder: ${byVersion.get(name).usd_per_binder != null ? `$${byVersion.get(name).usd_per_binder.toFixed(2)}` : "n/a"}`),
+        production.has(name) ? svg("circle", { cx: x(i), cy: y(byVersion.get(name).score), r: 9, class: "ev-progress-ring" }) : null,
+        svg("circle", { cx: x(i), cy: y(byVersion.get(name).score), r: current ? 5.5 : 4.5, class: "ev-progress-dot" }))] : []));
+  });
+  let lastLabel = -Infinity;
+  const baselines = (here?.baselines ?? []).slice().sort((a, b) => b.score - a.score).map((b) => {
+    const ly = Math.max(y(b.score) + 4, lastLabel + 13);
+    lastLabel = ly;
+    return svg("g", { class: "ev-baseline" },
+      svg("title", {}, `${b.label}: ${pct(b.score)} on dataset ${info.current}`),
+      svg("line", { x1: left, x2: width - right, y1: y(b.score), y2: y(b.score) }),
+      svg("text", { x: width - right + 6, y: ly, class: "ev-progress-baseline-label" }, `${b.label.split(" · ").pop()} ${pct(b.score)}`));
+  });
+  const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, class: "ev-chart", role: "img", "aria-label": "Holdout score by agent version, one line per dataset" },
+    [0, 0.25, 0.5, 0.75, 1].map((v) => svg("g", {},
+      svg("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), class: v ? "ev-grid-line" : "ev-axis" }),
+      svg("text", { x: left - 6, y: y(v) + 3.5, class: "ev-axis-label", "text-anchor": "end" }, pct(v)))),
+    names.map((name, i) => svg("text", { x: x(i), y: height - bottom + 16, class: "ev-axis-label ev-progress-tick", "text-anchor": "middle" }, name)),
+    names.map((name, i) => production.has(name) ? svg("text", { x: x(i), y: height - bottom + 29, class: "ev-axis-label", "text-anchor": "middle" }, "production") : null),
+    baselines, lines);
+  const swatch = (color, text) => h("span", {}, h("span", { class: "ev-swatch", style: `background:${color}` }), text);
+  return h("section", { class: "card card-pad ev-metric ev-progress" },
+    h("div", { class: "ev-metric-head" }, h("h3", {}, "Progress by agent version"), h("span", { class: "muted small" }, "holdout score, higher is better")),
+    h("p", { class: "muted small ev-note" }, "Agent versions in release order, one line per dataset version, with a point only where that version was run on that dataset. Dashed lines are the native baselines on the selected dataset."),
+    h("div", { class: "ev-legend small muted" }, datasets.map((d) => swatch(d.color, `Dataset ${d.name}${d.name === info.current ? " (selected)" : ""}`)),
+      h("span", {}, h("span", { class: "ev-swatch baseline" }), "Native baseline")),
+    chart);
+}
+
+function armStats(arm) {
+  const m = arm.metrics;
+  const stat = (label, value, note) => h("div", { class: "ev-stat" }, h("span", { class: "stat-label" }, label), h("span", { class: "ev-stat-value" }, value),
+    note ? h("span", { class: "stat-note" }, note) : null);
+  const fmt = (key) => (m[key] == null ? "n/a" : METRIC[key].format(m[key]));
+  return [
+    stat("Score", fmt("score")), stat("Weighted recall", fmt("weighted_recall")), stat("Precision", fmt("precision")),
+    stat("False positives", m.false_positives == null ? "n/a" : String(Math.round(m.false_positives * 10) / 10),
+      m.false_positives_per_binder == null ? null : `${m.false_positives_per_binder.toFixed(2)} per binder`),
+    stat("Severity accuracy", fmt("severity_accuracy")), stat("Cost per binder", fmt("usd_per_binder")), stat("Latency per binder", fmt("seconds_per_binder")),
+  ];
+}
+
+const EXTRA_LABELS = {
+  false_positive: ["False positive", "badge-bad"],
+  valid_unlabeled: ["Valid, not in key", "badge-warn"],
+  duplicate: ["Duplicate", ""],
+};
+
+function runEvidence(result, paths) {
+  return paths.length ? h("div", { class: "key-docs" }, paths.map((path) => {
+    const normalized = path.replace(/^\.\//, "");
+    return result.available_paths.includes(normalized) ? docLink(result.binder, normalized) : h("span", { class: "doc-chip", title: path }, basename(path));
+  })) : null;
+}
+
+function caseVerdict(result) {
+  const grade = result.grades[0];
+  if (!grade) return h("div", { class: "notice" }, result.predictions === null ? "Audit pending." : "Audit saved. Awaiting a grade.");
+  const keyRows = result.key?.expected_findings ?? [];
+  const predictions = result.predictions ?? [];
+  const matchOf = new Map(grade.matches.map((row) => [row.index, row]));
+  const byPrediction = new Map(grade.matches.filter((row) => row.prediction != null).map((row) => [row.prediction, row]));
+  const extras = new Map(grade.extras.map((row) => [row.prediction, row]));
+  const falsePositives = [...extras.values()].filter((row) => row.label === "false_positive").length;
+  const missed = keyRows.filter((row) => matchOf.get(row.index)?.prediction == null);
+  return h("div", { class: "case" },
+    h("p", { class: "ev-case-line" }, h("strong", {}, `Found ${grade.found} of ${grade.expected}`), ` · ${falsePositives} false positive${falsePositives === 1 ? "" : "s"} · ${predictions.length} issues reported`),
+    missed.length ? h("p", { class: "notice notice-warn" }, h("strong", {}, "Missed: "), missed.map((row) => row.title).join("; ")) : null,
+    h("div", { class: "case-columns" },
+      h("section", { class: "card card-pad" },
+        h("div", { class: "card-head" }, h("h3", {}, "Answer key"), h("p", {}, keyRows.length ? `${keyRows.length} expected` : "clean")),
+        keyRows.length ? h("ol", { class: "issue-list" }, keyRows.map((row) => {
+          const match = matchOf.get(row.index);
+          const hit = match?.prediction != null;
+          return h("li", { class: `issue ${hit ? "hit" : "miss"}` },
+            h("div", { class: "issue-top" }, h("span", { class: `mark ${hit ? "good" : "bad"}` }, hit ? "✓" : "✗"), severityBadge(row.severity), h("strong", { class: "issue-title" }, row.title),
+              hit ? h("span", { class: "badge badge-good" }, `reported #${match.prediction + 1}`) : h("span", { class: "badge badge-bad" }, "missed")),
+            h("p", { class: "issue-desc" }, row.issue),
+            match?.reason ? h("p", { class: "judge-note" }, h("span", { class: "field-label" }, "Judge "), match.reason) : null,
+            runEvidence(result, row.reference_paths ?? []));
+        })) : h("p", { class: "muted" }, "Nothing should be reported.")),
+      h("section", { class: "card card-pad" },
+        h("div", { class: "card-head" }, h("h3", {}, "What the auditor reported"), h("p", {}, `${predictions.length} issues, in its order`)),
+        predictions.length ? h("ol", { class: "issue-list" }, predictions.map((row, i) => {
+          const match = byPrediction.get(i);
+          const extra = extras.get(i);
+          const [label, tone] = match ? ["Matches key", "badge-good"] : EXTRA_LABELS[extra?.label] ?? ["Not matched", ""];
+          return h("li", { class: `issue ${match ? "hit" : extra?.label === "false_positive" ? "miss" : ""}` },
+            h("div", { class: "issue-top" }, h("span", { class: "issue-rank" }, i + 1), severityBadge(row.severity), h("strong", { class: "issue-title" }, row.title ?? `Issue ${i + 1}`), h("span", { class: `badge ${tone}` }, label)),
+            row.description ? h("p", { class: "issue-desc" }, row.description) : null,
+            match ? h("p", { class: "judge-note" }, h("span", { class: "field-label" }, "Key "), keyRows.find((k) => k.index === match.index)?.title ?? "") : null,
+            extra?.reason ? h("p", { class: "judge-note" }, h("span", { class: "field-label" }, "Judge "), extra.reason) : null,
+            runEvidence(result, row.documents ?? []));
+        })) : h("p", { class: "muted" }, "The auditor reported nothing."))));
+}
+
+function triedSection(trace) {
+  if (!trace) return h("p", { class: "muted small" }, "No saved session for this binder.");
+  return h("details", { class: "ev-tried" },
+    h("summary", {}, h("strong", {}, "What it tried"), h("span", { class: "muted small" }, ` ${trace.usage.calls.length || trace.usage.num_turns || 0} model calls, ${trace.steps.length} tool calls. Tool inputs and outputs, reasoning and the final answer.`)),
+    h("div", { class: "ev-tried-body" }, factLine(trace), trajectory(trace), verificationCard(trace), answerCard(trace),
+      h("details", { class: "ev-inputs" }, h("summary", {}, "Model inputs"), inputsCard(trace))));
+}
+
+async function caseDetail(run, binder) {
+  const [result, trace] = await Promise.all([api.runCase(run.run, run.model, binder), agentApi.trace(run.run, run.model, binder).catch(() => null)]);
+  return h("div", { class: "ev-case" }, caseVerdict(result), triedSection(trace),
+    h("p", { class: "ev-case-links small" }, h("a", { href: binderHash(binder) }, "Open binder"), trace ? h("a", { href: traceHash(run.run, run.model, binder) }, "Full trace page") : null));
+}
+
+function setRoute(...parts) {
+  history.replaceState(null, "", runHash(...parts));
+}
+
+function casesTable(run, open) {
+  const rows = run.cases.map((c) => {
+    const detail = h("tr", { class: "ev-detail-row", hidden: true }, h("td", { colspan: 7 }));
+    const caret = h("span", { class: "ev-caret", "aria-hidden": "true" });
+    let loaded = false;
+    const row = h("tr", { class: "clickable ev-case-row", tabindex: 0, role: "button", "aria-expanded": "false", id: `case-${run.run}-${c.binder}` },
+      h("td", { class: "mono" }, caret, c.binder),
+      h("td", { class: "right" }, c.expected == null ? "n/a" : c.expected === 0 ? "clean" : `${c.found ?? "?"} / ${c.expected}`),
+      h("td", { class: "right" }, c.false_positives ?? "n/a"),
+      h("td", { class: "right" }, c.reported ?? "n/a"),
+      h("td", { class: "right" }, c.score == null ? "n/a" : pct(c.score)),
+      h("td", { class: "right" }, money(c.usd) ?? "n/a"),
+      h("td", { class: "right" }, seconds(c.seconds) ?? "n/a"));
+    const toggle = async (force) => {
+      const show = force ?? detail.hidden;
+      detail.hidden = !show;
+      row.setAttribute("aria-expanded", String(show));
+      row.classList.toggle("open", show);
+      setRoute(run.run, run.model, ...(show ? [c.binder] : []));
+      if (show && !loaded) {
+        loaded = true;
+        const cell = detail.firstChild;
+        cell.replaceChildren(h("p", { class: "muted small" }, "Loading…"));
+        cell.replaceChildren(await caseDetail(run, c.binder).catch((error) => h("p", { class: "notice notice-warn" }, `Could not load: ${error.message}`)));
+      }
+    };
+    row.addEventListener("click", () => toggle());
+    row.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggle(); } });
+    if (open === c.binder) {
+      toggle(true);
+      requestAnimationFrame(() => row.scrollIntoView({ block: "start" }));
+    }
+    return [row, detail];
+  });
+  return h("table", { class: "table ev-cases" },
+    h("thead", {}, h("tr", {}, [["Binder"], ["Found / expected", 1], ["False positives", 1], ["Reported", 1], ["Score", 1], ["Cost", 1], ["Latency", 1]].map(([t, right]) => h("th", { class: right ? "right" : null }, t)))),
+    h("tbody", {}, rows.flat()));
+}
+
+function armBody(arm, bench, route) {
+  const body = h("div", { class: "ev-arm-body" });
+  let current = arm.runs.find((r) => r.run === route.run && (!route.model || r.model === route.model)) ?? arm.runs.at(-1);
+  let open = route.binder;
+  const m = arm.metrics;
+  const draw = () => {
+    body.replaceChildren(
+      h("p", { class: "muted small ev-arm-extra" }, [
+        m.f1 != null ? `F1 ${pct(m.f1)}` : null, m.top_blocker_first != null ? `Top tier first ${pct(m.top_blocker_first)}` : null,
+        m.severity_mean_error != null ? `Mean tier error ${m.severity_mean_error.toFixed(2)}` : null,
+        arm.runs.length > 1 ? `Averaged over ${arm.runs.length} runs` : null].filter(Boolean).join(" · ")),
+      h("div", { class: "ev-runs" }, h("span", { class: "stat-label" }, arm.runs.length > 1 ? "Runs" : "Run"),
+        h("div", { class: "segmented seg-sm", role: "group", "aria-label": "Run" }, arm.runs.map((r) => h("button", {
+          type: "button", class: r === current ? "active" : null, title: r.judge ? `judge ${r.judge}` : null,
+          onclick: () => { current = r; open = null; setRoute(r.run, r.model); draw(); } }, r.run))),
+        h("span", { class: "muted small" }, [`${current.binders} of ${bench.binders} binders`, current.complete ? null : "partial", `score ${pct(current.score)}`].filter(Boolean).join(" · "))),
+      h("div", { class: "table-card ev-cases-wrap" }, casesTable(current, open)));
+    open = null;
+  };
+  draw();
+  return body;
+}
+
+function armCard(arm, bench, route, startOpen) {
+  const card = h("section", { class: `card ev-arm ${harnessClass(arm)}`, id: `arm-${arm.key}` });
+  const caret = h("span", { class: "ev-caret", "aria-hidden": "true" });
+  const head = h("button", { type: "button", class: "ev-arm-head", "aria-expanded": "false" },
+    h("div", { class: "ev-arm-name" }, caret, h("span", { class: "ev-swatch" }), h("div", {}, h("strong", {}, arm.label),
+      h("div", { class: "muted small" }, `${arm.harness} · ${arm.runs.length} run${arm.runs.length === 1 ? "" : "s"}${arm.complete ? "" : " · partial"}`))),
+    h("div", { class: "ev-arm-stats" }, armStats(arm)));
+  let body = null;
+  const toggle = (show) => {
+    head.setAttribute("aria-expanded", String(show));
+    card.classList.toggle("open", show);
+    if (show && !body) { body = armBody(arm, bench, route); card.append(body); }
+    if (body) body.hidden = !show;
+  };
+  head.addEventListener("click", () => {
+    const show = head.getAttribute("aria-expanded") !== "true";
+    toggle(show);
+    if (show) setRoute(arm.runs.at(-1).run, arm.runs.at(-1).model); else setRoute();
+  });
+  card.append(head);
+  if (startOpen) {
+    toggle(true);
+    if (!route.binder) requestAnimationFrame(() => card.scrollIntoView({ block: "start" }));
+  }
+  return card;
+}
+
+function armsSection(bench, route) {
+  const target = route.run ? bench.arms.find((a) => a.runs.some((r) => r.run === route.run && (!route.model || r.model === route.model))) : null;
+  return [
+    h("h2", { class: "ev-section" }, "Agents and baselines"),
+    h("p", { class: "muted small ev-section-note" }, "Open an arm for its runs and a per-binder table. Open a binder for what it got right and wrong, and what it tried."),
+    route.run && !target ? h("p", { class: "notice notice-warn" }, `Run ${route.run} is not in this dataset's ${bench.split} results. Pick the other split or dataset.`) : null,
+    bench.arms.length ? h("div", { class: "ev-arms" }, bench.arms.map((arm) => armCard(arm, bench, route, arm === target)))
+      : h("p", { class: "muted" }, "No graded runs on this dataset yet."),
+  ];
+}
+
+async function evalsIndex() {
+  const route = { run: state.runId, model: state.runModel, binder: state.runBinder };
+  if (route.run) {
+    const run = (await api.runs()).find((row) => row.id === route.run);
+    if (run?.split && SPLIT_VALUES.includes(run.split) && !state.evalRouted) state.evalSplit = run.split;
+  }
+  state.evalRouted = Boolean(route.run);
   const split = state.evalSplit ?? "holdout";
   const [bench, history] = await Promise.all([evalApi.benchmark(split), fetchJson("/api/datasets", true)]);
-  const current = runs.filter((run) => !run.legacy);
-  const archived = runs.filter((run) => run.legacy);
-  const setSplit = (value) => { state.evalSplit = value; render(); };
+  const setSplit = (value) => { state.evalSplit = value; setRoute(); state.runId = state.runModel = state.runBinder = null; render(); };
   return h("div", { class: "page-inner ev-page" },
     h("header", { class: "page-head ev-head" },
       h("div", {}, h("h1", {}, "Evaluations"), h("p", { class: "muted" }, "Each agent version and native baseline on the frozen benchmark. Several runs of one arm average into one point.")),
       h("div", { class: "segmented", role: "group", "aria-label": "Split" },
         [["holdout", "Holdout"], ["dev", "Dev"]].map(([value, label]) => h("button", { type: "button", class: split === value ? "active" : null, onclick: () => setSplit(value) }, label)))),
     datasetCard(bench, history),
+    progressChart(bench, history),
+    armsSection(bench, route),
+    h("h2", { class: "ev-section" }, "Compare arms"),
     legend(bench),
     h("div", { class: "ev-grid ev-grid-metrics" }, EVAL_METRICS.map((m) => metricChart(m, bench.arms, bench.baseline))),
     h("h2", { class: "ev-section" }, "Performance against cost"),
     h("div", { class: "ev-grid ev-grid-wide" }, tradeoffChart("usd_per_binder", bench.arms), tradeoffChart("seconds_per_binder", bench.arms)),
     h("h2", { class: "ev-section" }, "Agent versions"),
     h("p", { class: "muted small ev-section-note" }, "Each version branches from its parent: v3.1 and v3.2 both build on v3. Numbers use Haiku 5.5 on this split, with the change from the parent. Open a version for its prompt, context, tools and skills."),
-    versionTree(bench.versions),
-    h("h2", { class: "ev-section" }, "Runs on this dataset"),
-    current.length ? h("div", { class: "card table-card" }, runRows(current)) : h("p", { class: "muted" }, "No runs yet on the current binders."),
-    archived.length ? h("details", { class: "ev-archive" }, h("summary", {}, `Archived runs on retired binders (${archived.length})`),
-      h("div", { class: "card table-card" }, runRows(archived))) : null);
+    versionTree(bench.versions));
 }

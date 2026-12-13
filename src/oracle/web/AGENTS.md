@@ -1,6 +1,6 @@
 # oracle.web
 
-A local dashboard for the synthetic eBinder benchmark. Binders lists every binder in `data/` with an inline PDF viewer and a collapsible Answer key pane (expected issues, traps, planted faults, true facts). Chat runs the agent live on a dev binder. Evaluations charts each agent version against the native Haiku baseline. Traces opens any saved or live session step by step. Ontology shows the requirement graph. It is a benchmark dev tool, so the answer key is always shown on binder pages; it never reaches an auditor, which reads a PDF-only copy.
+A local dashboard for the synthetic eBinder benchmark. Binders lists every binder in `data/` with an inline PDF viewer and a collapsible Answer key pane (expected issues, traps, planted faults, true facts). Chat runs the agent live on a dev binder. Evaluations charts progress by agent version and each arm against the native Haiku baseline, with one expandable card per arm: its runs, a per-binder table, and inline what each binder got right and wrong and what it tried. Traces opens live chat sessions step by step. Ontology shows the requirement graph. It is a benchmark dev tool, so the answer key is always shown on binder pages; it never reaches an auditor, which reads a PDF-only copy.
 
 ## Run
 
@@ -17,7 +17,7 @@ Open http://127.0.0.1:8000. There is no build step. Edit files in `static/` and 
 - `catalog.py` holds the view models and pure functions that build them from `data/`. It has no FastAPI imports.
 - `app.py` holds `create_app(data_root)` and `serve(...)`. Routes stay one or two lines each.
 - `evals.py` builds the Evaluations benchmark: arms averaged over runs on the frozen dataset, one point per agent version, legacy runs archived.
-- `static/` is the whole frontend, vanilla JS with hash routing. `base.css` holds the design tokens and shared components. `app.js` renders Binders and the run case view (`#/binders[/<id>[/doc/<path>]]`, `#/runs/<run>/<model>/<binder>`). `evals_view.js` renders the Evaluations index (`#/runs`). `chat_view.js` renders live chat (`#/chat[/<conversation>]`; `#/agent` redirects there). `agent_view.js` renders Traces (`#/trace`, `#/trace/<run>/<model>/<binder>`). `graph_view.*`, `ontology_graph.*` and `concept_graph.*` render the Ontology.
+- `static/` is the whole frontend, vanilla JS with hash routing. `base.css` holds the design tokens and shared components. `app.js` renders Binders (`#/binders[/<id>[/doc/<path>]]`). `evals_view.js` renders Evaluations (`#/runs[/<run>[/<model>[/<binder>]]]`; the route opens that arm, run and binder inline and updates with `history.replaceState`) and reuses the trace components from `agent_view.js`. `chat_view.js` renders live chat (`#/chat[/<conversation>]`; `#/agent` redirects there). `agent_view.js` renders Traces (`#/trace`, `#/trace/<run>/<model>/<binder>`). `graph_view.*`, `ontology_graph.*` and `concept_graph.*` render the Ontology.
 
 The API:
 
@@ -27,11 +27,12 @@ The API:
 | `GET /api/binders/{id}` | `BinderDetail`, the header plus the folder tree read from the PDFs on disk. |
 | `GET /api/binders/{id}/truth` | `GroundTruth`, with defects, traps, ranked expected findings with likely documents, and facts by path. |
 | `GET /api/binders/{id}/files/{path}` | The PDF. Paths that leave `binder/` or are not PDFs return 404. |
-| `GET /api/evals?split=dev` | Metrics (weighted score, recall, precision, severity accuracy and mean tier error over found issues, top tier first, false positives, cost and seconds per binder) per arm, with its harness (Oracle, claude -p, Codex CLI), per agent version on the frozen dataset, the Haiku baseline, and the dataset fingerprint. |
+| `GET /api/evals?split=dev` | Metrics (score, weighted recall, precision, severity accuracy, false positives as a count and per binder, cost and seconds per binder; F1, top tier first and mean tier error as details) per arm, each run with a per-binder row (found, false positives, score, cost, seconds), with its harness (Oracle, claude -p, Codex CLI), per agent version on the frozen dataset, the Haiku baseline, and the dataset fingerprint. |
 | `GET /api/agents/{name}` | One agent version for the details dialog: lineage, changes, prompt sections, world model, skills, tools as offered, and the verifier prompt. |
 | `GET /api/runs` | Saved calibration runs, auditor models, binder completion, and match counts. |
 | `GET /api/runs/{id}/models/{model}/binders/{binder}` | The ranked key, saved predictions, and grading decisions for a case. The key comes from the run snapshot when available. |
 | `GET /api/runs/{id}/models/{model}/binders/{binder}/graph` | For plugin sessions with a `<binder>.graph.json`: the extracted trace, the same projection and rules run on the truth documents, and the diff (documents, records by kind, rules, and each expected finding classed as found, extraction loss or rule gap). 404 without a trace. |
+| `GET /api/datasets` | Dataset versions with holdout size, best agent, baseline, per-version scores (`progress`) and native `baselines`, for the Progress chart. |
 | `GET /api/agent/runs` | Saved agent and native sessions grouped by run and arm, with a one-line summary per binder. Live-chat turns appear as runs named `live-...`; runs on an older dataset are marked `legacy`. |
 | `GET /api/agent/runs/{run}/models/{model}/binders/{binder}/trace` | One session's model inputs (system prompt split into sections, tool definitions, user message, answer schema), each model call's reasoning and text, ordered tool calls, corrections and verification, final issues and token, cost and latency totals. Never includes the answer key; grading is fetched separately from the evaluation case route and labelled in the UI. |
 | `GET /api/agent/chat/options`, `GET /api/agent/chat/estimate` | Live chat models (local Ollama by default, Claude Haiku and Codex Terra as opt-ins), binders and the per-turn spend cap; the estimated cost of the next turn. |
@@ -48,7 +49,7 @@ The API:
 
 ## Next sessions
 
-- **Run case view.** Verdict first: what the answer key expected, what the agent reported with the judge's notes, what it tried, and a link to the trace. Keep the saved grader and reviewed matches visible as distinct sources.
+- **Evaluations binder rows.** Verdict first: what the answer key expected, what the agent reported with the judge's notes, then what it tried. Keep the saved grader and reviewed matches visible as distinct sources.
 - **Binders.** The organized layout is the default; as-filed shows the auditor's view of the same PDFs.
 - **Traces.** `agent_view.py` reads saved sessions from the runs root and `live_chat.py` runs live chat on a PDF-only copy of a dev binder. Native arms open in the same deep dive with the inputs they did not have marked. Sessions saved after the logging change carry per-call tokens and latency (`model_calls`), the tool definitions and system prompt sent, and full tool results in `<binder>.tool-results.json`; older sessions still open. Evidence links open documents through the existing `#/binders/<id>/doc/<path>` route.
 - Keep the frontend framework-free and build-free until a real need forces a change. Add a view as one render function that returns elements built with `h(...)`. Never use `innerHTML` with data, because document text is untrusted input.

@@ -31,6 +31,13 @@ async function views() {
   const dev = binders.find((b) => b.split === "dev") ?? binders[0];
   const trace = runs.flatMap((r) => r.arms.flatMap((a) => a.cases.map((c) => [r.id, a.name, c.binder])))[0];
   const traceHash = trace ? `#/trace/${trace.map(encodeURIComponent).join("/")}` : null;
+  let graded = null;
+  for (const { name } of (await get("/api/datasets")).versions.slice().reverse()) {
+    for (const split of ["holdout", "dev"]) {
+      const arm = (await get(`/api/evals?split=${split}&dataset=${name}`)).arms.find((a) => a.runs.length);
+      if (arm && !graded) graded = { dataset: name, hash: `#/runs/${[arm.runs[0].run, arm.runs[0].model, arm.runs[0].cases[0].binder].map(encodeURIComponent).join("/")}` };
+    }
+  }
   return [
     ["binders", "#/binders"],
     ["binder", `#/binders/${dev.id}`],
@@ -44,6 +51,11 @@ async function views() {
       ["trace", traceHash],
       ["trace-tools", traceHash, clickTab("Tools")],
       ["trace-skills", traceHash, clickTab("Skills")],
+    ] : []),
+    ...(graded ? [
+      ["pick-dataset", "#/runs", `document.cookie = "dataset=${graded.dataset}; path=/"`],
+      ["evaluations-arm", "#/runs", "document.querySelector('.ev-arm-head')?.click()"],
+      ["evaluations-binder", graded.hash],
     ] : []),
   ];
 }

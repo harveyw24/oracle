@@ -303,7 +303,7 @@ function traceView(trace) {
       h("div", {}, h("h1", {}, armTitle(trace), h("span", { class: "muted tr-on" }, ` on ${trace.binder}`)),
         h("p", { class: "muted small mono" }, `${trace.run}${trace.turn > 1 ? ` · turn ${trace.turn}` : ""}`), factLine(trace)),
       h("div", { class: "tr-actions" }, h("a", { class: "btn btn-sm", href: binderHash(trace.binder) }, "Open binder"),
-        graded ? h("a", { class: "btn btn-sm btn-primary", href: graded }, "See the grading") : null)),
+        graded ? h("a", { class: "btn btn-sm btn-primary", href: graded }, "Open in Evaluations") : null)),
     inputsCard(trace), trajectory(trace), verificationCard(trace), answerCard(trace));
 }
 
@@ -321,15 +321,14 @@ function sessionRows(runs) {
 
 function traceIndex(runs) {
   const live = runs.filter((r) => r.live);
-  const evals = runs.filter((r) => !r.live && !r.legacy);
   const archived = runs.filter((r) => !r.live && r.legacy);
   const sessions = (list) => list.reduce((n, r) => n + r.arms.reduce((m, a) => m + a.cases.length, 0), 0);
   const group = (title, note, list) => h("section", { class: "tr-group" }, h("div", { class: "card-head" }, h("h2", {}, title), h("p", {}, note)),
     list.length ? h("div", { class: "card table-card" }, sessionRows(list)) : h("p", { class: "muted small" }, "None yet."));
   return h("div", { class: "page-inner" },
-    h("header", { class: "page-head" }, h("h1", {}, "Traces"), h("p", { class: "muted" }, "Open any answer to see its inputs, every model call and tool call, and the final output.")),
+    h("header", { class: "page-head" }, h("h1", {}, "Traces"), h("p", { class: "muted" }, "Live chat sessions and archived runs: every model call and tool call, and the final output.")),
     group("Live chats", "Turns from the Chat page.", live),
-    group("Evaluation sessions", "Sessions on the current binders.", evals),
+    h("p", { class: "muted small" }, "Evaluation sessions open from their binder on ", h("a", { href: "#/runs" }, "Evaluations"), "."),
     archived.length ? h("details", { class: "ev-archive" }, h("summary", {}, `Archived sessions on retired binders (${sessions(archived)})`),
       h("div", { class: "card table-card" }, sessionRows(archived))) : null);
 }
