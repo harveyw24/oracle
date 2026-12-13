@@ -1,5 +1,5 @@
-// Evaluations: dataset, progress across agent versions, metric charts per arm against the Haiku baseline, score against
-// cost and latency, the agent version tree, and one expandable card per arm with its runs, binders, grading and trace.
+// Evaluations: dataset, one expandable row per arm with its runs, binders and grading, each metric's trend over agent
+// versions against the native baselines, score against cost and latency, and the promoted chain of agent versions.
 // Routes: #/runs, #/runs/<run>[/<model>[/<binder>]] opens that arm, run and binder inline.
 // Data: /api/evals?split=, /api/datasets, /api/agents/<name>, /api/runs, the run case and trace endpoints.
 
@@ -42,40 +42,71 @@ function tooltip(arm, keys) {
   return `${arm.label}\n${lines.join("\n")}${arm.runs.length > 1 ? `\nmean of ${arm.runs.length} runs` : ""}`;
 }
 
-function metricCard(metric, body, base) {
+function metricCard(metric, body) {
   return h("section", { class: "card card-pad ev-metric" },
     h("div", { class: "ev-metric-head" }, h("h3", {}, metric.label),
-      h("span", { class: "muted small" }, metric.better === "higher" ? "higher is better" : "lower is better",
-        base != null ? h("span", { class: "ev-base-chip" }, `baseline ${metric.format(base)}`) : null)),
+      h("span", { class: "muted small" }, metric.better === "higher" ? "higher is better" : "lower is better")),
     h("p", { class: "muted small ev-note" }, metric.note),
     body);
 }
 
-function metricChart(metric, arms, baseline) {
-  const rows = arms.filter((arm) => arm.metrics[metric.key] != null);
-  const base = baseline?.metrics[metric.key];
-  if (!rows.length) return metricCard(metric, h("div", { class: "ev-empty" }, "No graded runs on this dataset yet."), base);
-  const top = metric.max ?? (Math.max(...rows.map((arm) => arm.metrics[metric.key]), base ?? 0) * 1.15 || 1);
-  const width = 420, height = 190, left = 8, bottom = 36, plot = height - bottom - 14;
-  const slot = (width - left * 2) / rows.length;
-  const bar = Math.min(34, slot * 0.6);
-  const y = (v) => 14 + plot - (v / top) * plot;
-  const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, class: "ev-chart", role: "img", "aria-label": `${metric.label} by agent` },
-    svg("line", { x1: left, x2: width - left, y1: y(0), y2: y(0), class: "ev-axis" }),
-    rows.map((arm, i) => {
-      const value = arm.metrics[metric.key];
-      const x = left + slot * i + (slot - bar) / 2;
-      return svg("g", { class: `ev-bar ${harnessClass(arm)}` },
-        svg("title", {}, tooltip(arm, metric.key === "severity_accuracy" ? [metric.key, "severity_mean_error"] : [metric.key]) + (metric.key === "severity_accuracy" && arm.severity_matched ? `\nover ${arm.severity_matched} found issues` : "")),
-        svg("rect", { x, y: y(value), width: bar, height: Math.max(1, y(0) - y(value)), rx: 4 }),
-        svg("text", { x: x + bar / 2, y: y(value) - 5, class: "ev-value" }, metric.format(value)),
-        svg("text", { x: x + bar / 2, y: height - 20, class: "ev-tick" }, tickName(arm)),
-        svg("text", { x: x + bar / 2, y: height - 7, class: "ev-tick ev-sub" }, arm.version && armSub(arm) === "Haiku 5.5" ? "" : armSub(arm)));
+const HAIKU = "Haiku 5.5";
+
+function lineage(versions) {
+  const byName = new Map(versions.map((v) => [v.name, v]));
+  const chain = [];
+  for (let v = versions.find((x) => x.production); v; v = byName.get(v.parent)) chain.unshift(v.name);
+  return chain;
+}
+
+function trendChart(metric, bench) {
+  const promoted = new Set(lineage(bench.versions));
+  const byVersion = new Map(bench.arms.filter((a) => a.version && armSub(a) === HAIKU).map((a) => [a.version, a]));
+  const names = bench.versions.map((v) => v.name).filter((n) => byVersion.get(n)?.metrics[metric.key] != null);
+  const natives = bench.arms.filter((a) => !a.version && a.metrics[metric.key] != null);
+  if (!names.length && !natives.length) return metricCard(metric, h("div", { class: "ev-empty" }, "No graded runs on this dataset yet."));
+  const value = (arm) => arm.metrics[metric.key];
+  const values = [...names.map((n) => value(byVersion.get(n))), ...natives.map(value)];
+  const low = metric.max ? Math.max(0, Math.floor((Math.min(...values) - 0.05) * 10) / 10) : 0;
+  const high = metric.max ? 1 : Math.max(...values) * 1.15 || 1;
+  const width = 440, height = 210, left = 42, right = 92, top = 14, bottom = 30;
+  const slot = (width - left - right) / Math.max(names.length, 1);
+  const x = (i) => left + slot * (i + 0.5);
+  const y = (v) => top + ((high - v) / (high - low || 1)) * (height - top - bottom);
+  const step = metric.max ? (high - low > 0.5 ? 0.2 : 0.1) : niceStep(high / 4);
+  const ticks = [];
+  for (let v = low; v <= high + 1e-9; v += step) ticks.push(Math.round(v * 1000) / 1000);
+  const chain = names.map((n, i) => [n, i]).filter(([n]) => promoted.has(n));
+  let lastLabel = -Infinity;
+  const baselines = natives.slice().sort((a, b) => value(b) - value(a)).map((arm) => {
+    const ly = Math.max(y(value(arm)) + 4, lastLabel + 13);
+    lastLabel = ly;
+    return svg("g", { class: `ev-baseline ${harnessClass(arm)}` },
+      svg("title", {}, tooltip(arm, [metric.key])),
+      svg("line", { x1: left, x2: width - right, y1: y(value(arm)), y2: y(value(arm)) }),
+      svg("text", { x: width - right + 6, y: ly, class: "ev-baseline-label" }, `${modelOf(arm)} ${metric.format(value(arm))}`));
+  });
+  const last = chain.at(-1);
+  const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, class: "ev-chart", role: "img", "aria-label": `${metric.label} by agent version` },
+    ticks.map((v) => svg("g", {},
+      svg("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), class: v > low ? "ev-grid-line" : "ev-axis" }),
+      svg("text", { x: left - 6, y: y(v) + 3.5, class: "ev-axis-label", "text-anchor": "end" }, metric.format(v)))),
+    names.map((n, i) => svg("text", { x: x(i), y: height - 10, class: `ev-tick${promoted.has(n) ? "" : " ev-sub"}` }, n)),
+    baselines,
+    chain.length > 1 ? svg("path", { d: `M${chain.map(([, i]) => `${x(i)},${y(value(byVersion.get(names[i])))}`).join("L")}`, class: "ev-trend-line" }) : null,
+    names.map((n, i) => {
+      const arm = byVersion.get(n);
+      return svg("g", { class: `ev-trend-point${promoted.has(n) ? "" : " variant"}` },
+        svg("title", {}, `${n}${promoted.has(n) ? "" : " (variant, not promoted)"}\n${metric.label}: ${metric.format(value(arm))}${arm.runs.length > 1 ? `\nmean of ${arm.runs.length} runs` : ""}`),
+        svg("circle", { cx: x(i), cy: y(value(arm)), r: 4.5 }));
     }),
-    base != null ? svg("g", { class: "ev-baseline" },
-      svg("title", {}, `Haiku 5.5 baseline: ${metric.format(base)}`),
-      svg("line", { x1: left, x2: width - left, y1: y(base), y2: y(base) })) : null);
-  return metricCard(metric, chart, base);
+    last ? svg("text", { x: x(last[1]), y: y(value(byVersion.get(last[0]))) - 9, class: "ev-value" }, metric.format(value(byVersion.get(last[0])))) : null);
+  return metricCard(metric, chart);
+}
+
+function niceStep(raw) {
+  const power = 10 ** Math.floor(Math.log10(raw || 1));
+  return [1, 2, 5, 10].map((m) => m * power).find((v) => v >= raw);
 }
 
 function frontier(points) {
@@ -134,32 +165,24 @@ function tradeoffChart(xKey, arms) {
   return card(chart);
 }
 
-function versionLayout(versions) {
-  const children = new Map(versions.map((v) => [v.name, []]));
-  for (const v of versions) if (v.parent) children.get(v.parent)?.push(v);
-  const place = new Map();
-  let rows = 0;
-  const walk = (v, col, row) => {
-    place.set(v.name, { col, row });
-    children.get(v.name).forEach((child, i) => walk(child, col + 1, i ? ++rows : row));
-  };
-  versions.filter((v) => !v.parent).forEach((root, i) => walk(root, 0, i ? ++rows : 0));
-  return { place, rows: rows + 1, cols: Math.max(...[...place.values()].map((p) => p.col)) + 1 };
-}
-
 function delta(metric, value, parent) {
   if (value == null || parent == null) return null;
   const diff = value - parent;
-  if (Math.abs(diff) < 1e-9) return h("span", { class: "ev-delta" }, "±0");
+  if (metric.format(value) === metric.format(parent)) return h("span", { class: "ev-delta" }, "±0");
   const good = metric.better === "higher" ? diff > 0 : diff < 0;
   const text = metric.max ? `${diff > 0 ? "+" : "−"}${Math.round(Math.abs(diff) * 100)} pts` : `${diff > 0 ? "+" : "−"}${metric.format(Math.abs(diff))}`;
   return h("span", { class: `ev-delta ${good ? "good" : "bad"}` }, text);
 }
 
-function versionNode(v, parent) {
-  return h("button", { type: "button", class: "card ev-node", onclick: () => openVersion(v.name) },
-    h("div", { class: "ev-node-top" }, h("span", { class: "ev-version-name mono" }, v.name), v.production ? h("span", { class: "badge badge-good" }, "production") : null, h("span", { class: "ev-node-open small" }, "Details")),
+function versionNode(v, parent, promoted) {
+  const shown = v.changes.slice(0, 2);
+  return h("button", { type: "button", class: `card ev-node${promoted ? "" : " variant"}`, onclick: () => openVersion(v.name) },
+    h("div", { class: "ev-node-top" }, h("span", { class: "ev-version-name mono" }, v.name),
+      v.production ? h("span", { class: "badge badge-good" }, "production") : promoted ? h("span", { class: "badge" }, "promoted") : h("span", { class: "badge badge-outline" }, "variant"),
+      h("span", { class: "ev-node-open small" }, "Details")),
     h("div", { class: "ev-node-title" }, v.title || v.name),
+    h("ul", { class: "ev-node-changes" }, shown.map((c) => h("li", { title: c }, c)),
+      v.changes.length > shown.length ? h("li", { class: "ev-node-more" }, `+${v.changes.length - shown.length} more`) : null),
     h("div", { class: "ev-node-metrics" }, v.metrics
       ? ["score", "precision", "usd_per_binder"].map((key) => {
         const m = METRIC[key];
@@ -169,27 +192,18 @@ function versionNode(v, parent) {
       : h("span", { class: "muted small ev-unrun" }, "Not run on this dataset yet.")));
 }
 
-function versionTree(versions) {
+function versionLanes(versions) {
   const byName = new Map(versions.map((v) => [v.name, v]));
-  const { place, rows, cols } = versionLayout(versions);
-  const W = 236, H = 140, GX = 44, GY = 16;
-  const pos = (name) => ({ x: place.get(name).col * (W + GX), y: place.get(name).row * (H + GY) });
-  const width = cols * (W + GX) - GX, height = rows * (H + GY) - GY;
-  const links = versions.filter((v) => v.parent && place.has(v.parent)).map((v) => {
-    const a = pos(v.parent), b = pos(v.name);
-    const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2, mid = x1 + GX / 2;
-    if (y1 === y2) return svg("path", { d: `M${x1},${y1}H${x2}`, class: "ev-link" });
-    return svg("path", { d: `M${x1},${y1}H${mid - 8}Q${mid},${y1} ${mid},${y1 + 8}V${y2 - 8}Q${mid},${y2} ${mid + 8},${y2}H${x2}`, class: "ev-link" });
-  });
-  const scroller = h("div", { class: "ev-tree-scroll" },
-    h("div", { class: "ev-tree", style: `width:${width}px;height:${height}px` },
-      svg("svg", { class: "ev-tree-links", width, height, viewBox: `0 0 ${width} ${height}` }, links),
-      versions.map((v) => {
-        const { x, y } = pos(v.name);
-        return h("div", { class: "ev-tree-slot", style: `left:${x}px;top:${y}px;width:${W}px;height:${H}px` }, versionNode(v, byName.get(v.parent)));
-      })));
-  requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
-  return scroller;
+  const chain = lineage(versions);
+  const promoted = new Set(chain);
+  const anchor = (v) => { while (v && !promoted.has(v.name)) v = byName.get(v.parent); return v?.name; };
+  const variants = new Map(chain.map((n) => [n, []]));
+  for (const v of versions) if (!promoted.has(v.name)) variants.get(anchor(v))?.push(v);
+  const columns = `grid-template-columns: repeat(${chain.length}, minmax(230px, 1fr))`;
+  return h("div", { class: "ev-lanes-scroll" },
+    h("div", { class: "ev-lanes", style: columns },
+      chain.map((n, i) => h("div", { class: `ev-lane-chain${i < chain.length - 1 ? " linked" : ""}` }, versionNode(byName.get(n), byName.get(byName.get(n).parent), true))),
+      chain.map((n) => h("div", { class: "ev-lane-variants" }, variants.get(n).map((v) => versionNode(v, byName.get(v.parent), false))))));
 }
 
 const unwrap = (text) => text.replace(/([^\n])\n(?!\n|\s*(?:[-*]|\d+\.)\s)/g, "$1 ");
@@ -269,82 +283,19 @@ function datasetCard(bench, info) {
       d ? meta("Frozen", d.frozen) : null, d ? meta("Fingerprint", h("span", { class: "mono" }, d.fingerprint)) : null));
 }
 
-function legend(bench) {
-  const swatch = (cls, text) => h("span", {}, h("span", { class: `ev-swatch ${cls}` }), text);
-  return h("div", { class: "ev-legend small muted" },
-    swatch("h-oracle", "Oracle on Haiku"), swatch("h-claude", "Native Claude"), swatch("h-codex", "Native Codex"),
-    swatch("baseline", bench.baseline ? "Baseline: Native Claude on Haiku 5.5" : "Haiku baseline not run yet"));
-}
-
 const SATURATED = 0.95;
 
 function versionTags(v, info) {
   return [v.name === info.latest ? "latest" : null, v.best_agent && v.best_agent.score >= SATURATED ? "saturated" : null].filter(Boolean);
 }
 
-const DATASET_COLORS = ["#4f46e5", "#f47230", "#00b894", "#d946ef", "#0ea5e9", "#ca8a04"];
-
-function progressChart(bench, info) {
-  const names = bench.versions.map((v) => v.name);
-  const datasets = info.versions.map((d, i) => ({ ...d, color: DATASET_COLORS[i % DATASET_COLORS.length] }));
-  const here = datasets.find((d) => d.name === info.current);
-  const width = Math.max(640, (document.querySelector("#content")?.clientWidth ?? 1500) - 110), height = 240, left = 44, right = 130, top = 14, bottom = 40;
-  const slot = (width - left - right) / names.length;
-  const values = [...datasets.flatMap((d) => d.progress.map((p) => p.score)), ...(here?.baselines ?? []).map((b) => b.score)].filter((v) => v != null);
-  const low = Math.max(0, Math.floor((Math.min(1, ...values) - 0.05) * 10) / 10);
-  const ticks = Array.from({ length: Math.round((1 - low) / 0.1) + 1 }, (_, i) => Math.round((low + i * 0.1) * 10) / 10)
-    .filter((v, i, all) => all.length <= 6 || i % 2 === (all.length - 1) % 2);
-  const x = (i) => left + slot * (i + 0.5);
-  const y = (v) => top + ((1 - v) / (1 - low || 1)) * (height - top - bottom);
-  const production = new Set(datasets.flatMap((d) => d.progress.filter((p) => p.production).map((p) => p.version)));
-  const lines = datasets.map((d) => {
-    const byVersion = new Map(d.progress.map((p) => [p.version, p]));
-    const runs = [];
-    names.forEach((name, i) => {
-      if (!byVersion.has(name)) runs.push(null);
-      else (runs.at(-1) ? runs.at(-1) : runs[runs.push([]) - 1]).push([x(i), y(byVersion.get(name).score)]);
-    });
-    const current = d.name === info.current;
-    return svg("g", { class: "ev-progress-series", style: `--series:${d.color}`, "data-current": current ? "1" : null },
-      runs.filter(Boolean).filter((r) => r.length > 1).map((r) => svg("path", { d: `M${r.map((p) => p.join(",")).join("L")}`, class: "ev-progress-line", "stroke-width": current ? 2.5 : 1.75 })),
-      names.flatMap((name, i) => byVersion.has(name) ? [svg("g", {},
-        svg("title", {}, `${name} on dataset ${d.name}\nScore: ${pct(byVersion.get(name).score)}\nWeighted recall: ${pct(byVersion.get(name).weighted_recall)}\nFalse positives per binder: ${byVersion.get(name).false_positives_per_binder?.toFixed(2) ?? "n/a"}\nCost per binder: ${byVersion.get(name).usd_per_binder != null ? `$${byVersion.get(name).usd_per_binder.toFixed(2)}` : "n/a"}`),
-        production.has(name) ? svg("circle", { cx: x(i), cy: y(byVersion.get(name).score), r: 9, class: "ev-progress-ring" }) : null,
-        svg("circle", { cx: x(i), cy: y(byVersion.get(name).score), r: current ? 5.5 : 4.5, class: "ev-progress-dot" }))] : []));
-  });
-  let lastLabel = -Infinity;
-  const baselines = (here?.baselines ?? []).slice().sort((a, b) => b.score - a.score).map((b) => {
-    const ly = Math.max(y(b.score) + 4, lastLabel + 13);
-    lastLabel = ly;
-    return svg("g", { class: "ev-baseline" },
-      svg("title", {}, `${b.label}: ${pct(b.score)} on dataset ${info.current}`),
-      svg("line", { x1: left, x2: width - right, y1: y(b.score), y2: y(b.score) }),
-      svg("text", { x: width - right + 6, y: ly, class: "ev-progress-baseline-label" }, `${b.label.split(" · ").pop()} ${pct(b.score)}`));
-  });
-  const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, width, height, class: "ev-chart ev-progress-chart", role: "img", "aria-label": "Holdout score by agent version, one line per dataset" },
-    ticks.map((v) => svg("g", {},
-      svg("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), class: v > low ? "ev-grid-line" : "ev-axis" }),
-      svg("text", { x: left - 6, y: y(v) + 3.5, class: "ev-axis-label", "text-anchor": "end" }, pct(v)))),
-    names.map((name, i) => svg("text", { x: x(i), y: height - bottom + 16, class: "ev-axis-label ev-progress-tick", "text-anchor": "middle" }, name)),
-    names.map((name, i) => production.has(name) ? svg("text", { x: x(i), y: height - bottom + 29, class: "ev-axis-label", "text-anchor": "middle" }, "production") : null),
-    baselines, lines);
-  const swatch = (color, text) => h("span", {}, h("span", { class: "ev-swatch", style: `background:${color}` }), text);
-  return h("section", { class: "card card-pad ev-metric ev-progress" },
-    h("div", { class: "ev-metric-head" }, h("h3", {}, "Progress by agent version"), h("span", { class: "muted small" }, "holdout score, higher is better")),
-    h("p", { class: "muted small ev-note" }, "Agent versions in release order, one line per dataset version, with a point only where that version was run on that dataset. Dashed lines are the native baselines on the selected dataset."),
-    h("div", { class: "ev-legend small muted" }, datasets.map((d) => swatch(d.color, `Dataset ${d.name}${d.name === info.current ? " (selected)" : ""}`)),
-      h("span", {}, h("span", { class: "ev-swatch baseline" }), "Native baseline")),
-    chart);
-}
-
-const ARM_COLUMNS = ["Score", "Weighted recall", "Precision", "False positives", "Severity accuracy", "Cost / binder", "Latency / binder"];
+const ARM_COLUMNS = ["Score", "Weighted recall", "Precision", "False positives / binder", "Cost / binder", "Latency / binder"];
 
 function armStats(arm) {
   const m = arm.metrics;
   const fmt = (key) => (m[key] == null ? "n/a" : METRIC[key].format(m[key]));
-  const fp = m.false_positives == null ? "n/a" : String(Math.round(m.false_positives * 10) / 10);
-  const perBinder = m.false_positives_per_binder == null ? null : h("span", { class: "muted small" }, ` (${m.false_positives_per_binder.toFixed(1)}/binder)`);
-  return [fmt("score"), fmt("weighted_recall"), fmt("precision"), [fp, perBinder], fmt("severity_accuracy"), fmt("usd_per_binder"), fmt("seconds_per_binder")]
+  const fp = m.false_positives_per_binder == null ? "n/a" : m.false_positives_per_binder.toFixed(1);
+  return [fmt("score"), fmt("weighted_recall"), fmt("precision"), fp, fmt("usd_per_binder"), fmt("seconds_per_binder")]
     .map((value, i) => h("span", { class: `ev-cell${i === 0 ? " ev-cell-score" : ""}` }, value));
 }
 
@@ -402,18 +353,11 @@ function caseVerdict(result) {
         })) : h("p", { class: "muted" }, "The auditor reported nothing."))));
 }
 
-function triedSection(trace) {
-  if (!trace) return h("p", { class: "muted small" }, "No saved session for this binder.");
-  return h("details", { class: "ev-tried" },
-    h("summary", {}, h("strong", {}, "What it tried"), h("span", { class: "muted small" }, ` ${trace.usage.calls.length || trace.usage.num_turns || 0} model calls, ${trace.steps.length} tool calls. Tool inputs and outputs, reasoning and the final answer.`)),
-    h("div", { class: "ev-tried-body" }, factLine(trace), trajectory(trace), verificationCard(trace), answerCard(trace),
-      h("details", { class: "ev-inputs" }, h("summary", {}, "Model inputs"), inputsCard(trace))));
-}
-
 async function caseDetail(run, binder) {
-  const [result, trace] = await Promise.all([api.runCase(run.run, run.model, binder), agentApi.trace(run.run, run.model, binder).catch(() => null)]);
-  return h("div", { class: "ev-case" }, caseVerdict(result), triedSection(trace),
-    h("p", { class: "ev-case-links small" }, h("a", { href: binderHash(binder) }, "Open binder"), trace ? h("a", { href: traceHash(run.run, run.model, binder) }, "Full trace page") : null));
+  const result = await api.runCase(run.run, run.model, binder);
+  return h("div", { class: "ev-case" },
+    h("p", { class: "ev-case-links small" }, h("a", { href: traceHash(run.run, run.model, binder) }, "What it tried: full trace →"), h("a", { href: binderHash(binder) }, "Open binder →")),
+    caseVerdict(result));
 }
 
 function setRoute(...parts) {
@@ -463,18 +407,13 @@ function armBody(arm, bench, route) {
   const body = h("div", { class: "ev-arm-body" });
   let current = arm.runs.find((r) => r.run === route.run && (!route.model || r.model === route.model)) ?? arm.runs.at(-1);
   let open = route.binder;
-  const m = arm.metrics;
   const draw = () => {
     body.replaceChildren(
-      h("p", { class: "muted small ev-arm-extra" }, [
-        m.f1 != null ? `F1 ${pct(m.f1)}` : null,
-        m.severity_mean_error != null ? `Mean tier error ${m.severity_mean_error.toFixed(2)}` : null,
-        arm.runs.length > 1 ? `Averaged over ${arm.runs.length} runs` : null].filter(Boolean).join(" · ")),
       h("div", { class: "ev-runs" }, h("span", { class: "stat-label" }, arm.runs.length > 1 ? "Runs" : "Run"),
         h("div", { class: "segmented seg-sm", role: "group", "aria-label": "Run" }, arm.runs.map((r) => h("button", {
           type: "button", class: r === current ? "active" : null, title: r.judge ? `judge ${r.judge}` : null,
           onclick: () => { current = r; open = null; setRoute(r.run, r.model); draw(); } }, r.run))),
-        h("span", { class: "muted small" }, [`${current.binders} of ${bench.binders} binders`, current.complete ? null : "partial", `score ${pct(current.score)}`].filter(Boolean).join(" · "))),
+        h("span", { class: "muted small" }, [`${current.binders} of ${bench.binders} binders`, current.complete ? null : "partial", `score ${pct(current.score)}`, arm.runs.length > 1 ? `the row above averages ${arm.runs.length} runs` : null].filter(Boolean).join(" · "))),
       h("div", { class: "table-card ev-cases-wrap" }, casesTable(current, open)));
     open = null;
   };
@@ -513,7 +452,7 @@ function armsSection(bench, route) {
   const target = route.run ? bench.arms.find((a) => a.runs.some((r) => r.run === route.run && (!route.model || r.model === route.model))) : null;
   return [
     h("h2", { class: "ev-section" }, "Agents and baselines"),
-    h("p", { class: "muted small ev-section-note" }, "Open an arm for its runs and a per-binder table. Open a binder for what it got right and wrong, and what it tried."),
+    h("p", { class: "muted small ev-section-note" }, "Open an arm for its per-binder results. Open a binder to compare its report with the answer key."),
     route.run && !target ? h("p", { class: "notice notice-warn" }, `Run ${route.run} is not in this dataset's ${bench.split} results. Pick the other split or dataset.`) : null,
     bench.arms.length ? h("div", { class: "card ev-arms" },
       h("div", { class: "ev-arm-columns", role: "row" }, h("span", {}, "Agent or baseline"), ARM_COLUMNS.map((c) => h("span", { class: "ev-cell" }, c))),
@@ -538,14 +477,13 @@ async function evalsIndex() {
       h("div", { class: "segmented", role: "group", "aria-label": "Split" },
         [["holdout", "Holdout"], ["dev", "Dev"]].map(([value, label]) => h("button", { type: "button", class: split === value ? "active" : null, onclick: () => setSplit(value) }, label)))),
     datasetCard(bench, history),
-    progressChart(bench, history),
     armsSection(bench, route),
-    h("h2", { class: "ev-section" }, "Compare arms"),
-    legend(bench),
-    h("div", { class: "ev-grid ev-grid-metrics" }, EVAL_METRICS.map((m) => metricChart(m, bench.arms, bench.baseline))),
+    h("h2", { class: "ev-section" }, "Progress by agent version"),
+    h("p", { class: "muted small ev-section-note" }, "Oracle on Haiku 5.5, one point per agent version run on this dataset. The line joins promoted versions; hollow points are variants that were not promoted. Dashed lines are the native baselines."),
+    h("div", { class: "ev-grid ev-grid-metrics" }, EVAL_METRICS.map((m) => trendChart(m, bench))),
     h("h2", { class: "ev-section" }, "Performance against cost"),
     h("div", { class: "ev-grid ev-grid-wide" }, tradeoffChart("usd_per_binder", bench.arms), tradeoffChart("seconds_per_binder", bench.arms)),
     h("h2", { class: "ev-section" }, "Agent versions"),
-    h("p", { class: "muted small ev-section-note" }, "Each version branches from its parent: v3.1 and v3.2 both build on v3. Numbers use Haiku 5.5 on this split, with the change from the parent. Open a version for its prompt, context, tools and skills."),
-    versionTree(bench.versions));
+    h("p", { class: "muted small ev-section-note" }, "Top row: the promoted versions, oldest to production. Below each: variants built from it that were not promoted. Numbers are Haiku 5.5 on this split, with the change from the parent. Open a version for its prompt, context, tools and skills."),
+    versionLanes(bench.versions));
 }

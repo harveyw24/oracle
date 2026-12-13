@@ -67,29 +67,14 @@ def create_app(
 
     @app.get("/api/datasets")
     def dataset_versions() -> dict:
-        """Every dataset version: holdout size, best agent, baseline, per-version scores, native baselines."""
+        """Every dataset version: holdout size, best agent and Haiku baseline."""
 
         def summary(name: str, folder: Path) -> dict:
             bench = evals.benchmark(run_dir, folder, "holdout")
             agents = [arm for arm in bench["arms"] if arm.get("kind") == "agent" and arm["metrics"].get("score")]
             best = max(agents, key=lambda arm: arm["metrics"]["score"], default=None)
             baseline = bench.get("baseline")
-            natives = [arm for arm in bench["arms"] if arm["key"] == evals.BASELINE or arm["harness"] == "Native Codex"]
             return {
-                "progress": [
-                    {
-                        "version": v["name"],
-                        "production": v["production"],
-                        **{k: v["metrics"].get(k) for k in evals.PROGRESS},
-                    }
-                    for v in bench["versions"]
-                    if v["metrics"] and v["metrics"].get("score") is not None
-                ],
-                "baselines": [
-                    {"key": arm["key"], "label": arm["label"], **{k: arm["metrics"].get(k) for k in evals.PROGRESS}}
-                    for arm in natives
-                    if arm["metrics"].get("score") is not None
-                ],
                 "name": name,
                 "frozen": (bench.get("dataset") or {}).get("frozen"),
                 "binders": bench["binders"],

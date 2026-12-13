@@ -1,7 +1,7 @@
 """Named, immutable agent versions: prompt, toolset, skills, verification and the model for each step.
 
 A run records the version's config in its manifest. A version's parent follows from its name (v3.2 branches from v3,
-v3 follows v2), and it lists exactly what changed.
+v3 follows v2) unless it names a base, and it lists exactly what changed.
 """
 
 from dataclasses import asdict, dataclass
@@ -38,9 +38,12 @@ class AgentVersion:
     strict_rejections: bool = False
     changes: tuple[str, ...] = ()
     title: str = ""
+    base: str | None = None
 
     @property
     def parent(self) -> str | None:
+        if self.base:
+            return self.base
         head, dot, _ = self.name.rpartition(".")
         if dot:
             return head
@@ -58,7 +61,11 @@ class AgentVersion:
     def manifest(self) -> dict:
         """JSON-shaped, so it compares equal to the copy a run directory stored."""
         return {
-            **{key: list(value) if isinstance(value, tuple) else value for key, value in asdict(self).items()},
+            **{
+                key: list(value) if isinstance(value, tuple) else value
+                for key, value in asdict(self).items()
+                if key != "base"
+            },
             "parent": self.parent,
             "models": dict(self.models),
             "prompt_sha256": sha256((PROMPTS / self.prompt).read_bytes()).hexdigest(),
@@ -186,6 +193,7 @@ V4_1 = AgentVersion(
 
 V4_2 = AgentVersion(
     name="v4.2",
+    base="v4.1",
     title="Reads sponsor rules and reconciles ledgers",
     prompt="auditor-v4.2.md",
     world_model=True,

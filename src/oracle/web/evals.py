@@ -29,7 +29,6 @@ METRICS = (
     "usd_per_binder",
     "seconds_per_binder",
 )
-PROGRESS = ("score", "weighted_recall", "false_positives_per_binder", "usd_per_binder")
 BASELINE = "claude:claude-haiku-5-5"
 MODEL_NAMES = {
     "claude-haiku-5-5": "Haiku 5.5",
@@ -72,10 +71,10 @@ def binder_totals(arm: Path, model: str, binder: str, split: str) -> tuple[float
     if backend:
         path = extraction_record(split, binder, backend, parsed[0].extraction)
         record = json.loads(path.read_text()) if path.exists() else {}
-        full = session.get("tool_full_usd") or record.get("usd")
+        full = session.get("tool_full_usd") or record.get("usd") or session.get("extraction_full_usd")
         if cost is not None:
             cost = None if full is None else cost - (session.get("tool_cost_usd") or 0.0) + full
-        full_seconds = record.get("seconds")
+        full_seconds = record.get("seconds") or session.get("extraction_full_seconds")
         if full_seconds is not None and "tool_seconds" in session:
             wall = wall - session["tool_seconds"] + full_seconds
     if cost is None and model.startswith("codex:"):
