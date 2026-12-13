@@ -94,7 +94,6 @@ RULES = (
         "ib.missing",
         STUDY,
         (match("protocol"), absent(match("ib"))),
-        requires_ind=True,
         message="No Investigator's Brochure found",
     ),
     Rule(
@@ -142,7 +141,6 @@ RULES = (
         "form1572.missing",
         STUDY,
         (study, absent(match("form"))),
-        requires_ind=True,
         message="IND study has no Form FDA 1572",
     ),
     Rule(
@@ -150,7 +148,6 @@ RULES = (
         STUDY,
         (match("form", path=path, signed=False),),
         (path,),
-        requires_ind=True,
         message="Form FDA 1572 is missing the investigator signature or date",
     ),
     Rule(
@@ -163,7 +160,6 @@ RULES = (
             absent(match("irb_identity", agrees=True)),
         ),
         (path, related),
-        requires_ind=True,
         message="Form FDA 1572 lists {name}. IRB approvals came from {irb_names}",
     ),
     Rule(
@@ -176,7 +172,6 @@ RULES = (
             Compare("!=", person, claimed),
         ),
         (path,),
-        requires_ind=True,
         message="Form FDA 1572 section 1 names {name}. {claimed_name} signed it",
     ),
     Rule(
@@ -188,7 +183,6 @@ RULES = (
             Compare("!=", person, claimed),
         ),
         (path, protocol_path),
-        requires_ind=True,
         message="Form FDA 1572 is for protocol {claimed_name}. The binder's protocol is {name}",
     ),
     Rule(
@@ -211,7 +205,6 @@ RULES = (
             absent(match("form_listing", subject=subject)),
         ),
         (path, related),
-        requires_ind=True,
         message="{name} is delegated as a sub-investigator and is missing from Form FDA 1572 section 6",
     ),
     Rule(
@@ -260,7 +253,6 @@ RULES = (
         "financial_disclosure.missing",
         subject,
         (investigator, absent(match("disclosure", subject=subject))),
-        requires_ind=True,
         message="No financial disclosure for investigator {name}",
     ),
     Rule(
@@ -385,7 +377,6 @@ RULES = (
             absent(match("listed_lab", subject=subject)),
         ),
         (path, form_path),
-        requires_ind=True,
         message="The protocol sends samples to {name}, which is not listed in Form 1572 section 4",
     ),
     Rule(

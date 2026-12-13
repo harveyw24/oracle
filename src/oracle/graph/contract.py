@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
+from oracle.definitions import requires_ind
+
 type Paths = tuple[str, ...]
 type Scalar = str | bool | int | date | Paths
 
@@ -48,9 +50,12 @@ class Rule:
     subject: str | Var
     clauses: tuple[Clause, ...]
     evidence: tuple[Var, ...] = ()
-    requires_ind: bool = False
     message: str = ""
     blocks_on: Var | None = None
+
+    @property
+    def requires_ind(self) -> bool:
+        return requires_ind(self.check)
 
 
 def match(kind: str, **fields: Scalar | Var) -> Match:

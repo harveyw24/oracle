@@ -39,7 +39,7 @@ def render_rule(rule: Rule) -> dict:
     extra = {
         field.name: jsonable(getattr(rule, field.name))
         for field in dataclass_fields(rule)
-        if field.name not in {"check", "subject", "clauses", "evidence", "requires_ind", "message", "blocks_on"}
+        if field.name not in {"check", "subject", "clauses", "evidence", "message", "blocks_on"}
     }
     spec = CHECKS[rule.check]
     return {
