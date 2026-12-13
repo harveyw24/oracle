@@ -45,6 +45,7 @@ function ontologyView(ontology, profileId, route, binders, runs) {
     const navigate = (next) => { location.hash = `#/ontology/binder/${encodeURIComponent(next.binder)}/${encodeURIComponent(next.source)}/${next.focus ? encodeURIComponent(next.focus) : ""}`; };
     return h("div", { class: "page ontology" }, head, tabs, h("section", { class: "run-card" }, binderPage(binders, runs, route, navigate)));
   }
+  const schema = schemaView(profile);
   return h("div", { class: "page ontology" }, head, tabs,
     h("nav", { class: "run-controls", "aria-label": "Requirement profile" }, ontology.profiles.map((row) => h("a", {
       href: `#/ontology/${row.id}`, class: `run-button ${row.id === profile.id ? "selected" : ""}`,
@@ -55,8 +56,10 @@ function ontologyView(ontology, profileId, route, binders, runs) {
         meta("Requirements checked", profile.catalog.counts.checked), meta("Planned", profile.catalog.counts.planned), meta("Classes", profile.schema.nodes.filter((n) => n.group !== "requirements").length),
         meta("Relations", profile.schema.relations.length), meta("Temporal constraints", profile.schema.temporal.length))),
     h("h2", { class: "run-section-title" }, "Schema"),
-    h("section", { class: "run-card" }, schemaView(profile)),
+    h("section", { class: "run-card" }, schema),
     referenceTables(profile, ontology),
+    h("h2", { class: "run-section-title" }, "Essential records coverage"),
+    h("section", { class: "run-card" }, schema.coverage),
   );
 }
 

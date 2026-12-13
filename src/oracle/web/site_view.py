@@ -97,6 +97,7 @@ RELATION_HOME = {
     "irba>consent": "irba",
     "f1572>irb": "f1572",
     "f1572>lab": "f1572",
+    "f1572>card": "f1572",
     "labcert>lab": "labcert",
     "ranges>lab": "ranges",
     "cal>asset": "cal",
@@ -120,7 +121,7 @@ ATTACH = {
     "planned.log_resignature": ("record", "delegation"),
     "planned.licensed_task_license": ("record", "proflic"),
     "planned.lab_director_qualification": ("record", "cv"),
-    "form1572.subinvestigator_not_listed": ("person",),
+    "form1572.subinvestigator_not_listed": ("relation", "f1572>card"),
     "planned.investigator_tasks_on_1572": ("person",),
     "identity.staff_name_mismatch": ("person",),
     "planned.lab_director_signature": ("person",),
@@ -287,7 +288,16 @@ class Board:
             return [self.anchor(scope, [n], self.subjects([n["id"]]), n.get("paths", [])) for n in self.of(target)]
         if scope == "record":
             return [a for pill in self.of(target) if (a := self.record_anchor(scope, pill, roles))]
-        return [self.relation_anchor(e, target) for e in self.edges.values() if e["etype"] == target]
+        return [
+            self.relation_anchor(e, target)
+            for e in self.edges.values()
+            if e["etype"] == target and self.fits_roles(e, roles)
+        ]
+
+    def fits_roles(self, edge: dict, roles: set[str]) -> bool:
+        cards = [self.nodes[i] for i in (edge["src"], edge["dst"]) if self.nodes[i]["kind"] == "card"]
+        held = [{card["slot"]} if "slot" in card else set(card["roles"]) for card in cards]
+        return not cards or not roles or any(roles & h for h in held)
 
     def record_anchor(self, scope: str, pill: dict, roles: set[str]) -> dict | None:
         edges = [e for e in self.edges.values() if pill["id"] in (e["src"], e["dst"]) and not e.get("arc")]
@@ -306,12 +316,14 @@ class Board:
         ends = [self.nodes[edge["src"]], self.nodes[edge["dst"]]]
         home = next(n for n in ends if n["key"] == RELATION_HOME[etype])
         other = next(n for n in ends if n is not home)
-        owners = [e["src"] for e in self.edges.values() if e.get("bus") and e["dst"] in (edge["src"], edge["dst"])]
+        owners = [n["id"] for n in ends if n["kind"] == "card"] or [
+            e["src"] for e in self.edges.values() if e.get("bus") and e["dst"] in (edge["src"], edge["dst"])
+        ]
         subjects = list(dict.fromkeys(owners)) or self.subjects([n["id"] for n in ends])
         anchor = self.anchor("relation", [home, other], subjects, edge.get("paths", []), concerns=owners)
         anchor["key"] = edge["id"]
         anchor["edges"] = [edge["id"]]
-        anchor["nodes"] = [*(n["id"] for n in ends), *anchor["concerns"]]
+        anchor["nodes"] = list(dict.fromkeys([*(n["id"] for n in ends), *anchor["concerns"]]))
         return anchor
 
     def anchor(self, scope: str, homes: list, subjects: list, evidence=(), concerns=()) -> dict:
@@ -476,6 +488,8 @@ def site_schema(profile: ProfileId) -> dict:
         board.node(key, "spine", key, col, label, doc=key in DOC_KEYS)
     board.nodes["task"]["label"] = "Delegable tasks"
     board.spine_edges()
+    for role in ("principal_investigator", "sub_investigator"):
+        board.edge("f1572", f"role:{role}", "lists", "f1572>card")
     for block in (f"blk:{g}" for g in ("investigators", "staff")):
         board.edge(f"{block}/training", "pv", "trained_on", "training>pv")
         board.edge(f"{block}/delegation", "task", "delegated", "delegation>task")
@@ -589,6 +603,7 @@ def add_person(board: Board, graph: dict, nodes: dict, out: dict, person: dict, 
         0,
         person["label"],
         roles=list(roles),
+        slot=slot["id"],
         sub=slot["label"] if slot["id"] != "other" else "no role slot",
     )
     keys = [k for k in GROUP_PILLS[group] if k != "proflic" or slot["id"] in ("nurse", "pharmacist")]
@@ -687,7 +702,8 @@ def spine(board: Board, graph: dict, nodes: dict, out: dict) -> None:
         if e["rel"] == "acknowledges":
             board.edge(e["source"], e["target"], "acknowledges", "irba>pv:ack", paths=e["evidence"])
     for form in board.of("f1572"):
-        for target in board.of("lab") + board.of("irb"):
+        investigators = [n for n in board.nodes.values() if n["kind"] == "card" and n.get("slot") == "sub_investigator"]
+        for target in board.of("lab") + board.of("irb") + investigators:
             if f"{form['id']}>{target['id']}" not in board.edges and form["state"] == "ok":
                 board.edge(form["id"], target["id"], "lists", f"f1572>{target['key']}", absent=True, paths=[])
     for section in board.sections:

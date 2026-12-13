@@ -89,7 +89,7 @@ def test_ontology_lists_kinds_rules_and_term_mapping():
     assert missing_ib["tier"] == CHECKS["ib.missing"].tier.name and missing_ib["reads"] == ["ib", "protocol"]
     assert [clause["type"] for clause in missing_ib["clauses"]] == ["match", "absent"]
     assert missing_ib["clauses"][1]["clauses"][0]["text"] == "ib()"
-    assert missing_ib["source"].endswith("#38-investigators-brochure-acknowledgement")
+    assert missing_ib["source"].startswith("21 CFR 312.55")
     expired = next(rule for rule in ind["rules"] if rule["check"] == "license.expired")
     assert "?expires < ?activation" in [clause["text"] for clause in expired["clauses"]]
     license_kind = next(kind for kind in ind["records"] if kind["kind"] == "local_license")

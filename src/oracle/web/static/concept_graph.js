@@ -186,9 +186,10 @@ function drawBoard(board, ui, hooks) {
   return { root, view, layout };
 }
 
-function cardSummary(n, board) {
-  const mine = board.chips.filter((c) => c.nodes.includes(n.id) && !c.planned && c.status !== "na");
-  if (board.mode === "schema") return { text_: `${mine.length} checks`, fill: "#eef1f5", stroke: "#a8b1be", text: "#3d4a5a" };
+function nodeSummary(n, board) {
+  const mine = board.chips.filter((c) => (n.kind === "card" ? c.nodes.includes(n.id) : c.home === n.id) && !c.planned && c.status !== "na");
+  if (!mine.length && n.kind !== "card") return null;
+  if (board.mode === "schema") return { text_: `${mine.length} check${mine.length === 1 ? "" : "s"}`, fill: "#fff", stroke: "#a8b1be", text: "#3d4a5a" };
   const bad = mine.filter((c) => c.status === "violated").length, ok = mine.filter((c) => c.status === "satisfied").length;
   return { text_: `${bad} ✗  ${ok} ✓`, fill: bad ? RED : "#e4f2e9", stroke: bad ? RED : "#2e7d4f", text: bad ? "#fff" : "#1d5a37" };
 }
@@ -199,7 +200,7 @@ function drawNode(n, p, board, ui, bad, dim, violated, hooks) {
   const dark = n.kind === "spine" && (study || facility) && n.state !== "missing";
   const fill = n.state === "missing" || n.kind === "card" ? "#fff" : dark ? (study ? "#2f6f9f" : "#2f7d5b") : "#eef1f5";
   const stroke = bad ? RED : n.kind === "card" ? "#c2591b" : dark ? fill : "#a8b1be";
-  const badge = n.kind === "card" ? cardSummary(n, board) : null;
+  const badge = nodeSummary(n, board);
   const badgeW = badge ? Math.max(22, textWidth(badge.text_, 9, 700) + 10) : 0;
   const tx = p.x + (n.kind === "card" ? 10 : 6);
   return svg("g", { class: `cg-node${dim ? " dim" : ""}${selected ? " selected" : ""}`, onclick: (ev) => { ev.stopPropagation(); hooks.pick(n.id, true); } },
@@ -225,7 +226,7 @@ function drawChip(item, x, y, board, ui, near, hooks) {
     svg("title", {}, title));
 }
 
-const STATUS = { violated: [RED, "Violated"], satisfied: ["#2e7d4f", "Satisfied"], planned: ["#5c6877", "Planned, not checked yet"], na: ["#8795a8", "Not applicable"], schema: ["#2f6f9f", "Checked by a rule"] };
+const STATUS = { violated: [RED, "Violated"], satisfied: ["#2e7d4f", "Satisfied"], planned: ["#5c6877", "Planned, not checked yet"], na: ["#8795a8", "Not applicable"], schema: ["#2f6f9f", "Checked"] };
 const SCOPE_TEXT = { record: "on a record", entity: "on an entity", person: "on the person", relation: "on a relation" };
 const STATUS_ORDER = ["violated", "satisfied", "schema", "planned", "na"];
 const TIER_TEXT = { P0: "Blocks use", P1: "Blocks activation", P2: "Needs correction", P3: "Monitor" };
@@ -235,6 +236,17 @@ const REL = {
   inventories: ["inventories", "inventoried by"], signs: ["signs", "signed by"], acknowledges: ["acknowledges", "acknowledged by"], trained_on: ["trained on", "training recorded by"],
   trained: ["has training record", "training record of"], delegated: ["delegated", "delegated to"], holds: ["holds", "held by"], before: ["must precede", "must follow"],
 };
+
+const CITATION_KIND = { regulation: ["Regulation", "#1f4e79"], guideline: ["Guideline", "#2f7d5b"], policy: ["Policy", "#7b4fa0"], practice: ["Practice", "#8a6d3b"] };
+
+function citationList(sources) {
+  return h("div", { class: "cg-cites" }, (sources ?? []).map((c) => {
+    const [word, color] = CITATION_KIND[c.kind] ?? ["Source", "#6b7a8c"];
+    return h("a", { class: "cg-cite", href: c.url, target: "_blank", rel: "noreferrer" },
+      h("span", { class: "cg-kind", style: `background:${color}` }, word),
+      h("span", { class: "cg-cite-text" }, h("strong", {}, c.title), c.locator ? h("span", { class: "small muted" }, ` · ${c.locator}`) : null));
+  }), h("p", { class: "small muted" }, "Regulations bind; guidelines are ICH or FDA guidance; policies bind a funder's or sponsor's trials; practice is a published audit finding or convention with no rule behind it."));
+}
 
 function kindOf(n, mode) {
   if (n.kind === "card") return [mode === "schema" ? "Role" : "Person", "#c2591b"];
@@ -255,6 +267,7 @@ function nodeButton(n, board, hooks) {
 }
 
 function statusTag(status) {
+  if (status === "schema") return null;
   const [color, word] = STATUS[status] ?? STATUS.na;
   return h("span", { class: "cg-status", style: `color:${color};border-color:${color}` }, word);
 }
@@ -304,7 +317,7 @@ function chipDetail(chip, board, nodes, hooks) {
     chip.findings?.length ? section("What the binder shows", chip.findings.map((f) => h("div", { class: "cg-finding" }, h("div", {}, f.message), f.documents.length ? h("div", { class: "small muted" }, `Evidence: ${f.documents.join(", ")}`) : null))) : null,
     section("Constrains", h("div", { class: "cg-chips" }, chip.nodes.filter((id) => nodes.has(id)).map((id) => nodeButton(nodes.get(id), board, hooks)))),
     section(code.length ? "Rule" : "Rule (not codified yet)", code.length ? code.map((text) => h("pre", { class: "cg-code" }, text)) : h("p", { class: "small muted" }, "Planned: shown in the schema but no rule checks it yet.")),
-    section("Source", sourceLink(chip.source)),
+    section("Sources", citationList(chip.source)),
   ];
 }
 
@@ -534,9 +547,11 @@ const defaultUi = () => ({ pillDocs: true, studyDocs: true, planned: true, viola
 
 function schemaView(profile) {
   const board = profile.board, d = board.defaults, graph = boardView(board, defaultUi());
-  return h("div", {},
+  const view = h("div", {},
     h("p", { class: "small muted" }, `${board.counts.checked} requirements are checked and ${board.counts.planned} are planned. ${board.placement} (⇄ marks a relation requirement). Each chip carries its time window (warning ${d.warning_days} days, CV ${d.cv_max_age_months} months, GCP ${d.gcp_validity_months} months). Chip colour is the tier. Scroll to zoom and drag to pan. Click a chip for its statement, rule and source, or a node for its relations and requirements. The Code tab shows the rules as written.`),
-    graph, coverageTable(board, graph));
+    graph);
+  view.coverage = coverageTable(board, graph);
+  return view;
 }
 
 const COVERAGE_COLOR = { checked: "#2e7d4f", modeled: "#2f6f9f", not_generated: "#b7791f", out_of_scope: "#8795a8" };
@@ -569,7 +584,7 @@ function coverageTable(board, graph) {
   const filters = h("div", { class: "cg-cov-filters" }, pick("all", `All (${Object.values(cov.counts).reduce((a, b) => a + b, 0)})`), Object.entries(cov.labels).map(([status, label]) => pick(status, `${label} (${cov.counts[status]})`)));
   filters.firstChild.classList.add("selected");
   render();
-  return h("section", { class: "cg-coverage" }, h("h4", {}, "Essential records coverage"),
+  return h("section", { class: "cg-coverage" },
     h("p", { class: "small muted" }, "Every row of the ICH E6(R3) Appendix C Essential Records Table (16 June 2026 consolidated text, pp.79-81), plus two US IND forms. * marks records that should be in place before the trial starts. Coverage lives in src/oracle/graph/essential_records.py."),
     filters, body);
 }

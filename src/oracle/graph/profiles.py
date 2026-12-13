@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from oracle.binder import Binder, protocol_key
 from oracle.documents import DocType, Document, Form1572, Protocol
+from oracle.graph.citations import citation_text
 from oracle.graph.contract import Rule
 from oracle.graph.requirements import RULES
 
@@ -23,27 +24,7 @@ TMF_TERMS: dict[DocType, tuple[str, ...]] = {
     DocType.LAB_CERTIFICATE: ("C207194",),
     DocType.LAB_NORMAL_RANGES: ("C71474",),
 }
-
-STRUCTURE = "docs/research/verified/ebinder-structure.md"
-FAILURES = "docs/research/verified/failure-modes.md"
-FDA_1572 = "https://www.fda.gov/media/78830/download"
 IND_NUMBER = re.compile(r"(?:IND(?:\s+(?:no\.?|number))?\s*[#:\-]?\s*)?(\d+|\d{1,3}(?:,\d{3})+)", re.I)
-SOURCES = {
-    "irb": f"{STRUCTURE}#35-irb-approval-central-irb",
-    "protocol": f"{STRUCTURE}#37-protocol-title-page-and-investigator-signature-page",
-    "form1572": FDA_1572,
-    "pi": f"{STRUCTURE}#31-form-fda-1572-s2--form-s3--faq-s9--31253c",
-    "ib": f"{STRUCTURE}#38-investigators-brochure-acknowledgement",
-    "cv": f"{STRUCTURE}#33-investigator-cv",
-    "license": f"{STRUCTURE}#34-state-medical-license-and-verification-printout",
-    "financial_disclosure": "https://www.fda.gov/media/85293/download",
-    "delegation": f"{STRUCTURE}#311-delegation-of-authority-log-nidcr-dor-v50-s20",
-    "training": f"{STRUCTURE}#319-validity-quick-table",
-    "lab": f"{FAILURES}#1-ranked-taxonomy-of-failure-modes",
-    "document": f"{FAILURES}#1-ranked-taxonomy-of-failure-modes",
-    "identity": f"{FAILURES}#1-ranked-taxonomy-of-failure-modes",
-    "equipment": f"{STRUCTURE}#316-equipment-calibration-and-maintenance",
-}
 
 
 class ProfileId(StrEnum):
@@ -124,4 +105,4 @@ def select_profile(documents: list[Document], choice: ProfileId) -> ProfileSelec
 
 
 def requirement_source(check: str) -> str:
-    return SOURCES[check.split(".", 1)[0]]
+    return citation_text(check)

@@ -69,7 +69,7 @@ def test_graph_audit_selects_profile_from_protocol_and_defers_missing_checks_for
     finding = next(rec for rec in report["recommendations"] if rec["check"] == "protocol.signature_missing")
     assert finding["evidence"] == ["Arbitrary folder/record.pdf"]
     assert finding["action"] == ACTIONS["protocol.signature_missing"]
-    assert "ebinder-structure" in finding["requirement_source"]
+    assert "Annex 1, section 2.5.1" in finding["requirement_source"]
     assert any(rec["check"] == "form1572.missing" for rec in report["recommendations"])
 
     (tmp_path / "unreadable.pdf").write_bytes(b"invalid PDF")

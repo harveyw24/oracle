@@ -9,8 +9,9 @@ from dataclasses import dataclass
 from oracle.context import AuditContext
 from oracle.documents import INVESTIGATOR_TASKS, TASKS, Role
 from oracle.findings import CHECKS, Tier
+from oracle.graph.citations import citation_payload
 from oracle.graph.concepts import gate
-from oracle.graph.profiles import FAILURES, PROFILES, ProfileId, requirement_source
+from oracle.graph.profiles import PROFILES, ProfileId
 from oracle.graph.requirements import RULES
 
 DEFAULTS = AuditContext.model_fields
@@ -650,7 +651,6 @@ def gate_of(entry: Entry) -> str:
 
 def payload(entry: Entry, profile: ProfileId) -> dict:
     ind_only = entry.condition == "IND studies" or bool(entry.checks) and all(IND_ONLY[c] for c in entry.checks)
-    source = requirement_source(entry.checks[0]) if entry.checks else f"{FAILURES}#1-ranked-taxonomy-of-failure-modes"
     return {
         "id": entry.id,
         "group": entry.group,
@@ -663,7 +663,7 @@ def payload(entry: Entry, profile: ProfileId) -> dict:
         "window": entry.window,
         "tier": tier_of(entry).name,
         "checks": list(entry.checks),
-        "source": source,
+        "source": citation_payload(entry.id),
         "fm": [f"FM {n}" for n in entry.fm],
         "status": entry.status,
         "applicable": PROFILES[profile].under_ind or not ind_only,
