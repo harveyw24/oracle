@@ -35,6 +35,7 @@ from oracle.documents import (
 )
 from oracle.synth.longform import consent, cv, investigator_brochure, irb_letter, other, protocol
 from oracle.synth.pdf import BODY, H1, H2, SMALL, Renderer, grid, kv, para
+from oracle.synth.startup import RENDERERS as STARTUP_RENDERERS
 from oracle.synth.world import World
 
 CLIA_TITLES = {
@@ -360,6 +361,7 @@ RENDERERS = {
     EquipmentInventory: equipment_inventory,
     EquipmentCalibration: equipment_calibration,
     Other: other,
+    **STARTUP_RENDERERS,
 }
 
 

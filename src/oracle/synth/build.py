@@ -4,34 +4,53 @@ import random
 from datetime import timedelta
 
 from oracle.documents import (
+    SYSTEM_TASKS,
+    Advertisement,
+    Agreement,
+    CertificateOfAnalysis,
     ConsentForm,
     CurriculumVitae,
+    DataToolSample,
     DelegationEntry,
     DelegationLog,
     Document,
     EquipmentCalibration,
     EquipmentInventory,
     EquipmentKind,
+    FinancialArrangement,
     FinancialDisclosure,
     Form1572,
     GcpCertificate,
+    IndAcknowledgment,
+    InsuranceStatement,
     InventoryItem,
     InvestigatorBrochure,
+    IpHandlingInstructions,
+    IpLabel,
     IrbDetermination,
     IrbLetter,
     IrbReview,
+    IrbRoster,
     LabCertificate,
     LabNormalRanges,
     MedicalLicense,
+    MonitoringReport,
     NamedSite,
     Other,
+    ParticipantMaterial,
     Protocol,
     ProtocolSignaturePage,
     Role,
+    ShipmentLine,
+    ShipmentRecord,
     Signature,
     SponsorRequirements,
+    SystemManual,
+    SystemTrainingEntry,
+    SystemTrainingLog,
     TrainingEntry,
     TrainingLog,
+    UnblindingProcedure,
 )
 from oracle.synth.layouts import LAYOUTS, slug
 from oracle.synth.world import ROLE_CREDENTIAL, World
@@ -51,6 +70,7 @@ NOISE: dict[str, list[str]] = {
     "Confidentiality Agreement": ["Confidentiality_Agreement", "CDA_Signed"],
     "SIV Confirmation Letter": ["SIV_Confirmation_Letter", "Visit_Confirmation"],
 }
+TYPED_NOISE = ("SIV Report", "IRB Registration and Roster", "IP Shipment Notice")
 CORE_NOISE = ["SIV Report", "IRB Registration and Roster", "Sponsor Welcome Letter"]
 
 
@@ -59,7 +79,8 @@ def noise_documents(w: World) -> list[tuple[str, str]]:
     pick = random.Random(f"{w.seed}:noise")
     optional = [name for name in NOISE if name not in CORE_NOISE]
     chosen = CORE_NOISE + pick.sample(optional, k=pick.randint(3, 6))
-    return [(name, pick.choice(NOISE[name])) for name in NOISE if name in chosen]
+    typed = TYPED_NOISE if w.records else ()
+    return [(name, pick.choice(NOISE[name])) for name in NOISE if name in chosen and name not in typed]
 
 
 def signed(name: str, day) -> Signature:
@@ -340,4 +361,252 @@ def build(world: World, layout: str) -> list[Document]:
     for kind in sorted(logs.keys() & {a.kind for a in w.assets}):
         name = logs[kind]
         add("other", Other(description=name.replace("_", " ")), name=name)
+    if w.records:
+        docs += startup_documents(w, layout)
+    return docs
+
+
+def startup_documents(w: World, layout: str) -> list[Document]:
+    """The Appendix C start-up records. Staff-dependent facts are read from the world as it stands after defects."""
+    paths, plan = LAYOUTS[layout], w.records
+    docs: list[Document] = []
+    rng = random.Random(f"{w.seed}:startup-records")
+
+    def add(slot: str, name: str, facts) -> None:
+        docs.append(Document(path=paths[slot].format(name=name), facts=facts))
+
+    initial = w.approval(IrbReview.INITIAL).letter_date
+    number = w.protocol_number
+    manager = w.sponsor_contacts["clinical_operations_manager"]
+    monitor = w.sponsor_contacts["clinical_research_associate"]
+
+    add(
+        "roster",
+        "IRB_Membership_Roster",
+        IrbRoster(irb_name=w.irb_name, effective_date=plan.roster_effective, members=plan.irb_members),
+    )
+    crf_forms = ["Demographics", "Medical history", "Vital signs", "Hematology and chemistry", "Adverse events"]
+    crf_forms += ["12-lead ECG"] if "ecg" in w.procedures else []
+    crf_forms += ["Concomitant medications", "Study drug administration", "Randomization"]
+    for kind, name, forms in (
+        ("Case report form", "Sample_CRF", crf_forms),
+        ("Participant questionnaire", "Sample_Symptom_Questionnaire", ["Symptom questionnaire"]),
+    ):
+        add(
+            "tool",
+            name,
+            DataToolSample(
+                protocol_number=number,
+                tool_kind=kind,
+                protocol_version=plan.crf_protocol_version,
+                version="1.0",
+                version_date=plan.crf_date,
+                forms=forms,
+            ),
+        )
+    add(
+        "pmat",
+        "Participant_Study_Drug_Instructions",
+        ParticipantMaterial(
+            protocol_number=number,
+            title="Instructions for Taking and Storing Your Study Drug",
+            version="1.0",
+            version_date=plan.material_date,
+            irb_approval_stamp_date=initial,
+        ),
+    )
+    add(
+        "ad",
+        f"Recruitment_{plan.ad_medium.replace(' ', '_')}_v1.0",
+        Advertisement(
+            protocol_number=number,
+            medium=plan.ad_medium,
+            version="1.0",
+            version_date=plan.ad_version_date,
+            irb_approval_stamp_date=initial,
+        ),
+    )
+    add(
+        "budget",
+        "Study_Budget_and_Payment_Terms",
+        FinancialArrangement(
+            protocol_number=number,
+            sponsor=w.sponsor,
+            institution=w.site_name,
+            budget_date=plan.budget_date,
+            per_participant_usd=plan.per_participant_usd,
+            startup_fee_usd=plan.startup_fee_usd,
+            payment_terms="Net 45 days from receipt of invoice",
+        ),
+    )
+    add(
+        "insurance",
+        "Clinical_Trial_Insurance_Certificate",
+        InsuranceStatement(
+            protocol_number=number,
+            insured=w.sponsor,
+            insurer=plan.insurer,
+            policy_number=plan.policy_number,
+            issued_date=plan.insurance_issued,
+            coverage_start=plan.insurance_start,
+            coverage_end=plan.insurance_end,
+            per_occurrence_limit_usd=plan.insurance_limit_usd,
+        ),
+    )
+    official = f"{w.faker.first_name()} {w.faker.last_name()}"
+    add(
+        "agreement",
+        "Clinical_Trial_Agreement_Executed",
+        Agreement(
+            kind="clinical_trial_agreement",
+            title="Clinical Trial Agreement",
+            protocol_number=number,
+            parties=[w.sponsor, w.site_name],
+            effective_date=plan.cta_executed,
+            institution_signature=signed(official, plan.cta_executed),
+            counterparty_signature=signed(manager, plan.cta_executed),
+        ),
+    )
+    add(
+        "agreement",
+        "IRB_Services_Agreement",
+        Agreement(
+            kind="service_provider_agreement",
+            title="IRB Services and Reliance Agreement",
+            protocol_number=number,
+            parties=[w.site_name, w.irb_name],
+            effective_date=plan.service_agreement,
+            institution_signature=signed(official, plan.service_agreement),
+            counterparty_signature=signed(f"{w.faker.first_name()} {w.faker.last_name()}", plan.service_agreement),
+        ),
+    )
+    refrigerated = EquipmentKind.REFRIGERATOR in w.required_equipment
+    add(
+        "pharmacy",
+        "Pharmacy_Manual",
+        IpHandlingInstructions(
+            protocol_number=number,
+            version="1.0",
+            version_date=plan.pharmacy_manual_date,
+            storage="2-8 °C, refrigerated" if refrigerated else "15-25 °C, controlled room temperature",
+        ),
+    )
+    add(
+        "unblind",
+        "Emergency_Unblinding_Procedure",
+        UnblindingProcedure(
+            protocol_number=number,
+            version="1.0",
+            version_date=plan.unblinding_date,
+            method="Emergency unblinding in the IRT",
+            emergency_phone=f"1-800-555-{rng.randint(1000, 9999)}",
+        ),
+    )
+    for system in SYSTEM_TASKS:
+        add(
+            "sysmanual",
+            f"{system}_User_Manual",
+            SystemManual(protocol_number=number, system=system, version="1.0", version_date=plan.system_manual_date),
+        )
+    rows = []
+    for p in w.people:
+        for system, tasks in SYSTEM_TASKS.items():
+            if set(tasks) & set(p.tasks):
+                rows.append(
+                    SystemTrainingEntry(
+                        name=p.name,
+                        system=system,
+                        training_date=min(p.delegation_start, *(day for _, day in p.trainings)),
+                        access_granted_date=p.delegation_start,
+                    )
+                )
+    add("systrain", "System_Training_Log", SystemTrainingLog(protocol_number=number, entries=rows))
+
+    def received(ship, task) -> tuple:
+        day = ship + timedelta(days=1)
+        while day <= w.as_of:
+            if holders := w.on_duty(day, task):
+                return day, holders[0].formal
+            day += timedelta(days=1)
+        return None, None
+
+    shipments = (
+        ("investigational_product", "IP_Shipment_Receipt", plan.ip_ship_date, "M", "Study drug kits"),
+        (
+            "trial_materials",
+            "Study_Supplies_Shipment_Receipt",
+            plan.materials_ship_date,
+            "I",
+            "Laboratory kits and supplies",
+        ),
+    )
+    for kind, name, ship, task, item in shipments:
+        day, who = received(ship, task)
+        add(
+            "shipment",
+            name,
+            ShipmentRecord(
+                kind=kind,
+                protocol_number=number,
+                shipment_id=f"SHP-{rng.randint(100000, 999999)}",
+                carrier=plan.carrier,
+                ship_date=ship,
+                received_date=day,
+                received_by=who,
+                temperature_within_range=True,
+                lines=[
+                    ShipmentLine(
+                        item=item,
+                        lot=plan.lot if kind == "investigational_product" else None,
+                        quantity=rng.choice([24, 36, 48]),
+                        expiry_date=plan.lot_expiry,
+                    )
+                ],
+            ),
+        )
+    add(
+        "coa",
+        "Certificate_of_Analysis",
+        CertificateOfAnalysis(lot=plan.lot, release_date=plan.coa_release, expiry_date=plan.lot_expiry),
+    )
+    add(
+        "label",
+        "IP_Container_Label_Sample",
+        IpLabel(protocol_number=number, version_date=plan.label_date, caution_statement=bool(w.ind_number)),
+    )
+    if w.ind_number:
+        add(
+            "indack",
+            "FDA_IND_Acknowledgment",
+            IndAcknowledgment(
+                ind_number=w.ind_number,
+                received_date=plan.ind_received,
+                letter_date=plan.ind_letter,
+                may_proceed_date=plan.ind_may_proceed,
+            ),
+        )
+    add(
+        "monrep",
+        "Site_Selection_Visit_Report",
+        MonitoringReport(
+            kind="site_selection",
+            protocol_number=number,
+            visit_date=plan.site_selection_visit,
+            report_date=plan.site_selection_report,
+            monitor=monitor,
+            attendees=[w.pi_on(plan.site_selection_visit).formal, w.person(Role.COORDINATOR).formal],
+        ),
+    )
+    add(
+        "monrep",
+        "Site_Initiation_Visit_Report",
+        MonitoringReport(
+            kind="initiation",
+            protocol_number=number,
+            visit_date=w.siv_date,
+            report_date=plan.initiation_report,
+            monitor=monitor,
+            attendees=[p.formal for p in w.people if any(day == w.siv_date for _, day in p.trainings)],
+        ),
+    )
     return docs
