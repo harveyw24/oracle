@@ -21,8 +21,13 @@ BASE_TOOLS = (
 )
 
 
+LATER_FIELDS = {"catalog", "report", "max_session_usd", "max_corrections", "request_limit", "timeout_seconds"}
+
+
 @dataclass(frozen=True)
 class AgentVersion:
+    """A limit left as None takes the caller's default, as every version before v5 did; a set limit is a ceiling."""
+
     name: str
     prompt: str
     world_model: bool
@@ -39,6 +44,12 @@ class AgentVersion:
     changes: tuple[str, ...] = ()
     title: str = ""
     base: str | None = None
+    catalog: bool | None = None
+    report: str | None = None
+    max_session_usd: float | None = None
+    max_corrections: int | None = None
+    request_limit: int | None = None
+    timeout_seconds: int | None = None
 
     @property
     def parent(self) -> str | None:
@@ -51,20 +62,21 @@ class AgentVersion:
         return f"v{number - 1}" if number > 1 else None
 
     def instructions(self) -> str:
-        text = (PROMPTS / self.prompt).read_text().strip()
+        text = (PROMPTS / self.prompt).read_text().strip().replace("{max_issues}", str(self.max_issues))
         if not self.world_model:
             return text
         from oracle.ontology.render import render
 
-        return f"{text}\n\n{render()}"
+        return f"{text}\n\n{render(catalog=self.catalog)}"
 
     def manifest(self) -> dict:
-        """JSON-shaped, so it compares equal to the copy a run directory stored."""
+        """JSON-shaped, so it compares equal to the copy a run directory stored. Fields added after v4.2 appear only
+        when set, so earlier versions' manifests are unchanged."""
         return {
             **{
                 key: list(value) if isinstance(value, tuple) else value
                 for key, value in asdict(self).items()
-                if key != "base"
+                if key != "base" and not (key in LATER_FIELDS and value is None)
             },
             "parent": self.parent,
             "models": dict(self.models),
@@ -218,7 +230,67 @@ V4_2 = AgentVersion(
     ),
 )
 
-AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2)}
+V5 = AgentVersion(
+    name="v5",
+    base="v4.2",
+    title="One prioritized report, scoped to anything that slows or endangers the trial",
+    prompt="auditor-v5.md",
+    world_model=True,
+    catalog=False,
+    tools=V3.tools,
+    skills=("triage", "correct-extraction", "review", "prioritize", "verify-draft", "cite-evidence"),
+    verify="in-loop",
+    cite=True,
+    extraction="v4",
+    max_issues=40,
+    reinstate=True,
+    strict_rejections=True,
+    report="prioritized",
+    max_session_usd=3.0,
+    max_corrections=12,
+    request_limit=60,
+    timeout_seconds=900,
+    changes=(
+        "Prompt v5: scope is anything that would block, slow or endanger the trial, such as a credential expiring"
+        " during the study, most severe first. Skills are renamed workflows; the guided review becomes a method (read"
+        " sponsor and other-typed documents as rules, look up requirements with get_requirements and inspect_entity,"
+        " compare). Per-document requirement facts, the conditional-requirements principle and uncited conventions are"
+        " removed; a ripple-effect principle asks for the root cause and the downstream issues it causes.",
+        "World model: render(catalog=False), the new ontology render without the requirement catalog.",
+        "One prioritized report: the agent tiers its own issues P0-P3 by the world model's criteria and orders check"
+        " findings and its own issues together. Code orders by tier (check findings keep their catalog tier), keeps the"
+        " agent's order within a tier, puts reinstated findings at the end of their tier, and caps from the bottom.",
+        "Answer schema adds overview, total_found and truncated; issues carry a tier instead of a severity. Up to 40.",
+        "A failed session (budget, timeout, invalid or missing output) falls back to the ranked run_checks findings,"
+        " marked agent_incomplete with the error.",
+        "Limits on the version: $3 per session, 12 corrections, 60 model requests, 900 s.",
+    ),
+)
+
+V5_1 = AgentVersion(
+    name="v5.1",
+    base="v5",
+    title="World model with the requirement catalog",
+    prompt="auditor-v5.md",
+    world_model=True,
+    catalog=True,
+    tools=V5.tools,
+    skills=V5.skills,
+    verify="in-loop",
+    cite=True,
+    extraction="v4",
+    max_issues=40,
+    reinstate=True,
+    strict_rejections=True,
+    report="prioritized",
+    max_session_usd=3.0,
+    max_corrections=12,
+    request_limit=60,
+    timeout_seconds=900,
+    changes=("World model: render(catalog=True), which adds the requirement catalog to the rendered ontology.",),
+)
+
+AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1)}
 RENAMED = {"v3-pass": "v3.2"}
 PRODUCTION = "v4.2"
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}

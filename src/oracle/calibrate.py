@@ -60,6 +60,7 @@ MAX_SESSION_SECONDS = 15 * 60
 CONCURRENCY = 4
 LOCAL_OUTPUT_BUDGETS = ((2400, 16384), (4800, 24576), (9600, 32768))
 MAX_FINDINGS = 20
+NATIVE_MAX_ISSUES = 40
 
 
 def task_text(limit: int) -> str:
@@ -122,9 +123,9 @@ class Budget:
         self.limit, self.spent, self.reserved, self.session_cap = limit, spent, 0.0, session_cap
         self.lock = threading.Lock()
 
-    def reserve(self) -> float | None:
+    def reserve(self, ceiling: float | None = None) -> float | None:
         with self.lock:
-            cap = min(self.session_cap, self.limit - self.spent - self.reserved)
+            cap = min(self.session_cap, ceiling or self.session_cap, self.limit - self.spent - self.reserved)
             if cap < min(self.MIN_SESSION_USD, self.session_cap):
                 return None
             self.reserved += cap
@@ -152,10 +153,10 @@ def captured_turn(stage: str, model: str, request: dict, response: dict) -> Mode
     return {"stage": stage, "model": model, "input_kind": "captured", "input": request, "output": response}
 
 
-def prompt_for(truth: Truth) -> str:
+def prompt_for(truth: Truth, limit: int = MAX_FINDINGS) -> str:
     return (
         f"Today's date: {truth.as_of.isoformat()}\n"
-        f"Planned site activation date: {truth.activation_date.isoformat()}\n\n{TASK}"
+        f"Planned site activation date: {truth.activation_date.isoformat()}\n\n{task_text(limit)}"
     )
 
 
@@ -365,7 +366,7 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
         task_text(version.max_issues),
         effort=effort or None,
         max_usd=max_usd,
-        timeout=MAX_SESSION_SECONDS,
+        timeout=version.timeout_seconds or MAX_SESSION_SECONDS,
         version=version,
     )
     if session["error"] and not session["findings"]:
@@ -438,9 +439,12 @@ def price(argv: list[str]) -> None:
             print(f"{binder_dir.name} ${priced['usd']:.4f} {priced['seconds']}s", flush=True)
 
 
-def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX_SESSION_USD) -> dict:
+def run_session(
+    model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX_SESSION_USD, max_issues: int = MAX_FINDINGS
+) -> dict:
+    """max_issues is the limit a native auditor is asked for; an agent version states its own."""
     started = time.monotonic()
-    prompt = prompt_for(truth)
+    prompt = prompt_for(truth, max_issues)
     source = binder_dir / "binder"
     if parse_spec(model):
         return run_agent_session(model, binder_dir, truth, max_usd)
@@ -627,6 +631,7 @@ def calibrate_one(
     judge: LLM | None,
     budget: Budget,
     review_extras: bool = False,
+    max_issues: int = MAX_FINDINGS,
 ) -> None:
     if stop.is_set():
         return
@@ -634,19 +639,21 @@ def calibrate_one(
     session_file, judge_file = out / f"{binder_dir.name}.session.json", out / f"{binder_dir.name}.judge.json"
     try:
         if judge is None and not session_file.exists():
-            priced = (parsed[1] if (parsed := parse_spec(model)) else model).startswith("claude:")
-            cap = budget.reserve() if priced else MAX_SESSION_USD
+            parsed = parse_spec(model)
+            priced = (parsed[1] if parsed else model).startswith("claude:")
+            limit = parsed[0].max_issues if parsed else max_issues
+            cap = budget.reserve(parsed and parsed[0].max_session_usd) if priced else MAX_SESSION_USD
             if cap is None:
                 raise BudgetExceeded(f"run spend cap ${budget.limit:.2f} reached before {model} {binder_dir.name}")
             cost = 0.0
             try:
-                session = run_session(model, binder_dir, load_truth(binder_dir), cap)
+                session = run_session(model, binder_dir, load_truth(binder_dir), cap, max_issues)
                 if graph := session.pop("graph_trace", None):
                     write_json(out / f"{binder_dir.name}.graph.json", graph)
                 if results := session.pop("tool_results_full", None):
                     write_json(out / f"{binder_dir.name}{SIDECAR_SUFFIX}", results)
                 session["findings_returned"] = len(session["findings"])
-                session["findings"] = session["findings"][:MAX_FINDINGS]
+                session["findings"] = session["findings"][:limit]
                 cost = session.get("cost_usd") or 0.0
                 write_json(session_file, session)
             finally:
@@ -953,6 +960,12 @@ def main() -> None:
         help="run-wide cap on priced (claude:) auditor sessions, including sessions already in the run directory",
     )
     parser.add_argument("--session-usd", type=float, default=MAX_SESSION_USD, help="hard cap per priced session")
+    parser.add_argument(
+        "--max-issues",
+        type=int,
+        default=NATIVE_MAX_ISSUES,
+        help="issue limit asked of native auditors; agent versions state their own",
+    )
     args = parser.parse_args()
 
     models = list(dict.fromkeys(model.strip() for model in args.models.split(",")))
@@ -983,7 +996,8 @@ def main() -> None:
     if any(model.endswith(PLUGIN_SUFFIX) and not model.startswith("claude:") for model in models):
         parser.error(f"{PLUGIN_SUFFIX} applies only to claude: models")
     conditions = plugin_conditions(models)
-    prompt_contract = [TASK, DIRECTORY_INPUT, CODEX_DIRECTORY_INPUT, FINDINGS_SCHEMA, GRADING_CONTRACT]
+    task = task_text(args.max_issues)
+    prompt_contract = [task, DIRECTORY_INPUT, CODEX_DIRECTORY_INPUT, FINDINGS_SCHEMA, GRADING_CONTRACT]
     keys = {binder.name: answer_key(load_truth(binder), load_world(binder)) for binder in dirs}
     manifest = {
         "protocol": "contextual-directory-grounded-grading-v1",
@@ -991,6 +1005,7 @@ def main() -> None:
         **({"dataset": found} if (found := freeze.dataset(args.data)) else {}),
         "models": models,
         "judge": args.judge,
+        "max_issues": args.max_issues,
         **({"plugin_conditions": conditions} if conditions else {}),
         **({"agents": agents} if (agents := agent_manifest(models)) else {}),
         "local_output_budgets": [list(setting) for setting in LOCAL_OUTPUT_BUDGETS],
@@ -1008,7 +1023,7 @@ def main() -> None:
         },
     }
     manifest_file = run_dir / "manifest.json"
-    if manifest_file.exists() and json.loads(manifest_file.read_text()) != manifest:
+    if manifest_file.exists() and {"max_issues": MAX_FINDINGS, **json.loads(manifest_file.read_text())} != manifest:
         parser.error("run directory already contains a different calibration cohort or configuration")
     key_dir = run_dir / "answer-keys"
     key_dir.mkdir(exist_ok=True)
@@ -1035,7 +1050,7 @@ def main() -> None:
     with ThreadPoolExecutor(workers) as pool:
         for phase in (None, judge):
             jobs = [
-                pool.submit(calibrate_one, run_dir, m, d, stop, phase, budget, args.review_extras)
+                pool.submit(calibrate_one, run_dir, m, d, stop, phase, budget, args.review_extras, args.max_issues)
                 for m in models
                 for d in dirs
             ]
