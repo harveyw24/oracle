@@ -45,3 +45,22 @@ def test_agent_runs_checks_and_code_settles_check_severities():
     ]
     assert trace["tool_calls"][0]["tool"] == "run_checks"
     assert trace["num_turns"] == 2
+
+
+def test_pydantic_session_logs_every_model_call_and_the_inputs_sent():
+    truth = load_truth(HARD_03)
+    binder = Binder(
+        root=HARD_03 / "binder",
+        context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
+        profile=ProfileId.US_IND,
+        extraction_model="unused",
+        cache=Path("unused"),
+        documents=[Document.model_validate(d.model_dump()) for d in truth.documents],
+    )
+    session = run_session(binder, FunctionModel(scripted), TASK, request_limit=5)
+    assert [call["tools"] for call in session["model_calls"]] == [["run_checks"], []]
+    assert all(call["input_tokens"] for call in session["model_calls"])
+    (usage,) = session["model_usage"].values()
+    assert usage["inputTokens"] == sum(call["input_tokens"] for call in session["model_calls"])
+    assert [t["name"] for t in session["tool_definitions"]][0] == "run_checks"
+    assert session["system_prompt"].startswith("You audit a US clinical-trial site")

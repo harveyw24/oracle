@@ -324,11 +324,11 @@ FINDING_ROW = re.compile(
 )
 
 
-def tool_result(tool: str, raw: object) -> dict:
+def tool_result(tool: str, raw: object, complete: bool = False) -> dict:
     if not isinstance(raw, str):
         return {"kind": "json", "value": raw}
     text = loose_text(raw)
-    truncated = len(raw) >= RESULT_LIMIT
+    truncated = not complete and len(raw) >= RESULT_LIMIT
     if tool.endswith("audit_binder"):
         rows = [
             {"priority": p, "check": c, "subject": s, "message": json.loads(f'"{m}"')}
@@ -355,19 +355,36 @@ def tool_summary(tool: str, args: object) -> str:
     return f"{name}({inner})"
 
 
-def trace_steps(session: dict) -> list[dict]:
+def trace_steps(session: dict, full_results: dict | None = None) -> list[dict]:
+    """Steps from a saved session. full_results holds the untruncated texts of calls whose results went to a sidecar."""
     calls = session.get("tool_calls")
     if isinstance(calls, list) and calls:
-        return [
-            {
-                "tool": call.get("tool") or "tool",
-                "summary": tool_summary(call.get("tool") or "tool", call.get("input")),
-                "input": call.get("input"),
-                "result": tool_result(call.get("tool") or "", call.get("result")) if "result" in call else None,
-            }
-            for call in calls
-            if isinstance(call, dict)
-        ]
+        full_results = full_results or {}
+        steps = []
+        for position, call in enumerate(calls):
+            if not isinstance(call, dict):
+                continue
+            tool = call.get("tool") or "tool"
+            full = full_results.get(str(position)) if call.get("in_sidecar") else None
+            raw = full if full is not None else call.get("result")
+            steps.append(
+                {
+                    "tool": tool,
+                    "summary": tool_summary(tool, call.get("input")),
+                    "input": call.get("input"),
+                    "result": tool_result(
+                        tool,
+                        raw,
+                        complete=full is not None
+                        or (call.get("result_chars") is not None and not call.get("in_sidecar")),
+                    )
+                    if "result" in call
+                    else None,
+                    "latency_s": call.get("latency_s"),
+                    "result_chars": call.get("result_chars"),
+                }
+            )
+        return steps
     return [
         {
             "tool": "shell",

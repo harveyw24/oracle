@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 
 from oracle.agents import AGENTS, PROMPTS, parse_spec
+from oracle.session_log import SIDECAR_SUFFIX
 from oracle.web.runs import arm_identity, child, paths_with_suffix, read_object, trace_steps, trends
 
 SECTION = re.compile(r"<(\w+)>\n(.*?)\n</\1>", re.S)
@@ -132,7 +133,7 @@ def command_value(command: list, flag: str) -> str | None:
 
 def is_agent_session(session: dict) -> bool:
     command = session.get("command")
-    return isinstance(command, list) and "--system-prompt" in command
+    return "system_prompt" in session or (isinstance(command, list) and "--system-prompt" in command)
 
 
 def session_kind(session: dict, identity: dict) -> str | None:
@@ -295,6 +296,34 @@ def native_trace(session: dict, identity: dict, command: list | None) -> dict:
     }
 
 
+def model_call_rows(session: dict) -> list[dict]:
+    return [
+        {
+            "index": call.get("index"),
+            "model": call.get("model"),
+            "input": call.get("input_tokens"),
+            "output": call.get("output_tokens"),
+            "cache_read": call.get("cache_read_tokens"),
+            "cache_write": call.get("cache_write_tokens"),
+            "latency_s": call.get("latency_s"),
+            "stop_reason": call.get("stop_reason"),
+            "tools": call.get("tools") or [],
+        }
+        for call in session.get("model_calls") or []
+        if isinstance(call, dict)
+    ]
+
+
+def attach_model_calls(steps: list[dict], calls: list[dict]) -> None:
+    """Point each tool step at the model call that requested it, which carries the tokens and latency."""
+    position = 0
+    for call in calls:
+        for _ in call["tools"]:
+            if position < len(steps):
+                steps[position]["model_call"] = call["index"]
+            position += 1
+
+
 def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     run = child(root, run_id)
     folder = child(run, model) if run else None
@@ -306,9 +335,11 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     kind = session_kind(session, identity)
     if kind is None:
         return None
-    steps = trace_steps(session)
+    steps = trace_steps(session, read_object(folder, f"{binder_id}{SIDECAR_SUFFIX}"))
     for index, step in enumerate(steps):
         step["index"] = index
+    model_calls = model_call_rows(session)
+    attach_model_calls(steps, model_calls)
     command = session.get("command")
     common = {
         "run": run_id,
@@ -330,6 +361,7 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
             "extraction_calls": (session.get("extraction") or {}).get("calls"),
             "tool_cost_usd": session.get("tool_cost_usd"),
             "models": token_usage(session),
+            "calls": model_calls,
         },
     }
     if kind == "native":
@@ -344,19 +376,27 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     recorded = manifest.get("agents", {}).get(model)
     parsed = parse_spec(model)
     version = recorded or (parsed[0].manifest() if parsed else {})
-    system_text = command_value(command, "--system-prompt") or ""
-    allowed = [value.removeprefix("mcp__oracle__") for value in command[command.index("--allowedTools") + 1 :]]
-    schema = command_value(command, "--json-schema")
+    system_text = session.get("system_prompt") or command_value(command or [], "--system-prompt") or ""
+    saved_tools = session.get("tool_definitions")
+    if saved_tools:
+        tools = saved_tools
+    else:
+        allowed = [value.removeprefix("mcp__oracle__") for value in command[command.index("--allowedTools") + 1 :]]
+        tools = [tool for tool in tool_definitions() if tool["name"] in allowed]
+    schema = session.get("answer_schema") or command_value(command or [], "--json-schema")
     verifier_prompt = (PROMPTS / "verifier-v1.md").read_text().strip() if "pass" in version.get("verify", "") else None
     return {
         **common,
         "version": {
             key: version.get(key) for key in ("name", "parent", "changes", "tools", "skills", "verify", "cite")
         },
-        "auditor_model": command_value(command, "--model"),
+        "auditor_model": command_value(command, "--model") if command else identity["backend"],
         "system_prompt": {"text": system_text, "sections": split_prompt(system_text)},
-        "answer_schema": json.loads(schema) if schema else None,
-        "tools": [tool for tool in tool_definitions() if tool["name"] in allowed],
+        "answer_schema": json.loads(schema) if isinstance(schema, str) else schema,
+        "tools": tools,
+        "tools_source": "saved" if saved_tools else "rebuilt",
+        "reply": session.get("reply"),
+        "turn": session.get("turn"),
         "verification": {
             "mode": version.get("verify", "none"),
             "review_steps": [step["index"] for step in steps if step["tool"] == "review_issues"],

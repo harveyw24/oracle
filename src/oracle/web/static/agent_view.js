@@ -215,10 +215,26 @@ function toolCard(tool) {
         : h("p", { class: "small muted" }, "Takes no parameters.")));
 }
 
-function toolList(tools, version) {
+function toolList(tools, version, source = "rebuilt") {
   return h("div", {}, explainer("tools", version),
-    h("p", { class: "small muted" }, "Descriptions and parameter schemas are rebuilt from the harness code in this checkout. Saved runs record only which tools were allowed."),
+    h("p", { class: "small muted" }, source === "saved" ? "These are the definitions the run saved: the tools exactly as the model was offered them."
+      : "Descriptions and parameter schemas are rebuilt from the harness code in this checkout. This run recorded only which tools were allowed."),
     h("div", { class: "ag-tools" }, tools.map(toolCard)));
+}
+
+const seconds = (value) => (value == null ? null : `${value.toFixed(1)}s`);
+
+function callChip(call) {
+  const parts = [call.input != null ? `${call.input.toLocaleString()} in` : null, call.output != null ? `${call.output.toLocaleString()} out` : null, seconds(call.latency_s)];
+  return h("span", { class: "chip ag-call-chip", title: "Tokens and latency of the model call that requested this tool" }, parts.filter(Boolean).join(" · "));
+}
+
+function stepWithCall(step, index, trace) {
+  const element = modelTrace.step(step, index);
+  const call = trace.usage.calls.find((row) => row.index === step.model_call);
+  if (call) element.querySelector("summary").append(callChip(call));
+  if (step.latency_s != null) element.querySelector("summary").append(h("span", { class: "chip", title: "Time from the request to the tool's result" }, `tool ${seconds(step.latency_s)}`));
+  return element;
 }
 
 function stepCounts(steps) {
@@ -277,7 +293,17 @@ function usageBody(trace) {
     rows.length ? h("table", { class: "fact-table" }, h("thead", {}, h("tr", {}, ["Model", "Input", "Output", "Thinking", "Cache read", "Cache write", "Cost"].map((t) => h("th", {}, t)))),
       h("tbody", {}, rows.map((row) => h("tr", {}, h("td", { class: "mono" }, row.model),
         [row.input, row.output, row.thinking, row.cache_read, row.cache_write].map((n) => h("td", {}, n?.toLocaleString() ?? "n/a")), h("td", {}, money(row.cost_usd) ?? "n/a")))))
-      : h("p", { class: "muted" }, "No token counts were saved."));
+      : h("p", { class: "muted" }, "No token counts were saved."),
+    callTable(usage.calls));
+}
+
+function callTable(calls) {
+  if (!calls.length) return h("p", { class: "small muted" }, "This run saved totals only. Runs made after the logging change list every model call here.");
+  const number = (n) => n?.toLocaleString() ?? "n/a";
+  return h("div", {}, h("h3", {}, "Per model call"),
+    h("table", { class: "fact-table" }, h("thead", {}, h("tr", {}, ["Call", "Asked for", "Input", "Output", "Cache read", "Cache write", "Latency"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, calls.map((call) => h("tr", {}, h("td", {}, call.index + 1), h("td", { class: "mono small" }, call.tools.length ? call.tools.join(", ") : "final answer"),
+        [call.input, call.output, call.cache_read, call.cache_write].map((n) => h("td", {}, number(n))), h("td", {}, seconds(call.latency_s) ?? "n/a"))))));
 }
 
 const TRACE_NAV = [["inputs", "Inputs"], ["steps", "Tool calls"], ["verification", "Verification"], ["output", "Output"], ["usage", "Usage"]];
@@ -292,7 +318,7 @@ function modelInputs(trace, version) {
   const sections = trace.system_prompt.sections;
   return [section("system-prompt", "System prompt", "sent to the model", explainer("system_prompt", version), promptSections(sections, version)),
     section("world-model", "World model", "inside the system prompt", worldModel(sections, version)),
-    section("tools", "Tool definitions", "sent to the model", toolList(trace.tools, version)), user, schema];
+    section("tools", "Tool definitions", "sent to the model", toolList(trace.tools, version, trace.tools_source)), user, schema];
 }
 
 function traceView(trace, selected) {
@@ -307,7 +333,7 @@ function traceView(trace, selected) {
       h("nav", { class: "ag-jump" }, TRACE_NAV.map(([id, label]) => h("a", { href: "#", onclick: (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); } }, label)))),
     h("div", { class: "ag-group", id: "inputs" }, h("h2", { class: "ag-group-title" }, "Model inputs"), modelInputs(trace, version)),
     h("div", { id: "steps" }, section("steps-body", native ? "Steps" : "Tool calls", `${trace.steps.length} in order`, explainer("steps", version), stepCounts(trace.steps),
-      trace.steps.length ? h("div", { class: "mt-steps ag-steps" }, trace.steps.map((step, i) => modelTrace.step(step, i))) : h("p", { class: "muted" }, "No tool calls were saved."))),
+      trace.steps.length ? h("div", { class: "mt-steps ag-steps" }, trace.steps.map((step, i) => stepWithCall(step, i, trace))) : h("p", { class: "muted" }, "No tool calls were saved."))),
     h("div", { id: "verification" }, native ? absentCard("Verification", trace.absent.verification) : section("verification-body", "Verification", "code and model", verificationBody(trace))),
     h("div", { id: "output" }, section("output-body", "Final output", "what the coordinator sees", explainer("output", version),
       (trace.output.findings ?? []).length ? h("div", { class: "mt-cards" }, trace.output.findings.map((issue, i) => issueCard(issue, i, trace.binder))) : h("p", { class: "muted" }, "No issues were returned."),

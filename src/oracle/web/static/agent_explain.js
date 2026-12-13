@@ -84,7 +84,7 @@ const AGENT_EXPLAINERS = {
   usage: {
     title: "Tokens, cost and latency",
     what: "Totals for the whole session as the model provider reported them.",
-    why: "A cheaper model is only better if recall holds. Per-call timing and per-turn tokens were not saved, so only session totals appear.",
+    why: "A cheaper model is only better if recall holds. Runs saved before per-call logging show session totals only. Newer runs also list tokens and latency for every model call.",
   },
   models: {
     title: "Models",

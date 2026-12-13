@@ -165,3 +165,43 @@ def test_version_metrics_show_f1_false_positives_blocker_first_cost_and_turns_wi
         "turns_per_binder": 12.0,
     }
     assert arm["metrics"]["f1"] == 0.9 and "recall" not in json.dumps(versions)
+
+
+def test_trace_reads_the_sidecar_and_per_call_usage_and_saved_tool_definitions(tmp_path):
+    write_session(tmp_path)
+    arm = tmp_path / "agent-run" / ARM
+    session = json.loads((arm / "dev-02.session.json").read_text())
+    full = "y" * 5000
+    session["tool_calls"][0] |= {"result": full[:2000], "in_sidecar": True, "result_chars": 5000, "latency_s": 0.4}
+    session["model_calls"] = [
+        {"index": 0, "model": "m", "input_tokens": 11, "output_tokens": 3, "latency_s": 1.5, "tools": ["run_checks"]},
+        {
+            "index": 1,
+            "model": "m",
+            "input_tokens": 40,
+            "output_tokens": 9,
+            "latency_s": 2.0,
+            "tools": ["review_issues"],
+        },
+        {"index": 2, "model": "m", "input_tokens": 70, "output_tokens": 5, "latency_s": 1.0, "tools": []},
+    ]
+    session["tool_definitions"] = [{"name": "run_checks", "description": "Run.", "parameters": {"type": "object"}}]
+    session["system_prompt"] = SYSTEM
+    (arm / "dev-02.session.json").write_text(json.dumps(session))
+    (arm / "dev-02.tool-results.json").write_text(json.dumps({"0": full}))
+    with TestClient(create_app(DATA, tmp_path)) as client:
+        trace = client.get(f"/api/agent/runs/agent-run/models/{ARM}/binders/dev-02/trace").json()
+    first = trace["steps"][0]
+    assert first["result"]["text"] == full and not first["result"]["truncated"]
+    assert first["latency_s"] == 0.4 and first["model_call"] == 0
+    assert trace["steps"][1]["model_call"] == 1
+    assert [c["input"] for c in trace["usage"]["calls"]] == [11, 40, 70]
+    assert trace["tools_source"] == "saved" and [t["name"] for t in trace["tools"]] == ["run_checks"]
+
+
+def test_old_sessions_without_logging_fields_still_open(tmp_path):
+    write_session(tmp_path)
+    with TestClient(create_app(DATA, tmp_path)) as client:
+        trace = client.get(f"/api/agent/runs/agent-run/models/{ARM}/binders/dev-02/trace").json()
+    assert trace["usage"]["calls"] == [] and trace["tools_source"] == "rebuilt"
+    assert trace["steps"][0]["result"]["truncated"] is False

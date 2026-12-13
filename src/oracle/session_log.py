@@ -1,0 +1,130 @@
+"""What a harness session logs beyond its answer: per-call token usage and latency, and full tool results.
+
+Results over RESULT_INLINE characters stay cut in the session file, as older sessions always were, and the full text
+goes to a sidecar `<binder>.tool-results.json` keyed by the tool call's position.
+"""
+
+import json
+from collections.abc import Iterable
+
+RESULT_INLINE = 2000
+SIDECAR_SUFFIX = ".tool-results.json"
+
+
+def usage_row(usage: dict) -> dict:
+    return {
+        "input_tokens": usage.get("input_tokens"),
+        "output_tokens": usage.get("output_tokens"),
+        "cache_read_tokens": usage.get("cache_read_input_tokens"),
+        "cache_write_tokens": usage.get("cache_creation_input_tokens"),
+    }
+
+
+def result_text(content: object) -> str:
+    return content if isinstance(content, str) else json.dumps(content)
+
+
+def parse_stream(events: Iterable[tuple[float, dict]], started: float) -> tuple[dict, list[dict], list[dict], dict]:
+    """The result message, tool calls with their full results, one record per model call, and the init message.
+
+    Each event carries the time the harness received it. A model call's latency runs from the previous tool result
+    (or the start of the process) to the last event of that assistant message, so it includes no tool time. A tool's
+    latency runs from the end of the call that requested it to its result.
+    """
+    payload, init, calls, model_calls, by_id, by_message = {}, {}, [], [], {}, {}
+    boundary = started
+    for received, message in events:
+        kind = message.get("type")
+        if kind == "result":
+            payload = message
+        elif kind == "system" and message.get("subtype") == "init":
+            init = message
+        if kind not in ("assistant", "user"):
+            continue
+        body = message["message"]
+        if kind == "assistant":
+            record = by_message.get(body["id"])
+            if record is None:
+                record = {
+                    "index": len(model_calls),
+                    "message_id": body["id"],
+                    "model": body.get("model"),
+                    "tools": [],
+                    "ended": boundary,
+                }
+                by_message[body["id"]] = record
+                model_calls.append(record)
+            record.update(usage_row(body.get("usage") or {}), stop_reason=body.get("stop_reason"))
+            record["latency_s"] = round(received - boundary, 2)
+            record["ended"] = received
+        for block in body.get("content", []) if isinstance(body.get("content"), list) else []:
+            if not isinstance(block, dict):
+                continue
+            if kind == "assistant" and block.get("type") == "tool_use" and block.get("name") != "StructuredOutput":
+                call = {"tool": block["name"], "input": block.get("input"), "result": None, "asked": received}
+                by_id[block["id"]] = call
+                calls.append(call)
+                record["tools"].append(block["name"])
+            elif kind == "user" and block.get("type") == "tool_result" and block.get("tool_use_id") in by_id:
+                call = by_id[block["tool_use_id"]]
+                call["result"] = result_text(block.get("content"))
+                call["latency_s"] = round(received - call["asked"], 2)
+        if kind == "user":
+            boundary = received
+    for call in calls:
+        call.pop("asked")
+    for record in model_calls:
+        record.pop("ended")
+    return payload, calls, model_calls, init
+
+
+def externalize_results(calls: list[dict]) -> dict[str, str]:
+    """Cut large results to RESULT_INLINE in place and return the full texts by call position."""
+    sidecar = {}
+    for position, call in enumerate(calls):
+        text = call.get("result")
+        if isinstance(text, str):
+            call["result_chars"] = len(text)
+            if len(text) > RESULT_INLINE:
+                sidecar[str(position)] = text
+                call["result"] = text[:RESULT_INLINE]
+                call["in_sidecar"] = True
+    return sidecar
+
+
+def pydantic_calls(messages: list, tools: Iterable[str]) -> list[dict]:
+    """One record per model response in a PydanticAI run, in the same shape as the Claude stream's."""
+    from pydantic_ai.messages import ModelResponse, ToolCallPart
+
+    tools = set(tools)
+    records = []
+    for message in messages:
+        if not isinstance(message, ModelResponse):
+            continue
+        latency = message.duration.total_seconds() if getattr(message, "duration", None) is not None else None
+        if latency is None and message.request_timestamp is not None and message.timestamp is not None:
+            latency = (message.timestamp - message.request_timestamp).total_seconds()
+        usage = message.usage
+        records.append(
+            {
+                "index": len(records),
+                "message_id": message.provider_response_id,
+                "model": message.model_name,
+                "tools": [
+                    part.tool_name
+                    for part in message.parts
+                    if isinstance(part, ToolCallPart) and part.tool_name in tools
+                ],
+                "input_tokens": usage.input_tokens,
+                "output_tokens": usage.output_tokens,
+                "cache_read_tokens": usage.cache_read_tokens,
+                "cache_write_tokens": usage.cache_write_tokens,
+                "stop_reason": message.finish_reason,
+                "latency_s": round(latency, 2) if latency is not None else None,
+            }
+        )
+    return records
+
+
+def stamp_stream(stdout_lines: Iterable[tuple[float, str]]) -> list[tuple[float, dict]]:
+    return [(received, json.loads(line)) for received, line in stdout_lines if line.strip()]
