@@ -109,7 +109,7 @@ class LiveChat:
 
     def options(self) -> dict:
         binders = []
-        for folder in binder_dirs(self.data_root, "all"):
+        for folder in binder_dirs(self.data_root, "dev"):
             truth = load_truth(folder)
             binders.append(
                 {
@@ -191,7 +191,7 @@ class LiveChat:
         return self.jobs[job]
 
     def create(self, binder: str, model: str) -> dict:
-        folder = next((d for d in binder_dirs(self.data_root, "all") if d.name == binder), None)
+        folder = next((d for d in binder_dirs(self.data_root, "dev") if d.name == binder), None)
         if folder is None:
             raise ChatError(404, f"No binder {binder}")
         name = f"live-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{binder}"
@@ -224,7 +224,7 @@ class LiveChat:
     def run_turn(self, state: dict, turn: int, message: str, estimate: dict) -> dict:
         run = self.folder(state["id"])
         arm = run / arm_name(state["model"])
-        folder = next(d for d in binder_dirs(self.data_root, "all") if d.name == state["binder"])
+        folder = next(d for d in binder_dirs(self.data_root, "dev") if d.name == state["binder"])
         truth = load_truth(folder)
         hosted = model_option(state["model"])["hosted"]
         resume = None
