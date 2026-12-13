@@ -41,7 +41,10 @@ def held_out(check: str, subject_: str = "study") -> list[Expected]:
 
 
 def _hazmat_path(b: Bench, p: Person) -> str:
-    return str(PurePosixPath(b.path("gcp", last=p.last, first=p.first)).with_name(f"DOT_Hazmat_Training_{p.last}.pdf"))
+    """Filed beside the GCP certificate and named in the layout's own style."""
+    gcp = PurePosixPath(b.path("gcp", last=p.last, first=p.first))
+    stem = gcp.stem.replace("GCP_Certificate", "Hazmat_Training").replace("gcp_cert", "hazmat_training")
+    return str(gcp.with_name(stem.replace("GCP", "Hazmat") + gcp.suffix))
 
 
 def _add_hazmat(b: Bench, p: Person, trained_on, rng: random.Random) -> HazmatTraining:
