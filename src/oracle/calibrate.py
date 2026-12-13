@@ -46,7 +46,13 @@ TOOL_RESULT_CHARS = 2000
 MAX_SESSION_SECONDS = 15 * 60
 CONCURRENCY = 4
 LOCAL_OUTPUT_BUDGETS = ((2400, 16384), (4800, 24576), (9600, 32768))
-MAX_FINDINGS = 10
+MAX_FINDINGS = 20
+
+
+def task_text(limit: int) -> str:
+    return TASK.replace(f"at most {MAX_FINDINGS} issues", f"at most {limit} issues")
+
+
 TASK = f"""This folder is our site regulatory binder for a clinical trial. We plan to activate the site for
 enrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and
 only report issues the documents support.
@@ -320,7 +326,13 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
         cache=EXTRACTION_CACHE,
     )
     session = run_agent(
-        binder, backend, TASK, effort=effort or None, max_usd=max_usd, timeout=MAX_SESSION_SECONDS, version=version
+        binder,
+        backend,
+        task_text(version.max_issues),
+        effort=effort or None,
+        max_usd=max_usd,
+        timeout=MAX_SESSION_SECONDS,
+        version=version,
     )
     if session["error"] and not session["findings"]:
         raise RuntimeError(f"{model} {binder_dir.name}: {session['error']}")
