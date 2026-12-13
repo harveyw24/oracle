@@ -42,8 +42,9 @@ class AgentVersion:
         return f"{text}\n\n{render()}"
 
     def manifest(self) -> dict:
+        """JSON-shaped, so it compares equal to the copy a run directory stored."""
         return {
-            **asdict(self),
+            **{key: list(value) if isinstance(value, tuple) else value for key, value in asdict(self).items()},
             "models": dict(self.models),
             "prompt_sha256": sha256((PROMPTS / self.prompt).read_bytes()).hexdigest(),
             "instructions_sha256": sha256(self.instructions().encode()).hexdigest(),

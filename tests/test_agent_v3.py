@@ -1,3 +1,4 @@
+import json
 from ast import literal_eval
 from pathlib import Path
 
@@ -132,6 +133,7 @@ def test_agent_specs_name_immutable_versions():
     assert parse_spec("agent-v9:claude:x") is None and parse_spec("claude:claude-haiku-5-5") is None
     manifest = agent_manifest(["agent-v3:claude:claude-haiku-5-5", "claude:claude-haiku-5-5"])
     [entry] = manifest.values()
+    assert json.loads(json.dumps(manifest)) == manifest
     assert entry["name"] == "v3" and entry["parent"] == "v2" and entry["changes"]
     assert "correct_fact" in entry["tools"] and len(entry["prompt_sha256"]) == 64
     assert AGENTS["v2"].instructions().startswith(AGENTS["v1"].instructions())
