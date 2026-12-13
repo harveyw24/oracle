@@ -382,3 +382,21 @@ These runs measure how hard dataset v2 (`data/v2`, [benchmark-v2.md](benchmark-v
 - **Cost per binder on v2.**
   - Native Haiku: $0.30 to $0.67, plus about $0.04 for the judge.
   - Agent v4: $0.12 to $0.17 all in. Extraction alone is $0.10 to $0.14 (`.cache/extract-cost`), inside the $0.25 target.
+
+## Dataset v3 spot checks (2026-12-13)
+
+These runs measure how much headroom dataset v3 (`data/v3`, [benchmark-v3.md](benchmark-v3.md)) gives agent v4. v3 adds three held-out issue types that no auditor check defines. Same protocol as the v2 spot checks: F2 score, Sonnet 5.5 judge, no `--review-extras` (unmatched findings count as false positives), auditors at @medium. No holdout run.
+
+| Round | Arm | Binders | Score | Weighted recall | Found | Held-out found | FP | Auditor $ | Judge $ |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| v3-spot | agent v4 (Haiku 5.5) | k09, k14 | 0.777 | 0.806 | 19/23 | 0/4 | 9 | 0.07 + 0.05 extraction | 0.09 |
+| v3-spot | native Haiku 5.5 | k09, k14 | 0.586 | 0.778 | 17/23 | 4/4 | 23 | 0.84 | 0.10 |
+| v3-spot-2 | agent v4 (Haiku 5.5) | k03 | 0.654 | 0.641 | 10/14 | 0/3 | 4 | 0.16 | 0.05 |
+| v3-spot-2 | native Haiku 5.5 | k03 | 0.652 | 0.846 | 12/14 | 2/3 | 8 | 0.38 | 0.06 |
+
+Runs: `runs/v3-spot-agent`, `runs/v3-spot-haiku`, `runs/v3-spot-2-agent`, `runs/v3-spot-2-haiku`. Spend about $1.85 of the $3 cap.
+
+- **Agent v4 found every shared finding but one and no held-out finding.** On k09 and k14 its 19 hits are exactly the 19 shared findings; on k03 it missed one shared finding (`form1572.subinvestigator_not_listed`) and all three held-out ones. Its false positives are again the scanned records ("no readable text").
+- **Native Haiku found 6 of 7 held-out findings.** It quoted the sponsor task matrix against the delegation log ("Jody C. Cox, CCRC is delegated Task B (determine eligibility), which the sponsor matrix limits to investigators") and did the DARF arithmetic ("the balance still reads 24 (should be 23)"; "shipment SHP-246854 received 24 kits, but the DARF records 12 received"). The held-out types are resolvable from the pages; v4 misses them because it trusts its rule engine.
+- **Generator flaw found and fixed after the first round.** The DARF's second removal said kits were retained as reserve samples "per pharmacy manual", which the manual does not say; Haiku reported it on k14. It is now a second damaged-kit return. Hazmat certificate filenames were also changed to each layout's style after round 2. Both changes came before the freeze; k09 and k14 were judged on the pre-fix files.
+- **Remaining native false positives** include v2-era judgment calls (lab kits in the supply room against the welcome letter's quarantine sentence, sub-investigators without a protocol agreement page, temperature-log weekend gaps) and misreads of scanned GCP certificates.
