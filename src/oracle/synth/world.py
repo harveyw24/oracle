@@ -269,6 +269,9 @@ class World(BaseModel):
         description="Tests the protocol requires for eligibility and safety, by lab role: local and central"
     )
     procedures: list[str] = Field(description="Protocol procedures; each implies the equipment in PROCEDURE_EQUIPMENT")
+    irb_names_former_pi: bool = Field(
+        False, description="IRB letters never learned of a change of principal investigator"
+    )
     sponsor_policy: dict[str, int] | None = Field(
         None, description="Documentation parameters the sponsor's requirements document sets, when one is filed"
     )
@@ -288,7 +291,18 @@ class World(BaseModel):
 
     @property
     def pi(self) -> Person:
-        return next(p for p in self.people if p.role == Role.PRINCIPAL_INVESTIGATOR)
+        return next(p for p in self.people if p.role == Role.PRINCIPAL_INVESTIGATOR and p.delegation_end is None)
+
+    @property
+    def former_pi(self) -> Person | None:
+        return next(
+            (p for p in self.people if p.role == Role.PRINCIPAL_INVESTIGATOR and p.delegation_end is not None), None
+        )
+
+    def pi_on(self, day: date) -> Person:
+        """The principal investigator on `day`: the former one up to the day the study changed hands."""
+        former = self.former_pi
+        return former if former and day <= former.delegation_end else self.pi
 
     @property
     def investigators(self) -> list[Person]:
@@ -541,6 +555,7 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         assets=assets,
         procedures=procedures,
         protocol_tests=protocol_tests,
+        irb_names_former_pi=False,
         sponsor_policy=None,
         correspondence=correspondence,
         sponsor_contacts=sponsor_contacts,

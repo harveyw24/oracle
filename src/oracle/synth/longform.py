@@ -619,7 +619,7 @@ def _letter(r: Renderer, day, sender: str, title: str, closing: str, *paragraphs
         para(w.sponsor, H2),
         para(title, H1),
         para(f"{r.d(day)}", SMALL),
-        para(f"{w.pi.formal}<br/>{w.site_name}<br/>{r.address(w.site_address)}"),
+        para(f"{w.pi_on(day).formal}<br/>{w.site_name}<br/>{r.address(w.site_address)}"),
         para(f"Re: Protocol {w.protocol_number}, {w.product}"),
         *(para(p) for p in paragraphs),
         para(f"{closing}<br/><br/>{sender}<br/>{w.sponsor}"),
@@ -671,7 +671,7 @@ def _confidentiality_agreement(r: Renderer) -> list:
         ),
         kv(
             [
-                ("Signed for the site", f"/s/ {w.pi.name}"),
+                ("Signed for the site", f"/s/ {w.pi_on(w.correspondence['cda_signed']).name}"),
                 ("Date", r.d(w.correspondence["cda_signed"])),
                 ("Signed for the sponsor", f"/s/ {manager}"),
                 ("Date", r.d(w.correspondence["cda_signed"])),

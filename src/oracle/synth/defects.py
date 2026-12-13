@@ -912,3 +912,47 @@ def gcp_r2_course(b: Bench, target: str) -> None:
     p = b.person(target)
     p.gcp_provider, p.gcp_course = "CITI Program", "Good Clinical Practice (ICH E6(R2)) - Basic"
     p.gcp_expires = p.gcp_completed + timedelta(days=GCP_YEARS * 365)
+
+
+@world_defect
+def pi_change(b: Bench, _: str) -> list[Expected]:
+    """The PI leaves right after the SIV. The new PI signs a 1572 and the protocol; the IRB is never told."""
+    w, fake = b.world, b.world.faker
+    old = w.pi
+    change = max(day for day in (old.delegation_start, *(t for _, t in old.trainings))) + timedelta(days=1)
+    old.delegation_end = change
+    start = change + timedelta(days=1)
+    license_expires = w.activation_date + timedelta(days=500)
+    gcp_completed = w.as_of - timedelta(days=300)
+    new = Person(
+        first=fake.first_name(),
+        middle=fake.first_name(),
+        last=fake.last_name(),
+        role=Role.PRINCIPAL_INVESTIGATOR,
+        license_number=f"{w.site_address.state}-{fake.random_int(100000, 999999)}",
+        license_state=w.site_address.state,
+        license_issued=license_expires - timedelta(days=365 * 14),
+        license_expires=license_expires,
+        gcp_provider="CITI Program",
+        gcp_course="Good Clinical Practice (ICH E6) - Basic",
+        gcp_completed=gcp_completed,
+        gcp_expires=gcp_completed + timedelta(days=GCP_YEARS * 365),
+        cv_signed=start - timedelta(days=30),
+        tasks=ROLE_TASKS[Role.PRINCIPAL_INVESTIGATOR],
+        delegation_start=start,
+        pi_authorized_on=start,
+        trainings=[(w.current_protocol[0], start)],
+        attended_siv=False,
+    )
+    w.people.append(new)
+    w.form1572_signed = w.protocol_signed[w.current_protocol[0]] = min(start + timedelta(days=1), w.as_of)
+    w.irb_names_former_pi = True
+    return expect("pi.identity_mismatch")
+
+
+@registers(DEFECTS, "pi_change")
+def pi_change_paperwork(b: Bench, _: str) -> list[Expected]:
+    """The new PI's financial disclosure was never collected."""
+    new = b.world.pi
+    b.drop(FinancialDisclosure, is_person(new))
+    return expect("financial_disclosure.missing", subject(new))

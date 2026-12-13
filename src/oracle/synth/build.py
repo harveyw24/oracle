@@ -94,7 +94,7 @@ def irb_history(w: World) -> list[tuple[str, IrbLetter]]:
             protocol_number=w.protocol_number,
             approved_protocol_version=a.protocol_version,
             approved_consent_versions=a.consent_versions,
-            investigator_name=w.pi.formal,
+            investigator_name=(w.former_pi if w.irb_names_former_pi else w.pi_on(a.letter_date)).formal,
             site_name=w.site_name,
             letter_date=a.letter_date,
             approval_date=a.letter_date if a.approved else None,
@@ -141,8 +141,8 @@ def build(world: World, layout: str) -> list[Document]:
             ProtocolSignaturePage(
                 protocol_number=w.protocol_number,
                 protocol_version=version,
-                investigator_name=w.pi.formal,
-                signature=signed(w.pi.name, day),
+                investigator_name=w.pi_on(day).formal,
+                signature=signed(w.pi_on(day).name, day),
             ),
             version=version,
         )

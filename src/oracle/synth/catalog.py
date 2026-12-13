@@ -109,7 +109,9 @@ def expected_findings(world: World, documents: list[Document], ctx: AuditContext
             form = next((f for f in forms if f.signature.signed), forms[0])
             if not form.signature.signed:
                 flag("form1572.unsigned")
-            if person_key(form.investigator_name or "") != person_key(w.pi.name):
+            claims = [form.investigator_name] + [f.investigator_name for f in of(ProtocolSignaturePage)]
+            claims += [f.investigator_name for f in of(IrbLetter)]
+            if len({person_key(name) for name in claims if name}) > 1:
                 flag("pi.identity_mismatch")
             listed = {person_key(n) for n in form.sub_investigators}
             for p in investigators:

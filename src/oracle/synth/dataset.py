@@ -234,6 +234,17 @@ SPECS = [
         ],
     ),
     _spec(
+        "f03",
+        "dev",
+        403,
+        "flat",
+        "PI change cascade: the PI left right after the SIV, the new PI signed the 1572 and the protocol, the "
+        "IRB letters still name the former PI, and the new PI's financial disclosure is missing. Behind a filed "
+        "archive CV, name variants and a departed coordinator.",
+        ["pi_change"],
+        ["unlisted_staff_documents", "staff_name_variants:coordinator", "departed_staff:coordinator", "poc_lab"],
+    ),
+    _spec(
         "hold-01",
         "holdout",
         201,
