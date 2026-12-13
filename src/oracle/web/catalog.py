@@ -137,9 +137,11 @@ EVIDENCE_TYPES: dict[str, set[DocType]] = {
 
 
 class Brief(BaseModel):
+    check: str
     tier: str
     title: str
     subject: str
+    subject_id: str
 
 
 class Injection(BaseModel):
@@ -308,7 +310,13 @@ def summarize(truth: Truth) -> BinderSummary:
         findings_by_tier=tiers,
         defects=[name for name, _ in spec.defects],
         expected=[
-            Brief(tier=CHECKS[e.check].tier.name, title=CHECKS[e.check].title, subject=subject_label(e.subject, names))
+            Brief(
+                check=e.check,
+                tier=CHECKS[e.check].tier.name,
+                title=CHECKS[e.check].title,
+                subject=subject_label(e.subject, names),
+                subject_id=e.subject,
+            )
             for e in ranked(truth)
         ],
     )

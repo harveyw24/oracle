@@ -96,7 +96,7 @@ class Chip:
 
     scope: Scope
     label: str
-    home: str | None = None
+    home: str | tuple[str, ...] | None = None
 
 
 class Window(NamedTuple):
@@ -680,7 +680,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Versioned documents carry a version and a date",
         ("Protocol", "Consent form", "Investigator's Brochure"),
         (EMA_FINDINGS,),
-        Chip("entity", "has a version and date", "pv"),
+        Chip("entity", "has a version and date", ("pv", "consent", "ib")),
         (
             Check(
                 "document.version_missing",

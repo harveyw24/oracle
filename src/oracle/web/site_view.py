@@ -37,7 +37,7 @@ SPINE = {
     "study": (3, "Study"),
     "irba": (3, "IRB action"),
     "f1572": (3, "Form FDA 1572"),
-    "sigpage": (3, "Signature page"),
+    "sigpage": (3, "Protocol signature page"),
     "site": (4, "Site"),
     "irb": (4, "IRB"),
     "lab": (4, "Laboratory"),
@@ -184,7 +184,7 @@ class Board:
         if self.verdicts:
             self.settle()
 
-    def anchors(self, entry: dict, scope: str, target: str | None = None) -> list[dict]:
+    def anchors(self, entry: dict, scope: str, target: str | tuple[str, ...] | None = None) -> list[dict]:
         roles = set(entry["applies_to"]) if isinstance(entry["applies_to"], list) else set()
         if scope == "person":
             roles = {target} if target else roles
@@ -201,7 +201,8 @@ class Board:
                     self.subjects([n["id"], *(self.neighbors(n) if n.get("doc") else [])]),
                     n.get("paths", []),
                 )
-                for n in self.of(target)
+                for key in (target if isinstance(target, tuple) else (target,))
+                for n in self.of(key)
             ]
         if scope == "record":
             return [a for pill in self.of(target) if (a := self.record_anchor(scope, pill, roles))]
@@ -268,7 +269,8 @@ class Board:
 
     def subjects(self, ids: list[str]) -> list[str]:
         graph_ids = [i for i in ids if i.startswith(("lab:", "equipment:"))]
-        return graph_ids or [STUDY]
+        editions = [i for i in ids if i.startswith(("protocol:", "consent:", "ib:"))]
+        return graph_ids or [*editions, STUDY]
 
     def chip(self, entry: dict, anchor: dict) -> dict:
         checks = entry["checks"]
@@ -554,6 +556,8 @@ def spine(board: Board, graph: dict, nodes: dict, out: dict) -> None:
             sub, label = " · ".join(filter(None, [sub, label])), SPINE[key][1]
         if key == "site":
             sub, label = " · ".join(filter(None, [label, a.get("state")])), "Site"
+        if key == "study":
+            sub, label = label, "Study"
         if key == "asset" and n["id"] in kinds:
             label = f"{label} ({nodes[kinds[n['id']]]['attrs'].get('kind')})"
         paths = (
@@ -639,6 +643,11 @@ def spine(board: Board, graph: dict, nodes: dict, out: dict) -> None:
         for target in board.of("lab") + board.of("irb") + investigators:
             if f"{form['id']}>{target['id']}" not in board.edges and form["state"] == "ok":
                 board.edge(form["id"], target["id"], "lists", f"f1572>{target['key']}", absent=True, paths=[])
+    inventoried = {e["dst"] for e in board.edges.values() if e["etype"] == "inv>asset"}
+    calibrated = {e["dst"] for e in board.edges.values() if e["etype"] == "cal>asset"}
+    for inventory in board.of("inv"):
+        for asset in sorted(calibrated - inventoried):
+            board.edge(inventory["id"], asset, "inventories", "inv>asset", absent=True, paths=[])
     for section in board.sections:
         for b in section["blocks"]:
             person = b["cards"][0]

@@ -738,10 +738,21 @@ def instance(documents: list[Document], ctx: AuditContext, trace: dict | None = 
     }
 
 
+EDITION_CLASS = {"protocol": "ProtocolVersion", "consent": "ConsentVersion", "ib": "IbEdition"}
+
+
 def subject_node(g: Graph, subject: str) -> str:
+    """The node a finding's subject names. A document edition maps onto its version node, not onto the study."""
     if subject in g.nodes:
         return subject
     prefix = subject.split(":")[0]
+    if prefix == "document":
+        kind, _, raw = subject.split(":", 1)[1].partition("-")
+        edition = f"{kind}:{version(raw)}"
+        if edition in g.nodes:
+            return edition
+        if kind in EDITION_CLASS:
+            return g.node(subject, EDITION_CLASS[kind], f"{kind} {raw}")
     cls = {"person": "Person", "lab": "Lab", "equipment": "Asset"}.get(prefix, "Study")
     return g.node(subject, cls, subject.split(":", 1)[-1])
 

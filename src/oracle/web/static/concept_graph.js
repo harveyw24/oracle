@@ -8,9 +8,8 @@ const TIER_CHIPS = {
 const LANE_COLORS = { IRB: "#2f6f9f", Credentials: "#2f7d5b", Delegation: "#c2591b", Equipment: "#6b7a8c" };
 const LANES = Object.keys(LANE_COLORS);
 const COL_W = [172, 176, 160, 160, 160, 160];
-const COL_GAP = [190, 150, 120, 140, 120];
+const COL_GAP = [150, 120, 100, 120, 100];
 const COL_X = COL_W.map((_, i) => 24 + COL_W.slice(0, i).reduce((a, b) => a + b, 0) + COL_GAP.slice(0, i).reduce((a, b) => a + b, 0));
-const LANE_EDGES = [COL_X[0] - 10, COL_X[0] + COL_W[0] + 10, COL_X[1] + COL_W[1] + 2, COL_X[4] - 10];
 const LANE_SPANS = [["Roles and people", 0, 0], ["Credentials and person documents", 1, 1], ["Study spine", 2, 3], ["Facilities", 4, 5]];
 const SPINE_ORDER = ["study", "pv", "consent", "ib", "task", "irba", "f1572", "sigpage", "site", "irb", "lab", "asset", "labcert", "ranges", "cal", "inv"];
 const STUDY_KEYS = new Set(["study", "pv", "consent", "ib", "task", "irba"]);
@@ -54,19 +53,14 @@ function chipItems(chips, ui, mode) {
   const list = chips.filter((c) => (!ui.violationsOnly || c.status === "violated"));
   const text = (c) => `${c.scope === "relation" ? "⇄ " : ""}${c.timed ? "◔ " : ""}${c.label}`;
   if (mode === "schema" || ui.expand) return list.map((c) => ({ id: c.id, text: text(c), status: c.status, tier: c.tier, chips: [c] }));
-  const out = list.filter((c) => c.status === "violated").map((c) => ({ id: c.id, text: text(c), status: "violated", tier: c.tier, chips: [c] }));
-  for (const [status, mark, word] of [["satisfied", "✓", "ok"], ["na", "–", "n/a"]]) {
-    const some = list.filter((c) => c.status === status);
-    if (some.length) out.push({ id: `sum:${status}:${some[0].id}`, text: `${mark} ${some.length} ${word}`, status, tier: some[0].tier, chips: some, summary: true });
-  }
-  return out;
+  return list.filter((c) => c.status === "violated").map((c) => ({ id: c.id, text: text(c), status: "violated", tier: c.tier, chips: [c] }));
 }
 
 function boardLayout(board, ui) {
   const nodes = new Map(board.nodes.map((n) => [n.id, n]));
   const violated = board.chips.filter((c) => c.status === "violated");
   const keepNodes = new Set(violated.flatMap((c) => c.nodes)), keepEdges = new Set(violated.flatMap((c) => c.edges));
-  const shown = (n) => !(n.kind === "pill" && !ui.pillDocs) && !(n.kind === "spine" && n.doc && !ui.studyDocs) && (!ui.violationsOnly || keepNodes.has(n.id));
+  const shown = (n) => !ui.violationsOnly || keepNodes.has(n.id);
   const vnodes = new Set(board.nodes.filter(shown).map((n) => n.id));
   const vedges = new Map(board.edges.filter((e) => vnodes.has(e.src) && vnodes.has(e.dst) && (!ui.violationsOnly || e.bus || keepEdges.has(e.id))).map((e) => [e.id, e]));
   const groups = new Map();
@@ -126,7 +120,9 @@ function boardLayout(board, ui) {
     }
     bottom = Math.max(bottom, cursor);
   }
-  return { nodes, vnodes, vedges, items, marks, pos, sections, height: bottom + 10, width: COL_X[5] + COL_W[5] + 24 };
+  const reach = (id) => { const p = pos.get(id); return p ? Math.max(p.right, p.x + Math.max(0, ...(items.get(id) ?? []).map((i) => i.w))) : 0; };
+  const width = Math.max(COL_X[5] + COL_W[5], ...[...vnodes].map(reach)) + 24;
+  return { nodes, vnodes, vedges, items, marks, pos, sections, reach, height: bottom + 10, width };
 }
 
 function cubic(p0, p1, p2, p3) {
@@ -197,8 +193,10 @@ function drawBoard(board, ui, hooks) {
   const view = svg("g", { class: "cg-viewport" });
   const root = svg("svg", { class: "cg-svg", role: "img", "aria-label": "Site board", onclick: hooks.clear }, svg("defs", {}, mark("red", RED), mark("grey", "#8795a8")), view);
   LANE_SPANS.forEach(([name, from, to], i) => {
-    const x = LANE_EDGES[i], end = LANE_EDGES[i + 1] ?? layout.width - 4;
-    view.append(svg("rect", { x, y: 8, width: end - x - 4, height: layout.height - 14, rx: 8, class: `cg-lane cg-lane-${i}` }), svg("text", { x: x + 8, y: 26, class: "cg-lane-title" }, name));
+    const members = [...vnodes].filter((id) => pos.has(id) && layout.nodes.get(id).col >= from && layout.nodes.get(id).col <= to);
+    if (!members.length) return;
+    const x = Math.min(COL_X[from], ...members.map((id) => pos.get(id).x)) - 12, end = Math.max(COL_X[to] + COL_W[to], ...members.map(layout.reach)) + 12;
+    view.append(svg("rect", { x, y: 8, width: end - x, height: layout.height - 14, rx: 8, class: `cg-lane cg-lane-${i}` }), svg("text", { x: x + 8, y: 26, class: "cg-lane-title" }, name));
   });
   for (const { section, y } of layout.sections) {
     const empty = section.state === "empty", none = board.mode === "binder" && !section.count && !empty;
@@ -248,7 +246,7 @@ function markStyle(chips, mode) {
   if (!live.length) return { ...chipStyle({ status: "na" }, mode), text_: `⇄ ${chips.length}` };
   if (mode === "schema") return { ...chipStyle({ tier: markTier(live) }, mode), text_: `⇄ ${live.length}` };
   const bad = live.filter((c) => c.status === "violated").length;
-  return { ...chipStyle({ status: bad ? "violated" : "satisfied" }, mode), text_: bad ? `⇄ ${bad} ✗` : `⇄ ${live.length} ✓` };
+  return { ...chipStyle({ status: bad ? "violated" : "satisfied" }, mode), text_: `⇄ ${live.length - bad}/${live.length}` };
 }
 
 function drawMark(e, chips, style, w, cx, cy, ui, near, hooks, edgeEl) {
@@ -267,7 +265,7 @@ function nodeSummary(n, board) {
   if (!mine.length && n.kind !== "card") return null;
   if (board.mode === "schema") return { text_: `${mine.length} check${mine.length === 1 ? "" : "s"}`, fill: "#fff", stroke: "#a8b1be", text: "#3d4a5a" };
   const bad = mine.filter((c) => c.status === "violated").length, ok = mine.filter((c) => c.status === "satisfied").length;
-  return { text_: `${bad} ✗  ${ok} ✓`, fill: bad ? RED : GREEN[0], stroke: bad ? RED : GREEN[1], text: bad ? "#fff" : GREEN[2] };
+  return { text_: `${ok}/${ok + bad} pass`, fill: bad ? RED : GREEN[0], stroke: bad ? RED : GREEN[1], text: bad ? "#fff" : GREEN[2] };
 }
 
 function drawNode(n, p, board, ui, bad, dim, violated, hooks) {
@@ -282,7 +280,7 @@ function drawNode(n, p, board, ui, bad, dim, violated, hooks) {
   return svg("g", { class: `cg-node${dim ? " dim" : ""}${selected ? " selected" : ""}`, onclick: (ev) => { ev.stopPropagation(); hooks.pick(n.id, true); } },
     svg("rect", { x: p.x, y: p.y, width: p.w, height: p.h, rx: n.kind === "pill" ? 4 : 6, fill, stroke, "stroke-width": bad || selected ? 2.6 : 1.3, "stroke-dasharray": dashed ? "4 3" : null }),
     n.kind === "card" ? svg("rect", { x: p.x, y: p.y, width: 4, height: p.h, rx: 2, fill: "#c2591b" }) : null,
-    svg("text", { x: tx, y: p.y + (n.sub ? p.h / 2 - 2 : p.h / 2 + 4), class: "cg-node-text", fill: dark ? "#fff" : "#1c2430" }, fit(n.label, 10.5, p.w - 16, 600)),
+    svg("text", { x: tx, y: p.y + (n.sub ? p.h / 2 - 2 : p.h / 2 + 4), class: "cg-node-text", fill: dark ? "#fff" : "#1c2430" }, fit(n.label, 10.5, p.w - 16 - (n.sub ? 0 : badgeW + 4), 600)),
     n.sub ? svg("text", { x: tx, y: p.y + p.h / 2 + 10, class: "cg-node-sub", fill: n.state === "missing" ? RED : dark ? "#dbe7f2" : "#5c6877" }, fit(n.sub, 8.5, p.w - 14 - badgeW)) : null,
     badge ? svg("g", {}, svg("rect", { x: p.right - 4 - badgeW, y: p.y + p.h - 17, width: badgeW, height: 13, rx: 6.5, fill: badge.fill, stroke: badge.stroke }),
       svg("text", { x: p.right - 4 - badgeW / 2, y: p.y + p.h - 7.5, class: "cg-badge", fill: badge.text }, badge.text_)) : null,
@@ -478,14 +476,17 @@ function section(title, body) {
   return h("section", {}, h("h4", {}, title), body);
 }
 
-function toggle(label, color, on, change) {
-  return h("label", { class: "og-toggle" }, h("input", { type: "checkbox", checked: on, onchange: (ev) => change(ev.target.checked) }), h("span", { class: "og-swatch", style: `background:${color}` }), label);
+function toggle(label, on, change) {
+  return h("label", { class: "og-toggle" }, h("input", { type: "checkbox", checked: on, onchange: (ev) => change(ev.target.checked) }), label);
 }
 
 function legend(mode) {
   const sample = (text, s) => h("span", { class: "cg-key", style: `background:${s.fill};border-color:${s.stroke};color:${s.text};${s.dash ? "border-style:dashed" : ""}` }, text);
   const parts = mode === "schema" ? Object.entries(TIER_INFO).map(([t, info]) => sample(`${t} ${info.name}`, chipStyle({ tier: t }, "schema"))) : [sample("violated", chipStyle({ status: "violated" }, "binder")), sample("satisfied", chipStyle({ status: "satisfied" }, "binder"))];
-  return h("span", { class: "cg-legend" }, ...parts, sample("not applicable", chipStyle({ status: "na" }, mode)), h("span", { class: "cg-key-note" }, "⇄ N checks on an edge · ◔ time window"));
+  const kinds = [["Role or person", "#fff", "#c2591b"], ["Study entity", "#2f6f9f", "#2f6f9f"], ["Facility", "#2f7d5b", "#2f7d5b"], ["Document", "#eef1f5", "#a8b1be"]];
+  return h("div", { class: "cg-legends" },
+    h("span", { class: "cg-legend" }, h("span", { class: "cg-legend-title" }, "Nodes"), kinds.map(([name, fill, stroke]) => h("span", { class: "cg-node-key" }, h("span", { class: "cg-node-swatch", style: `background:${fill};border-color:${stroke}` }), name))),
+    h("span", { class: "cg-legend" }, h("span", { class: "cg-legend-title" }, mode === "schema" ? "Checks by tier" : "Checks"), ...parts, sample("not applicable", chipStyle({ status: "na" }, mode)), h("span", { class: "cg-key-note" }, mode === "schema" ? "⇄ N: checks on an edge · ◔ time window" : "N/M pass: checks met out of those that apply · ◔ time window")));
 }
 
 function codeView(board) {
@@ -506,7 +507,7 @@ function codeView(board) {
           texts.map((text) => h("pre", { class: "cg-code" }, text))))),
       board.mode === "binder" ? h("section", {}, h("h4", {}, `Records (${shownRecords.length})`),
         h("p", { class: "small muted" }, "Flat facts projected from this binder's documents. The rules run over these, not over the drawing."),
-        h("div", { class: "cg-code cg-records" }, shownRecords.map((r) => h("div", { class: "cg-record" }, r)))) : null);
+        h("div", { class: "cg-code cg-records" }, shownRecords.map((r) => h("div", { class: "cg-record" }, r)))) : "");
   };
   render("");
   return h("div", { class: "cg-codeview" },
@@ -531,9 +532,14 @@ function zoomer(canvas, ui) {
   const reveal = (id) => {
     const p = current?.layout.pos.get(id);
     if (!p) return;
-    const k = Math.max(ui.view.k, 1);
-    ui.view = { k, x: canvas.clientWidth / 2 - (p.x + p.w / 2) * k, y: canvas.clientHeight / 3 - p.cy * k };
-    apply();
+    const { k } = ui.view, cx = ui.view.x + (p.x + p.w / 2) * k, cy = ui.view.y + p.cy * k;
+    if (cx < 0 || cx > canvas.clientWidth - 420 || cy < 0 || cy > canvas.clientHeight) {
+      ui.view = { k, x: (canvas.clientWidth - 420) / 2 - (p.x + p.w / 2) * k, y: Math.min(8, canvas.clientHeight / 2 - p.cy * k) };
+      apply();
+    }
+    const scroller = canvas.closest(".page") ?? document.scrollingElement;
+    const top = canvas.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop + ui.view.y + p.cy * k;
+    scroller.scrollTo({ top: top - scroller.clientHeight / 2, behavior: "smooth" });
   };
   canvas.addEventListener("wheel", (ev) => {
     if (!ev.ctrlKey && !ev.metaKey) return;
@@ -566,13 +572,13 @@ function zoomer(canvas, ui) {
   const button = (label, title, act) => h("button", { type: "button", class: "cg-zoombtn", title, onclick: (ev) => { ev.stopPropagation(); act(); } }, label);
   const center = () => [canvas.clientWidth / 2, canvas.clientHeight / 2];
   const bar = h("div", { class: "cg-zoombar" },
-    button("+", "Zoom in", () => zoomAt(1.25, ...center())), button("−", "Zoom out", () => zoomAt(0.8, ...center())),
-    button("Fit", "Fit the whole graph", fit), button("1:1", "Actual size", () => { ui.view = { k: 1, x: 0, y: 0 }; apply(); }),
-    h("span", { class: "cg-zoomhint" }, "Ctrl + scroll to zoom, drag to pan"));
+    h("span", { class: "cg-zoomhint" }, "Drag to pan · Ctrl + scroll to zoom"),
+    button("−", "Zoom out", () => zoomAt(0.8, ...center())), button("+", "Zoom in", () => zoomAt(1.25, ...center())),
+    button("Fit", "Fit the whole graph", fit), button("1:1", "Actual size", () => { ui.view = { k: 1, x: 0, y: 0 }; apply(); }));
   return {
     mount(drawn) {
       current = drawn;
-      canvas.replaceChildren(drawn.root, bar);
+      canvas.replaceChildren(drawn.root);
       if (!ui.view) {
         ui.view = { k: 1, x: 0, y: 0 };
         requestAnimationFrame(() => {
@@ -586,6 +592,7 @@ function zoomer(canvas, ui) {
       apply();
     },
     reveal,
+    bar,
   };
 }
 
@@ -626,22 +633,22 @@ function boardView(board, ui, options = {}) {
   const tabs = h("div", { class: "segmented" }, ["Graph", "Rules as code"].map((name) => h("button", { type: "button", class: name === "Graph" ? "active" : "", onclick: (ev) => {
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === ev.currentTarget));
     graphOnly.forEach((el) => el.classList.toggle("hidden", name !== "Graph"));
-    code.classList.toggle("hidden", name !== "Code");
+    code.classList.toggle("hidden", name !== "Rules as code");
   } }, name)));
   const filters = h("div", { class: "og-controls cg-filters" },
-    toggle("Person documents", "#a8b1be", ui.pillDocs, refresh("pillDocs")), toggle("Study documents", "#a8b1be", ui.studyDocs, refresh("studyDocs")),
-    board.mode === "binder" ? [toggle("Violations only", RED, ui.violationsOnly, refresh("violationsOnly")), toggle("Expand all chips", "#2e7d4f", ui.expand, refresh("expand"))] : null,
     search, h("datalist", { id: `cg-names-${board.mode}` }, names.map((n) => h("option", { value: n }))),
-    h("button", { type: "button", class: "btn-sm", onclick: hooks.clear }, "Clear focus"), legend(board.mode));
-  const graphOnly = [filters, strip, stage];
-  const host = h("div", { class: "og cg-board" }, h("div", { class: "og-controls" }, tabs), filters, board.mode === "binder" ? strip : null, stage, code);
+    h("button", { type: "button", class: "btn-sm", onclick: hooks.clear }, "Clear focus"),
+    board.mode === "binder" ? [toggle("Violations only", ui.violationsOnly, refresh("violationsOnly")), toggle("Show passing checks", ui.expand, refresh("expand"))] : null);
+  const key = legend(board.mode);
+  const graphOnly = [filters, key, strip, stage, zoom.bar];
+  const host = h("div", { class: "og cg-board" }, h("div", { class: "og-controls cg-topline" }, tabs, filters, zoom.bar), key, board.mode === "binder" ? strip : null, stage, code);
   draw();
   host.hooks = hooks;
   host.zoom = zoom;
   return host;
 }
 
-const defaultUi = () => ({ pillDocs: true, studyDocs: true, violationsOnly: false, expand: false, focus: null, selected: null, pick: null, linked: null, view: null });
+const defaultUi = () => ({ violationsOnly: false, expand: false, focus: null, selected: null, pick: null, linked: null, view: null });
 
 function schemaView(profile) {
   const board = profile.board, d = board.defaults;
@@ -663,10 +670,27 @@ function binderPage(binders, runs, route, navigate) {
   const body = h("div", {}), seg = h("div", { class: "segmented hidden" }), facts = h("div", { class: "cg-facts" });
   const url = source === "truth" ? `/api/data/${chosen.split}/${chosen.id}/concepts` : (() => { const [, run, ...model] = source.split(":"); return `/api/runs/${encodeURIComponent(run)}/models/${encodeURIComponent(model.join(":"))}/binders/${encodeURIComponent(chosen.id)}/concepts`; })();
   const sync = () => history.replaceState(null, "", `#/ontology/binder/${encodeURIComponent(chosen.id)}/${encodeURIComponent(source)}/${ui.focus?.startsWith("person:") ? encodeURIComponent(ui.focus) : ""}`);
+  const issues = h("section", { class: "cg-issues" });
+  const matchChip = (board, e) => {
+    const bad = board.chips.filter((c) => c.status === "violated" && c.checks.includes(e.check));
+    return bad.find((c) => c.nodes.includes(e.subject_id) || c.concerns.includes(e.subject_id)) ?? bad[0];
+  };
+  const drawIssues = (board, host) => issues.replaceChildren(
+    h("div", { class: "cg-issues-head" },
+      h("h3", {}, chosen.expected.length ? `Answer key: ${chosen.expected.length} issue${chosen.expected.length === 1 ? "" : "s"}` : "Answer key: clean"),
+      h("span", { class: "small muted" }, chosen.expected.length ? "Each is a violated check on the graph. Click one to find it." : "A correct audit reports nothing, so every check that applies should pass.")),
+    chosen.expected.length ? h("ul", { class: "cg-issue-list" }, chosen.expected.map((e) => {
+      const chip = matchChip(board, e);
+      return h("li", {}, h("button", { type: "button", class: "cg-issue", disabled: !chip, onclick: () => { ui.selected = null; host.hooks.chip(chip.id); host.zoom.reveal(chip.home); } },
+        tierBadge(e.tier), h("span", { class: "cg-issue-title" }, e.title), h("span", { class: "cg-issue-subject" }, e.subject),
+        chip ? null : h("span", { class: "badge badge-warn" }, "not on the graph")));
+    })) : null);
   const show = (graph) => {
-    const bad = graph.board.chips.filter((c) => c.status === "violated").length;
-    facts.replaceChildren(...[["Profile", graph.profile ?? "none"], ["Audit date", graph.context.as_of], ["Activation", graph.context.activation], ["Violated", String(bad)]].map(([k, v]) => h("span", { class: "cg-fact" }, h("span", { class: "cg-field-label" }, k), h("strong", {}, v))));
-    body.replaceChildren(h("p", { class: "small muted cg-help" }, `${graph.board.placement} Red chips are violated, green are met, dashed grey do not apply to this study. Click a timeline dot to see the requirements it belongs to.`), boardView(graph.board, ui, { sync }));
+    const bad = new Set(graph.board.chips.filter((c) => c.status === "violated").flatMap((c) => c.findings.map((f) => `${f.check} ${f.message}`))).size;
+    facts.replaceChildren(...[["Audit date", graph.context.as_of], ["Activation", graph.context.activation], ["Failed checks", String(bad)]].map(([k, v]) => h("span", { class: "cg-fact" }, h("span", { class: "cg-field-label" }, k), h("strong", {}, v))));
+    const host = boardView(graph.board, ui, { sync });
+    drawIssues(graph.board, host);
+    body.replaceChildren(h("p", { class: "small muted cg-help" }, `${graph.board.placement} Red chips are violated, green are met, dashed grey do not apply to this study. Click a timeline dot to see the requirements it belongs to.`), host);
   };
   fetchJson(url).then((result) => {
     if (result.extracted) {
@@ -680,13 +704,16 @@ function binderPage(binders, runs, route, navigate) {
     } else show(result);
   }).catch((error) => body.replaceChildren(h("p", { class: "muted" }, `No concept graph for this case: ${error.message}`)));
   const go = (patch) => navigate({ binder: chosen.id, source, focus: null, ...patch });
-  const splits = [...new Set(options.map((b) => b.split))];
   const binderSelect = h("select", { onchange: (ev) => go({ binder: ev.target.value, source: "truth" }) },
-    splits.map((split) => h("optgroup", { label: split }, options.filter((b) => b.split === split).map((b) => h("option", { value: b.id, selected: b.id === chosen.id }, b.id)))));
-  const sourceSelect = h("select", { onchange: (ev) => go({ source: ev.target.value }) }, sources.map(([id, label]) => h("option", { value: id, selected: id === source }, label)));
+    options.map((b) => h("option", { value: b.id, selected: b.id === chosen.id }, `${b.id} · ${b.title}`)));
+  const sourceControl = sources.length > 1
+    ? field("Graph built from", h("select", { onchange: (ev) => go({ source: ev.target.value }) }, sources.map(([id, label]) => h("option", { value: id, selected: id === source }, label))))
+    : h("span", { class: "cg-fact" }, h("span", { class: "cg-field-label" }, "Built from"), h("strong", {}, "Answer-key documents"));
   return h("div", {},
-    h("div", { class: "cg-toolbar" }, field("Binder", binderSelect), field("Graph built from", sourceSelect), seg, facts),
-    chosen.note ? h("p", { class: "cg-note" }, chosen.note) : null,
+    h("div", { class: "cg-toolbar" }, field("Binder", binderSelect), sourceControl, seg, facts,
+      h("a", { href: `#/binders/${encodeURIComponent(chosen.id)}`, class: "btn btn-sm" }, "Open binder →")),
+    h("div", { class: "cg-scenario" }, h("strong", {}, chosen.title), chosen.aim ? h("span", {}, ` ${chosen.aim}`) : null, chosen.catch ? h("span", { class: "muted" }, ` ${chosen.catch}`) : null),
+    issues,
     body);
 }
 

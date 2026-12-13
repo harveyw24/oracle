@@ -13,7 +13,8 @@ def test_every_requirement_is_attached_and_labelled():
     assert set(homes) == set(SCOPES)
     for entry in REQUIREMENTS:
         assert entry.chip.label, entry.id
-        assert entry.chip.home in homes[entry.chip.scope], entry.id
+        places = entry.chip.home if isinstance(entry.chip.home, tuple) else (entry.chip.home,)
+        assert set(places) <= homes[entry.chip.scope], entry.id
 
 
 def test_schema_has_a_chip_for_each_attachment_point():
@@ -46,7 +47,7 @@ def test_every_chip_sits_on_the_node_its_scope_names():
     assert nodes[chips["cv.stale"]["home"]]["label"] == "CV"
     assert nodes[chips["ib.missing"]["home"]]["label"] == "IB edition"
     assert nodes[chips["identity.staff_name_mismatch"]["home"]]["kind"] == "card"
-    assert nodes[chips["protocol.signature_missing"]["home"]]["label"] == "Signature page"
+    assert nodes[chips["protocol.signature_missing"]["home"]]["label"] == "Protocol signature page"
     assert nodes[chips["form1572.lab_not_listed"]["home"]]["label"] == "Form FDA 1572"
     assert nodes[chips["training.after_delegation_start"]["home"]]["label"] == "Delegation entry"
     for chip in board["chips"]:
@@ -89,3 +90,13 @@ def test_d14_shows_the_nurse_trained_before_irb_approval_on_the_training_edge():
     chip = next(c for c in board["chips"] if c["req"] == "training.before_irb_approval" and c["status"] == "violated")
     assert [edges[e]["etype"] for e in chip["edges"]] == ["training>pv"]
     assert "2026-08-29" in chip["findings"][0]["message"]
+
+
+def test_every_expected_issue_is_a_violated_chip_and_only_the_study_is_a_study_node():
+    from oracle.synth.dataset import binder_dirs, load_truth
+
+    for binder in binder_dirs(DATA, "dev"):
+        board = dataset_concepts(DATA, "dev", binder.name)["board"]
+        violated = {check for chip in board["chips"] if chip["status"] == "violated" for check in chip["checks"]}
+        assert {e.check for e in load_truth(binder).expected} <= violated, binder.name
+        assert [n["id"] for n in board["nodes"] if n["key"] == "study"] == ["study"], binder.name
