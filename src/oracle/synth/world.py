@@ -268,6 +268,8 @@ class World(BaseModel):
         description="Tests the protocol requires for eligibility and safety, by lab role: local and central"
     )
     procedures: list[str] = Field(description="Protocol procedures; each implies the equipment in PROCEDURE_EQUIPMENT")
+    correspondence: dict[str, date] = Field(description="Dates of the sponsor and IRB letters filed as correspondence")
+    sponsor_contacts: dict[str, str] = Field(description="Sponsor staff named in correspondence, by role")
     date_style: str
     planned_enrollment: int
     study_phone: str
@@ -470,6 +472,19 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         "local": [a for a in local_lab.analytes if a in local_tests],
         "central": [a for a in central_lab.analytes if a in central_tests],
     }
+    letters = random.Random(f"{seed}:correspondence")
+    correspondence = {
+        "cda_signed": (cda := siv - timedelta(days=letters.randint(60, 120))),
+        "welcome_letter": cda + timedelta(days=letters.randint(14, 30)),
+        "siv_confirmation": siv - timedelta(days=letters.randint(14, 30)),
+        "ip_notice": as_of - timedelta(days=letters.randint(0, 4)),
+    }
+    staff = Faker("en_US")
+    staff.seed_instance(seed + 10_000)
+    sponsor_contacts = {
+        "clinical_operations_manager": f"{staff.first_name()} {staff.last_name()}",
+        "clinical_research_associate": f"{staff.first_name()} {staff.last_name()}",
+    }
     protocol_versions = [("1.0", v1), ("2.0", v2)]
     consent_versions = [("1.0", v1 + timedelta(days=10)), ("2.0", v2 + timedelta(days=7))]
 
@@ -518,6 +533,8 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         assets=assets,
         procedures=procedures,
         protocol_tests=protocol_tests,
+        correspondence=correspondence,
+        sponsor_contacts=sponsor_contacts,
         date_style=rng.choice(["iso", "us", "long", "dmy"]),
         planned_enrollment=random.Random(f"{seed}:enrollment").choice([180, 240, 300, 360]),
         study_phone=f"({AREA_CODES[city]}) 555-{random.Random(f'{seed}:phone').randint(1000, 9999)}",

@@ -188,6 +188,12 @@ def clean_world_violations(w: World) -> list[str]:
         not any("J" in p.tasks for p in w.people) or EquipmentKind.BP_MONITOR in w.required_equipment,
         "vital signs are delegated but the site holds no blood pressure monitor",
     )
+    mail = w.correspondence
+    need(
+        mail["cda_signed"] < mail["welcome_letter"] < w.siv_date and mail["siv_confirmation"] < w.siv_date,
+        "sponsor correspondence is out of order",
+    )
+    need(mail["ip_notice"] <= w.as_of, "shipment notice is dated after the audit")
     need(w.required_equipment == w.implied_equipment, "assets differ from the equipment the procedures imply")
     need(len({a.asset_id for a in w.assets}) == len(w.assets), "two assets share an id")
     need(len({a.serial for a in w.assets}) == len(w.assets), "two assets share a serial number")

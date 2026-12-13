@@ -105,3 +105,14 @@ def test_validator_rejects_a_missing_implied_asset_and_a_printed_unheld_procedur
     world.assets = [a for a in world.assets if a.kind != EquipmentKind.CENTRIFUGE]
     assert "assets differ from the equipment the procedures imply" in clean_world_violations(world)
     assert any("centrifuge" in p for p in equipment_violations(binder, truth.documents, world))
+
+
+def test_correspondence_varies_by_world_and_agrees_with_it():
+    from oracle.synth.build import noise_documents
+    from oracle.synth.validate import clean_world_violations
+
+    kits = {tuple(name for name, _ in noise_documents(generate(seed))) for seed in range(30)}
+    assert len(kits) > 10
+    names = {file for seed in range(30) for _, file in noise_documents(generate(seed))}
+    assert len(names) > 20
+    assert all(clean_world_violations(generate(seed)) == [] for seed in range(30))

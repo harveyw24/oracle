@@ -528,8 +528,111 @@ def _temperature_log(r: Renderer, title: str, low: float, high: float, keepers: 
     ]
 
 
-def _empty_log(title: str, columns: list[str]) -> list:
-    return [para(title, H1), grid(columns, [[""] * len(columns) for _ in range(18)])]
+def _empty_log(r: Renderer, title: str, columns: list[str], note: str) -> list:
+    rows = [[note] + [""] * (len(columns) - 1)] + [[""] * len(columns) for _ in range(17)]
+    return [para(title, H1), grid(columns, rows)]
+
+
+def _letter(r: Renderer, day, sender: str, title: str, closing: str, *paragraphs: str) -> list:
+    w = r.w
+    return [
+        para(w.sponsor, H2),
+        para(title, H1),
+        para(f"{r.d(day)}", SMALL),
+        para(f"{w.pi.formal}<br/>{w.site_name}<br/>{r.address(w.site_address)}"),
+        para(f"Re: Protocol {w.protocol_number}, {w.product}"),
+        *(para(p) for p in paragraphs),
+        para(f"{closing}<br/><br/>{sender}<br/>{w.sponsor}"),
+    ]
+
+
+def _welcome_letter(r: Renderer) -> list:
+    w, manager = r.w, r.w.sponsor_contacts["clinical_operations_manager"]
+    return _letter(
+        r,
+        w.correspondence["welcome_letter"],
+        f"{manager}, Clinical Operations Manager",
+        "WELCOME TO THE STUDY",
+        "Sincerely,",
+        f"Thank you for agreeing to take part in the {w.product} program. Your site is one of about 40 selected "
+        f"to enroll adults with {w.indication} under protocol {w.protocol_number}.",
+        f"{w.sponsor} will schedule a site initiation visit with your team. Before enrollment can begin, the "
+        "sponsor reviews the regulatory binder and issues a written site activation notice. Study drug and "
+        "laboratory kits are shipped only after that notice.",
+        f"Your clinical research associate, {w.sponsor_contacts['clinical_research_associate']}, is your day-to-day "
+        "contact for regulatory documents, training and monitoring visits.",
+    )
+
+
+def _siv_confirmation(r: Renderer) -> list:
+    w = r.w
+    return _letter(
+        r,
+        w.correspondence["siv_confirmation"],
+        f"{w.sponsor_contacts['clinical_research_associate']}, Clinical Research Associate",
+        "SITE INITIATION VISIT CONFIRMATION",
+        "Regards,",
+        f"This letter confirms the site initiation visit for protocol {w.protocol_number} on {r.d(w.siv_date)} at "
+        f"{w.site_name}.",
+        "Please make sure the principal investigator, the study coordinator, the investigational drug pharmacist "
+        "and the research nurses can attend, and that the regulatory binder is available for review.",
+    )
+
+
+def _confidentiality_agreement(r: Renderer) -> list:
+    w, manager = r.w, r.w.sponsor_contacts["clinical_operations_manager"]
+    return [
+        para("CONFIDENTIALITY AGREEMENT", H1),
+        para(
+            f"This agreement is between {w.sponsor} and {w.site_name} and covers the confidential information "
+            f"disclosed about {w.product} and protocol {w.protocol_number}, including the protocol, the "
+            "Investigator's Brochure and study data. The site and its staff will use the information only to "
+            "evaluate and conduct the study and will not disclose it to third parties."
+        ),
+        kv(
+            [
+                ("Signed for the site", f"/s/ {w.pi.name}"),
+                ("Date", r.d(w.correspondence["cda_signed"])),
+                ("Signed for the sponsor", f"/s/ {manager}"),
+                ("Date", r.d(w.correspondence["cda_signed"])),
+            ]
+        ),
+    ]
+
+
+def _site_contacts(r: Renderer) -> list:
+    w = r.w
+    domain = "".join(c for c in w.site_name.lower() if c.isalpha())[:14] + ".org"
+    rows = [
+        [p.formal, p.role.value.replace("_", " ").title(), f"{p.first}.{p.last}@{domain}".lower(), w.study_phone]
+        for p in w.people
+        if p.delegation_end is None
+    ]
+    return [
+        para("STUDY TEAM CONTACT LIST", H1),
+        kv([("Protocol", w.protocol_number), ("Site", w.site_name)]),
+        grid(["Name", "Role", "Email", "Study line"], rows),
+    ]
+
+
+def _irb_roster(r: Renderer) -> list:
+    w, faker = r.w, fake(r)
+    roles = ["Chair", "Vice Chair", "Physician member", "Physician member", "Scientist member", "Nonscientist member"]
+    roles += ["Community member", "Pharmacist member", "Alternate member"]
+    rows = [
+        [f"{faker.first_name()} {faker.last_name()}", role, "Alternate" if "Alternate" in role else "Voting"]
+        for role in roles
+    ]
+    return [
+        para(w.irb_name, H2),
+        para("IRB REGISTRATION AND MEMBERSHIP ROSTER", H1),
+        para(
+            f"{w.irb_name} is registered with OHRP (IORG{r.rng.randint(1000, 9999):07d}) and holds a federalwide "
+            "assurance for the protection of human subjects."
+        ),
+        grid(["Member", "Role", "Status"], rows),
+        para("The roster is reviewed at the start of each calendar year and when membership changes.", SMALL),
+    ]
 
 
 def other(r: Renderer, f: Other) -> list:
@@ -537,6 +640,11 @@ def other(r: Renderer, f: Other) -> list:
     kind = f.description or ""
     builders = {
         "SIV Report": lambda: _monitoring_report(r),
+        "Sponsor Welcome Letter": lambda: _welcome_letter(r),
+        "SIV Confirmation Letter": lambda: _siv_confirmation(r),
+        "Confidentiality Agreement": lambda: _confidentiality_agreement(r),
+        "Site Contact List": lambda: _site_contacts(r),
+        "IRB Registration and Roster": lambda: _irb_roster(r),
         "Temperature Log": lambda: _temperature_log(
             r, "TEMPERATURE LOG: PHARMACY REFRIGERATOR (2-8 °C)", 3.1, 6.4, LOG_KEEPERS["pharmacy"]
         ),
@@ -544,26 +652,30 @@ def other(r: Renderer, f: Other) -> list:
             r, "TEMPERATURE LOG: ULTRA-LOW FREEZER (-70 °C OR COLDER)", -81.5, -76.0, LOG_KEEPERS["freezer"]
         ),
         "Screening and Enrollment Log": lambda: _empty_log(
-            "SCREENING AND ENROLLMENT LOG", ["Screen #", "Initials", "Date", "Eligible", "Rand #", "Reason"]
+            r,
+            "SCREENING AND ENROLLMENT LOG",
+            ["Screen #", "Initials", "Date", "Eligible", "Rand #", "Reason"],
+            f"No participants screened as of {r.d(w.as_of)}: site not yet activated",
         ),
         "Protocol Deviation Log": lambda: _empty_log(
-            "PROTOCOL DEVIATION LOG", ["#", "Date", "Participant", "Description", "Reported to IRB"]
+            r,
+            "PROTOCOL DEVIATION LOG",
+            ["#", "Date", "Participant", "Description", "Reported to IRB"],
+            f"No deviations recorded as of {r.d(w.as_of)}: no participants enrolled",
         ),
     }
     if kind in builders:
         return builders[kind]()
     text = {
         "SIV Agenda": f"Site initiation visit for protocol {w.protocol_number} held on {r.d(w.siv_date)}. "
-        "Agenda: protocol overview, IP handling, safety reporting, EDC training.",
-        "Sponsor Welcome Letter": f"Thank you for participating in the {w.product} program. Your study "
-        "manager will contact you regarding next steps.",
-        "IRB Registration and Roster": f"{w.irb_name} is registered with OHRP (IORG{r.rng.randint(1000, 9999):07d}). "
-        "Membership roster available on request.",
+        "Agenda: protocol overview, IP handling, safety reporting, EDC training, laboratory kits and shipping, "
+        "regulatory binder review.",
         "Monitoring Visit Schedule": "Interim monitoring visits are planned every 6-8 weeks after first enrollment.",
         "Note to File - Electronic Records": "The site maintains this regulatory binder electronically. Certified "
         "copies replace paper originals per the site's certified-copy SOP. Originals of wet-ink signatures are "
         "retained in the site's central records room.",
-        "IP Shipment Notice": f"The initial investigational product shipment for protocol {w.protocol_number} will "
-        "be released after the sponsor issues the site activation notice. Confirm receipt in IWRS within 24 hours.",
+        "IP Shipment Notice": f"Dated {r.d(w.correspondence['ip_notice'])}. The initial investigational product "
+        f"shipment for protocol {w.protocol_number} will be released after the sponsor issues the site activation "
+        "notice. Confirm receipt in IWRS within 24 hours.",
     }.get(kind, kind)
     return [para(kind, H1), para(text)]
