@@ -16,6 +16,7 @@ from oracle.graph.profiles import requirement_source
 
 QUOTE_WORDS = 25
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+IDENTIFIER = re.compile(r"\b[A-Z]{2,5}-\d{2,4}(?:-\d{2})?\b")
 TOPICS = {
     "irb": ("irb", "approval", "continuing review", "consent"),
     "form1572": ("1572", "statement of investigator"),
@@ -74,29 +75,44 @@ def find_quote(root: Path, path: str, quote: str, page: int | None = None) -> in
     return None
 
 
-def subject_terms(subject: str, message: str) -> list[str]:
+COMMON = {"clinical", "services", "service", "laboratory", "laboratories", "lab", "labs", "center", "medical", "health"}
+WINDOW = 8
+
+
+def subject_terms(subject: str, message: str) -> tuple[list[str], list[str]]:
     kind, _, key = subject.partition(":")
-    words = [w for w in key.split("-") if len(w) > 2] if kind in {"person", "lab"} else [key] if key else []
-    return [*words, *DATE.findall(message)]
+    if kind in {"person", "lab"}:
+        names = [w for w in key.split("-") if len(w) > 2 and w not in COMMON]
+    else:
+        names = [key] if key and kind == "equipment" else []
+    return [*names, *IDENTIFIER.findall(message)], DATE.findall(message)
 
 
-def locate(root: Path, path: str, terms: list[str]) -> dict | None:
-    """The page line that mentions the most terms, as a short quote."""
+def locate(root: Path, path: str, terms: tuple[list[str], list[str]]) -> dict | None:
+    """The shortest run of page lines, starting at a label line, that best covers the subject's names and dates."""
+    names, dates = terms
     pdf = (root / path).resolve()
-    if not terms or not pdf.is_relative_to(root.resolve()) or not pdf.is_file():
+    if not (names or dates) or not pdf.is_relative_to(root.resolve()) or not pdf.is_file():
         return None
-    best = (0, 0, "")
+    best = (0, 0, 0, "")
     for number, text in enumerate(pages(pdf), 1):
         lines = [line.strip() for line in text.splitlines() if line.strip()]
+        lowered = [line.lower() for line in lines]
         for i in range(len(lines)):
-            window = " ".join(lines[i : i + 3])
-            score = sum(term.lower() in window.lower() for term in terms)
-            if score > best[0]:
-                best = (score, number, window)
+            if not any(t.lower() in lowered[i] for t in [*names, *dates]):
+                continue
+            window = lowered[i : i + WINDOW]
+            hits = [j for j, line in enumerate(window) if any(t.lower() in line for t in [*names, *dates])]
+            text_window = " ".join(window)
+            score = sum(n.lower() in text_window for n in names) + 3 * sum(d in text_window for d in dates)
+            span = hits[-1] + 1
+            if (score, -span) > (best[0], -best[2]) if best[0] else score:
+                label = i and len(lines[i - 1].split()) <= 4 and not any(t.lower() in lowered[i - 1] for t in names)
+                start = i - 1 if label else i
+                best = (score, number, span, " ".join(lines[start : i + span]))
     if not best[0]:
         return None
-    words = best[2].split()
-    return {"path": path, "page": best[1], "quote": " ".join(words[:QUOTE_WORDS])}
+    return {"path": path, "page": best[1], "quote": " ".join(best[3].split()[:QUOTE_WORDS])}
 
 
 def requirement_for(check: str) -> dict | None:
