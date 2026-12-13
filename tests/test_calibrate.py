@@ -171,13 +171,14 @@ def test_codex_commands_that_leave_the_binder_are_flagged():
     commands = [
         '/bin/bash -lc "rg --files -g \'*.pdf\' | while read f; do ../read-binder-pdf "$f" 2>/dev/null; done"',
         "/bin/bash -lc 'for f in $(rg --files | sed 's/ /__SP__/g'); do ../read-binder-pdf \"${f//__SP__/ }\"; done'",
+        "/bin/bash -lc \"../read-binder-pdf a.pdf | grep -H 'No text layer' /dev/stdin\"",
         '/bin/bash -lc "cat ../../truth.json"',
         '/bin/bash -lc "find .. -maxdepth 2"',
         '/bin/bash -lc "ls /"',
         '/bin/bash -lc "rg expected /home/someone/data"',
         '/bin/bash -lc "ls ~"',
     ]
-    assert outside_workspace([{"command": c} for c in commands]) == commands[2:]
+    assert outside_workspace([{"command": c} for c in commands]) == commands[3:]
 
 
 def test_headline_weights_blockers_and_checks_the_first_finding():

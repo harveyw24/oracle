@@ -135,3 +135,11 @@ Extraction guidance is part of the agent version (`AgentVersion.extraction`, var
 - **A calibrate run whose reservations exceed the cap stops instead of waiting.** With four workers at $0.35 each
   and a $2 cap, the fifth session printed STOP and the invocation judged nothing. Resume with the same arguments and
   a cap of spent plus workers x session cap.
+
+- **A world model rendered with the catalog follows the live definitions.** Agent versions with `catalog=True` render
+  the requirement catalog from `definitions.py` at run time, so adding a check changes the system prompt of every
+  released catalog version (v5.1, v5.3). Calibrate's manifest notices and refuses to resume a run directory started
+  before the change. Run a candidate and its parent in one run directory after the change, so both see the same text.
+- **Codex's workspace guard must allow the standard streams.** Terra piped the PDF helper into `grep ... /dev/stdin`
+  and the guard rejected the session as leaving the binder. `/dev/stdin`, `/dev/stdout` and `/dev/stderr` are now
+  allowed beside `/dev/null`.
