@@ -475,3 +475,28 @@ report, which is run-to-run variance. Set B was not used to build v4.2. Holdout 
   goes from 58 to 67 of 68. False positives stay level (3 and 4 against 4 and 4).
 - **Holdout follows dev**: 0.97 against v4.1's 0.88, with 2 false positives against 0.
 - Extraction v4 keeps every v3 classification (two-step question), so v4.1 runs reproduce from cache.
+
+## Agent v5 and v5.1 against v4.2 on dataset v4 dev, set A (2026-12-13)
+
+v5 rewrites the prompt (workflows, tiers P0-P3, ripple principle), returns a tiered answer with `total_found` and
+`truncated`, and uses toolset 2 (real PDF pages, paginated search). v5.1 adds the check catalog to the world model.
+Haiku 5.5 @medium, Sonnet 5.5 judge, F2 score, issue cap 40. Extraction was warm, so paid cost is agent only.
+
+| Arm | Score | Precision | Recall | Weighted recall | Found | FP | Top blocker first | Paid $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v4.2 | 0.541 | 0.802 | 0.533 | 0.500 | 65/122 | 16 | 0.833 | 0.063 | 82 |
+| v5 | 0.600 | 0.700 | 0.631 | 0.619 | 77/122 | 33 | 0.667 | 0.070 | 151 |
+| v5.1 | **0.650** | 0.697 | **0.689** | **0.658** | **84/122** | 36 | **1.000** | 0.098 | 153 |
+
+Run: `runs/hc-v5-v4-dev-a` (p02 p05 p08 p11 p14 p17). No session hit the cap or fell back to engine findings.
+
+- **Recall gains come from types with no check.** v5.1 finds 8 of 12 lapsed sponsor certifications (v4.2: 3) and
+  starts finding held-out types (2 of 3 inadequate registrations, 3 of 9 undelegated IP handling).
+- **One type dominates the misses.** Late IRB deviation reports are 18 of 122 expected; every arm finds 2 or fewer.
+- **About a third of v5.1's false positives come from misclassification.** 12 of 36 are "lacks a version date" on a
+  protocol synopsis or a parental permission page that extraction typed as protocol or consent form.
+- **Several false positives repeat across binders and look like real inconsistencies in the generated documents**:
+  assent forms stamped approved before the IRB approval letter (p05 p11 p17), IRB correspondence logs dating the
+  initial submission after the initial approval (p08 p17), an adult recruitment flyer or adult protocol population in
+  a pediatric binder (p08 p17). The judge does not review unmatched findings, so these count as false positives.
+- v4.2 on p02 returned 3 issues where the checks gave more; the v5 answer schema's `total_found` makes such drops visible.
