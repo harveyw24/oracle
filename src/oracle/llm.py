@@ -210,6 +210,25 @@ class CodexCli:
             return json.loads(out_file.read_text()), details
 
 
+CODEX_PRICES = {"gpt-5.6-terra": (2.00, 0.20, 12.00)}
+LONG_CONTEXT_TOKENS = 272_000
+
+
+def codex_usd(model: str, usage: dict | None) -> float | None:
+    """API list-price cost of a Codex turn (USD per million: input, cached input, output). Codex itself bills plan
+    credits, so this is the dollar figure a metered run would have cost. Output includes reasoning tokens."""
+    price = CODEX_PRICES.get(model.removeprefix("codex:").split("@")[0])
+    if price is None or not usage:
+        return None
+    cached = usage.get("cached_input_tokens") or 0
+    fresh = (usage.get("input_tokens") or 0) - cached
+    long = (usage.get("input_tokens") or 0) > LONG_CONTEXT_TOKENS
+    usd = (fresh * price[0] + cached * price[1]) * (2 if long else 1) + (usage.get("output_tokens") or 0) * price[2] * (
+        1.5 if long else 1
+    )
+    return round(usd / 1e6, 4)
+
+
 @dataclass
 class Metered:
     """Sums the cost of the calls the wrapped model reports. Local models report none."""

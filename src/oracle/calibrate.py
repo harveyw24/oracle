@@ -35,7 +35,7 @@ from oracle.calibration_grading import (
 from oracle.checks import audit
 from oracle.context import AuditContext
 from oracle.isolation import auditor_workspace
-from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama, connect, strict_schema
+from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama, codex_usd, connect, strict_schema
 from oracle.naive import binder_text
 from oracle.session_log import SIDECAR_SUFFIX
 from oracle.synth import freeze
@@ -382,6 +382,8 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
                 )
             ],
             **details,
+            "cost_usd": codex_usd(model, details.get("usage")),
+            "cost_basis": "api list price; Codex billed plan credits",
         }
 
     prompt = f"{prompt}\n\n{DIRECTORY_INPUT}"
@@ -628,6 +630,8 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path =
                 continue
             session = json.loads(session_file.read_text())
             session_cost = session.get("cost_usd")
+            if session_cost is None and model.startswith("codex:"):
+                session_cost = codex_usd(model, session.get("usage"))
             if session_cost is None:
                 unpriced_sessions += 1
             else:
