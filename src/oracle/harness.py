@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from dataclasses import dataclass, field
 from datetime import date
@@ -34,6 +35,7 @@ from oracle.graph.profiles import ProfileId
 from oracle.graph.projection import project
 from oracle.graph.workflow import verify_binder
 from oracle.llm import Metered, connect
+from oracle.session_log import externalize_results, parse_stream, pydantic_calls, stamp_stream
 
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
@@ -74,6 +76,10 @@ class CitedAnswer(BaseModel):
     issues: list[CitedIssue] = Field(max_length=MAX_ISSUES)
 
 
+class Reply(BaseModel):
+    reply: str = Field(description="Answer to the coordinator's question in plain text, citing check ids and files")
+
+
 class NoCalls:
     """Stands in for the extraction model so a run uses cached extractions only."""
 
@@ -108,6 +114,8 @@ class Binder:
             llm = connect(self.extraction_model) if self.live_extraction else NoCalls(self.extraction_model)
             self.meter = Metered(llm)
             self.documents = extract_binder(Cached(self.meter, self.cache), self.root, workers=8).documents
+            for record in self.corrections:
+                edit_document(self.documents, record["path"], record["field"], record["new"])
         return self.documents
 
     def findings(self) -> list:
@@ -216,6 +224,20 @@ def set_path(data: Any, path: list[str], value: Any) -> Any:
     return old
 
 
+def edit_document(documents: list[Document], path: str, field: str, value: Any) -> Any:
+    """Set one field of one extracted document, validating the result, and return the old value."""
+    index = next((i for i, d in enumerate(documents) if d.path == path), None)
+    if index is None:
+        raise ValueError(f"No extracted document at {path}")
+    facts = documents[index].facts
+    data = facts.model_dump(mode="json")
+    if isinstance(value, str) and value[:1] in "[{":
+        value = json.loads(value)
+    old = set_path(data, field.split("."), value)
+    documents[index] = Document(path=path, facts=type(facts).model_validate(data))
+    return old
+
+
 def correct_fact(ctx: RunContext[Binder], path: str, field: str, value: Any, quote: str) -> dict:
     """Correct one extracted value that the document's own text shows is wrong, then rerun the checks.
 
@@ -232,20 +254,11 @@ def correct_fact(ctx: RunContext[Binder], path: str, field: str, value: Any, quo
     if page is None:
         raise ModelRetry(f"the quote is not in {path}; copy the text exactly as it appears on the page")
     documents = binder.extracted()
-    index = next((i for i, d in enumerate(documents) if d.path == path), None)
-    if index is None:
-        raise ModelRetry(f"No extracted document at {path}")
-    facts = documents[index].facts
-    data = facts.model_dump(mode="json")
+    before = {(f.check, f.subject): f.message for f in binder.findings()}
     try:
-        if isinstance(value, str) and value[:1] in "[{":
-            value = json.loads(value)
-        old = set_path(data, field.split("."), value)
-        updated = type(facts).model_validate(data)
+        old = edit_document(documents, path, field, value)
     except (KeyError, IndexError, ValueError, TypeError) as error:
         raise ModelRetry(f"cannot set {field}: {error}") from error
-    before = {(f.check, f.subject): f.message for f in binder.findings()}
-    documents[index] = Document(path=path, facts=updated)
     after = {(f.check, f.subject): f.message for f in binder.findings()}
     effect = {
         "findings_added": [
@@ -276,7 +289,19 @@ def tools_for(version: AgentVersion) -> list:
     return [ALL_TOOLS[name] for name in version.tools]
 
 
-def answer_type(version: AgentVersion) -> type[BaseModel]:
+def tool_definitions(version: AgentVersion) -> list[dict]:
+    """The tools exactly as the model is offered them: name, description and JSON schema of the arguments."""
+    from pydantic_ai.toolsets import FunctionToolset
+
+    return [
+        {"name": name, "description": tool.description, "parameters": tool.function_schema.json_schema}
+        for name, tool in FunctionToolset(tools_for(version)).tools.items()
+    ]
+
+
+def answer_type(version: AgentVersion, follow_up: bool = False) -> type[BaseModel]:
+    if follow_up:
+        return Reply
     return CitedAnswer if version.cite else Answer
 
 
@@ -344,8 +369,9 @@ def pydantic_model(spec: str, effort: str | None):
 
 
 def run_pydantic(
-    binder: Binder, model, prompt: str, *, effort: str | None, request_limit: int, version: AgentVersion = V1
-) -> dict:
+    binder: Binder, model, prompt: str, *, effort: str | None, request_limit: int, version: AgentVersion = V1,
+    history: list[dict] | None = None, follow_up: bool = False, retries: int = 1,
+) -> dict:  # fmt: skip
     from pydantic_ai import Agent, capture_run_messages
     from pydantic_ai.messages import ModelMessagesTypeAdapter, ToolCallPart, ToolReturnPart
     from pydantic_ai.models import Model
@@ -354,21 +380,26 @@ def run_pydantic(
     from pydantic_ai.usage import UsageLimits
 
     llm, settings = (model, ModelSettings()) if isinstance(model, Model) else pydantic_model(model, effort)
+    output = answer_type(version, follow_up)
     agent = Agent(
         llm,
         deps_type=Binder,
-        output_type=answer_type(version),
+        output_type=output,
+        retries=retries,
         instructions=version.instructions(),
         toolsets=[FunctionToolset(tools_for(version))],
     )
+    prior = ModelMessagesTypeAdapter.validate_python(history) if history else None
     error, result = None, None
     with capture_run_messages() as captured:
         try:
             limits = UsageLimits(request_limit=request_limit)
-            result = agent.run_sync(prompt, deps=binder, model_settings=settings, usage_limits=limits)
+            result = agent.run_sync(
+                prompt, deps=binder, model_settings=settings, usage_limits=limits, message_history=prior
+            )
         except Exception as failure:
             error = f"{type(failure).__name__}: {failure}"
-    messages = result.all_messages() if result else captured
+    messages = result.new_messages() if result else captured[len(prior or []) :]
     returns = {p.tool_call_id: p for m in messages for p in m.parts if isinstance(p, ToolReturnPart)}
     calls = [
         {"tool": p.tool_name, "input": p.args_as_dict(), "result": str(returns[p.tool_call_id].content)}
@@ -377,16 +408,34 @@ def run_pydantic(
         if isinstance(p, ToolCallPart) and p.tool_call_id in returns and p.tool_name in version.tools
     ]
     usage = result.usage if result else None
+    model_calls = pydantic_calls(messages, version.tools)
     return {
         "error": error,
-        "issues": result.output.issues if result else [],
+        "issues": [] if follow_up or not result else result.output.issues,
+        "reply": result.output.reply if follow_up and result else None,
         "tool_calls": calls,
+        "model_calls": model_calls,
         "num_turns": usage.requests if usage else None,
-        "model_usage": usage and {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens},
+        "model_usage": usage and pydantic_usage(model_calls),
         "session_cost_usd": 0.0,
         "state": binder.state(),
-        "messages": ModelMessagesTypeAdapter.dump_python(messages, mode="json"),
+        "messages": ModelMessagesTypeAdapter.dump_python(result.all_messages() if result else captured, mode="json"),
     }
+
+
+def pydantic_usage(model_calls: list[dict]) -> dict:
+    """Token totals per model, shaped like the Claude CLI's modelUsage."""
+    totals: dict[str, dict] = {}
+    for call in model_calls:
+        row = totals.setdefault(call["model"] or "unknown", {})
+        for key, name in (
+            ("input_tokens", "inputTokens"),
+            ("output_tokens", "outputTokens"),
+            ("cache_read_tokens", "cacheReadInputTokens"),
+            ("cache_write_tokens", "cacheCreationInputTokens"),
+        ):
+            row[name] = row.get(name, 0) + (call[key] or 0)
+    return totals
 
 
 def binder_args(binder: Binder) -> list[str]:
@@ -400,13 +449,44 @@ def binder_args(binder: Binder) -> list[str]:
     ]  # fmt: skip
 
 
+def run_streaming(command: list[str], prompt: str, *, cwd: Path, env: dict, timeout: int) -> tuple[list, str, float]:
+    """Run a command that prints JSON lines, stamping each line with the time it arrived."""
+    started = time.monotonic()
+    process = subprocess.Popen(
+        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=cwd, env=env
+    )
+    lines: list[tuple[float, str]] = []
+    errors: list[str] = []
+    readers = [
+        threading.Thread(target=lambda: [lines.append((time.monotonic(), line)) for line in process.stdout]),
+        threading.Thread(target=lambda: errors.append(process.stderr.read())),
+    ]
+    for reader in readers:
+        reader.start()
+    process.stdin.write(prompt)
+    process.stdin.close()
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        raise
+    finally:
+        for reader in readers:
+            reader.join()
+    return lines, "".join(errors), started
+
+
 def run_claude(
-    binder: Binder, model: str, prompt: str, *, max_usd: float, timeout: int, version: AgentVersion = V1
-) -> dict:
-    from oracle.calibrate import clean_env, read_stream
+    binder: Binder, model: str, prompt: str, *, max_usd: float, timeout: int, version: AgentVersion = V1,
+    resume: str | None = None, follow_up: bool = False, persist: bool = False,
+) -> dict:  # fmt: skip
+    """persist keeps the CLI's own session so a later turn can resume it. A follow-up turn resumes `resume`."""
+    from oracle.calibrate import clean_env
 
     with tempfile.TemporaryDirectory(prefix="oracle-agent-") as temporary:
         meter_file = Path(temporary) / "meter.json"
+        corrections_file = Path(temporary) / "corrections.json"
+        corrections_file.write_text(json.dumps(binder.corrections, default=str))
         server = {
             "command": sys.executable,
             "args": [
@@ -416,6 +496,8 @@ def run_claude(
                 *binder_args(binder),
                 "--meter-file",
                 str(meter_file),
+                "--corrections-file",
+                str(corrections_file),
                 "--version",
                 version.name,
             ],  # fmt: skip
@@ -423,29 +505,37 @@ def run_claude(
         command = [
             "claude", "-p",
             "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {"oracle": server}}),
-            "--setting-sources", "", "--no-session-persistence", "--disable-slash-commands",
+            "--setting-sources", "", *([] if persist or resume else ["--no-session-persistence"]),
+            "--disable-slash-commands",
+            *(["--resume", resume] if resume else []),
             "--system-prompt", version.instructions(),
             "--model", model,
             "--output-format", "stream-json", "--verbose",
-            "--json-schema", json.dumps(answer_type(version).model_json_schema()),
+            "--json-schema", json.dumps(answer_type(version, follow_up).model_json_schema()),
             "--max-budget-usd", str(max_usd),
             "--tools", "",
             "--allowedTools", *(f"mcp__oracle__{name}" for name in version.tools),
         ]  # fmt: skip
-        result = subprocess.run(
-            command, input=prompt, capture_output=True, text=True, cwd=binder.root, env=clean_env(), timeout=timeout
-        )
+        lines, stderr, started = run_streaming(command, prompt, cwd=binder.root, env=clean_env(), timeout=timeout)
         state = json.loads(meter_file.read_text()) if meter_file.exists() else {}
-    payload, calls = read_stream(result.stdout)
+    payload, calls, model_calls, init = parse_stream(stamp_stream(lines), started)
     structured = payload.get("structured_output") or {}
     issue_type = CitedIssue if version.cite else Issue
+    down = [row["name"] for row in init.get("mcp_servers", []) if row.get("status") != "connected"]
+    if down:
+        error = f"MCP server not connected: {', '.join(down)}"
+    else:
+        error = None if structured else (payload.get("result") or stderr[-500:])
     return {
-        "error": None if structured else (payload.get("result") or result.stderr[-500:]),
+        "error": error,
         "issues": [issue_type.model_validate(issue) for issue in structured.get("issues", [])],
+        "reply": structured.get("reply"),
         "tool_calls": [{**call, "tool": call["tool"].removeprefix("mcp__oracle__")} for call in calls],
+        "model_calls": model_calls,
         "num_turns": payload.get("num_turns"),
         "model_usage": payload.get("modelUsage"),
         "session_cost_usd": payload.get("total_cost_usd", 0.0),
+        "claude_session_id": payload.get("session_id"),
         "state": state,
         "command": command,
     }
@@ -454,19 +544,30 @@ def run_claude(
 def run_session(
     binder: Binder, model, task: str, *, effort: str | None = None, request_limit: int = 40, max_usd: float = 1.0,
     timeout: int = 1800, world_model: bool = False, version: AgentVersion | None = None,
+    follow_up: str | None = None, resume: dict | None = None, persist: bool = False, retries: int = 1,
 ) -> dict:  # fmt: skip
-    """One agent session over a binder, in the shape calibrate saves for every auditor."""
+    """One agent session over a binder, in the shape calibrate saves for every auditor.
+
+    A follow-up turn sends `follow_up` instead of the audit task and continues from `resume`, the
+    claude_session_id or messages that the previous turn's session returned.
+    """
     version = version or AGENTS["v2" if world_model else "v1"]
     binder.review_sources = version.review_sources
-    prompt = prompt_for(binder.context, task)
+    resume = resume or {}
+    prompt = follow_up or prompt_for(binder.context, task)
     started = time.monotonic()
     if isinstance(model, str) and model.startswith("claude:"):
         outcome = run_claude(
-            binder, model.removeprefix("claude:"), prompt, max_usd=max_usd, timeout=timeout, version=version
-        )
+            binder, model.removeprefix("claude:"), prompt, max_usd=max_usd, timeout=timeout, version=version,
+            resume=resume.get("claude_session_id"), follow_up=follow_up is not None, persist=persist,
+        )  # fmt: skip
     else:
-        outcome = run_pydantic(binder, model, prompt, effort=effort, request_limit=request_limit, version=version)
+        outcome = run_pydantic(
+            binder, model, prompt, effort=effort, request_limit=request_limit, version=version,
+            history=resume.get("messages"), follow_up=follow_up is not None, retries=retries,
+        )  # fmt: skip
     state = outcome.pop("state")
+    tool_results = externalize_results(outcome["tool_calls"])
     extraction = {key: state[key] for key in ("calls", "cost_usd") if key in state}
     extraction_cost = extraction.get("cost_usd", 0.0)
     findings = settle(outcome.pop("issues"))
@@ -474,7 +575,7 @@ def run_session(
     if version.cite:
         findings, extra["dropped"] = present(binder.root, findings, state.get("findings", []))
     verifier_cost = 0.0
-    if "pass" in version.verify and isinstance(model, str):
+    if "pass" in version.verify and isinstance(model, str) and follow_up is None:
         step = dict(version.models).get("verifier", "arm")
         verifier = Metered(connect(model if step == "arm" else step))
         draft = findings
@@ -494,6 +595,10 @@ def run_session(
         "corrections": state.get("corrections", []),
         "checks_at_end": state.get("findings", []),
         "extraction": extraction,
+        "system_prompt": version.instructions(),
+        "tool_definitions": tool_definitions(version),
+        "answer_schema": answer_type(version, follow_up is not None).model_json_schema(),
+        **({"tool_results_full": tool_results} if tool_results else {}),
         **extra,
         **outcome,
     }
@@ -504,6 +609,7 @@ def serve(binder: Binder, meter_file: Path, version: AgentVersion = V1) -> None:
     from pydantic_ai.toolsets import FunctionToolset
 
     tools = FunctionToolset(tools_for(version)).tools
+    definitions = tool_definitions(version)
     ctx = SimpleNamespace(deps=binder)
     for line in sys.stdin:
         if not line.strip():
@@ -521,8 +627,8 @@ def serve(binder: Binder, meter_file: Path, version: AgentVersion = V1) -> None:
         elif method == "tools/list":
             result = {
                 "tools": [
-                    {"name": name, "description": tool.description, "inputSchema": tool.function_schema.json_schema}
-                    for name, tool in tools.items()
+                    {"name": d["name"], "description": d["description"], "inputSchema": d["parameters"]}
+                    for d in definitions
                 ]
             }
         elif method == "tools/call":
@@ -555,6 +661,7 @@ def main() -> None:
     served = sub.add_parser("serve", help="serve the agent tools over MCP stdio for a Claude CLI session")
     for name in ("--root", "--as-of", "--activation", "--profile", "--extraction-model", "--cache", "--meter-file"):
         served.add_argument(name, required=True)
+    served.add_argument("--corrections-file")
     served.add_argument("--version", default="v1", choices=sorted(AGENTS))
     args = parser.parse_args()
     binder = Binder(
@@ -564,6 +671,7 @@ def main() -> None:
         extraction_model=args.extraction_model,
         cache=Path(args.cache),
         review_sources=AGENTS[args.version].review_sources,
+        corrections=json.loads(Path(args.corrections_file).read_text()) if args.corrections_file else [],
     )
     serve(binder, Path(args.meter_file), AGENTS[args.version])
 

@@ -5,6 +5,7 @@ const agentApi = {
   runs: () => fetchJson("/api/agent/runs", true),
   trace: (run, model, binder) => fetchJson(
     `/api/agent/runs/${encodeURIComponent(run)}/models/${encodeURIComponent(model)}/binders/${encodeURIComponent(binder)}/trace`, true),
+  versions: () => fetchJson("/api/agent/versions", true),
   architecture: (version) => fetchJson(`/api/agent/architecture${version ? `?version=${encodeURIComponent(version)}` : ""}`),
 };
 
@@ -13,7 +14,7 @@ const VERIFY_MODES = {
   "in-loop": "In the loop. The model calls review_issues on its draft before answering.",
   "in-loop+pass": "In the loop, then a separate verifier call that keeps or drops each model-only issue.",
 };
-const AGENT_VIEWS = [["chat", "Chat", "#/agent"], ["architecture", "Architecture", "#/agent/architecture"]];
+const AGENT_VIEWS = [["chat", "Replay", "#/agent"], ["live", "Live chat", "#/agent/live"], ["architecture", "Architecture", "#/agent/architecture"]];
 
 function agentHash(view, ...parts) {
   return `#/agent/${view}${parts.map((part) => `/${encodeURIComponent(part)}`).join("")}`;
@@ -30,8 +31,8 @@ function agentCaseHash(view, run, arm, binder) {
 
 function pickCase(runs, rest) {
   const [runId, model, binder] = rest;
-  const run = runs.find((row) => row.id === runId) ?? runs[0];
-  const arm = run?.arms.find((row) => row.name === model) ?? run?.arms[0];
+  const run = runs.find((row) => row.id === runId) ?? runs.find((row) => row.arms.some((arm) => arm.kind === "agent")) ?? runs[0];
+  const arm = run?.arms.find((row) => row.name === model) ?? run?.arms.find((row) => row.kind === "agent") ?? run?.arms[0];
   const found = arm?.cases.find((row) => row.binder === binder) ?? arm?.cases[0];
   return found ? { run, arm, binder: found.binder } : null;
 }
@@ -63,7 +64,8 @@ function chips(rows) {
 }
 
 function money(value) {
-  return value == null ? null : `$${value.toFixed(value < 0.1 ? 4 : 2)}`;
+  if (value == null) return null;
+  return value === 0 ? "$0" : `$${value.toFixed(value < 0.1 ? 4 : 2)}`;
 }
 
 function docLinks(binder, paths) {
@@ -73,7 +75,8 @@ function docLinks(binder, paths) {
 function issueCard(issue, index, binder) {
   return h("article", { class: "mt-card ag-issue" },
     h("div", { class: "finding-head" }, h("span", { class: "mt-rank" }, `#${index + 1}`), severityBadge(issue.severity), h("strong", {}, issue.title)),
-    issue.check ? h("p", { class: "small muted mono" }, issue.check) : h("p", { class: "small muted" }, "Model-only issue, no check behind it"),
+    issue.description ? h("p", { class: "ag-desc small" }, issue.description) : null,
+    issue.check ? h("p", { class: "small muted mono" }, issue.check) : issue.description ? null : h("p", { class: "small muted" }, "Model-only issue, no check behind it"),
     docLinks(binder, issue.documents),
     (issue.evidence ?? []).map((cite) => h("blockquote", { class: "ag-quote" }, `"${cite.quote}"`, h("span", { class: "small muted" }, ` ${basename(cite.path)} p.${cite.page}`))),
     issue.requirement ? h("p", { class: "small muted" }, `Requirement: ${issue.requirement.statement}`) : null);
@@ -89,38 +92,79 @@ function agentHeader(route, version) {
 }
 
 function liveChatNotice() {
-  return h("div", { class: "ag-composer" },
-    h("input", { type: "text", disabled: true, placeholder: "Ask a follow-up question", "aria-label": "Follow-up question" }),
-    h("button", { type: "button", class: "run-button", disabled: true }, "Send"),
-    h("p", { class: "small muted" }, h("strong", {}, "Live chat: not wired. "),
-      "Saved runs hold one audit answer per binder and no follow-up turns. Live chat needs a session that keeps the audit run and answers through the harness, with a local Ollama model by default and a hosted model only after an explicit setting."));
+  return h("p", { class: "small muted ag-live-note" }, "Saved runs hold one audit answer per binder. To ask follow-up questions, ",
+    h("a", { href: "#/agent/live" }, "start a live chat"), " with a local Ollama model by default.");
+}
+
+function agentField(label, control) {
+  return h("label", { class: "cg-field" }, h("span", { class: "cg-field-label" }, label), control);
+}
+
+function armGroups(runs) {
+  const groups = new Map();
+  for (const run of runs) for (const arm of run.arms) {
+    if (!groups.has(arm.name)) groups.set(arm.name, { arm, options: [] });
+    groups.get(arm.name).options.push({ run, arm });
+  }
+  const order = (group) => (group.arm.kind === "agent" ? 0 : 1);
+  return [...groups.values()].sort((a, b) => order(a) - order(b) || a.arm.label.localeCompare(b.arm.label, undefined, { numeric: true }));
 }
 
 function picker(runs, selected) {
   const go = (run, arm, binder) => { location.hash = agentCaseHash("chat", run, arm, binder); };
-  const armOptions = runs.flatMap((run) => run.arms.map((arm) => ({ run, arm })));
-  const armSelect = h("select", { "aria-label": "Run and agent version", onchange: (e) => {
-    const { run, arm } = armOptions[e.target.value];
+  const groups = armGroups(runs);
+  const options = groups.flatMap((group) => group.options);
+  const armSelect = h("select", { class: "cg-select", "aria-label": "Agent run", onchange: (e) => {
+    const { run, arm } = options[e.target.value];
     go(run, arm, arm.cases.find((row) => row.binder === selected.binder)?.binder ?? arm.cases[0].binder);
-  } }, armOptions.map(({ run, arm }, i) => h("option", { value: i, selected: run === selected.run && arm === selected.arm },
-    `${arm.version ?? "agent"} · ${arm.backend} · ${run.id}`)));
-  const binderSelect = h("select", { "aria-label": "Binder", onchange: (e) => go(selected.run, selected.arm, e.target.value) },
+  } }, groups.map((group) => h("optgroup", { label: armLabel(group.arm) }, group.options.map(({ run, arm }) =>
+    h("option", { value: options.findIndex((row) => row.run === run && row.arm === arm), selected: run === selected.run && arm === selected.arm },
+      `${run.id} · ${arm.cases.length} ${arm.cases.length === 1 ? "binder" : "binders"}`)))));
+  const binderSelect = h("select", { class: "cg-select", "aria-label": "Binder", onchange: (e) => go(selected.run, selected.arm, e.target.value) },
     selected.arm.cases.map((row) => h("option", { value: row.binder, selected: row.binder === selected.binder }, `${row.binder} · ${row.issues} issues`)));
-  return h("div", { class: "ag-picker" }, h("label", {}, "Binder", binderSelect), h("label", {}, "Agent run", armSelect));
+  return h("div", { class: "cg-toolbar" }, agentField("Binder", binderSelect), agentField("Agent run", armSelect), armFacts(selected.arm));
 }
 
-function responseBubble(trace, selected) {
+const pct = (value) => `${Math.round(value * 100)}%`;
+const METRIC_COLUMNS = [
+  ["f1", "F1", (v) => v.toFixed(2)],
+  ["false_positives_per_binder", "False pos. / binder", (v) => v.toFixed(1)],
+  ["top_blocker_first", "Top blocker first", pct],
+  ["usd_per_binder", "Cost / binder", (v) => `$${v.toFixed(3)}`],
+  ["turns_per_binder", "Turns / binder", (v) => v.toFixed(1)],
+];
+const metricText = (metrics, [key, , format]) => (metrics?.[key] == null ? "n/a" : format(metrics[key]));
+
+function armFacts(arm) {
+  if (!arm.metrics) return h("div", { class: "cg-facts" }, h("span", { class: "small muted" }, "This run was not graded."));
+  return h("div", { class: "cg-facts" }, METRIC_COLUMNS.map((column) => h("span", { class: "cg-fact" },
+    h("span", { class: "cg-field-label" }, column[1]), h("strong", {}, metricText(arm.metrics, column)))));
+}
+
+function armLabel(arm) {
+  return arm.version ? `Agent ${arm.version} · ${arm.backend}` : arm.label;
+}
+
+const isNative = (trace) => trace.kind === "native";
+
+function absentCard(title, note) {
+  return h("section", { class: "run-card ag-section ag-absent" }, h("div", { class: "ag-section-head" }, h("h2", {}, title), h("span", { class: "ag-tag" }, "not given to this arm")), h("p", { class: "small" }, note));
+}
+
+function responseBubble(trace, selected, turn = null) {
   const open = () => { location.hash = agentCaseHash("trace", selected.run, selected.arm, selected.binder); };
   const issues = trace.output.findings ?? [];
   const usage = trace.usage;
   return h("article", { class: "ag-bubble ag-response", tabindex: 0, role: "link", "aria-label": "Open the trace for this response",
     onclick: (e) => { if (!e.target.closest("a, button")) open(); }, onkeydown: (e) => { if (e.key === "Enter") open(); } },
-    h("div", { class: "ag-bubble-head" }, h("strong", {}, "Oracle"), h("span", { class: "chip" }, `agent ${trace.version.name ?? "?"}`), h("span", { class: "chip mono" }, trace.auditor_model ?? trace.model)),
+    h("div", { class: "ag-bubble-head" }, h("strong", {}, isNative(trace) ? "Native CLI" : "Oracle"), h("span", { class: "chip" }, isNative(trace) ? trace.identity.label : `agent ${trace.version.name ?? "?"}`), isNative(trace) ? null : h("span", { class: "chip mono" }, trace.auditor_model ?? trace.model)),
     trace.output.error ? h("p", { class: "bad" }, `The session ended with an error: ${trace.output.error}`) : null,
-    issues.length ? h("p", {}, `${issues.length} ${issues.length === 1 ? "issue" : "issues"} to fix before activation, most urgent first.`) : h("p", { class: "muted" }, "The agent returned no issues."),
+    trace.reply ? prose(trace.reply)
+      : issues.length ? h("p", {}, `${issues.length} ${issues.length === 1 ? "issue" : "issues"} to fix before activation, most urgent first.`) : h("p", { class: "muted" }, "The agent returned no issues."),
     h("div", { class: "mt-cards" }, issues.map((issue, i) => issueCard(issue, i, trace.binder))),
     h("div", { class: "ag-bubble-foot" },
-      chips([["tool calls", trace.steps.length], ["cost", money(usage.session_cost_usd)], ["latency", usage.wall_seconds != null ? `${usage.wall_seconds.toFixed(0)}s` : null]]),
+      chips([[isNative(trace) ? "steps" : "tool calls", trace.steps.length], ...(turn ? turnCost(turn) : [["cost", money(usage.session_cost_usd)]]),
+        ["latency", usage.wall_seconds != null ? `${usage.wall_seconds.toFixed(0)}s` : null]]),
       h("button", { type: "button", class: "run-button small", onclick: open }, "How was this generated?")));
 }
 
@@ -171,10 +215,27 @@ function toolCard(tool) {
         : h("p", { class: "small muted" }, "Takes no parameters.")));
 }
 
-function toolList(tools, version) {
+function toolList(tools, version, source = "rebuilt") {
   return h("div", {}, explainer("tools", version),
-    h("p", { class: "small muted" }, "Descriptions and parameter schemas are rebuilt from the harness code in this checkout. Saved runs record only which tools were allowed."),
+    h("p", { class: "small muted" }, source === "saved" ? "These are the definitions the run saved: the tools exactly as the model was offered them."
+      : "Descriptions and parameter schemas are rebuilt from the harness code in this checkout. This run recorded only which tools were allowed."),
     h("div", { class: "ag-tools" }, tools.map(toolCard)));
+}
+
+const seconds = (value) => (value == null ? null : `${value.toFixed(1)}s`);
+
+function callChip(call) {
+  const context = (call.input ?? 0) + (call.cache_read ?? 0) + (call.cache_write ?? 0);
+  const parts = [context ? `${context.toLocaleString()} context` : null, call.output != null ? `${call.output.toLocaleString()} out` : null, seconds(call.latency_s)];
+  return h("span", { class: "chip ag-call-chip", title: "Tokens and latency of the model call that requested this tool" }, parts.filter(Boolean).join(" · "));
+}
+
+function stepWithCall(step, index, trace) {
+  const element = modelTrace.step(step, index);
+  const call = trace.usage.calls.find((row) => row.index === step.model_call);
+  if (call) element.querySelector("summary").append(callChip(call));
+  if (step.latency_s != null) element.querySelector("summary").append(h("span", { class: "chip", title: "Time from the request to the tool's result" }, `tool ${seconds(step.latency_s)}`));
+  return element;
 }
 
 function stepCounts(steps) {
@@ -214,6 +275,7 @@ function verificationBody(trace) {
 }
 
 function gradingPanel(trace) {
+  if (!trace.gradable) return h("p", { class: "small muted" }, "This run has no answer key, so it is not graded.");
   const slot = h("div", {});
   const button = h("button", { type: "button", class: "run-button small", onclick: async () => {
     button.disabled = true;
@@ -233,30 +295,52 @@ function usageBody(trace) {
     rows.length ? h("table", { class: "fact-table" }, h("thead", {}, h("tr", {}, ["Model", "Input", "Output", "Thinking", "Cache read", "Cache write", "Cost"].map((t) => h("th", {}, t)))),
       h("tbody", {}, rows.map((row) => h("tr", {}, h("td", { class: "mono" }, row.model),
         [row.input, row.output, row.thinking, row.cache_read, row.cache_write].map((n) => h("td", {}, n?.toLocaleString() ?? "n/a")), h("td", {}, money(row.cost_usd) ?? "n/a")))))
-      : h("p", { class: "muted" }, "No token counts were saved."));
+      : h("p", { class: "muted" }, "No token counts were saved."),
+    callTable(usage));
+}
+
+function callTable(usage) {
+  const calls = usage.calls;
+  if (!calls.length) return h("p", { class: "small muted" }, "This run saved totals only. Runs made after the logging change list every model call here.");
+  const number = (n) => n?.toLocaleString() ?? "n/a";
+  const total = usage.models.reduce((sum, row) => sum + (row.output ?? 0), 0);
+  const streamed = calls.reduce((sum, row) => sum + (row.output ?? 0), 0);
+  return h("div", {}, h("h3", {}, "Per model call"),
+    streamed < total ? h("p", { class: "small muted" }, `Output counts per call come from the model's stream, which reports a partial count (${streamed.toLocaleString()} of ${total.toLocaleString()} in total). The session totals above are exact; input and cache counts per call are exact.`) : null,
+    h("table", { class: "fact-table" }, h("thead", {}, h("tr", {}, ["Call", "Asked for", "Input", "Output", "Cache read", "Cache write", "Latency"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, calls.map((call) => h("tr", {}, h("td", {}, call.index + 1), h("td", { class: "mono small" }, call.tools.length ? call.tools.join(", ") : "final answer"),
+        [call.input, call.output, call.cache_read, call.cache_write].map((n) => h("td", {}, number(n))), h("td", {}, seconds(call.latency_s) ?? "n/a"))))));
 }
 
 const TRACE_NAV = [["inputs", "Inputs"], ["steps", "Tool calls"], ["verification", "Verification"], ["output", "Output"], ["usage", "Usage"]];
 
+function modelInputs(trace, version) {
+  const user = section("user-message", "User message", "sent to the model", explainer("user_message", version), h("pre", { class: "mt-pre ag-pre" }, trace.user_message ?? "Not saved."));
+  const schema = trace.answer_schema ? section("answer-schema", "Answer schema", "sent to the model", explainer("answer_schema", version), mtPre(JSON.stringify(trace.answer_schema, null, 2))) : null;
+  if (isNative(trace)) {
+    return [absentCard("System prompt", trace.absent.system_prompt), absentCard("World model", trace.absent.world_model), absentCard("Tool definitions", trace.absent.tools),
+      section("builtin-tools", "Built-in tools", "provided by the CLI", chips(trace.builtin_tools.map((tool) => ["tool", tool]))), user, schema];
+  }
+  const sections = trace.system_prompt.sections;
+  return [section("system-prompt", "System prompt", "sent to the model", explainer("system_prompt", version), promptSections(sections, version)),
+    section("world-model", "World model", "inside the system prompt", worldModel(sections, version)),
+    section("tools", "Tool definitions", "sent to the model", toolList(trace.tools, version, trace.tools_source)), user, schema];
+}
+
 function traceView(trace, selected) {
   const version = trace.version.name;
-  const sections = trace.system_prompt.sections;
+  const native = isNative(trace);
   return h("div", { class: "ag-trace" },
     h("div", { class: "ag-trace-head" },
       h("a", { href: agentCaseHash("chat", selected.run, selected.arm, selected.binder) }, "← Back to the response"),
-      h("h2", {}, `How agent ${version ?? "?"} answered ${trace.binder}`),
+      h("h2", {}, native ? `How ${trace.identity.label} answered ${trace.binder}` : `How agent ${version ?? "?"} answered ${trace.binder}`),
       chips([["run", trace.run], ["auditor", trace.auditor_model], ["extraction", trace.extraction_model], ["cost", money(trace.usage.session_cost_usd)],
         ["latency", trace.usage.wall_seconds != null ? `${trace.usage.wall_seconds.toFixed(0)}s` : null]]),
       h("nav", { class: "ag-jump" }, TRACE_NAV.map(([id, label]) => h("a", { href: "#", onclick: (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); } }, label)))),
-    h("div", { class: "ag-group", id: "inputs" }, h("h2", { class: "ag-group-title" }, "Model inputs"),
-      section("system-prompt", "System prompt", "sent to the model", explainer("system_prompt", version), promptSections(sections, version)),
-      section("world-model", "World model", "inside the system prompt", worldModel(sections, version)),
-      section("tools", "Tool definitions", "sent to the model", toolList(trace.tools, version)),
-      section("user-message", "User message", "sent to the model", explainer("user_message", version), h("pre", { class: "mt-pre ag-pre" }, trace.user_message ?? "Not saved.")),
-      trace.answer_schema ? section("answer-schema", "Answer schema", "sent to the model", explainer("answer_schema", version), mtPre(JSON.stringify(trace.answer_schema, null, 2))) : null),
-    h("div", { id: "steps" }, section("steps-body", "Tool calls", `${trace.steps.length} in order`, explainer("steps", version), stepCounts(trace.steps),
-      trace.steps.length ? h("div", { class: "mt-steps ag-steps" }, trace.steps.map((step, i) => modelTrace.step(step, i))) : h("p", { class: "muted" }, "No tool calls were saved."))),
-    h("div", { id: "verification" }, section("verification-body", "Verification", "code and model", verificationBody(trace))),
+    h("div", { class: "ag-group", id: "inputs" }, h("h2", { class: "ag-group-title" }, "Model inputs"), modelInputs(trace, version)),
+    h("div", { id: "steps" }, section("steps-body", native ? "Steps" : "Tool calls", `${trace.steps.length} in order`, explainer("steps", version), stepCounts(trace.steps),
+      trace.steps.length ? h("div", { class: "mt-steps ag-steps" }, trace.steps.map((step, i) => stepWithCall(step, i, trace))) : h("p", { class: "muted" }, "No tool calls were saved."))),
+    h("div", { id: "verification" }, native ? absentCard("Verification", trace.absent.verification) : section("verification-body", "Verification", "code and model", verificationBody(trace))),
     h("div", { id: "output" }, section("output-body", "Final output", "what the coordinator sees", explainer("output", version),
       (trace.output.findings ?? []).length ? h("div", { class: "mt-cards" }, trace.output.findings.map((issue, i) => issueCard(issue, i, trace.binder))) : h("p", { class: "muted" }, "No issues were returned."),
       gradingPanel(trace))),
@@ -268,11 +352,16 @@ function pipeline(stages) {
     h("span", { class: "ag-stage-n" }, i + 1), h("strong", {}, stage.title), h("span", { class: "ag-tag" }, stage.actor), h("p", { class: "small" }, stage.text))));
 }
 
-function versionTable(view, onSelect) {
-  return h("table", { class: "fact-table ag-versions" }, h("thead", {}, h("tr", {}, ["Version", "Parent", "Tools", "Verification", "What changed"].map((t) => h("th", {}, t)))),
-    h("tbody", {}, view.versions.map((row) => h("tr", { class: row.name === view.selected.name ? "ag-selected" : "" },
-      h("td", {}, h("a", { href: agentHash("architecture", row.name), onclick: () => onSelect?.() }, row.name)), h("td", {}, row.parent ?? "none"), h("td", {}, row.tools.length),
-      h("td", {}, row.verify), h("td", { class: "ag-wrap" }, row.changes.join(" "))))));
+function versionTable(view, metrics) {
+  const cohort = metrics.cohort;
+  return h("div", {},
+    h("table", { class: "fact-table ag-versions" }, h("thead", {}, h("tr", {}, ["Version", "Parent", "Tools", "Verification", ...METRIC_COLUMNS.map((c) => c[1]), "What changed"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, view.versions.map((row) => h("tr", { class: row.name === view.selected.name ? "ag-selected" : "" },
+        h("td", {}, h("a", { href: agentHash("architecture", row.name) }, row.name)), h("td", {}, row.parent ?? "none"), h("td", {}, row.tools.length),
+        h("td", {}, row.verify), METRIC_COLUMNS.map((column) => h("td", {}, metricText(metrics.versions[row.name], column))), h("td", { class: "ag-wrap" }, h("details", {}, h("summary", {}, `${row.changes.length} ${row.changes.length === 1 ? "change" : "changes"}`), row.changes.join(" "))))))),
+    h("p", { class: "small muted" }, cohort
+      ? `Metrics are means over the ${cohort.split} binders ${cohort.binders[0]} to ${cohort.binders.at(-1)} (${cohort.binders.length}), the largest set graded for several versions. n/a means the version was not graded on that set. Cost is per binder including extraction. Recall is omitted because every version finds nearly all issues.`
+      : "No graded agent runs were found."));
 }
 
 function modelRoles(view) {
@@ -284,13 +373,13 @@ function modelRoles(view) {
 
 async function architectureView(route) {
   const [version, anchor] = route.rest;
-  const view = await agentApi.architecture(version || null);
+  const [view, metrics] = await Promise.all([agentApi.architecture(version || null), agentApi.versions()]);
   const name = view.selected.name;
   const sections = view.system_prompt.sections;
   const page = h("div", { class: "ag-arch" },
     h("p", { class: "muted" }, "Everything below is read from the code and prompts in this checkout. To see the same parts as one run used them, open a response from the Chat view."),
     section("pipeline", "How an audit runs", null, pipeline(view.stages)),
-    section("versions", "Agent versions", `showing ${name}`, versionTable(view)),
+    section("versions", "Agent versions", `showing ${name}`, versionTable(view, metrics)),
     section("system-prompt", "System prompt", "sent to the model", explainer("system_prompt", name), promptSections(sections, name)),
     section("world-model", "World model", "inside the system prompt", worldModel(sections, name)),
     section("tools", "Tool definitions", `${view.tools.length} tools`, toolList(view.tools, name)),
@@ -306,6 +395,7 @@ async function agentPage() {
   const runs = await agentApi.runs();
   let body;
   if (route.view === "architecture") body = await architectureView(route);
+  else if (route.view === "live") body = await liveView(route);
   else if (route.view === "trace") {
     const selected = pickCase(runs, route.rest);
     body = selected ? traceView(await agentApi.trace(selected.run.id, selected.arm.name, selected.binder), selected) : h("p", { class: "muted" }, "No saved agent session matches this link.");

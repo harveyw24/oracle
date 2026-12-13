@@ -38,6 +38,7 @@ from oracle.checks import audit
 from oracle.context import AuditContext
 from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama, connect, strict_schema
 from oracle.naive import binder_text
+from oracle.session_log import SIDECAR_SUFFIX
 from oracle.synth.dataset import Truth, binder_dirs, load_truth
 
 MAX_SESSION_USD = 3.0
@@ -539,6 +540,8 @@ def calibrate_one(
                 session = run_session(model, binder_dir, load_truth(binder_dir), cap)
                 if graph := session.pop("graph_trace", None):
                     write_json(out / f"{binder_dir.name}.graph.json", graph)
+                if results := session.pop("tool_results_full", None):
+                    write_json(out / f"{binder_dir.name}{SIDECAR_SUFFIX}", results)
                 session["findings_returned"] = len(session["findings"])
                 session["findings"] = session["findings"][:MAX_FINDINGS]
                 cost = session.get("cost_usd") or 0.0
