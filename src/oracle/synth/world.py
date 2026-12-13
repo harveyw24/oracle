@@ -508,13 +508,16 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
     protocol_versions = [("1.0", v1), ("2.0", v2)]
     consent_versions = [("1.0", v1 + timedelta(days=10)), ("2.0", v2 + timedelta(days=7))]
 
+    approved_protocol = [("1.0", initial), ("2.0", amendment_approval)]
+    approved_consent = [("1.0", initial), ("2.0", amendment_approval)]
+
     def approval(review: IrbReview, day: date, expires: date | None) -> Approval:
         return Approval(
             review=review,
             letter_date=day,
             expires=expires,
-            protocol_version=version_on(protocol_versions, day),
-            consent_versions=[version_on(consent_versions, day)],
+            protocol_version=version_on(approved_protocol, day),
+            consent_versions=[version_on(approved_consent, day)],
         )
 
     approvals = [

@@ -361,7 +361,11 @@ def consent(r: Renderer, f: ConsentForm) -> list:
         para("Pregnancy and birth control", H2),
         *(
             para(p, CONSENT_BODY)
-            for p in corpus(r, "consent_pregnancy", "Tell the study doctor if you may be pregnant.")
+            for p in [
+                *corpus(r, "consent_pregnancy", "Tell the study doctor if you may be pregnant."),
+                "Women who can become pregnant must use an effective method of birth control during the study "
+                "and will have a pregnancy test at the visits listed in the schedule.",
+            ]
         ),
         para("What happens to my blood samples?", H2),
         *prose(r, "consent_samples", "Samples are used only for this study."),
@@ -492,7 +496,8 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
     year = w.as_of.year
     position = f.current_position or "Staff"
     physician = "MD" in f.degrees
-    person = next((p for p in w.people if f"{p.first} {p.middle[0]}. {p.last}" == f.person_name), None)
+    tokens = (f.person_name or "").replace(".", "").replace(",", " ").split()
+    person = next((p for p in w.people if tokens and tokens[0] == p.first and tokens[-1] == p.last), None)
     signed = f.signature.signed_date.year if f.signature and f.signature.signed_date else year
     graduated = person.degree_year if person else signed - rng.randint(4, 12)
     start = person.site_start_year if person else signed
