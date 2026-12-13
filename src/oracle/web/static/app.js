@@ -117,7 +117,11 @@ async function render() {
   const side = document.getElementById("sidebar");
   try {
     if (state.section === "agent") {
-      content.replaceChildren(agentPanel());
+      const page = await agentPage();
+      if (version !== renderVersion) return;
+      side.replaceChildren();
+      content.replaceChildren(page);
+      delete content.dataset.binderId;
       return;
     }
     if (state.section === "ontology") {
@@ -680,16 +684,6 @@ function runCaseView(result, run, model) {
         })) : h("p", { class: "muted" }, keyRows ? "No labeled issues." : "Answer key unavailable for this run."),
       ),
     ),
-  );
-}
-
-function agentPanel() {
-  return h(
-    "div",
-    { class: "page agent" },
-    h("h1", {}, "Agent"),
-    h("p", {}, "The chat and audit agent will live here. It will read a binder, explain its findings, and answer questions about the documents."),
-    h("p", { class: "muted" }, "Not built yet."),
   );
 }
 

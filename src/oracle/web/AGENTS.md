@@ -28,6 +28,9 @@ The API:
 | `GET /api/runs` | Saved calibration runs, auditor models, binder completion, and match counts. |
 | `GET /api/runs/{id}/models/{model}/binders/{binder}` | The ranked key, saved predictions, and grading decisions for a case. The key comes from the run snapshot when available. |
 | `GET /api/runs/{id}/models/{model}/binders/{binder}/graph` | For plugin sessions with a `<binder>.graph.json`: the extracted trace, the same projection and rules run on the truth documents, and the diff (documents, records by kind, rules, and each expected finding classed as found, extraction loss or rule gap). 404 without a trace. |
+| `GET /api/agent/runs` | Saved agent sessions (those with a captured `--system-prompt` command) grouped by run and arm, with a one-line summary per binder. |
+| `GET /api/agent/runs/{run}/models/{model}/binders/{binder}/trace` | One session's model inputs (system prompt split into sections, tool definitions, user message, answer schema), ordered tool calls, corrections and verification, final issues and token, cost and latency totals. Never includes the answer key; grading is fetched separately from the evaluation case route and labelled in the UI. |
+| `GET /api/agent/architecture?version=v3` | The static agent layout for one version from `oracle.agents` and the prompt files: pipeline stages, versions, prompt sections, tools, verification and model roles. |
 | `GET /api/ontology` | Each requirement profile's record kinds and fields (observed on the dev truth projection plus rule matches), rules with readable clauses, and the document-type to CDISC TMF mapping. Built from the profile and rule objects, so new rules appear without UI changes. Each profile also has `graph` (`nodes` of type entity, doc or rule, and `edges` of kind relates, checks or about), built by `ontology_graph.py`; the `KIND_REL` table there maps record kinds to entities and document types, so a new record kind needs one row. |
 
 ## Gotchas
@@ -42,7 +45,7 @@ The API:
 
 - **Run viewer.** Evaluation Runs reads the calibration artifacts at `runs/<run_id>/`. Present the run and model scorecards above binder results. The hash route carries the run, model, and binder. Keep the saved grader and reviewed matches visible as distinct sources. The binder Ground truth toggle applies to the binder browser.
 - **File explorer.** The binder opens in its as-filed layout by default, with the organized view available alongside it. Render folders as nested collapsible groups. Put document metadata in the preview header so the tree stays readable at narrow widths.
-- **Agent.** The Agent tab is a placeholder in `agentPanel()`. Give it its own API prefix (`/api/agent/...`). Keep it able to open a document through the existing `#/binders/<id>/doc/<path>` route instead of building a second viewer.
+- **Agent.** `agent_view.js` renders `#/agent` (replay of a saved audit), `#/agent/trace/<run>/<model>/<binder>` (the deep dive) and `#/agent/architecture/<version>/<anchor>`. `agent_view.py` reads saved sessions from the runs root. Live chat is not wired. Evidence links open documents through the existing `#/binders/<id>/doc/<path>` route.
 - Keep the frontend framework-free and build-free until a real need forces a change. Add a view as one render function that returns elements built with `h(...)`. Never use `innerHTML` with data, because document text is untrusted input.
 - Ground truth must never leak into the default view. Only the overview table and the sidebar finding counts show truth-derived numbers, because they describe dataset coverage.
 - Test through `TestClient` against the real `data/` folder, and assert literal paths and values.

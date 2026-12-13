@@ -115,3 +115,4 @@ function modelTraceView(result) {
 }
 
 window.modelTraceView = modelTraceView;
+window.modelTrace = { step: mtStep, output: mtOutput };
