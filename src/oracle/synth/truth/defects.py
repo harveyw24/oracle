@@ -105,16 +105,16 @@ def attach(b: Bench, seed: int) -> None:
     )
     later = receipt.received_date + timedelta(days=rng.randint(3, 12))
     if later <= w.as_of and (staff := w.on_duty(later, "M")):
-        retained = rng.choice([2, 4])
+        dropped = rng.choice([1, 2])
         rows.append(
             DarfRow(
                 day=later,
-                transaction="Retained as sponsor reserve samples per pharmacy manual; moved to locked reserve shelf",
+                transaction="Carton dropped during restock; damaged kits quarantined and returned to depot",
                 lot=line.lot,
-                quantity_out=retained,
-                balance=rows[-1].balance - retained,
+                quantity_out=dropped,
+                balance=rows[-1].balance - dropped,
                 initials=staff[0].initials,
-                reference=f"RS-{rng.randint(10000, 99999)}",
+                reference=f"RA-{rng.randint(10000, 99999)}",
             )
         )
     w.held_out.darf = Darf(protocol_number=w.protocol_number, agent=w.product, rows=rows)

@@ -44,7 +44,7 @@ Investigational product accountability record does not reconcile. Tier P2.
   the primary transaction record; a DARF is an inventory log.
 - **FDA FY2024 CI Form 483 themes** list IP accountability (312.62(a)) **[F, earlier]** (`failure-modes.md` [R1]).
 - **How the binder carries it.** A DARF in the pharmacy tab: the receipt from the IP shipment record, a damaged kit
-  returned to the depot, and sometimes reserve samples moved out. Violations: the balance column is not reduced
+  returned to the depot, and sometimes a second return after handling damage. Violations: the balance column is not reduced
   after a removal (`darf_balance_error`), or the receipt quantity disagrees with the shipment receipt record
   (`darf_receipt_mismatch`). Both are arithmetic over pages in the binder.
 
