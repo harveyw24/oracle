@@ -8,6 +8,7 @@ import re
 from datetime import timedelta
 
 from faker import Faker
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import PageBreak, Spacer
 
 from oracle.documents import (
@@ -59,12 +60,48 @@ EQUIPMENT_PROCEDURES = {
         "and is used to confirm the weight-based dose band.",
     ),
 }
+PROTOCOL_CONTENTS = [
+    ("1", "Background"),
+    ("2", "Rationale"),
+    ("3", "Objectives and Endpoints"),
+    ("4", "Study Design"),
+    ("5", "Study Population"),
+    ("6", "Study Treatment"),
+    ("7", "Concomitant Therapy"),
+    ("8", "Study Procedures"),
+    ("9", "Schedule of Assessments"),
+    ("10", "Safety Reporting"),
+    ("11", "Statistical Considerations"),
+    ("12", "Data Handling and Record Keeping"),
+    ("13", "Ethics and Regulatory Considerations"),
+    ("14", "Benefit-Risk Assessment"),
+    ("15", "Participant Discontinuation"),
+    ("16", "Contraception and Pregnancy"),
+    ("17", "Blinding and Unblinding"),
+    ("18", "Quality Assurance and Quality Control"),
+    ("19", "Ethical Conduct of the Study"),
+    ("20", "Publication Policy"),
+    ("A", "Sample Handling and Shipment"),
+]
+ABBREVIATIONS = [
+    ["AE", "Adverse event"],
+    ["ALT / AST", "Alanine / aspartate aminotransferase"],
+    ["CRF", "Case report form"],
+    ["EOS", "End of study"],
+    ["GCP", "Good Clinical Practice"],
+    ["IB", "Investigator's Brochure"],
+    ["ICF", "Informed consent form"],
+    ["IP", "Investigational product"],
+    ["SAE", "Serious adverse event"],
+    ["WOCBP", "Women of childbearing potential"],
+]
+CONSENT_BODY = ParagraphStyle("consent", parent=BODY, fontSize=11.5, leading=16, spaceAfter=6)
 VISITS = ["Screening", "Day 1", "Wk 2", "Wk 4", "Wk 8", "Wk 12", "Wk 16", "Wk 24", "EOS"]
 
 
 SPECIFICS = re.compile(
     r"\b\d+\s*:\s*\d+\b|interactive (voice|web)|\bIVRS\b|\bIWRS\b|\bweeks? \d+|\d+[ -]weeks?|\bday \d+|\d+ hours"
-    r"|primary (endpoint|analysis|efficacy)"
+    r"|\b(?:\w+|\d+)[- ](?:months?|weeks?|days?|years?)\b|\b\d+ ?%|primary (endpoint|analysis|efficacy)"
     r"|\boral(ly)?\b|by mouth|tablet|capsule|intravenous|\binfus|inject|\bvein\b|subcutaneous",
     re.IGNORECASE,
 )
@@ -155,6 +192,11 @@ def protocol(r: Renderer, f: Protocol) -> list:
         Spacer(1, 10),
         para("CONFIDENTIAL: This document contains confidential information belonging to the sponsor.", SMALL),
         PageBreak(),
+        para("Table of Contents", H2),
+        grid(["Section", "Title"], [[n, t] for n, t in PROTOCOL_CONTENTS]),
+        para("List of Abbreviations", H2),
+        grid(["Abbreviation", "Meaning"], ABBREVIATIONS),
+        PageBreak(),
         *changes,
         para("Synopsis", H2),
         kv(
@@ -211,6 +253,13 @@ def protocol(r: Renderer, f: Protocol) -> list:
             "Each person performing study tasks is trained on the current protocol before performing those tasks, "
             "and appears on the delegation log with tasks authorized by the principal investigator."
         ),
+        *section(r, "14", "Benefit-Risk Assessment", "benefit_risk", "The expected benefit supports the risk."),
+        *section(r, "15", "Participant Discontinuation", "discontinuation", "Participants may withdraw at any time."),
+        *section(r, "16", "Contraception and Pregnancy", "pregnancy", "Pregnancy must be reported to the sponsor."),
+        *section(r, "17", "Blinding and Unblinding", "unblinding", "The blind is broken only in an emergency."),
+        *section(r, "18", "Quality Assurance and Quality Control", "quality", "The sponsor audits sites."),
+        *section(r, "19", "Ethical Conduct of the Study", "ethics_conduct", "The study follows GCP."),
+        *section(r, "20", "Publication Policy", "publication", "Results are published by the sponsor."),
         para("Appendix A. Sample Handling and Shipment", H2),
         para(
             f"Samples for the central laboratory are labeled with kit barcodes and shipped to {f.central_laboratory} "
@@ -235,12 +284,18 @@ def investigator_brochure(r: Renderer, f: InvestigatorBrochure) -> list:
         PageBreak(),
         *section(r, "1", "Summary of Nonclinical Studies", "nonclinical", "Nonclinical data support dosing."),
         *section(r, "2", "Effects in Humans", "clinical", "Prior clinical experience is summarized here."),
-        para("3 Reference Safety Information", H2),
+        *section(r, "3", "Physical and Chemical Properties", "ib_properties", "See the pharmacy manual."),
+        *section(r, "4", "Guidance for Investigators", "ib_guidance", "Monitor participants for adverse events."),
+        para("5 Reference Safety Information", H2),
         para(
             f"For expedited reporting, the expected adverse reactions are {EXPECTED_REACTIONS}. Investigators "
             "should consult the most recent edition of this brochure."
         ),
     ]
+
+
+def prose(r: Renderer, name: str, fallback: str) -> list:
+    return [para(p, CONSENT_BODY) for p in corpus(r, name, fallback)]
 
 
 def consent(r: Renderer, f: ConsentForm) -> list:
@@ -261,7 +316,7 @@ def consent(r: Renderer, f: ConsentForm) -> list:
             ]
         ),
         para("Why is this study being done?", H2),
-        *(para(p) for p in corpus(r, "consent_purpose", "This study tests a new medicine.")),
+        *prose(r, "consent_purpose", "This study tests a new medicine."),
         para("What will happen if I take part?", H2),
         para(
             f"You will be assigned by chance, like flipping a coin, to receive either {w.product} or a placebo. "
@@ -283,9 +338,27 @@ def consent(r: Renderer, f: ConsentForm) -> list:
         ),
         para("What are the risks and possible benefits?", H2),
         para(f"The side effects seen most often with {w.product} so far are {EXPECTED_REACTIONS}."),
-        *(para(p) for p in corpus(r, "consent_risks", "The study drug may cause side effects.")),
+        *prose(r, "consent_risks", "The study drug may cause side effects."),
+        para("What other choices do I have?", H2),
+        *prose(r, "consent_alternatives", "You may choose not to take part."),
+        para("Pregnancy and birth control", H2),
+        *(
+            para(p, CONSENT_BODY)
+            for p in corpus(r, "consent_pregnancy", "Tell the study doctor if you may be pregnant.")
+        ),
+        para("What happens to my blood samples?", H2),
+        *prose(r, "consent_samples", "Samples are used only for this study."),
+        para("What if I am injured because of the study?", H2),
+        *prose(r, "consent_injury", "Tell the study doctor right away."),
+        para("Authorization to use and share my health information", H2),
+        *prose(r, "consent_privacy", "Your health information is kept private."),
+        para("Will I be told about new information?", H2),
+        *(
+            para(p, CONSENT_BODY)
+            for p in corpus(r, "consent_new_information", "You will be told about new information.")
+        ),
         para("Your rights and privacy", H2),
-        *(para(p) for p in corpus(r, "consent_rights", "Taking part is voluntary.")),
+        *prose(r, "consent_rights", "Taking part is voluntary."),
         para(
             f"If you have questions about the study, call the study team at {w.study_phone}. "
             "If you have questions about your "

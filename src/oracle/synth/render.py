@@ -5,6 +5,7 @@ from pathlib import Path
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import LETTER
 from reportlab.lib.units import inch
+from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     SimpleDocTemplate,
     Spacer,
@@ -325,12 +326,41 @@ RENDERERS = {
 }
 
 
-def _footer(canvas, _doc) -> None:
-    canvas.saveState()
-    canvas.setFont("Helvetica", 7)
-    canvas.setFillColor(colors.grey)
-    canvas.drawRightString(7.75 * inch, 0.5 * inch, f"Page {canvas.getPageNumber()}")
-    canvas.restoreState()
+class NumberedCanvas(canvas.Canvas):
+    """Prints "Page n of N" and a running header, which needs the page count before the first page is saved."""
+
+    header = ""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._saved: list[dict] = []
+
+    def showPage(self):
+        self._saved.append(dict(self.__dict__))
+        self._startPage()
+
+    def save(self):
+        total = len(self._saved)
+        for state in self._saved:
+            self.__dict__.update(state)
+            self.setFont("Helvetica", 7)
+            self.setFillColor(colors.grey)
+            self.drawRightString(7.75 * inch, 0.5 * inch, f"Page {self._pageNumber} of {total}")
+            if self.header:
+                self.drawString(0.75 * inch, 10.5 * inch, self.header)
+            super().showPage()
+        super().save()
+
+
+def running_header(facts) -> str:
+    number = getattr(facts, "protocol_number", None) or ""
+    if isinstance(facts, Protocol):
+        return f"{number} | Clinical Study Protocol | Version {facts.version}"
+    if isinstance(facts, ConsentForm):
+        return f"{number} | Informed Consent Form | Version {facts.version}"
+    if isinstance(facts, InvestigatorBrochure):
+        return f"{facts.product} | Investigator's Brochure | Edition {facts.edition}"
+    return ""
 
 
 def render(world: World, doc: Document, root: Path) -> None:
@@ -347,4 +377,5 @@ def render(world: World, doc: Document, root: Path) -> None:
         title=out.stem,
         subject="Synthetic document generated for evaluation; not a real record",
     )
-    pdf.build(flowables, onFirstPage=_footer, onLaterPages=_footer)
+    header = running_header(doc.facts)
+    pdf.build(flowables, canvasmaker=lambda *a, **k: type("Canvas", (NumberedCanvas,), {"header": header})(*a, **k))
