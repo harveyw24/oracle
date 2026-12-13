@@ -136,7 +136,7 @@ SYSTEM = (
     "Form edition dates and OMB expiration dates printed on blank forms are not signature or expiry dates."
 )
 
-SYSTEM_V5 = """\
+SYSTEM_V5_1 = """\
 You read one document from a clinical-trial site's regulatory binder and fill the JSON schema with what the document \
 states.
 
@@ -158,13 +158,16 @@ blank cell is null.
 
 Never infer. A value that is absent or illegible is null: do not compute it from other values or fill in what is \
 typical. Copy names, numbers and versions as printed. Split addresses into street line, city, two-letter state and \
-ZIP.
+ZIP."""
 
+NOTES_PARAGRAPH = """\
 Notes. Leave `notes` empty when you read everything cleanly. Add a note only when a value is absent, unreadable, open \
 to two readings, or printed in a form the schema does not fit. A note gives the field path (for example \
 signature.signed_date or entries.2.start_date), the kind (missing, illegible, ambiguous or unexpected_format) and a \
 short verbatim quote from the page, empty when the value is missing. Notes never replace a value: still fill the \
 field with your best reading or null."""
+
+SYSTEM_V5 = f"{SYSTEM_V5_1}\n\n{NOTES_PARAGRAPH}"
 
 CLASSIFY_RULE_V5 = """\
 Classify by what the document is, not what it is about. A synopsis, log, plan, summary or correspondence about a \
@@ -241,6 +244,7 @@ VARIANTS = {
     "v5-medium": replace(V5, effort="medium"),
     "v5-batch": replace(V5, batch=BATCH_SIZE),
     "v5-firstpage": replace(V5, first_page=True),
+    "v5.1": replace(V5, batch=BATCH_SIZE, notes=False, system=SYSTEM_V5_1),
 }
 
 

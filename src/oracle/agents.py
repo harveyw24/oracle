@@ -4,7 +4,7 @@ A run records the version's config in its manifest. A version's parent follows f
 v3 follows v2) unless it names a base, and it lists exactly what changed.
 """
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -349,7 +349,19 @@ V5_2 = AgentVersion(
     ),
 )
 
-AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2)}
+V5_3 = replace(
+    V5_1,
+    name="v5.3",
+    base="v5.1",
+    title="Catalog world model with batched classification",
+    extraction="v5.1",
+    changes=(
+        "Extraction v5.1: the v5 extraction prompt, fields and classification rule, with classification batched 40"
+        " documents to a call (path and first 1,500 characters each) and extractor notes off.",
+    ),
+)
+
+AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2, V5_3)}
 RENAMED = {"v3-pass": "v3.2"}
 PRODUCTION = "v4.2"
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}
