@@ -427,12 +427,26 @@ Run `runs/v3-holdout-baselines`, judge Sonnet, 6 holdout binders (m01-m06), 64 e
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Oracle v4.1 on Haiku 5.5 | 0.88 | 0.85 | 1.00 | 0 | 1.00 | n/a | 45s (cache partly warm) |
 | Native Claude, Haiku 5.5 | 0.652 | 0.92 | 0.47 | 60 | 0.53 | $0.48 | 216s |
-| Native Codex, Terra 6.1 | 0.57 | 0.69 | 0.70 | 12 | 0.58 | $0.13 | 78s |
+| Native Codex, Terra 6.1 (rerun with page images) | 0.648 | | | 16 | | | |
 
 Terra finished 4 of 6 binders. On m01 and m03 it ran the repo Python to rasterize scans and the isolation guard
 stopped the session; a resume hit the same guard. Native Haiku finds more of the key than v4.1 but reports ten false
 positives a binder, which F2 still punishes. v4.1 misses mostly the held-out types (sponsor task matrix, hazmat
 training). v4.1's extraction cost is not priced: its cache entries predate per-entry pricing.
+
+Terra was rerun on all six binders (`runs/v3-holdout-terra`) after the Codex harness began rendering image-only pages
+for it: 51/64 found, 16 false positives, score 0.648. The first run (4 of 6 binders, 0.57) is superseded.
+
+**Grader check.** Opus 5.5 regraded both native arms from the same sessions (`runs/v3-holdout-natives-opus-judge`).
+The totals match Sonnet exactly: Haiku 57/64 found with 60 false positives, Terra 51/64 with 16. Sonnet grading is
+kept.
+
+**Cold extraction prices** (`calibrate price`, empty cache, Haiku 5.5):
+
+| Variant | m01 | m02 | m03 | m04 | m05 | m06 | Mean $ | Mean s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v3 (agent v4.1) | 0.101 | 0.089 | 0.096 | 0.092 | 0.101 | 0.075 | 0.092 | 64 |
+| v4 (agent v4.2) | 0.162 | 0.141 | 0.154 | 0.153 | 0.159 | 0.106 | 0.146 | 70 |
 
 ## Agent v4.2 on dataset v3 (2026-12-13)
 
