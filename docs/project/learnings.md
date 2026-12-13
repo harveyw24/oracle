@@ -93,3 +93,7 @@
 summaries of 27 legacy runs (hard-*, gen-*, calibration-v2/v3, agent-v1..v3.1 on the old splits). Their sessions and
 judgments remain, and results.md keeps their headline numbers, but their summary.json is gone. Rescore now refuses a
 run whose binders are missing. Copy `runs/` before any sweep that rewrites it.
+
+## Gate extraction changes by agent version (2026-12-13)
+
+Extraction guidance is part of the agent version (`AgentVersion.extraction`, variants in `extract.py`), so v3 keeps its schema and its cached extractions. The cache key is the hash of model, system prompt, prompt and schema, so a variant shares an entry only where its request is identical. A sharper description changes the classification prompt for every document, so the first run on a variant re-extracts a binder (about $0.065 on Haiku). Describing a document type by its fields drew contact lists into the delegation log type until the description required task codes; check the retyped list in `oracle.diagnose --variant` after each description change.
