@@ -1,10 +1,10 @@
-"""Primary sources for each requirement, so a reviewer can read the rule where it is written.
+"""Primary sources that requirements cite, so a reviewer can read the rule where it is written.
 
 Kinds say how much weight a source carries: a regulation binds, a guideline is FDA-adopted or ICH guidance, a policy
 binds a funder's or sponsor's trials, and practice is a published audit finding or convention with no rule behind it.
 """
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Literal
 
 type Kind = Literal["regulation", "guideline", "policy", "practice"]
@@ -117,105 +117,3 @@ RANGES = appendix_c("Normal value(s)/range(s) for medical/laboratory/technical p
 EQUIPMENT = appendix_c("Records demonstrating fitness for purpose (e.g., maintenance and calibration) for equipment")
 SUB_I = faq_1572("sub-investigators: individuals who make a direct and significant contribution to the data")
 SECTION_4 = faq_1572('Section 4: labs "directly contributing to or supporting the clinical study"')
-
-CITATIONS: dict[str, tuple[Citation, ...]] = {
-    "cv.missing": (
-        cfr(21, "312.53(c)(2)", "curriculum vitae showing the investigator's qualifications"),
-        QUALIFICATIONS,
-    ),
-    "cv.unsigned": (CV_POLICY, ACRP),
-    "cv.stale": (CV_POLICY, ACRP),
-    "license.missing": LICENSE,
-    "license.state_mismatch": LICENSE,
-    "license.expired": LICENSE,
-    "financial_disclosure.missing": (cfr(21, "54.4"), cfr(21, "312.53(c)(4)"), FINANCIAL),
-    "training.gcp_missing": (NIH_GCP, TRANSCELERATE),
-    "training.gcp_expired": (NIH_GCP, TRANSCELERATE),
-    "training.protocol_missing": (TRAINING, E6_QUALIFIED),
-    "training.protocol_version_outdated": (TRAINING, ADVARRA),
-    "training.after_delegation_start": (E6_QUALIFIED, NCI_AUDIT),
-    "training.before_irb_approval": (IRB_APPROVAL, ADVARRA),
-    "delegation.log_missing": (DELEGATION, e6("Annex 1, section 2.3.3: documentation of delegation")),
-    "delegation.pi_authorization_missing": (DELEGATION, NCI_AUDIT),
-    "delegation.authorized_after_start": (NCI_AUDIT, E6_QUALIFIED),
-    "delegation.task_outside_role": (SUB_I, E6_QUALIFIED),
-    "planned.log_resignature": (NCI_AUDIT,),
-    "planned.licensed_task_license": LICENSE,
-    "planned.investigator_tasks_on_1572": (faq_1572("Section 6, sub-investigators"), FORM_1572),
-    "form1572.missing": (FORM_1572, faq_1572("who must sign a 1572")),
-    "form1572.unsigned": (faq_1572('Section 10: "must be signed and dated by the investigator"'), FORM_1572),
-    "form1572.signer_mismatch": (faq_1572("Section 1 names the investigator who signs Section 10"), ACRP),
-    "form1572.protocol_mismatch": (faq_1572("a new 1572 for each protocol"), FORM_1572),
-    "form1572.irb_mismatch": (faq_1572("Section 5, the IRB responsible for review"), FORM_1572),
-    "form1572.lab_not_listed": (SECTION_4, FORM_1572),
-    "form1572.subinvestigator_not_listed": (faq_1572("Section 6, sub-investigators"), FORM_1572),
-    "identity.staff_name_mismatch": (faq_1572("Section 1 uses the investigator's full legal name"), ACRP),
-    "pi.identity_mismatch": (faq_1572("Section 1 uses the investigator's full legal name"), ACRP),
-    "ib.missing": (
-        cfr(21, "312.55", "sponsor gives each investigator the Investigator's Brochure"),
-        appendix_c("Investigator's Brochure or basic product information brochure"),
-    ),
-    "protocol.missing": (appendix_c("Signed protocol and subsequent amendments during the trial"),),
-    "protocol.signature_missing": (
-        e6("Annex 1, section 2.5.1: the investigator signs the protocol"),
-        appendix_c("Signed protocol and subsequent amendments during the trial"),
-    ),
-    "document.version_missing": (EMA_FINDINGS,),
-    "irb.approval_missing": (
-        IRB_APPROVAL,
-        cfr(21, "56.103(a)"),
-        E6_IRB,
-        appendix_c("Dated, documented approval/favourable opinion of IRB/IEC"),
-    ),
-    "irb.protocol_version_not_approved": (IRB_APPROVAL, E6_IRB),
-    "irb.approval_expired": (cfr(21, "56.109(f)", "continuing review at least once per year"), IRB_APPROVAL),
-    "irb.site_mismatch": (E6_IRB, IRB_APPROVAL),
-    "irb.consent_version_not_approved": (
-        cfr(21, "50.27(a)", "consent documented on the IRB-approved written form"),
-        appendix_c("Sample of information given to trial participants"),
-    ),
-    "lab.certificate_missing": (LAB_CERT, CLIA),
-    "lab.certificate_expired": (CLIA, LAB_CERT),
-    "lab.identity_mismatch": (faq_1572("Section 4, name and address of each clinical laboratory"),),
-    "lab.normal_ranges_missing": (RANGES,),
-    "lab.normal_ranges_wrong_lab": (RANGES, faq_1572("Section 4, clinical laboratories")),
-    "planned.ranges_not_superseded": (ADVARRA,),
-    "planned.lab_director_qualification": (cfr(42, "493.1443", "laboratory director qualifications"),),
-    "planned.lab_director_signature": (CLIA,),
-    "equipment.calibration_missing": (EQUIPMENT,),
-    "equipment.calibration_overdue": (EQUIPMENT,),
-    "equipment.id_mismatch": (EQUIPMENT,),
-}
-FAMILY = {
-    "irb": "irb.approval_missing",
-    "protocol": "protocol.missing",
-    "form1572": "form1572.missing",
-    "pi": "pi.identity_mismatch",
-    "ib": "ib.missing",
-    "cv": "cv.missing",
-    "license": "license.missing",
-    "financial_disclosure": "financial_disclosure.missing",
-    "delegation": "delegation.log_missing",
-    "training": "training.protocol_missing",
-    "lab": "lab.certificate_missing",
-    "document": "document.version_missing",
-    "identity": "identity.staff_name_mismatch",
-    "equipment": "equipment.calibration_missing",
-}
-ALIASES = {"_expiring_soon": "_expired", "_due_soon": "_overdue"}
-
-
-def citations(key: str) -> tuple[Citation, ...]:
-    for short, long in ALIASES.items():
-        key = key.replace(short, long)
-    if key in CITATIONS:
-        return CITATIONS[key]
-    return CITATIONS[FAMILY[key.split(".", 1)[0]]]
-
-
-def citation_payload(key: str) -> list[dict]:
-    return [asdict(c) for c in citations(key)]
-
-
-def citation_text(key: str) -> str:
-    return "; ".join(f"{c.title}{f', {c.locator}' if c.locator else ''} <{c.url}>" for c in citations(key))

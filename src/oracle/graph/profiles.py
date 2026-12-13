@@ -4,8 +4,8 @@ from enum import StrEnum
 from pydantic import BaseModel
 
 from oracle.binder import Binder, protocol_key
+from oracle.definitions import source_text
 from oracle.documents import DocType, Document, Form1572, Protocol
-from oracle.graph.citations import citation_text
 from oracle.graph.contract import Rule
 from oracle.graph.requirements import RULES
 
@@ -105,4 +105,4 @@ def select_profile(documents: list[Document], choice: ProfileId) -> ProfileSelec
 
 
 def requirement_source(check: str) -> str:
-    return citation_text(check)
+    return source_text(check)

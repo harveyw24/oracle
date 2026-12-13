@@ -15,9 +15,9 @@ from oracle.definitions import (
     SUB,
     WARNING_DAYS,
     Requirement,
+    source_payload,
 )
 from oracle.documents import Role
-from oracle.graph.citations import citation_payload
 from oracle.graph.profiles import PROFILES, ProfileId
 
 SLOT_GROUPS = ("Credentials", "Training", "Delegation", "Signatures")
@@ -79,7 +79,7 @@ def payload(entry: Requirement, profile: ProfileId) -> dict:
         "window": entry.window.spec,
         "tier": entry.tier.name,
         "checks": list(entry.check_ids),
-        "source": citation_payload(entry.id),
+        "source": source_payload(entry.id),
         "fm": [f"FM {n}" for n in entry.fm],
         "status": entry.status,
         "applicable": PROFILES[profile].under_ind or not entry.ind_only,

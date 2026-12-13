@@ -8,7 +8,7 @@ lives in code keyed by check id: a rule in `graph/requirements.py` and a procedu
 A requirement without checks is planned: known, but not verified yet.
 """
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from enum import IntEnum
 from typing import Literal, NamedTuple
 
@@ -1172,3 +1172,11 @@ def sources(key: str) -> tuple[Citation, ...]:
     if key in BY_ID:
         return BY_ID[key].sources
     return CHECKS[key].sources or OWNER[key].sources
+
+
+def source_payload(key: str) -> list[dict]:
+    return [asdict(c) for c in sources(key)]
+
+
+def source_text(key: str) -> str:
+    return "; ".join(f"{c.title}{f', {c.locator}' if c.locator else ''} <{c.url}>" for c in sources(key))
