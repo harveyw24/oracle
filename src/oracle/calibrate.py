@@ -303,13 +303,14 @@ JUDGED_FIELDS = ("title", "severity", "documents", "check")
 
 
 def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float) -> dict:
-    """agent:<model>, agent+onto:<model> or agent-<version>:<model> runs our harness on a binder copy.
-    Extraction uses the same model, cached across runs."""
+    """agent:<model>, agent+onto:<model> or agent-<version>:<model> runs our harness on a binder copy, with any model
+    the harness takes. <model>@<effort> sets the auditor's reasoning effort. Extraction uses the same model, cached."""
     from oracle.graph.profiles import ProfileId
     from oracle.harness import Binder
     from oracle.harness import run_session as run_agent
 
-    version, backend = parse_spec(model)
+    version, spec = parse_spec(model)
+    backend, _, effort = spec.partition("@")
     binder = Binder(
         root=binder_dir / "binder",
         context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
@@ -317,7 +318,9 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
         extraction_model=backend,
         cache=EXTRACTION_CACHE,
     )
-    session = run_agent(binder, backend, TASK, max_usd=max_usd, timeout=MAX_SESSION_SECONDS, version=version)
+    session = run_agent(
+        binder, backend, TASK, effort=effort or None, max_usd=max_usd, timeout=MAX_SESSION_SECONDS, version=version
+    )
     if session["error"] and not session["findings"]:
         raise RuntimeError(f"{model} {binder_dir.name}: {session['error']}")
     return {"binder": binder_dir.name, "model": model, "input_mode": "agent_tools", **session}

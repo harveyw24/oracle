@@ -480,7 +480,7 @@ def run_streaming(command: list[str], prompt: str, *, cwd: Path, env: dict, time
 
 def run_claude(
     binder: Binder, model: str, prompt: str, *, max_usd: float, timeout: int, version: AgentVersion = V1,
-    resume: str | None = None, follow_up: bool = False, persist: bool = False,
+    resume: str | None = None, follow_up: bool = False, persist: bool = False, effort: str | None = None,
 ) -> dict:  # fmt: skip
     """persist keeps the CLI's own session so a later turn can resume it. A follow-up turn resumes `resume`."""
     from oracle.calibrate import clean_env
@@ -512,6 +512,7 @@ def run_claude(
             *(["--resume", resume] if resume else []),
             "--system-prompt", version.instructions(),
             "--model", model,
+            *(["--effort", effort] if effort else []),
             "--output-format", "stream-json", "--verbose",
             "--json-schema", json.dumps(answer_type(version, follow_up).model_json_schema()),
             "--max-budget-usd", str(max_usd),
@@ -583,7 +584,7 @@ def _session(
     if isinstance(model, str) and model.startswith("claude:"):
         outcome = run_claude(
             binder, model.removeprefix("claude:"), prompt, max_usd=max_usd, timeout=timeout, version=version,
-            resume=resume.get("claude_session_id"), follow_up=follow_up is not None, persist=persist,
+            resume=resume.get("claude_session_id"), follow_up=follow_up is not None, persist=persist, effort=effort,
         )  # fmt: skip
     else:
         outcome = run_pydantic(
