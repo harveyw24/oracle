@@ -94,6 +94,7 @@ class Binder:
     documents: list[Document] | None = field(default=None, repr=False)
     meter: Metered | None = field(default=None, repr=False)
     corrections: list[dict] = field(default_factory=list)
+    review_sources: bool = False
 
     def path(self, relative: str) -> Path:
         resolved = (self.root / relative).resolve()
@@ -263,7 +264,7 @@ def review_issues(ctx: RunContext[Binder], issues: list[CitedIssue]) -> list[dic
     """
     findings = [finding_row(i, f) for i, f in enumerate(ctx.deps.findings(), 1)]
     drafts = [issue if isinstance(issue, dict) else issue.model_dump() for issue in issues]
-    return review.review(ctx.deps.root, drafts, findings)
+    return review.review(ctx.deps.root, drafts, findings, sources=ctx.deps.review_sources)
 
 
 TOOLS = [run_checks, get_facts, inspect_entity, get_requirements, search_documents, list_documents, read_document]
@@ -455,6 +456,7 @@ def run_session(
 ) -> dict:  # fmt: skip
     """One agent session over a binder, in the shape calibrate saves for every auditor."""
     version = version or AGENTS["v2" if world_model else "v1"]
+    binder.review_sources = version.review_sources
     prompt = prompt_for(binder.context, task)
     started = time.monotonic()
     if isinstance(model, str) and model.startswith("claude:"):
@@ -560,6 +562,7 @@ def main() -> None:
         profile=ProfileId(args.profile),
         extraction_model=args.extraction_model,
         cache=Path(args.cache),
+        review_sources=AGENTS[args.version].review_sources,
     )
     serve(binder, Path(args.meter_file), AGENTS[args.version])
 

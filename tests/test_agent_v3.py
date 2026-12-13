@@ -137,3 +137,14 @@ def test_agent_specs_name_immutable_versions():
     assert entry["name"] == "v3" and entry["parent"] == "v2" and entry["changes"]
     assert "correct_fact" in entry["tools"] and len(entry["prompt_sha256"]) == 64
     assert AGENTS["v2"].instructions().startswith(AGENTS["v1"].instructions())
+
+
+def test_review_sources_show_the_page_row_behind_a_check_issue():
+    finding = {"check": LATE[0], "subject": LATE[1], "message": "starts on 2026-10-29, authorized on 2026-11-04",
+               "documents": [LOG]}  # fmt: skip
+    issue = {"title": "Tara D. Sandoval was authorized late", "check": LATE[0]}
+    [plain] = review.review(HARD_03 / "binder", [issue], [finding])
+    [sourced] = review.review(HARD_03 / "binder", [issue], [finding], sources=True)
+    assert plain["notes"] == []
+    assert "Sandoval" in sourced["notes"][0] and "2026-11-04" in sourced["notes"][0]
+    assert AGENTS["v3.1"].review_sources and not V3.review_sources

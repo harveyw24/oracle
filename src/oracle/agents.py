@@ -29,6 +29,7 @@ class AgentVersion:
     skills: tuple[str, ...] = ()
     verify: str = "none"
     cite: bool = False
+    review_sources: bool = False
     models: tuple[tuple[str, str], ...] = (("extraction", "arm"), ("auditor", "arm"))
     parent: str | None = None
     changes: tuple[str, ...] = ()
@@ -106,7 +107,24 @@ V3_PASS = AgentVersion(
     ),
 )
 
-AGENTS = {version.name: version for version in (V1, V2, V3, V3_PASS)}
+V3_1 = AgentVersion(
+    name="v3.1",
+    prompt="auditor-v3.md",
+    world_model=True,
+    tools=V3.tools,
+    skills=V3.skills,
+    verify="in-loop",
+    cite=True,
+    review_sources=True,
+    parent="v3",
+    changes=(
+        "review_issues shows the page text behind each check-backed issue and asks for correct_fact when the text"
+        " contradicts it. Targets check findings that rest on one misread fact (an end date, a required-equipment"
+        " list).",
+    ),
+)
+
+AGENTS = {version.name: version for version in (V1, V2, V3, V3_PASS, V3_1)}
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}
 
 

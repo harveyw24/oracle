@@ -34,6 +34,7 @@ TOPICS = {
     "document": ("version",),
 }
 
+SOURCE_NOTE = "If the source text contradicts the finding, fix the fact with correct_fact; do not report it."
 REVIEWER_QUESTIONS = (
     "Does the requirement apply to this role and study type?",
     "Is the evidence the document's content rather than its file name or folder?",
@@ -77,6 +78,7 @@ def find_quote(root: Path, path: str, quote: str, page: int | None = None) -> in
 
 COMMON = {"clinical", "services", "service", "laboratory", "laboratories", "lab", "labs", "center", "medical", "health"}
 WINDOW = 8
+ROW_LINES = 6
 
 
 def subject_terms(subject: str, message: str) -> tuple[list[str], list[str]]:
@@ -106,10 +108,10 @@ def locate(root: Path, path: str, terms: tuple[list[str], list[str]]) -> dict | 
             text_window = " ".join(window)
             score = sum(n.lower() in text_window for n in names) + 3 * sum(d in text_window for d in dates)
             span = hits[-1] + 1
-            if (score, -span) > (best[0], -best[2]) if best[0] else score:
+            if score > best[0]:
                 label = i and len(lines[i - 1].split()) <= 4 and not any(t.lower() in lowered[i - 1] for t in names)
                 start = i - 1 if label else i
-                best = (score, number, span, " ".join(lines[start : i + span]))
+                best = (score, number, span, " ".join(lines[start : i + max(span, ROW_LINES)]))
     if not best[0]:
         return None
     return {"path": path, "page": best[1], "quote": " ".join(best[3].split()[:QUOTE_WORDS])}
@@ -141,8 +143,9 @@ def mentions(title: str, finding: dict) -> bool:
     return same_topic and (same_subject or study_level)
 
 
-def review(root: Path, issues: list[dict], findings: list[dict]) -> list[dict]:
-    """For each draft issue: is it backed by a current check, does it repeat one, and are its quotes on the page."""
+def review(root: Path, issues: list[dict], findings: list[dict], sources: bool = False) -> list[dict]:
+    """For each draft issue: is it backed by a current check, does it repeat one, and are its quotes on the page.
+    With sources, a check-backed issue also shows the page text its finding rests on, so a misread can be caught."""
     current = {f["check"] for f in findings}
     rows = []
     for index, issue in enumerate(issues):
@@ -153,6 +156,12 @@ def review(root: Path, issues: list[dict], findings: list[dict]) -> list[dict]:
             status = "check_confirmed" if issue["check"] in current else "check_not_current"
             if status == "check_not_current":
                 notes.append("No current run_checks finding has this check id. Drop it or remove the check id.")
+            elif sources:
+                same = [f for f in findings if f["check"] == issue["check"]]
+                finding = next((f for f in same if mentions(issue["title"], f)), same[0])
+                for hit in check_evidence(root, finding)[:2]:
+                    notes.append(f"Source {hit['path']} page {hit['page']}: {hit['quote']}")
+                notes.append(SOURCE_NOTE)
         else:
             repeats = [f for f in findings if mentions(issue["title"], f)]
             if repeats:
