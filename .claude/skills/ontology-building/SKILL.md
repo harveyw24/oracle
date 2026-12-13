@@ -5,12 +5,11 @@ description: Use when adding or changing a class, relation, requirement, check, 
 
 # Building the ontology
 
-The ontology lives in three files. Change them together.
+The ontology lives in two files. Change them together.
 
 | File | Holds |
 | --- | --- |
-| `ontology/oracle.yaml` | Roles, tasks and terms (LinkML; models are generated from it) |
-| `src/oracle/graph/concepts.py` | Classes, relations (`RELATIONS`) and temporal constraints |
+| `src/oracle/graph/concepts.py` | Classes, relations (`RELATIONS`), parties, duties, sponsor overrides and temporal constraints; `ontology/render.py` generates the agent's world model from it |
 | `src/oracle/definitions.py` | Requirements: who they apply to, window, sources, chip, checks |
 
 A new check touches three places: its definition, its logic (a rule in `graph/requirements.py`), and the defect in `synth/defects.py` that produces it. A new document field also follows the one-fact-model path in `AGENTS.md`.
