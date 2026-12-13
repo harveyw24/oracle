@@ -35,6 +35,7 @@ from oracle.documents import (
     TrainingLog,
 )
 from oracle.graph.contract import Record, fact
+from oracle.sponsor import apply_sponsor
 
 
 def version(raw: str | None) -> str | None:
@@ -349,6 +350,7 @@ def equipment_records(binder: Binder) -> Iterator[Record]:
 
 
 def project(documents: list[Document], ctx: AuditContext) -> list[Record]:
+    ctx = apply_sponsor(documents, ctx)
     binder = Binder(documents)
     cutoff = months_before(ctx.activation_date, ctx.cv_max_age_months) if ctx.cv_max_age_months else None
     return [

@@ -8,7 +8,7 @@ from oracle.checks import audit
 from oracle.context import AuditContext
 from oracle.documents import Document, Role, TrainingEntry, TrainingLog
 from oracle.graph.profiles import ProfileId
-from oracle.graph.trace import build_trace
+from oracle.graph.workflow import verify_binder
 from oracle.synth.catalog import expected_findings
 from oracle.synth.dataset import SPECS, make
 from oracle.synth.render import render
@@ -83,5 +83,6 @@ def test_graph_rules_on_truth_reproduce_each_binders_expected_findings(spec):
     truth, _ = make(spec)
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
     profile = ProfileId.US_IND if spec.under_ind else ProfileId.US_NON_IND
-    found = Counter((f["check"], f["subject"]) for f in build_trace(truth.documents, context, profile)["findings"])
+    findings, _ = verify_binder(truth.documents, context, profile)
+    found = Counter((f.check, f.subject) for f in findings)
     assert found == Counter((e.check, e.subject) for e in truth.expected)
