@@ -54,6 +54,7 @@ def test_stream_log_has_one_record_per_model_call_with_tokens_and_latency():
     ]
     assert model_calls[1]["cache_read_tokens"] == 8 and model_calls[1]["cache_write_tokens"] == 2
     assert model_calls[0]["tools"] == ["mcp__oracle__run_checks"] and model_calls[1]["tools"] == []
+    assert model_calls[0]["structured"] is None and model_calls[1]["structured"] == {"issues": []}
     assert len(calls) == 1 and calls[0]["latency_s"] == 0.5
     assert len(json.loads(calls[0]["result"])[0]["text"]) == 5000
 

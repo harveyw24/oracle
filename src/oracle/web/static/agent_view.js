@@ -1,5 +1,5 @@
 // Traces: how any answer was produced, from an evaluation run or a live chat. A browser of saved sessions, then one
-// session's metadata, model inputs, every model call with its reasoning, text and tool calls, and the final answer.
+// session's metadata, model inputs, every model call with its reasoning, text, tool calls and raw output, and the answer.
 // Data: /api/agent/runs, /api/agent/runs/{run}/models/{model}/binders/{case}/trace.
 
 const agentApi = {
@@ -62,19 +62,6 @@ function expandable(text, cls = "code") {
   return h("div", {}, pre, button);
 }
 
-function renderedOrRaw(text) {
-  let raw = false;
-  const body = h("div", {});
-  const toggle = h("div", { class: "segmented seg-sm" });
-  const paint = () => {
-    toggle.replaceChildren(h("button", { type: "button", class: raw ? null : "active", onclick: () => { raw = false; paint(); } }, "Formatted"),
-      h("button", { type: "button", class: raw ? "active" : null, onclick: () => { raw = true; paint(); } }, "Raw"));
-    body.replaceChildren(raw ? expandable(text) : prose(text));
-  };
-  paint();
-  return { toggle, body };
-}
-
 function docLink(binder, path) {
   return h("a", { class: "doc-chip", href: binderHash(binder, path.replace(/^\.\//, "")), title: path, onclick: (e) => e.stopPropagation() },
     h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }), basename(path));
@@ -97,50 +84,125 @@ function armTitle(trace) {
   return trace.kind === "native" ? trace.identity.label : `Agent ${trace.version.name ?? "?"}`;
 }
 
-function metaGrid(trace) {
+function factLine(trace) {
   const usage = trace.usage;
   const tokensIn = usage.models.reduce((n, m) => n + (m.input ?? 0) + (m.cache_read ?? 0) + (m.cache_write ?? 0), 0);
   const tokensOut = usage.models.reduce((n, m) => n + (m.output ?? 0), 0);
-  const rows = [
-    ["Model", trace.auditor_model ?? trace.model],
-    ["Agent", trace.kind === "native" ? "native CLI, no Oracle tools" : `version ${trace.version.name}`],
-    ["Latency", seconds(usage.wall_seconds)],
-    ["Cost", money(usage.session_cost_usd) ?? "not metered"],
-    ["Tokens in / out", tokensIn || tokensOut ? `${count(tokensIn)} / ${count(tokensOut)}` : null],
-    ["Model calls", usage.calls.length || usage.num_turns],
-    ["Tool calls", trace.steps.length],
-    ["Extraction", trace.extraction_model ? `${trace.extraction_model}${usage.extraction_cost_usd != null ? ` · ${money(usage.extraction_cost_usd)}` : ""}` : null],
-  ];
-  return h("dl", { class: "tr-meta" }, rows.filter(([, v]) => v != null && v !== "").map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v))));
+  const extraction = trace.extraction_model
+    ? `${trace.extraction_model}${usage.extraction_cost_usd != null ? ` (${money(usage.extraction_cost_usd)})` : ""}` : null;
+  const facts = [
+    [trace.auditor_model ?? trace.model, null],
+    [seconds(usage.wall_seconds), "wall clock"],
+    [money(usage.session_cost_usd) ?? "not metered", usage.session_cost_usd == null ? null : "cost"],
+    [tokensIn || tokensOut ? `${count(tokensIn)} → ${count(tokensOut)}` : null, "tokens"],
+    [usage.calls.length || usage.num_turns, "model calls"],
+    [trace.steps.length, "tool calls"],
+    [extraction, "extraction"],
+  ].filter(([value]) => value != null && value !== "");
+  return h("p", { class: "tr-facts" }, facts.map(([value, label]) => h("span", {}, h("strong", {}, value), label ? ` ${label}` : null)));
 }
 
-function toolChip(tool) {
+function openReader(title, note, body) {
+  const dialog = h("dialog", { class: "ev-dialog tr-reader-dialog", onclose: () => dialog.remove() });
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+  dialog.append(
+    h("header", { class: "ev-dialog-head" }, h("div", {}, h("h2", {}, title), note ? h("p", { class: "muted small" }, note) : null),
+      h("button", { type: "button", class: "btn", onclick: () => dialog.close() }, "Close")),
+    h("div", { class: "ev-dialog-body" }, body));
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+function toolDoc(tool) {
   const props = Object.entries(tool.parameters?.properties ?? {});
-  const required = tool.parameters?.required ?? [];
-  return h("details", { class: "tool-chip" },
-    h("summary", {}, h("span", { class: "mono tool-name" }, tool.name), h("span", { class: "muted small tool-desc" }, tool.description.split("\n")[0])),
-    h("div", { class: "tool-body" }, h("p", { class: "small" }, tool.description),
-      props.length ? h("ul", { class: "params" }, props.map(([name, schema]) => h("li", {}, h("span", { class: "mono" }, name),
-        h("span", { class: "muted small" }, ` ${schema.type ?? "any"}${required.includes(name) ? " · required" : ""}`),
-        schema.description ? h("div", { class: "muted small" }, schema.description) : null)))
-        : h("p", { class: "muted small" }, "No parameters.")));
+  const required = new Set(tool.parameters?.required ?? []);
+  return h("section", { class: "tr-tool" },
+    h("div", { class: "mono tool-name" }, tool.name),
+    h("p", { class: "tr-tool-desc" }, tool.description),
+    props.length ? h("table", { class: "tr-params" }, h("tbody", {}, props.map(([name, schema]) => h("tr", {},
+      h("td", { class: "mono" }, name, required.has(name) ? null : h("span", { class: "muted" }, "?")),
+      h("td", { class: "mono muted" }, schema.type ?? (schema.anyOf ? schema.anyOf.map((s) => s.type).join(" | ") : "any")),
+      h("td", { class: "muted" }, schema.description ?? "")))))
+      : h("p", { class: "muted small" }, "No arguments."));
+}
+
+function toolsTab(tools) {
+  let json = false;
+  const body = h("div", {});
+  const toggle = h("div", { class: "segmented seg-sm" });
+  const paint = () => {
+    toggle.replaceChildren(h("button", { type: "button", class: json ? null : "active", onclick: () => { json = false; paint(); } }, "Readable"),
+      h("button", { type: "button", class: json ? "active" : null, onclick: () => { json = true; paint(); } }, "JSON"));
+    body.replaceChildren(json ? h("pre", { class: "code" }, JSON.stringify(tools, null, 2)) : h("div", { class: "tr-tools" }, tools.map(toolDoc)));
+  };
+  paint();
+  return h("div", { class: "tr-tab-stack" }, h("div", { class: "tr-fold-bar" }, toggle), body);
+}
+
+function skillsTab(skills) {
+  if (!skills.length) return h("p", { class: "muted" }, "No skills in this prompt.");
+  return h("div", { class: "tr-skills" }, skills.map((skill) => h("button", {
+    type: "button", class: "tr-skill",
+    onclick: () => openReader(skill.title, `Skill · ${skill.text.length.toLocaleString()} characters`, h("div", { class: "tr-reader" }, prose(skill.text))),
+  }, h("strong", {}, skill.title), h("span", { class: "tr-skill-text" }, skill.text), h("span", { class: "tr-skill-open small" }, "Read in full →"))));
+}
+
+function corePrompt(sections) {
+  let raw = false;
+  const body = h("div", {});
+  const toggle = h("div", { class: "segmented seg-sm" });
+  const paint = () => {
+    toggle.replaceChildren(h("button", { type: "button", class: raw ? null : "active", onclick: () => { raw = false; paint(); } }, "Formatted"),
+      h("button", { type: "button", class: raw ? "active" : null, onclick: () => { raw = true; paint(); } }, "Raw"));
+    body.replaceChildren(...sections.map((s) => h("section", { class: "tr-prompt-section" }, h("h4", {}, s.title), raw ? h("pre", { class: "code" }, s.text) : prose(s.text))));
+  };
+  paint();
+  return h("div", { class: "tr-tab-stack" }, h("div", { class: "tr-fold-bar" }, toggle), body);
+}
+
+function inputTabs(trace) {
+  const schema = trace.answer_schema ? h("pre", { class: "code" }, JSON.stringify(trace.answer_schema, null, 2)) : h("p", { class: "muted" }, "Not saved.");
+  const user = h("div", { class: "bubble user" }, prose(trace.user_message ?? "Not saved."));
+  if (trace.kind === "native") return [
+    ["user", "User message", user],
+    ["tools", "Built-in tools", h("div", { class: "tr-tab-stack" }, h("p", { class: "notice" }, trace.absent.system_prompt, " ", trace.absent.tools),
+      h("div", { class: "chip-row" }, trace.builtin_tools.map((t) => h("span", { class: "badge mono" }, t))))],
+    ["schema", "Answer schema", schema],
+  ];
+  const prompt = trace.system_prompt;
+  const world = prompt.world_model;
+  return [
+    ["prompt", "Core prompt", prompt.prompt?.length ? corePrompt(prompt.prompt) : h("p", { class: "muted" }, "Not saved.")],
+    ["context", world ? "World model" : "Context", world
+      ? h("div", { class: "tr-tab-stack" }, h("p", { class: "muted small" }, `Inserted after the core prompt: the rendered ontology, ${world.length.toLocaleString()} characters.`), h("pre", { class: "code" }, world))
+      : h("p", { class: "muted" }, "No world model. The agent sees only the core prompt and what its tools return.")],
+    ["skills", `Skills (${prompt.skills?.length ?? 0})`, skillsTab(prompt.skills ?? [])],
+    ["tools", `Tools (${trace.tools.length})`, toolsTab(trace.tools)],
+    ["user", "User message", user],
+    ["schema", "Answer schema", schema],
+  ];
 }
 
 function inputsCard(trace) {
-  const native = trace.kind === "native";
-  const system = native ? null : renderedOrRaw(trace.system_prompt.text || "Not saved.");
+  const tabs = inputTabs(trace);
+  let current = tabs[0][0];
+  const bar = h("div", { class: "segmented", role: "tablist" });
+  const body = h("div", { class: "tr-tab-body" });
+  const paint = () => {
+    bar.replaceChildren(...tabs.map(([id, label]) => h("button", { type: "button", role: "tab", class: id === current ? "active" : null, onclick: () => { current = id; paint(); } }, label)));
+    body.replaceChildren(tabs.find(([id]) => id === current)[2]);
+  };
+  paint();
+  const total = trace.system_prompt?.text?.length;
   return h("section", { class: "card card-pad tr-section" },
-    h("div", { class: "card-head" }, h("h2", {}, "Model inputs"), h("p", {}, "Everything the model was given before its first call.")),
-    native ? h("div", { class: "notice" }, trace.absent.system_prompt, " ", trace.absent.tools) : h("details", { class: "tr-fold" },
-      h("summary", {}, h("strong", {}, "System prompt"), h("span", { class: "muted small" }, `${trace.system_prompt.sections.length} sections · ${trace.system_prompt.text.length.toLocaleString()} characters`)),
-      h("div", { class: "tr-fold-body" }, h("div", { class: "tr-fold-bar" }, system.toggle), system.body)),
-    h("div", { class: "tr-sub" }, h("h3", {}, native ? "Built-in tools" : `Tools available (${trace.tools.length})`),
-      native ? h("div", { class: "chip-row" }, trace.builtin_tools.map((t) => h("span", { class: "badge mono" }, t)))
-        : h("div", { class: "tool-grid" }, trace.tools.map(toolChip)),
-      !native && trace.version.skills?.length ? h("div", { class: "chip-row" }, h("span", { class: "muted small" }, "Skills in the prompt"), trace.version.skills.map((s) => h("span", { class: "badge" }, s))) : null),
-    h("div", { class: "tr-sub" }, h("h3", {}, "User message"), h("div", { class: "bubble user" }, prose(trace.user_message ?? "Not saved."))),
-    trace.answer_schema ? h("details", { class: "tr-fold" }, h("summary", {}, h("strong", {}, "Answer schema"), h("span", { class: "muted small" }, "the JSON shape the final answer must match")),
-      h("div", { class: "tr-fold-body" }, expandable(JSON.stringify(trace.answer_schema, null, 2)))) : null);
+    h("div", { class: "card-head" }, h("h2", {}, "Model inputs"),
+      h("p", {}, total ? `Everything the model was given before its first call. The system prompt is ${total.toLocaleString()} characters: the core prompt with the world model and skills inserted.` : "Everything the model was given before its first call.")),
+    bar, body);
+}
+
+function rawView(value) {
+  if (value == null) return h("p", { class: "muted small" }, "Not saved. Sessions record the raw answer from 13 December 2026 on.");
+  return expandable(typeof value === "string" ? value : JSON.stringify(value, null, 2));
 }
 
 function resultView(step) {
@@ -163,7 +225,7 @@ function toolStep(step) {
 
 function callStep(call, steps, number, last) {
   const context = (call.input ?? 0) + (call.cache_read ?? 0) + (call.cache_write ?? 0);
-  const quiet = !call.text && !call.thinking && !steps.length;
+  const quiet = !call.text && !call.thinking && !steps.length && !call.structured;
   return h("li", { class: "tr-step" },
     h("div", { class: "tr-step-head" }, h("span", { class: "tr-step-n" }, number), h("strong", {}, quiet && last ? "Final answer" : `Model call ${number}`),
       h("span", { class: "muted small" }, [seconds(call.latency_s), context ? `${count(context)} tokens in` : null, call.output != null ? `${count(call.output)} out` : null].filter(Boolean).join(" · "))),
@@ -171,7 +233,10 @@ function callStep(call, steps, number, last) {
       call.thinking ? h("details", { class: "thinking" }, h("summary", {}, "Reasoning"), prose(call.thinking)) : null,
       call.text ? h("div", { class: "bubble assistant" }, prose(call.text)) : null,
       steps.map(toolStep),
-      quiet ? h("p", { class: "muted small" }, last ? "Wrote the structured answer shown below." : "No text or tool calls saved.") : null));
+      call.structured ? h("details", { class: "tool-step" }, h("summary", {}, h("span", { class: "tool-icon", "aria-hidden": "true" }),
+        h("span", { class: "mono tool-name" }, "StructuredOutput"), h("span", { class: "tool-summary" }, "the answer, exactly as the model returned it")),
+        h("div", { class: "tool-step-body" }, rawView(call.structured))) : null,
+      quiet ? h("p", { class: "muted small" }, last ? "Wrote the structured answer shown below. This session predates saving it per call." : "No text or tool calls saved.") : null));
 }
 
 function trajectory(trace) {
@@ -211,11 +276,23 @@ function verificationCard(trace) {
 
 function answerCard(trace) {
   const issues = trace.output.findings ?? [];
+  let raw = false;
+  const body = h("div", { class: "tr-tab-stack" });
+  const toggle = h("div", { class: "segmented seg-sm" });
+  const paint = () => {
+    toggle.replaceChildren(h("button", { type: "button", class: raw ? null : "active", onclick: () => { raw = false; paint(); } }, "Parsed"),
+      h("button", { type: "button", class: raw ? "active" : null, onclick: () => { raw = true; paint(); } }, "Raw model output"));
+    body.replaceChildren(...(raw ? [rawView(trace.output.raw)] : [
+      trace.reply ? h("div", { class: "bubble assistant" }, prose(trace.reply)) : null,
+      issues.length ? h("ol", { class: "issue-list" }, issues.map((issue, i) => issueRow(issue, i, trace.binder))) : h("p", { class: "muted" }, "No issues returned."),
+    ].filter(Boolean)));
+  };
+  paint();
   return h("section", { class: "card card-pad tr-section" },
-    h("div", { class: "card-head" }, h("h2", {}, "Final answer"), h("p", {}, `${issues.length} issue${issues.length === 1 ? "" : "s"}, most urgent first`)),
+    h("div", { class: "card-head tr-answer-head" }, h("div", {}, h("h2", {}, "Final answer"),
+      h("p", {}, `${issues.length} issue${issues.length === 1 ? "" : "s"} after code checks, most urgent first`)), toggle),
     trace.output.error ? h("p", { class: "notice notice-warn" }, `The session ended with an error: ${trace.output.error}`) : null,
-    trace.reply ? h("div", { class: "bubble assistant" }, prose(trace.reply)) : null,
-    issues.length ? h("ol", { class: "issue-list" }, issues.map((issue, i) => issueRow(issue, i, trace.binder))) : h("p", { class: "muted" }, "No issues returned."));
+    body);
 }
 
 function traceView(trace) {
@@ -224,10 +301,9 @@ function traceView(trace) {
     h("a", { href: "#/trace", class: "eyebrow" }, "← All traces"),
     h("header", { class: "tr-head" },
       h("div", {}, h("h1", {}, armTitle(trace), h("span", { class: "muted tr-on" }, ` on ${trace.binder}`)),
-        h("p", { class: "muted small mono" }, `${trace.run}${trace.turn > 1 ? ` · turn ${trace.turn}` : ""}`)),
+        h("p", { class: "muted small mono" }, `${trace.run}${trace.turn > 1 ? ` · turn ${trace.turn}` : ""}`), factLine(trace)),
       h("div", { class: "tr-actions" }, h("a", { class: "btn btn-sm", href: binderHash(trace.binder) }, "Open binder"),
         graded ? h("a", { class: "btn btn-sm btn-primary", href: graded }, "See the grading") : null)),
-    h("div", { class: "card card-pad" }, metaGrid(trace)),
     inputsCard(trace), trajectory(trace), verificationCard(trace), answerCard(trace));
 }
 

@@ -193,6 +193,7 @@ def model_call_rows(session: dict) -> list[dict]:
             "tools": [name.removeprefix("mcp__oracle__") for name in call.get("tools") or []],
             "text": call.get("text") or "",
             "thinking": call.get("thinking") or "",
+            "structured": call.get("structured"),
         }
         for call in session.get("model_calls") or []
         if isinstance(call, dict)
@@ -207,6 +208,14 @@ def attach_model_calls(steps: list[dict], calls: list[dict]) -> None:
             if position < len(steps):
                 steps[position]["model_call"] = call["index"]
             position += 1
+
+
+def raw_output(session: dict) -> object:
+    """What the model returned before code parsed it. Native sessions keep it in their captured turn."""
+    if session.get("raw_output") is not None:
+        return session["raw_output"]
+    turns = session.get("trace") or []
+    return turns[0].get("output", {}).get("result") if turns and isinstance(turns[0], dict) else None
 
 
 def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
@@ -239,7 +248,7 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
         "steps": steps,
         "corrections": session.get("corrections") or [],
         "checks_at_end": session.get("checks_at_end") or [],
-        "output": {"findings": session.get("findings"), "error": session.get("error")},
+        "output": {"findings": session.get("findings"), "error": session.get("error"), "raw": raw_output(session)},
         "usage": {
             "wall_seconds": session.get("wall_seconds"),
             "num_turns": session.get("num_turns"),
@@ -278,7 +287,7 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
             key: version.get(key) for key in ("name", "parent", "changes", "tools", "skills", "verify", "cite")
         },
         "auditor_model": command_value(command, "--model") if command else identity["backend"],
-        "system_prompt": {"text": system_text, "sections": split_prompt(system_text)},
+        "system_prompt": {"text": system_text, **prompt_parts(system_text)},
         "answer_schema": json.loads(schema) if isinstance(schema, str) else schema,
         "tools": tools,
         "tools_source": "rebuilt" if saved_tools is None else "saved",
@@ -303,6 +312,18 @@ def skill_list(text: str) -> list[dict]:
     return [{"title": title, "text": body.strip()} for title, body in zip(parts[1::2], parts[2::2], strict=True)]
 
 
+def prompt_parts(text: str) -> dict:
+    """The core prompt sections apart from the context inserted into it: the world model and the skills."""
+    sections = split_prompt(text)
+    pick = lambda key: next((s["text"] for s in sections if s["id"] == key), None)
+    skills = pick("skills")
+    return {
+        "prompt": [s for s in sections if s["id"] not in ("world_model", "skills")],
+        "world_model": pick("world_model"),
+        "skills": skill_list(skills) if skills else [],
+    }
+
+
 def version_detail(name: str) -> dict | None:
     """Everything an agent version is: its prompt sections, world model, skills, tools and the model for each step."""
     from oracle.harness import tool_definitions as offered
@@ -313,9 +334,6 @@ def version_detail(name: str) -> dict | None:
     lineage = [version.name]
     while AGENTS[lineage[0]].parent:
         lineage.insert(0, AGENTS[lineage[0]].parent)
-    sections = split_prompt(version.instructions())
-    pick = lambda key: next((s["text"] for s in sections if s["id"] == key), None)
-    skills = pick("skills")
     return {
         "name": version.name,
         "title": version.title,
@@ -326,9 +344,7 @@ def version_detail(name: str) -> dict | None:
         "verify": version.verify,
         "cite": version.cite,
         "prompt_file": version.prompt,
-        "prompt": [s for s in sections if s["id"] not in ("world_model", "skills")],
-        "world_model": pick("world_model"),
-        "skills": skill_list(skills.split("\n", 1)[1]) if skills else [],
+        **prompt_parts(version.instructions()),
         "tools": offered(version),
         "verifier_prompt": (PROMPTS / "verifier-v1.md").read_text().strip() if "pass" in version.verify else None,
     }

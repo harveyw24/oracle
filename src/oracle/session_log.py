@@ -53,6 +53,7 @@ def parse_stream(events: Iterable[tuple[float, dict]], started: float) -> tuple[
                     "tools": [],
                     "text": "",
                     "thinking": "",
+                    "structured": None,
                     "since": boundary,
                 }
                 by_message[body["id"]] = record
@@ -66,7 +67,9 @@ def parse_stream(events: Iterable[tuple[float, dict]], started: float) -> tuple[
                 record["text"] += block.get("text", "")
             elif kind == "assistant" and block.get("type") == "thinking":
                 record["thinking"] += block.get("thinking", "")
-            elif kind == "assistant" and block.get("type") == "tool_use" and block.get("name") != "StructuredOutput":
+            elif kind == "assistant" and block.get("type") == "tool_use" and block.get("name") == "StructuredOutput":
+                record["structured"] = block.get("input")
+            elif kind == "assistant" and block.get("type") == "tool_use":
                 call = {"tool": block["name"], "input": block.get("input"), "result": None, "asked": received}
                 by_id[block["id"]] = call
                 calls.append(call)
@@ -123,6 +126,14 @@ def pydantic_calls(messages: list, tools: Iterable[str]) -> list[dict]:
                 ],
                 "text": "".join(part.content for part in message.parts if isinstance(part, TextPart)),
                 "thinking": "".join(part.content for part in message.parts if isinstance(part, ThinkingPart)),
+                "structured": next(
+                    (
+                        part.args_as_dict()
+                        for part in message.parts
+                        if isinstance(part, ToolCallPart) and part.tool_name not in tools
+                    ),
+                    None,
+                ),
                 "input_tokens": usage.input_tokens,
                 "output_tokens": usage.output_tokens,
                 "cache_read_tokens": usage.cache_read_tokens,
