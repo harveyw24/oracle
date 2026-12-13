@@ -395,9 +395,15 @@ _NOT_A_TASK = {
 }  # fmt: skip
 
 
+_IP_NAME = re.compile(
+    r"\b(?:investigational|investigative)\s+(?:medicinal\s+)?(?:product|drug|agent)s?\b|\bimps?\b", re.IGNORECASE
+)
+
+
 def _stems(text: str | None) -> frozenset[str]:
-    """Words of a task or credential name that say what it is, with endings cut so processing meets process."""
-    words = (t for t in _tokens(text or "") if t not in _NOT_A_TASK)
+    """Words of a task or credential name that say what it is, with endings cut so processing meets process. The legend
+    abbreviates investigational product to IP, so a log title that spells it out is read as IP."""
+    words = (t for t in _tokens(_IP_NAME.sub("IP", text or "")) if t not in _NOT_A_TASK)
     return frozenset(re.sub(r"(?:ing|es|ed|s)$", "", t) if len(t) > 5 else t for t in words)
 
 
