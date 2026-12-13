@@ -1,0 +1,90 @@
+WORLD MODEL. Terms used by the checks. A check finding names its rule id.
+
+Entities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).
+Relations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.
+
+Role slots (people: count; 1572; tasks):
+- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E
+- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E
+- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E
+- nurse (Research nurse): 0+; 1572 No; Any task except D and E
+- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E
+- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E
+- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E
+Investigator roles: principal_investigator, sub_investigator.
+Tasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs and bedside measurements; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.
+
+Dated events (the dates the rules compare):
+- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.
+- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.
+- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.
+- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.
+- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.
+- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.
+
+Delegation and training requirements and their time windows:
+- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1
+- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2
+- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1
+- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2
+- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2
+- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2
+- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1
+- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1
+- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1
+- delegation.log_missing [study] A delegation of authority log exists. P1
+
+Other requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):
+Credentials:
+- cv.missing [investigators] A CV is on file. P1
+- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P1
+- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P1
+- license.missing [investigators] A medical license is on file. P1
+- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1
+- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1
+- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1
+Delegation:
+- delegation.task_not_permitted_by_sponsor [all delegated staff] Each delegated task is held only by a role the sponsor's task matrix filed in the binder allows. Window: Each task code held by a role the sponsor matrix lists for it. P1
+Signatures:
+- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1
+- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2
+IRB and protocol:
+- protocol.missing [Protocol] The protocol is in the binder. P1
+- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1
+- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1
+- irb.approval_missing [IRB] An IRB approval letter exists. P0
+- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0
+- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0
+- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0
+- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3
+Consent:
+- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0
+FDA forms:
+- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0
+- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0
+- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2
+- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1
+- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0
+- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0
+- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2
+Labs:
+- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1
+- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1
+- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2
+- lab.normal_ranges_incomplete [Lab] Each lab's ranges cover the protocol tests it runs. P2
+- lab.certificate_type_insufficient [Lab] A lab on a Certificate of Waiver runs only waived tests. P1
+- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2
+- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2
+Equipment:
+- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2
+- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2
+- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2
+Start-up records:
+- irb.composition_invalid [IRB] The IRB roster shows a board composed as 21 CFR 56.107 requires. Window: At least 5 voting members, one scientific, one nonscientific, one unaffiliated. P1
+- advertisement.not_irb_approved [IRB] Each recruitment advertisement on file carries the IRB's approval of its current version. Window: IRB approval stamp dated on or after the advertisement version date. P2
+- ip_label.caution_statement_missing [Study] The investigational product label carries the federal caution statement. Window: Label text includes the 21 CFR 312.6(a) statement. If: IND studies. P2
+- ip.accountability_unreconciled [Study] The investigational product accountability record reconciles row by row and with the shipment receipts. Window: Balance = previous balance + units in - units out; units received = units on receipts. P2
+- agreement.cta_missing [Study] An executed clinical trial agreement is on file. Window: Signed and dated by both parties before activation. P1
+- blinding.emergency_procedure_missing [Study] A blinded study has an emergency unblinding procedure on file. Window: On file before enrolment. If: Protocol states the study is blinded. P2
+- training.system_missing [all delegated staff] System training is recorded for staff who use the IRT or eCRF. Window: Training recorded for each system the delegated tasks use. If: Staff on the delegation log. P2
+- training.system_after_access [all delegated staff] System training precedes access to the IRT or eCRF. Window: Training dated on or before account access. If: Staff on the delegation log. P2

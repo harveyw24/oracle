@@ -9,6 +9,7 @@ from pathlib import PurePosixPath
 
 from oracle.binder import Binder, lab_key, person_key, same_lab_name, version_key
 from oracle.context import AuditContext, months_before
+from oracle.definitions import PI, REGULATORY_COORDINATOR, SUB
 from oracle.documents import (
     FACT_MODELS,
     TASKS,
@@ -34,6 +35,7 @@ from oracle.documents import (
     TrainingLog,
 )
 from oracle.findings import CHECKS
+from oracle.graph.citations import CLIA, Citation, cfr
 from oracle.graph.codify import record_text
 from oracle.graph.contract import Match, Record, Rule
 from oracle.graph.ontology import clause_matches
@@ -46,6 +48,7 @@ GROUPS = {
     "study": ("Study", "#2f6f9f"),
     "people": ("People", "#c2591b"),
     "facilities": ("Facilities and equipment", "#2f7d5b"),
+    "parties": ("Parties beyond the site", "#9a6b1f"),
     "documents": ("Documents", "#7d8794"),
     "requirements": ("Requirements", "#7a5a99"),
 }
@@ -67,6 +70,13 @@ DOC_LABELS = {
     DocType.LAB_NORMAL_RANGES: "Normal ranges",
     DocType.EQUIPMENT_INVENTORY: "Equipment inventory",
     DocType.EQUIPMENT_CALIBRATION: "Calibration record",
+}
+PARTY_DOC_LABELS = {
+    DocType.SPONSOR_REQUIREMENTS: "Sponsor requirements",
+    DocType.DELEGATION_TASK_MATRIX: "Sponsor task matrix",
+    DocType.AGREEMENT: "Clinical trial agreement",
+    DocType.IND_ACKNOWLEDGMENT: "IND acknowledgment",
+    DocType.MONITORING_REPORT: "Monitoring report",
 }
 
 
@@ -90,6 +100,7 @@ CLASSES: dict[str, NodeClass] = {
     "Task": NodeClass("study", "A delegable study task from the delegation log", ("code",)),
     "Activation": NodeClass("study", "Audit context: as-of, activation and warning dates", ("as_of", "activation")),
     "Person": NodeClass("people", "A named person, resolved by name key", ("name", "role")),
+    "Role": NodeClass("people", "A site role a person fills, as the delegation log and 1572 name it", ("role",)),
     "Site": NodeClass("facilities", "The clinical site", ("name", "state")),
     "Irb": NodeClass("facilities", "An institutional review board", ("name",)),
     "Lab": NodeClass("facilities", "A laboratory used by the study", ("name", "address")),
@@ -100,15 +111,22 @@ CLASSES: dict[str, NodeClass] = {
         f"doc:{kind.value}": NodeClass(
             "documents", f"{label} document", tuple(f for f in FACT_MODELS[kind].model_fields if f != "doc_type")
         )
-        for kind, label in DOC_LABELS.items()
+        for kind, label in (DOC_LABELS | PARTY_DOC_LABELS).items()
     },
+    "Sponsor": NodeClass("parties", "The company or institution that initiates the study and holds its IND", ("name",)),
+    "Cro": NodeClass(
+        "parties", "A contract research organization doing work the sponsor transferred", ("name",)
+    ),
+    "Fda": NodeClass("parties", "The US Food and Drug Administration, which receives the IND", ()),
     "Requirement": NodeClass("requirements", "One rule check of the active profile", ("tier", "gate", "source")),
 }
 LABELS = {
     "Irb": "IRB",
     "IbEdition": "IB edition",
     "IrbAction": "IRB action",
-    **{f"doc:{k.value}": v for k, v in DOC_LABELS.items()},
+    "Cro": "CRO",
+    "Fda": "FDA",
+    **{f"doc:{k.value}": v for k, v in (DOC_LABELS | PARTY_DOC_LABELS).items()},
 }
 ROLES = [role.value for role in Role]
 
@@ -174,13 +192,34 @@ RELATIONS: dict[str, Relation] = {
         "A calibration record covers an asset", to("doc:equipment_calibration", "Asset"), ("date", "due")
     ),
     "inventories": Relation("The inventory lists an asset", to("doc:equipment_inventory", "Asset")),
+    "fills": Relation("A person fills a site role", to("Person", "Role"), ("role",)),
+    "sponsors": Relation("The sponsor initiates the study and holds its IND", to("Sponsor", "Study"), ("ind_number",)),
+    "submits_to": Relation(
+        "The sponsor submits the IND and each investigator's Form 1572 to FDA", to("Sponsor", "Fda"), ("ind_number",)
+    ),
+    "transfers_to": Relation(
+        "The sponsor transfers obligations to a CRO in writing; obligations not transferred stay with the sponsor",
+        to("Sponsor", "Cro"),
+    ),
+    "monitors": Relation("A sponsor or its CRO monitors the site", to("Sponsor", "Site") + to("Cro", "Site")),
+    "contracts_with": Relation(
+        "The clinical trial agreement binds sponsor and site", to("Sponsor", "Site"), ("executed",)
+    ),
+    "sets_policy": Relation(
+        "A sponsor files documentation parameters or a task matrix that override the audit defaults",
+        to("Sponsor", "doc:sponsor_requirements", "doc:delegation_task_matrix"),
+    ),
+    "oversees": Relation("An IRB's approval covers the site it names", to("Irb", "Site"), ("site",)),
     "asserted_by": Relation(
         "Evidence: the document that asserts an entity or relation",
         to("ProtocolVersion", "doc:protocol", "doc:protocol_signature_page")
         + to("ConsentVersion", "doc:consent_form")
         + to("IbEdition", "doc:investigator_brochure")
         + to("IrbAction", "doc:irb_letter")
-        + to("Person", "doc:delegation_log", "doc:training_log"),
+        + to("Person", "doc:delegation_log", "doc:training_log")
+        + to("Study", "doc:ind_acknowledgment")
+        + to("Site", "doc:agreement")
+        + to("Cro", "doc:monitoring_report"),
     ),
     "constrains": Relation("A requirement constrains a class or relation", to("Requirement", "Study")),
     "violated_by": Relation(
@@ -316,7 +355,7 @@ KIND_CONCEPTS = {
     "calibration": ["calibrates"],
     "inventory": ["inventories"],
     "inventory_asset": ["inventories"],
-    "approval_site": ["approves"],
+    "approval_site": ["approves", "oversees"],
     "protocol_approval": ["approves"],
     "versioned_document": ["ProtocolVersion", "ConsentVersion", "IbEdition"],
     "name_conflict": ["Person"],
@@ -324,7 +363,7 @@ KIND_CONCEPTS = {
     "start_up_file": ["Study"],
     "roster_gap": ["Irb"],
     "advertisement_gap": ["Irb"],
-    "cta": ["Study"],
+    "cta": ["contracts_with"],
     "blinded_study": ["ProtocolVersion"],
     "unblinding_procedure": ["Study"],
     "system_duty": ["delegated"],
@@ -334,6 +373,99 @@ KIND_CONCEPTS = {
     "ledger_break": ["Study"],
     "receipt_gap": ["Study"],
 }
+
+
+@dataclass(frozen=True)
+class Duty:
+    """What one party or site role answers for. Site role ids match the role slots in the requirement catalog."""
+
+    role: str
+    party: str
+    duties: str
+    sources: tuple[Citation, ...] = ()
+
+
+DUTIES = (
+    Duty(
+        "sponsor",
+        "Sponsor",
+        "Holds the IND, selects qualified investigators, collects each signed 1572 and financial disclosure, supplies "
+        "the protocol, IB and labelled product, monitors the site, and may file rules that override audit defaults",
+        (cfr(21, "312.50"), cfr(21, "312.53")),
+    ),
+    Duty(
+        "cro",
+        "Cro",
+        "Does only the sponsor work transferred to it in writing, usually monitoring; the rest stays with the sponsor",
+        (cfr(21, "312.52"),),
+    ),
+    Duty(
+        "fda",
+        "Fda",
+        "Receives the IND and the 1572s; the 1572, IB and disclosure requirements apply only to IND studies",
+        (cfr(21, "312.40"),),
+    ),
+    Duty(
+        "irb",
+        "Irb",
+        "Approves the protocol version, consent versions and recruiting material for the site it names, for the "
+        "period initial or continuing review sets; its membership must meet 21 CFR 56.107",
+        (cfr(21, "56.109"), cfr(21, "56.107")),
+    ),
+    Duty(
+        "laboratory",
+        "Lab",
+        "Runs protocol tests under a CLIA certificate that covers them and supplies normal ranges for each test",
+        (CLIA,),
+    ),
+    Duty(
+        PI,
+        "Person",
+        "Conducts the study under the signed protocol and 1572, supervises all staff, signs and dates each delegation",
+        (cfr(21, "312.60"),),
+    ),
+    Duty(SUB, "Person", "Performs investigator tasks under the PI and is listed on the 1572", (cfr(21, "312.53"),)),
+    Duty("coordinator", "Person", "Runs study visits and records within the tasks the PI delegates"),
+    Duty("nurse", "Person", "Performs delegated clinical tasks such as vital signs, specimens and dosing"),
+    Duty("pharmacist", "Person", "Receives, stores, dispenses and accounts for the investigational product"),
+    Duty("lab_technician", "Person", "Collects, processes and ships specimens"),
+    Duty(REGULATORY_COORDINATOR, "Person", "Maintains the regulatory binder and IRB submissions"),
+)
+
+
+@dataclass(frozen=True)
+class Override:
+    """A default the sponsor may replace by filing a document in the binder."""
+
+    parameter: str
+    document: DocType
+    default: str
+    checks: tuple[str, ...]
+    conflict: str
+
+
+SPONSOR_OVERRIDES = (
+    *(
+        Override(
+            name,
+            DocType.SPONSOR_REQUIREMENTS,
+            f"{AuditContext.model_fields[name].default} months",
+            checks,
+            "two documents that disagree leave the default",
+        )
+        for name, checks in (
+            ("cv_max_age_months", ("cv.stale",)),
+            ("gcp_validity_months", ("training.gcp_expired", "training.gcp_expiring_soon")),
+        )
+    ),
+    Override(
+        "task roles",
+        DocType.DELEGATION_TASK_MATRIX,
+        "any role may hold any task except D and E",
+        ("delegation.task_not_permitted_by_sponsor",),
+        "two matrices that differ allow the union; D and E stay investigator-only",
+    ),
+)
 
 
 def constrains(rule: Rule) -> list[str]:
