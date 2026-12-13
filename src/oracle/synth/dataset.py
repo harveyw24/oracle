@@ -41,6 +41,8 @@ class BinderSpec(BaseModel):
     difficulty: Literal["standard", "hard"]
     under_ind: bool = True
     records: bool = Field(False, exclude_if=lambda value: not value)
+    staffing: str = Field("standard", exclude_if=lambda value: value == "standard")
+    long_documents: bool = Field(False, exclude_if=lambda value: not value)
     defects: list[tuple[str, str]] = []
     traps: list[tuple[str, str]] = []
     title: str = ""
@@ -648,7 +650,13 @@ def make(spec: BinderSpec) -> tuple[Truth, World]:
         raise ValueError(f"{spec.id}: unknown defects or traps {sorted(unknown)}")
     if overlaps := lint([*spec.defects, *spec.traps]):
         raise ValueError(f"{spec.id}: defects overlap: {overlaps}")
-    world = generate(spec.seed, under_ind=spec.under_ind, records=spec.records)
+    world = generate(
+        spec.seed,
+        under_ind=spec.under_ind,
+        records=spec.records,
+        staffing=spec.staffing,
+        long_documents=spec.long_documents,
+    )
     if problems := clean_world_violations(world):
         raise ValueError(f"{spec.id}: clean world breaks invariants: {problems}")
     bench = Bench(world=world, docs=[], layout=spec.layout)

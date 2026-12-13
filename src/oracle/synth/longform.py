@@ -82,6 +82,100 @@ PROTOCOL_CONTENTS = [
     ("19", "Ethical Conduct of the Study"),
     ("20", "Publication Policy"),
     ("A", "Sample Handling and Shipment"),
+    ("B", "Investigator Obligations"),
+    ("C", "Source Documents and Record Retention"),
+    ("D", "Monitoring, Audits and Inspections"),
+    ("E", "Data Protection and Confidentiality"),
+    ("F", "Adverse Event Definitions and Assessment"),
+    ("G", "Protocol Deviations"),
+]
+APPENDICES = [
+    (
+        "B",
+        "Investigator Obligations",
+        [
+            "The investigator conducts the study in accordance with the signed agreement, the protocol, Good "
+            "Clinical Practice and the applicable regulatory requirements. The investigator personally supervises "
+            "the conduct of the study and remains responsible for tasks delegated to qualified staff.",
+            "The investigator ensures that all persons assisting with the study are adequately informed about the "
+            "protocol, the investigational product and their study-related duties and functions.",
+            "The investigator permits sponsor monitoring and auditing, review by the IRB, and inspection by "
+            "regulatory authorities, and provides direct access to source data and documents.",
+            "The investigator reports promptly to the IRB all changes in the research activity and all unanticipated "
+            "problems involving risks to participants or others, and makes no changes in the research without IRB "
+            "approval, except where necessary to eliminate apparent immediate hazards to participants.",
+        ],
+    ),
+    (
+        "C",
+        "Source Documents and Record Retention",
+        [
+            "Source documents include the original records in which clinical findings, observations and other "
+            "activities are first recorded, such as clinic charts, laboratory reports, pharmacy dispensing records "
+            "and participant-completed questionnaires.",
+            "Entries in the case report form are verifiable against source documents. Corrections are dated, "
+            "initialed and explained where necessary, and do not obscure the original entry.",
+            "Essential documents are retained for the period required by the applicable regulations and the clinical "
+            "trial agreement. The sponsor informs the investigator in writing when records are no longer needed. "
+            "Records are not destroyed without the sponsor's written agreement.",
+            "If the investigator relocates or retires, custody of the records is transferred to a person who accepts "
+            "responsibility for them, and the sponsor is notified in writing.",
+        ],
+    ),
+    (
+        "D",
+        "Monitoring, Audits and Inspections",
+        [
+            "The sponsor's clinical research associate monitors the study through on-site and remote visits to "
+            "verify that the rights and well-being of participants are protected, that reported data are accurate "
+            "and complete, and that the study follows the approved protocol and Good Clinical Practice.",
+            "The frequency of monitoring visits is set in the monitoring plan and depends on enrollment, data "
+            "quality and the findings of earlier visits. Findings are discussed with site staff and documented in a "
+            "follow-up letter.",
+            "The sponsor or its designee may audit the site. Regulatory authorities may inspect the site at any "
+            "time. The investigator notifies the sponsor promptly of any inspection request.",
+        ],
+    ),
+    (
+        "E",
+        "Data Protection and Confidentiality",
+        [
+            "Participants are identified on study records only by their participant number. The key linking "
+            "participant numbers to identities is kept securely at the site and is not transferred to the sponsor.",
+            "Personal information is collected, processed and transferred in accordance with applicable privacy "
+            "law and the authorization each participant signs. Access to the electronic data capture system is "
+            "role-based and password protected.",
+            "Study results may be published or presented in aggregate form without identifying any participant.",
+        ],
+    ),
+    (
+        "F",
+        "Adverse Event Definitions and Assessment",
+        [
+            "An adverse event is any untoward medical occurrence in a participant administered a study product, "
+            "whether or not it is considered related to the product. A serious adverse event is one that results in "
+            "death, is life-threatening, requires or prolongs hospitalization, results in persistent or significant "
+            "disability, or is a congenital anomaly, or is an important medical event in the investigator's "
+            "judgment.",
+            "The investigator assesses each adverse event for seriousness, intensity and relationship to the study "
+            "product, and follows each event until it resolves, stabilizes or is otherwise explained.",
+            "Intensity is graded as mild (awareness of signs or symptoms that are easily tolerated), moderate "
+            "(discomfort enough to interfere with usual activity) or severe (incapacitating, with inability to "
+            "perform usual activity).",
+        ],
+    ),
+    (
+        "G",
+        "Protocol Deviations",
+        [
+            "A protocol deviation is any change, divergence or departure from the study design or procedures defined "
+            "in the protocol. Deviations are recorded in the deviation log and reviewed with the monitor.",
+            "Deviations that may affect participant safety, the integrity of the data or the participant's "
+            "willingness to continue are reported to the sponsor and, where the IRB's policy requires, to the IRB.",
+            "No waivers of eligibility criteria are granted. A participant enrolled in error is discussed with the "
+            "medical monitor before any further dosing.",
+        ],
+    ),
 ]
 ABBREVIATIONS = [
     ["AE", "Adverse event"],
@@ -181,6 +275,16 @@ def protocol(r: Renderer, f: Protocol) -> list:
             grid(
                 ["Section", "Change", "Rationale"],
                 [
+                    ["Title page", "Updated version number and version date", "Administrative"],
+                    ["Throughout", "Corrected typographical and formatting errors", "Administrative"],
+                    ["5.2", "Clarified wording of the exclusion criteria; no criterion added or removed", "Clarity"],
+                    ["10", "Aligned adverse event terminology with Appendix F", "Consistency"],
+                    ["13", "Added the principal investigator's oversight of sub-investigators", "Sponsor request"],
+                    ["Appendix C", "Clarified the custody of records when an investigator relocates", "Clarity"],
+                    ["Appendix G", "Reworded the statement on eligibility waivers", "Clarity"],
+                ]
+                if w.long_documents
+                else [
                     ["Throughout", "Corrected typographical and formatting errors", "Administrative"],
                     ["13", "Added the principal investigator's oversight of sub-investigators", "Sponsor request"],
                 ],
@@ -216,7 +320,9 @@ def protocol(r: Renderer, f: Protocol) -> list:
         para("CONFIDENTIAL: This document contains confidential information belonging to the sponsor.", SMALL),
         PageBreak(),
         para("Table of Contents", H2),
-        grid(["Section", "Title"], [[n, t] for n, t in PROTOCOL_CONTENTS]),
+        grid(
+            ["Section", "Title"], [[n, t] for n, t in PROTOCOL_CONTENTS if w.long_documents or n.isdigit() or n == "A"]
+        ),
         para("List of Abbreviations", H2),
         grid(["Abbreviation", "Meaning"], ABBREVIATIONS),
         PageBreak(),
@@ -296,6 +402,11 @@ def protocol(r: Renderer, f: Protocol) -> list:
         para(
             f"Samples for the central laboratory are labeled with kit barcodes and shipped to {f.central_laboratory} "
             "on Monday to Wednesday only, using the courier and packaging supplied in the laboratory kit."
+        ),
+        *(
+            item
+            for letter, title, paragraphs in (APPENDICES if w.long_documents else [])
+            for item in (para(f"Appendix {letter}. {title}", H2), *(para(text) for text in paragraphs))
         ),
     ]
 
@@ -541,7 +652,7 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
         for i, degree in enumerate(reversed(f.degrees))
     ]
     trials = []
-    for _ in range(rng.randint(3, 8)):
+    for _ in range(rng.randint(8, 18) if physician and w.long_documents else rng.randint(3, 8)):
         trial_year = rng.randint(min(graduated + 1, signed), signed)
         role = TRIAL_ROLES.get(position, "Study Staff")
         if physician:
@@ -557,7 +668,12 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
         )
     author = f"{f.person_name.split()[-1]} {f.person_name[0]}" if f.person_name else ""
     publications = [
-        citation(rng, faker, author, year) for _ in range(rng.randint(4, 12) if physician else rng.randint(0, 2))
+        citation(rng, faker, author, year)
+        for _ in range(
+            rng.randint(10, 24)
+            if physician and w.long_documents
+            else (rng.randint(4, 12) if physician else rng.randint(0, 2))
+        )
     ]
     names = (f.person_name or "staff").replace(".", "").split()
     email = f"{names[0]}.{names[-1]}@{faker.domain_name()}".lower()
@@ -581,6 +697,29 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
         ]
     if publications:
         body += [para("Selected Publications", H2), *(para(f"{i}. {p}", BODY) for i, p in enumerate(publications, 1))]
+    if physician and w.long_documents:
+        venues = ["Annual Scientific Meeting", "Grand Rounds", "Regional Research Symposium", "Fellows' Seminar"]
+        talks = [
+            [str(rng.randint(min(graduated + 2, signed), signed)), rng.choice(venues), f"University of {faker.state()}"]
+            for _ in range(rng.randint(3, 8))
+        ]
+        service = rng.sample(
+            [
+                "Institutional Scientific Review Committee, member",
+                "Pharmacy and Therapeutics Committee, member",
+                "Residency Program Clinical Competency Committee",
+                "Departmental Quality Improvement Council",
+                "Peer reviewer for several specialty journals",
+                "Medical student clinical skills preceptor",
+            ],
+            k=rng.randint(2, 4),
+        )
+        body += [
+            para("Invited Presentations", H2),
+            grid(["Year", "Venue", "Host"], sorted(talks, reverse=True)),
+            para("Teaching and Institutional Service", H2),
+            *(para(f"- {item}") for item in service),
+        ]
     body += [
         para("Professional Memberships", H2),
         para(

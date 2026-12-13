@@ -332,7 +332,12 @@ def equipment_records(binder: Binder) -> Iterator[Record]:
         doc, protocol = binder.protocol
         for kind in protocol.required_equipment:
             yield fact("required_equipment", equipment=str(kind), subject=f"equipment:{kind}", path=doc.path)
+    latest: dict[str, tuple] = {}
     for doc, calibration in binder.of(EquipmentCalibration):
+        held = latest.get(asset(calibration.asset_id))
+        if held is None or (calibration.calibration_date or date.min) > (held[1].calibration_date or date.min):
+            latest[asset(calibration.asset_id)] = (doc, calibration)
+    for doc, calibration in latest.values():
         identifier = asset(calibration.asset_id)
         if calibration.kind:
             yield fact(

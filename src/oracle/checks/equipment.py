@@ -1,6 +1,7 @@
 """Calibration of equipment the protocol requires."""
 
 from collections.abc import Iterator
+from datetime import date
 
 from oracle.binder import Binder
 from oracle.context import AuditContext
@@ -25,7 +26,12 @@ def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
             message=f"Protocol requires {kind} but no calibration record was found",
             evidence=[b.protocol[0].path],
         )
+    latest = {}
     for doc, cal in calibrations:
+        held = latest.get(_asset(cal.asset_id))
+        if held is None or (cal.calibration_date or date.min) > (held[1].calibration_date or date.min):
+            latest[_asset(cal.asset_id)] = (doc, cal)
+    for doc, cal in latest.values():
         subject = f"equipment:{_asset(cal.asset_id)}"
         if inventory and _asset(cal.asset_id) not in inventory:
             yield Finding(

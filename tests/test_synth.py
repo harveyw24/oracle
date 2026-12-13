@@ -12,11 +12,12 @@ from oracle.graph.workflow import verify_binder
 from oracle.synth.catalog import expected_findings
 from oracle.synth.dataset import SPECS, make
 from oracle.synth.render import render
+from oracle.synth.v2 import SPECS as V2_SPECS
 from oracle.synth.validate import clean_world_violations, provenance_violations, violations
 from oracle.synth.world import World, generate
 
 
-@pytest.mark.parametrize("spec", SPECS, ids=lambda spec: spec.id)
+@pytest.mark.parametrize("spec", SPECS + V2_SPECS, ids=lambda spec: spec.id)
 def test_rules_on_truth_reproduce_each_binders_expected_findings(spec):
     truth, _ = make(spec)
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
@@ -24,7 +25,7 @@ def test_rules_on_truth_reproduce_each_binders_expected_findings(spec):
     assert found == Counter((e.check, e.subject) for e in truth.expected)
 
 
-@pytest.mark.parametrize("spec", SPECS, ids=lambda spec: spec.id)
+@pytest.mark.parametrize("spec", SPECS + V2_SPECS, ids=lambda spec: spec.id)
 def test_manifest_catalog_derives_each_binders_declared_findings(spec):
     truth, world = make(spec)
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
@@ -76,7 +77,7 @@ def test_provenance_flags_a_printed_date_no_fact_supplies(tmp_path):
     ]
 
 
-@pytest.mark.parametrize("spec", SPECS, ids=lambda spec: spec.id)
+@pytest.mark.parametrize("spec", SPECS + V2_SPECS, ids=lambda spec: spec.id)
 def test_graph_rules_on_truth_reproduce_each_binders_expected_findings(spec):
     truth, _ = make(spec)
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)

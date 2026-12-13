@@ -90,8 +90,8 @@ class Bench:
         self.docs = [d for d in self.docs if d not in doomed]
 
     def person(self, target: str) -> Person:
-        role = {"pi": Role.PRINCIPAL_INVESTIGATOR, "subi": Role.SUB_INVESTIGATOR}.get(target) or Role(target)
-        return self.world.person(role)
+        role, index = role_index(target)
+        return self.world.person(role, index)
 
     def lab(self, target: str) -> Lab:
         return self.world.labs[{"local_lab": 0, "central_lab": 1}[target]]
@@ -100,6 +100,13 @@ class Bench:
         if target in EquipmentKind:
             return next(a for a in self.world.assets if a.kind == target)
         return self.world.assets[int(target.removeprefix("asset"))]
+
+
+def role_index(target: str) -> tuple[Role, int]:
+    """`nurse` is the first nurse, `nurse3` the third, in manifest order."""
+    name = target.rstrip("0123456789")
+    index = int(target[len(name) :] or 1) - 1
+    return {"pi": Role.PRINCIPAL_INVESTIGATOR, "subi": Role.SUB_INVESTIGATOR}.get(name) or Role(name), index
 
 
 def operative_1572(b: Bench) -> Document:
@@ -988,8 +995,8 @@ def pi_change_paperwork(b: Bench, _: str) -> list[Expected]:
 
 def _active(b: Bench, target: str) -> Person:
     """The current holder of a role: a replaced principal investigator or a departed pharmacist no longer counts."""
-    role = Role.PRINCIPAL_INVESTIGATOR if target == "pi" else Role(target)
-    return next(p for p in b.world.people if p.role == role and p.delegation_end is None)
+    role, index = role_index(target)
+    return [p for p in b.world.people if p.role == role and p.delegation_end is None][index]
 
 
 @defect
@@ -1052,6 +1059,7 @@ def drop_unblinding_procedure(b: Bench, _: str) -> list[Expected]:
 def drop_system_training(b: Bench, target: str) -> list[Expected]:
     p = _active(b, target)
     log = b.one(SystemTrainingLog)
+    assert any(person_key(e.name) == person_key(p.name) for e in log.entries), f"{target} has no system duties"
     log.entries = [e for e in log.entries if person_key(e.name) != person_key(p.name)]
     return expect("training.system_missing", subject(p))
 
@@ -1061,6 +1069,7 @@ def system_access_before_training(b: Bench, target: str) -> list[Expected]:
     """The account was opened three days before the user trained."""
     p = _active(b, target)
     mine = [e for e in b.one(SystemTrainingLog).entries if person_key(e.name) == person_key(p.name)]
+    assert mine, f"{target} has no system duties"
     for entry in mine:
         entry.access_granted_date = entry.training_date - timedelta(days=3)
     return expect("training.system_after_access", subject(p))
@@ -1092,3 +1101,45 @@ def roster_superseded(b: Bench, _: str) -> None:
     old.members = [m for m in old.members if m.voting][:4]
     stem = PurePosixPath(current.path)
     b.docs.append(Document(path=str(stem.with_name("IRB_Membership_Roster_prior.pdf")), facts=old))
+
+
+@trap
+def gcp_renewed(b: Bench, target: str) -> None:
+    """The certificate from the previous GCP cycle, now expired, is filed beside the current one."""
+    p = b.person(target)
+    current = next(d for d in b.all(GcpCertificate, is_person(p)))
+    cycle = timedelta(days=GCP_YEARS * 365)
+    old = current.facts.model_copy(
+        update={
+            "completion_date": current.facts.completion_date - cycle,
+            "expiration_date": current.facts.completion_date if current.facts.expiration_date else None,
+        }
+    )
+    stem = PurePosixPath(current.path)
+    year = old.completion_date.year
+    b.docs.append(Document(path=str(stem.with_name(f"{stem.stem}_{year}_expired.pdf")), facts=old))
+
+
+@trap
+def cv_superseded(b: Bench, target: str) -> None:
+    """An older signed CV, past any age limit, is filed beside the current one."""
+    p = b.person(target)
+    current = next(d for d in b.all(CurriculumVitae, is_person(p)))
+    day = current.facts.signature.signed_date - timedelta(days=3 * 365 + 40)
+    old = current.facts.model_copy(update={"signature": signed(p.name, day)})
+    stem = PurePosixPath(current.path)
+    b.docs.append(Document(path=str(stem.with_name(f"{stem.stem}_{day.year}.pdf")), facts=old))
+
+
+@trap
+def calibration_prior(b: Bench, target: str) -> None:
+    """Last year's calibration certificate, now past its due date, is filed beside the current one."""
+    current = next(d for d in b.docs if d.facts is _calibration(b, target))
+    old = current.facts.model_copy(
+        update={
+            "calibration_date": current.facts.calibration_date - timedelta(days=365),
+            "next_due_date": current.facts.calibration_date,
+        }
+    )
+    stem = PurePosixPath(current.path)
+    b.docs.append(Document(path=str(stem.with_name(f"{stem.stem}_{old.calibration_date.year}.pdf")), facts=old))

@@ -108,6 +108,9 @@ CLAIMS: dict[str, tuple[str, ...]] = {
     "drop_system_training": ("systrain.{t}",),
     "system_access_before_training": ("systrain.{t}", "?name.{t}"),
     "label_without_caution": ("label",),
+    "gcp_renewed": ("gcp.{t}",),
+    "cv_superseded": ("cv.{t}",),
+    "calibration_prior": ("cal.{t}",),
 }
 
 

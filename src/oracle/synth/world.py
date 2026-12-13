@@ -326,6 +326,11 @@ class World(BaseModel):
     planned_enrollment: int
     study_phone: str
     records: RecordsPlan | None = Field(None, exclude_if=lambda value: value is None)
+    long_documents: bool = Field(
+        False,
+        description="Protocols carry the full appendices and CVs the full career",
+        exclude_if=lambda value: not value,
+    )
     faker: Faker | None = Field(None, exclude=True, repr=False)
 
     @property
@@ -476,7 +481,15 @@ def records_plan(
     )
 
 
-def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None, records: bool = False) -> World:
+def generate(
+    seed: int,
+    *,
+    under_ind: bool = True,
+    as_of: date | None = None,
+    records: bool = False,
+    staffing: str = "standard",
+    long_documents: bool = False,
+) -> World:
     rng = random.Random(seed)
     fake = Faker("en_US")
     fake.seed_instance(seed)
@@ -535,6 +548,16 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None, re
         + [Role.PHARMACIST]
         + [Role.LAB_TECHNICIAN] * rng.randint(1, 2)
     )
+    if staffing == "large":
+        extra = random.Random(f"{seed}:staffing")
+        roles += (
+            [Role.SUB_INVESTIGATOR] * extra.randint(1, 2)
+            + [Role.COORDINATOR]
+            + [Role.NURSE] * extra.randint(2, 3)
+            + [Role.PHARMACIST]
+            + [Role.LAB_TECHNICIAN]
+        )
+        roles.sort(key=list(Role).index)
     local_lab = Lab(
         name=f"{city} {rng.choice(['Medical Center', 'University Hospital', 'Regional'])} Clinical Laboratory",
         address=Address(line=f"{rng.randint(100, 1999)} {fake.street_name()}", city=city, state=state, zip=zip_code),
@@ -669,7 +692,7 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None, re
             protocol_versions=protocol_versions,
             initial=initial,
         )
-    return World(
+    world = World(
         seed=seed,
         as_of=as_of,
         activation_date=activation,
@@ -711,4 +734,25 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None, re
         planned_enrollment=random.Random(f"{seed}:enrollment").choice([180, 240, 300, 360]),
         study_phone=f"({AREA_CODES[city]}) 555-{random.Random(f'{seed}:phone').randint(1000, 9999)}",
         faker=fake,
+        long_documents=long_documents,
     )
+    if staffing == "large":
+        _staff_history(world, initial)
+    return world
+
+
+def _staff_history(w: World, initial: date) -> None:
+    """A larger team trains in waves: investigators at the investigator meeting on version 1.0, and some staff join
+    after the initiation visit, so the delegation and training logs carry real history."""
+    rng = random.Random(f"{w.seed}:history")
+    meeting = initial + timedelta(days=rng.randint(5, 20))
+    for p in w.investigators:
+        p.trainings = [("1.0", meeting), *p.trainings]
+    late = [p for p in w.people if not p.is_investigator and p.role != Role.PHARMACIST]
+    for p in rng.sample(late, k=min(3, len(late))):
+        if (w.as_of - w.siv_date).days < 6:
+            break
+        start = w.siv_date + timedelta(days=rng.randint(3, (w.as_of - w.siv_date).days - 1))
+        p.delegation_start = p.pi_authorized_on = start
+        p.trainings = [(version, start) for version, _ in p.trainings]
+        p.attended_siv = False

@@ -4,6 +4,7 @@ import pymupdf
 
 from oracle.synth.dataset import SPECS
 from oracle.synth.leaks import binder_roots, scan, scan_pdf, stray_files
+from oracle.synth.v2 import SPECS as V2_SPECS
 
 DATA = Path(__file__).parents[1] / "data"
 
@@ -12,6 +13,13 @@ def test_no_generated_binder_leaks_its_answer_key():
     assert stray_files(DATA) == []
     roots = binder_roots(DATA)
     assert len(roots) == len(SPECS)
+    assert scan(roots) == []
+
+
+def test_no_v2_binder_leaks_its_answer_key():
+    assert stray_files(DATA / "v2") == []
+    roots = binder_roots(DATA / "v2")
+    assert len(roots) == len(V2_SPECS)
     assert scan(roots) == []
 
 

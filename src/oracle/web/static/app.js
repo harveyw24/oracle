@@ -1,7 +1,7 @@
 const TIERS = ["P0", "P1", "P2", "P3"];
 const SPLITS = ["dev", "holdout"];
 const ACRONYMS = { irb: "IRB", ind: "IND", pi: "PI", cv: "CV", gcp: "GCP", id: "ID", ib: "IB", fdf: "FDF", ecg: "ECG", bp: "BP" };
-const LAYOUTS = { florence: "Numbered folders", nih: "NIH-style tabs", flat: "No folders" };
+const LAYOUTS = { florence: "Numbered folders", nih: "NIH-style tabs", tmf: "TMF zones", flat: "No folders" };
 const VIEWS = { organized: "Organized", filed: "As filed" };
 const VIEW_NOTES = {
   organized: "Grouped into standard binder sections by document type.",
