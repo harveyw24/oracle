@@ -547,3 +547,23 @@ Run: `runs/hc-v5-v41-dev-a`.
 - **The v5 family stays ahead of v4.2 by 0.08-0.10.** Between v5, v5.1 and v5.2 the spread (0.634-0.653) is within
   run-to-run variance: v5 moved from 0.600 to 0.638 between the v4 and v4.1 runs.
 - Late IRB deviation reports (18 expected) remain the largest miss: 4 at best.
+
+## Native baselines on dataset v4.1 (2026-12-13)
+
+Native Claude Haiku 5.5 @medium and native Codex Terra 6.1 @medium, issue cap 40, Sonnet 5.5 judge.
+
+| Split | Arm | Score | Precision | Recall | Weighted recall | Found | FP | $/binder | s/binder |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Holdout q01-q06 | Native Haiku | 0.556 | 0.34 | 0.88 | 0.87 | 93/106 | 155 | 0.74 | 319 |
+| Holdout q01-q06 | Native Terra | 0.550 | 0.58 | 0.66 | 0.67 | 70/106 | 46 | 0.16 | 86 |
+| Dev A | Native Haiku | 0.561 | 0.42 | 0.83 | 0.85 | 101/122 | 128 | 0.67 | 311 |
+| Dev A (4 of 6) | Native Terra | 0.612 | 0.70 | 0.70 | 0.72 | 58/83 | 23 | 0.14 | 84 |
+
+Runs: `runs/v41-holdout-baselines`, `runs/v41-dev-a-baselines`. Terra's p08 and p14 were first rejected by the
+workspace guard (an awk pattern and a `/dev/stdin` read, both inside the binder; the second is now allowed), then hit
+the Codex usage limit on retry.
+
+- **Native Haiku finds the held-out issue types the Oracle agent misses**, by reading every document: on dev A it
+  finds 16 of 18 late deviation reports, 9 of 9 undelegated IP handling and 12 of 12 lapsed sponsor certifications,
+  against v5.1's 2, 5 and 6. It misses what the rules catch: missing documents and credentials expiring soon.
+- Its precision (0.34-0.42) keeps its score near Terra's despite the recall.
