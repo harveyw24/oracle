@@ -257,11 +257,23 @@ function datasetCard(bench) {
       d ? meta("Frozen", d.frozen) : null, d ? meta("Fingerprint", h("span", { class: "mono" }, d.fingerprint)) : null));
 }
 
+const RUN_STATUS = {
+  complete: ["badge-good", "Complete", "Every arm graded every binder it asked for."],
+  running: ["badge-warn", "Running", "Files changed in the last 15 minutes."],
+  incomplete: ["badge-bad", "Incomplete", "Failed or stopped: some binders were never audited or graded."],
+  live: ["badge-outline", "Live chat", "Chat turns, not graded."],
+};
+
+function runStatus(status) {
+  const [cls, label, note] = RUN_STATUS[status] ?? ["badge-outline", status ?? "unknown", ""];
+  return h("span", { class: `badge ${cls}`, title: note }, label);
+}
+
 function runRows(runs) {
   return h("table", { class: "table" },
-    h("thead", {}, h("tr", {}, ["Run", "Split", "Arms", "Graded"].map((c) => h("th", {}, c)))),
-    h("tbody", {}, runs.map((run) => h("tr", { class: "clickable", onclick: () => (location.hash = runHash(run.id)) },
-      h("td", { class: "mono" }, run.id), h("td", {}, run.split ?? "n/a"),
+    h("thead", {}, h("tr", {}, ["Run", "Status", "Split", "Arms", "Graded"].map((c) => h("th", {}, c)))),
+    h("tbody", {}, runs.map((run) => h("tr", { class: `clickable${run.status === "incomplete" ? " ev-run-failed" : ""}`, onclick: () => (location.hash = runHash(run.id)) },
+      h("td", { class: "mono" }, run.id), h("td", {}, runStatus(run.status)), h("td", {}, run.split ?? "n/a"),
       h("td", {}, run.models.map((m) => m.name).join(", ")),
       h("td", {}, run.models.map((m) => `${m.graded}/${m.requested}`).join(", "))))));
 }

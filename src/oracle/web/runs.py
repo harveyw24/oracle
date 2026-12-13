@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from hashlib import sha256
 from pathlib import Path
 
@@ -150,12 +151,27 @@ def run_overview(path: Path, current: set[str] | None = None) -> dict | None:
     cohort = {case["id"] for model in models for case in model["cases"]}
     return {
         "id": path.name,
+        "status": run_status(path, models),
         "protocol": manifest.get("protocol"),
         "split": manifest.get("split"),
         "legacy": is_legacy(manifest.get("split"), cohort, current),
         "judge": judge,
         "models": models,
     }
+
+
+STALE_SECONDS = 15 * 60
+
+
+def run_status(path: Path, models: list[dict]) -> str:
+    """complete when every arm graded every binder it asked for; running while files still change; otherwise
+    incomplete, which is a run that failed or was stopped. Live chat turns are never graded."""
+    if path.name.startswith("live-"):
+        return "live"
+    if all(model["graded"] >= model["requested"] for model in models):
+        return "complete"
+    newest = max((item.stat().st_mtime for item in path.rglob("*") if item.is_file()), default=0)
+    return "running" if time.time() - newest < STALE_SECONDS else "incomplete"
 
 
 def is_legacy(split: str | None, cohort: set[str], current: set[str] | None) -> bool:

@@ -71,3 +71,21 @@ def test_a_version_shows_its_lineage_prompt_context_tools_and_skills():
     assert [s["title"] for s in v32["skills"]][0] == "Triage the checks"
     assert v32["world_model"].startswith("WORLD MODEL.") and v32["verifier_prompt"]
     assert version_detail("v9") is None
+
+
+def test_run_status_tells_complete_running_and_stopped_runs_apart(tmp_path):
+    import os
+
+    from oracle.web.runs import STALE_SECONDS, run_status
+
+    run = tmp_path / "calibration-x"
+    run.mkdir()
+    (run / "manifest.json").write_text("{}")
+    assert run_status(run, [{"graded": 6, "requested": 6}]) == "complete"
+    assert run_status(run, [{"graded": 2, "requested": 6}]) == "running"
+    old = (run / "manifest.json").stat().st_mtime - STALE_SECONDS - 60
+    os.utime(run / "manifest.json", (old, old))
+    assert run_status(run, [{"graded": 2, "requested": 6}]) == "incomplete"
+    live = tmp_path / "live-20261213-dev-01"
+    live.mkdir()
+    assert run_status(live, [{"graded": 0, "requested": 2}]) == "live"
