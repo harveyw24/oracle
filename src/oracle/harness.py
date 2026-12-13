@@ -472,7 +472,8 @@ def run_session(
         findings, extra["dropped"] = present(binder.root, findings, state.get("findings", []))
     verifier_cost = 0.0
     if "pass" in version.verify and isinstance(model, str):
-        verifier = Metered(connect(model))
+        step = dict(version.models).get("verifier", "arm")
+        verifier = Metered(connect(model if step == "arm" else step))
         draft = findings
         findings, extra["verification"] = review.verify_pass(verifier, binder.root, draft, state.get("findings", []))
         extra["draft_findings"] = draft

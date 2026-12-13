@@ -47,6 +47,11 @@ class AgentVersion:
             "models": dict(self.models),
             "prompt_sha256": sha256((PROMPTS / self.prompt).read_bytes()).hexdigest(),
             "instructions_sha256": sha256(self.instructions().encode()).hexdigest(),
+            **(
+                {"verifier_prompt_sha256": sha256((PROMPTS / "verifier-v1.md").read_bytes()).hexdigest()}
+                if "pass" in self.verify
+                else {}
+            ),
         }
 
 
@@ -93,7 +98,11 @@ V3_PASS = AgentVersion(
     cite=True,
     models=(("extraction", "arm"), ("auditor", "arm"), ("verifier", "arm")),
     parent="v3",
-    changes=("Adds a separate verifier call that keeps or drops each model-only issue against its cited pages.",),
+    changes=(
+        "Verification skill in a separate context: a fresh call with prompts/verifier-v1.md, which never saw the"
+        " proposing session, keeps or drops each model-only issue against its cited pages. Its model is a step of"
+        " its own, so a different model can verify.",
+    ),
 )
 
 AGENTS = {version.name: version for version in (V1, V2, V3, V3_PASS)}

@@ -48,6 +48,7 @@ const api = {
   fileUrl: (id, path) => `/api/binders/${id}/files/${path.split("/").map(encodeURIComponent).join("/")}`,
   ontology: () => fetchJson("/api/ontology"),
   runs: () => fetchJson("/api/runs", true),
+  trends: () => fetchJson("/api/trends", true),
   runCase: (run, model, binder) => fetchJson(
     `/api/runs/${encodeURIComponent(run)}/models/${encodeURIComponent(model)}/binders/${encodeURIComponent(binder)}`, true,
   ),
@@ -134,9 +135,10 @@ async function render() {
       const run = runs.find((row) => row.id === state.runId);
       const model = run?.models.find((row) => row.name === state.runModel) ?? run?.models[0];
       const result = run && model && state.runBinder ? await api.runCase(run.id, model.name, state.runBinder) : null;
+      const trends = run ? null : await api.trends();
       if (version !== renderVersion) return;
       side.replaceChildren(runSidebar(runs));
-      content.replaceChildren(runPage(runs, run, model, result));
+      content.replaceChildren(runPage(runs, run, model, result, trends));
       delete content.dataset.binderId;
       return;
     }
@@ -528,9 +530,12 @@ function runStatus(run) {
   return "Partial run";
 }
 
-function runIndex(runs) {
+function runIndex(runs, trends) {
   if (!runs.length) return h("p", { class: "muted" }, "No saved evaluations. Run a calibration to see its cases here.");
-  return h("div", { class: "run-index" }, runs.map((run) => {
+  return h("div", { class: "run-index" }, agentTrends(trends, state.trendCohort, (key) => {
+    state.trendCohort = key;
+    render();
+  }), runs.map((run) => {
     const status = runStatus(run);
     return h("section", { class: "run-card run-index-card" },
       h("div", { class: "run-index-heading" },
@@ -602,7 +607,7 @@ function modelResults(run, model) {
   );
 }
 
-function runPage(runs, run, model, result) {
+function runPage(runs, run, model, result, trends) {
   const modelLink = run && model ? runHash(run.id, model.name) : null;
   return h("div", { class: "page run-page" },
     h("header", { class: "page-head run-head" },
@@ -621,7 +626,7 @@ function runPage(runs, run, model, result) {
         "aria-current": m.name === model?.name ? "page" : null,
       }, m.name)),
     ) : null,
-    result ? runCaseView(result, run, model) : model ? modelResults(run, model) : runIndex(runs),
+    result ? runCaseView(result, run, model) : model ? modelResults(run, model) : runIndex(runs, trends),
   );
 }
 

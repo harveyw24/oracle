@@ -181,17 +181,7 @@ def verified_citations(root: Path, citations: list[dict]) -> list[dict]:
     ]
 
 
-VERIFIER_SYSTEM = """You are the second reviewer of a clinical-trial site binder audit. Another reviewer proposed issues
-that no deterministic check raised. For each one, read the cited pages and decide whether it is a real defect that
-blocks or endangers site activation. Keep it only if all of these hold:
-- the requirement applies to this person's role and this study type (1572, IB and financial disclosure only under an
-  IND; CVs, licenses and disclosures only for investigators; training only for staff currently on the delegation log);
-- the evidence is the document content, not a file name, folder or tab label;
-- it is more than a convention (a typed or electronic signature is valid; name variants, initials and degrees do not
-  make different people; superseded copies filed beside current ones are expected; people not on the delegation log
-  need nothing);
-- it is not the same problem as one of the check findings, restated.
-Quote the text that decided it."""
+VERIFIER_SYSTEM = (Path(__file__).parent / "prompts" / "verifier-v1.md").read_text().strip()
 
 VERDICTS = {
     "type": "object",
