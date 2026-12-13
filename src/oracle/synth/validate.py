@@ -18,6 +18,7 @@ from oracle.documents import (
     ConsentForm,
     DelegationLog,
     Document,
+    EquipmentKind,
     IrbDetermination,
     IrbLetter,
     Other,
@@ -27,7 +28,7 @@ from oracle.documents import (
     TrainingLog,
 )
 from oracle.extract import read_pdf
-from oracle.synth.world import GCP_YEARS, World
+from oracle.synth.world import CLIA_STATE_CODES, GCP_YEARS, World
 
 CLEAN_MARGIN = timedelta(days=90)
 
@@ -176,8 +177,23 @@ def clean_world_violations(w: World) -> list[str]:
     for lab in w.labs:
         need(lab.clia_effective <= w.as_of and lab.clia_expires > horizon, f"{lab.name} CLIA validity")
     need(len({lab.clia_number for lab in w.labs}) == len(w.labs), "two labs share a CLIA number")
+    for lab in w.labs:
+        need(
+            lab.clia_number[:2] == f"{CLIA_STATE_CODES[lab.address.state]:02d}",
+            f"{lab.name} CLIA number does not carry its state code",
+        )
     for a in w.assets:
         need(a.calibrated <= w.as_of and a.next_due > horizon, f"{a.asset_id} calibration validity")
+    need(
+        not any("J" in p.tasks for p in w.people) or EquipmentKind.BP_MONITOR in w.required_equipment,
+        "vital signs are delegated but the site holds no blood pressure monitor",
+    )
+    need(w.required_equipment == w.implied_equipment, "assets differ from the equipment the procedures imply")
+    need(len({a.asset_id for a in w.assets}) == len(w.assets), "two assets share an id")
+    need(len({a.serial for a in w.assets}) == len(w.assets), "two assets share a serial number")
+    local_tests = set(w.protocol_tests["local"]), set(w.protocol_tests["central"])
+    for lab, tests in zip(w.labs, local_tests, strict=True):
+        need(tests <= set(lab.analytes), f"{lab.name} ranges omit {sorted(tests - set(lab.analytes))}")
     return found
 
 
@@ -244,4 +260,34 @@ def log_violations(binder: Path, documents: list[Document], world: World) -> lis
                     day, mark = datetime.strptime(line.strip(), fmt).date(), lines[i + 5].strip()
                     if mark not in {p.initials for p in world.people if p.delegated_on(day)}:
                         found.append(f"{doc.path}: {day} initialled {mark}, who was not delegated that day")
+    return found
+
+
+EQUIPMENT_PHRASES = {
+    EquipmentKind.BP_MONITOR: "automated monitor",
+    EquipmentKind.ECG: "12-lead ecg",
+    EquipmentKind.CENTRIFUGE: "centrifuge",
+    EquipmentKind.FREEZER: "ultra-low freezer",
+    EquipmentKind.REFRIGERATOR: "pharmacy refrigerator",
+    EquipmentKind.SCALE: "calibrated scale",
+}
+
+
+def equipment_violations(binder: Path, documents: list[Document], world: World) -> list[str]:
+    """The protocol prints a procedure for exactly the equipment the site holds (W-01).
+
+    An unprinted requirement is invisible to an auditor, and a printed procedure with no asset is a true
+    finding the labels do not carry.
+    """
+    found = []
+    held = set(world.required_equipment)
+    for doc in documents:
+        if not isinstance(doc.facts, Protocol):
+            continue
+        text = " ".join(read_pdf(binder / doc.path).lower().split())
+        for kind, phrase in EQUIPMENT_PHRASES.items():
+            if (phrase in text) != (kind in held):
+                found.append(f"{doc.path}: protocol {'prints' if phrase in text else 'omits'} {kind} procedures")
+        for kind in held - set(doc.facts.required_equipment):
+            found.append(f"{doc.path}: required_equipment omits {kind}")
     return found

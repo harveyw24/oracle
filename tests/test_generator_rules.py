@@ -77,3 +77,31 @@ def test_authorization_age_gate_tiers_pending_below_missing():
 
     assert CHECKS["delegation.pi_authorization_pending"].tier == Tier.P3
     assert CHECKS["delegation.pi_authorization_missing"].tier == Tier.P1
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_every_procedure_has_the_equipment_it_implies(seed):
+    from oracle.documents import EquipmentKind
+    from oracle.synth.validate import clean_world_violations
+
+    world = generate(seed)
+    assert clean_world_violations(world) == []
+    kinds = set(world.required_equipment)
+    assert EquipmentKind.BP_MONITOR in kinds
+    if EquipmentKind.FREEZER in kinds:
+        assert EquipmentKind.CENTRIFUGE in kinds
+    assert set(world.protocol_tests["local"]) <= set(world.labs[0].analytes)
+
+
+def test_validator_rejects_a_missing_implied_asset_and_a_printed_unheld_procedure(tmp_path):
+    from oracle.documents import EquipmentKind
+    from oracle.synth.validate import clean_world_violations, equipment_violations
+
+    spec = next(s for s in SPECS if s.id == "dev-02")
+    truth = write(spec, tmp_path)
+    _, world = make(spec)
+    binder = tmp_path / spec.split / spec.id / "binder"
+    assert equipment_violations(binder, truth.documents, world) == []
+    world.assets = [a for a in world.assets if a.kind != EquipmentKind.CENTRIFUGE]
+    assert "assets differ from the equipment the procedures imply" in clean_world_violations(world)
+    assert any("centrifuge" in p for p in equipment_violations(binder, truth.documents, world))

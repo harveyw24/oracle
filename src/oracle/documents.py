@@ -52,7 +52,7 @@ TASKS = {
     "G": "CRF completion",
     "H": "Query resolution",
     "I": "Regulatory file maintenance",
-    "J": "Vital signs, weight and ECG",
+    "J": "Vital signs and bedside measurements",
     "K": "Specimen collection, processing and storage",
     "L": "Study drug administration",
     "M": "IP receipt, storage and accountability",
@@ -261,6 +261,7 @@ class InventoryItem(BaseModel):
     asset_id: str | None = None
     kind: EquipmentKind | None = None
     description: str | None = None
+    serial_number: str | None = None
 
 
 class EquipmentInventory(BaseModel):

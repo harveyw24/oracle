@@ -287,7 +287,10 @@ def build(world: World, layout: str) -> list[Document]:
     add(
         "inventory",
         EquipmentInventory(
-            items=[InventoryItem(asset_id=a.asset_id, kind=a.kind, description=a.description) for a in w.assets]
+            items=[
+                InventoryItem(asset_id=a.asset_id, kind=a.kind, description=a.description, serial_number=a.serial)
+                for a in w.assets
+            ]
         ),
     )
     for a in w.assets:

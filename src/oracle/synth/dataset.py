@@ -16,7 +16,13 @@ from oracle.synth.build import build
 from oracle.synth.defects import DEFECTS, TRAPS, WORLD_DEFECTS, WORLD_TRAPS, Bench, Expected
 from oracle.synth.lint import lint
 from oracle.synth.render import render
-from oracle.synth.validate import clean_world_violations, log_violations, provenance_violations, violations
+from oracle.synth.validate import (
+    clean_world_violations,
+    equipment_violations,
+    log_violations,
+    provenance_violations,
+    violations,
+)
 from oracle.synth.world import World, generate
 
 
@@ -375,6 +381,8 @@ def write(spec: BinderSpec, root: Path) -> Truth:
         render(world, doc, folder / "binder")
     if problems := provenance_violations(folder / "binder", truth.documents, world):
         raise ValueError(f"{spec.id}: printed values with no source: {problems[:5]}")
+    if problems := equipment_violations(folder / "binder", truth.documents, world):
+        raise ValueError(f"{spec.id}: protocol and equipment disagree: {problems[:5]}")
     if problems := log_violations(folder / "binder", truth.documents, world):
         raise ValueError(f"{spec.id}: log entries by staff who were not delegated: {problems[:5]}")
     (folder / "truth.json").write_text(truth.model_dump_json(indent=1))

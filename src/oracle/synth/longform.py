@@ -27,6 +27,12 @@ from oracle.synth.pdf import BODY, H1, H2, SMALL, Renderer, grid, kv, para
 from oracle.synth.world import EXPECTED_REACTIONS, TRAINING_YEARS
 
 EQUIPMENT_PROCEDURES = {
+    EquipmentKind.BP_MONITOR: (
+        "Vital signs",
+        "Seated blood pressure and pulse are measured with a validated automated monitor after the participant "
+        "has rested for 5 minutes, and are repeated once if the first reading is above the limits below. A "
+        "participant whose screening blood pressure is 160/100 mmHg or higher on both readings is not eligible.",
+    ),
     EquipmentKind.ECG: (
         "12-lead ECG",
         "A 12-lead ECG is recorded in triplicate, approximately two minutes apart, after the participant has "
@@ -97,7 +103,11 @@ def protocol(r: Renderer, f: Protocol) -> list:
         ["Medical history", "X", "", "", "", "", "", "", "", ""],
         ["Physical examination", "X", "X", "", "X", "", "X", "", "X", "X"],
         ["Vital signs", "X", "X", "X", "X", "X", "X", "X", "X", "X"],
-        *[[EQUIPMENT_PROCEDURES[k][0], "X", "X", "", "X", "", "X", "", "X", "X"] for k in kinds],
+        *[
+            [EQUIPMENT_PROCEDURES[k][0], "X", "X", "", "X", "", "X", "", "X", "X"]
+            for k in kinds
+            if k != EquipmentKind.BP_MONITOR
+        ],
         ["Hematology and chemistry", "X", "X", "X", "X", "X", "X", "X", "X", "X"],
         ["Pregnancy test (WOCBP)", "X", "X", "", "X", "", "X", "", "X", "X"],
         ["Randomization", "", "X", "", "", "", "", "", "", ""],
@@ -169,9 +179,11 @@ def protocol(r: Renderer, f: Protocol) -> list:
         para("8 Study Procedures", H2),
         *(para(p) for p in corpus(r, "efficacy", "Efficacy is assessed at each visit.")),
         para(
-            "Hematology, chemistry and pregnancy tests are analyzed by the site's local laboratory, which must "
-            "be certified for the tests performed. Pharmacokinetic and biomarker samples are analyzed by the "
-            f"central laboratory, {f.central_laboratory}, according to the laboratory manual."
+            "Safety and eligibility tests are analyzed by the site's local laboratory, which must be certified for "
+            f"the tests performed: {', '.join(w.protocol_tests['local'])}, and a pregnancy test for women of "
+            "childbearing potential. Samples for "
+            f"{', '.join(w.protocol_tests['central'])} are analyzed by the central laboratory, {f.central_laboratory}, "
+            "according to the laboratory manual."
         ),
         *(para(EQUIPMENT_PROCEDURES[k][1]) for k in kinds),
         para(

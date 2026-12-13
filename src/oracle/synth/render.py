@@ -260,12 +260,19 @@ def lab_normals(r: Renderer, f: LabNormalRanges) -> list:
 
 def equipment_inventory(r: Renderer, f: EquipmentInventory) -> list:
     rows = [
-        [i.asset_id or "", i.description or "", (i.kind or "").replace("_", " "), "Research clinic"] for i in f.items
+        [
+            i.asset_id or "",
+            i.description or "",
+            i.serial_number or "",
+            (i.kind or "").replace("_", " "),
+            "Research clinic",
+        ]
+        for i in f.items
     ]
     return [
         para("STUDY EQUIPMENT INVENTORY", H1),
         para(r.w.site_name, H2),
-        grid(["Asset ID", "Description", "Type", "Location"], rows),
+        grid(["Asset ID", "Description", "Serial", "Type", "Location"], rows),
     ]
 
 
