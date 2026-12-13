@@ -976,7 +976,9 @@ def main() -> None:
     if args.workers is not None and args.workers < 1:
         parser.error("--workers must be positive")
     workers = args.workers or (1 if local else CONCURRENCY)
-    run_dir = args.run_dir or Path("runs") / f"calibration-{datetime.now():%Y%m%d-%H%M%S}"
+    run_dir = args.run_dir or Path("runs") / f"calibration-{args.split}-{datetime.now():%Y%m%d-%H%M%S}"
+    if args.split == "holdout" and "holdout" not in run_dir.name:
+        raise SystemExit("A holdout run directory's name must contain 'holdout', so the dev-only roles cannot open it.")
     run_dir.mkdir(parents=True, exist_ok=True)
     if any(model.endswith(PLUGIN_SUFFIX) and not model.startswith("claude:") for model in models):
         parser.error(f"{PLUGIN_SUFFIX} applies only to claude: models")
