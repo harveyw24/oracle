@@ -454,6 +454,7 @@ def irb_letter(r: Renderer, f: IrbLetter) -> list:
         items += [["Investigator's Brochure", f"Edition {w.ib_edition[0]} acknowledged"]]
     if w.records and f.review == IrbReview.INITIAL:
         items += [["Participant instructions: taking and storing the study drug", "1.0"]]
+        items += [["Symptom questionnaire", "1.0"]]
         items += [[f"Recruitment {w.records.ad_medium}", "1.0"]] if w.records.ad_submitted else []
     title, opening = {
         IrbReview.INITIAL: ("NOTICE OF INITIAL APPROVAL", "The IRB conducted initial review of this research"),
@@ -628,12 +629,14 @@ LOG_TASKS = {"pharmacy": "M", "freezer": "K"}
 def _temperature_log(r: Renderer, title: str, low: float, high: float, kind: EquipmentKind, task: str) -> list:
     """Daily readings, each initialled by someone delegated that day with the storage task."""
     asset = next(a for a in r.w.assets if a.kind == kind)
-    rows = []
+    rows, reading = [], None
     day = r.w.siv_date - timedelta(days=28)
     while day <= r.w.as_of:
         on_duty = r.w.on_duty(day, task)
         if day.weekday() < 5 and on_duty:
-            reading = round(r.rng.uniform(low, high), 1)
+            previous = reading
+            while reading == previous:
+                reading = round(r.rng.uniform(low, high), 1)
             rows.append(
                 [
                     r.d(day),

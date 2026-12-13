@@ -195,7 +195,7 @@ class Person(BaseModel):
 
     @property
     def initials(self) -> str:
-        return f"{self.first[0]}{self.last[0]}".upper()
+        return f"{self.first[0]}{self.middle[0]}{self.last[0]}".upper()
 
     def delegated_on(self, day: date) -> bool:
         return self.delegation_start <= day and (self.delegation_end is None or day <= self.delegation_end)
