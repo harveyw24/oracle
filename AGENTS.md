@@ -27,6 +27,7 @@ uv run pytest -q
 uv run oracle eval --system oracle --split dev
 uv run ruff check src && uv run ruff format src
 uv run python -c "from pathlib import Path; from oracle.synth.dataset import SPECS, write; [write(s, Path('data')) for s in SPECS]"
+uv run python -m oracle.synth.v2   # dataset v2 under data/v2; eval and calibrate take --data data/v2
 ```
 
 Generation is deterministic. Regenerating with no code change leaves `git status` clean.

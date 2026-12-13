@@ -14,7 +14,9 @@ from oracle.synth.dataset import BinderSpec, write
 ROOT = Path("data/v2")
 
 
-def _spec(id, split, seed, layout, title, note, defects=(), traps=(), under_ind=True, staffing="large") -> BinderSpec:
+def _spec(
+    id, split, seed, layout, title, note, defects=(), traps=(), under_ind=True, staffing="large", scans=5
+) -> BinderSpec:
     parse = lambda items: [tuple(item.split(":")) if ":" in item else (item, "") for item in items]
     return BinderSpec(
         id=id,
@@ -26,6 +28,7 @@ def _spec(id, split, seed, layout, title, note, defects=(), traps=(), under_ind=
         records=True,
         staffing=staffing,
         long_documents=True,
+        scans=scans,
         defects=parse(defects),
         traps=parse(traps),
         title=title,

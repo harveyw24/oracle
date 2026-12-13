@@ -6,6 +6,8 @@ Last updated 2026-12-13. Start here, then read [decisions.md](decisions.md) and 
 
 Benchmark dataset v1 (generator refresh v5) is frozen: 18 dev and 6 holdout binders (d01-d18, h01-h06), answer keys under `data/keys/`, hashes in `data/freeze.json`. Read [dataset-v5.md](dataset-v5.md) for the binder list and how to edit v1. Holdout baselines ran on 2026-12-13 (results.md): Oracle v1-v3.2 score 0.95-0.99 against native Haiku 0.87 and Terra 6.1 0.77, and an Opus regrade confirmed the Sonnet grader on agent arms. Sol and Sonnet baselines are held. Next is hill climbing on dev. The dashboard (Binders, Evaluations, Ontology, Chat, Traces) reads v1 and archives older runs as legacy.
 
+Dataset v2 (branch `dataset-v2`, [benchmark-v2.md](benchmark-v2.md)) sits under `data/v2` beside v1: 18 dev and 6 holdout binders (e01-e18, g01-g06) with larger teams, longer documents, 7-13 issues per defect binder and renewal look-alikes. Use `--data data/v2` for eval and calibrate.
+
 ## Product
 
 Oracle is a conversational agent for a site regulatory coordinator. The coordinator selects an eBinder folder and supplies the planned activation date. Oracle returns what is missing, expired or expiring soon, and inconsistent, ranked by what will block activation first. Follow-up questions can inspect evidence, explain a finding or priority, or rerun a workflow against the binder. The first profile is a US single-site interventional drug study under an IND, with a non-IND variant to exercise conditional requirements.

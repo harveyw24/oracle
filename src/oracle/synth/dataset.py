@@ -19,6 +19,7 @@ from oracle.synth.build import build
 from oracle.synth.defects import DEFECTS, TRAPS, WORLD_DEFECTS, WORLD_TRAPS, Bench, Expected
 from oracle.synth.lint import lint
 from oracle.synth.render import render
+from oracle.synth.scan import rasterize, scanned
 from oracle.synth.validate import (
     clean_world_violations,
     equipment_violations,
@@ -43,6 +44,7 @@ class BinderSpec(BaseModel):
     records: bool = Field(False, exclude_if=lambda value: not value)
     staffing: str = Field("standard", exclude_if=lambda value: value == "standard")
     long_documents: bool = Field(False, exclude_if=lambda value: not value)
+    scans: int = Field(0, description="Paper records filed as image-only scans", exclude_if=lambda value: not value)
     defects: list[tuple[str, str]] = []
     traps: list[tuple[str, str]] = []
     title: str = ""
@@ -704,6 +706,8 @@ def write(spec: BinderSpec, root: Path) -> Truth:
         raise ValueError(f"{spec.id}: protocol and equipment disagree: {problems[:5]}")
     if problems := log_violations(folder / "binder", truth.documents, world):
         raise ValueError(f"{spec.id}: log entries by staff who were not delegated: {problems[:5]}")
+    for doc in scanned(spec.seed, truth.documents, spec.scans):
+        rasterize(folder / "binder" / doc.path)
     keys.mkdir(parents=True)
     (keys / "truth.json").write_text(truth.model_dump_json(indent=1))
     (keys / "manifest.json").write_text(world.model_dump_json(indent=1))
