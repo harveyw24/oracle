@@ -19,7 +19,8 @@ of the predicted severity. A reversed date relationship, a different subject or 
 does not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports
 the match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One
 prediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by
-each expected finding's index field. The expected list is ordered by index; its priority field gives the rank."""
+each expected finding's index field, and copy that finding's title into finding so each decision names the
+finding it is about. The expected list is ordered by index; its priority field gives the rank."""
 
 EXTRA_SYSTEM = """Review the specified unmatched audit predictions against the binder documents and the answer key.
 For each target prediction, use valid_unlabeled for a supported material issue outside the answer key, duplicate
@@ -75,12 +76,16 @@ def closed_object(properties: dict) -> dict:
     return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
 
 
-def check_matches(rows: dict, expected: set[int], predictions: list[dict]) -> list[dict]:
+def check_matches(rows: dict, expected: dict[int, str], predictions: list[dict]) -> list[dict]:
+    """expected maps each index to its title. A decision must echo its title: a judge once shifted every decision
+    one slot, crediting each expected finding with its neighbour's match, and the quotes still checked out."""
     if set(rows) != {str(i) for i in expected}:
         raise ValueError("match decisions must cover exactly the expected indices")
     checked = []
     for index in sorted(expected):
         row = rows[str(index)]
+        if " ".join(str(row.get("finding", "")).split()).lower() != " ".join(expected[index].split()).lower():
+            raise ValueError(f"decision {index} must copy the title of expected finding {index}: {expected[index]!r}")
         prediction, quote = row["prediction"], row["quote"]
         if prediction is None:
             if quote is not None:
@@ -117,11 +122,12 @@ def grade(
     # The key is stored in priority order; judges key decisions by list position, so list it by index.
     by_index = {**key, "expected_findings": sorted(key["expected_findings"], key=lambda row: row["index"])}
     context = f"ANSWER KEY\n{json.dumps(by_index, indent=2)}\n\nPREDICTIONS\n{json.dumps(numbered, indent=2)}"
-    expected_indices = {row["index"] for row in key["expected_findings"]}
+    expected_indices = {row["index"]: row["title"] for row in key["expected_findings"]}
     matches = []
     if expected_indices and predictions:
         decision = closed_object(
             {
+                "finding": {"type": "string"},
                 "prediction": {"type": ["integer", "null"], "enum": [None, *range(len(predictions))]},
                 "quote": {"type": ["string", "null"]},
                 "reason": {"type": "string"},

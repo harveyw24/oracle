@@ -315,3 +315,23 @@ Per binder, as found/expected and false positives, v2 then v3: hard-02 2/2 fp2 t
 **Spend:** $1.60 in total. That is $0.60 of extraction, $0.32 of agent sessions, $0.60 of Sonnet grading, $0.08 for the offline verifier tests and a smoke run.
 
 **Decision:** keep v3 as the dev baseline. Do not promote v3-pass or v3.1. The promotion gate (`hillclimb-runbook.md`) runs on the rebuilt holdout.
+
+## Holdout baselines on dataset v1, and an Opus check of the Sonnet grader (2026-12-13)
+
+Runs `runs/baseline-holdout-v1` (native) and `runs/oracle-holdout-v1` (Oracle agent versions), all 6 holdout binders, 39 expected issues, Sonnet 5.5 judge. Haiku 5.5 runs at medium effort (its default; the agent arms pass `--effort medium`). Oracle cost per binder excludes extraction, which v1 paid first (about $0.065 a binder) and later arms read from the cache.
+
+| Arm | Score | Found | False positives | F1 | Top blocker first | $/binder | s/binder |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Haiku, `claude -p` | 0.868* | 33/39 | 30 | 0.63 | 4/5 | 0.33 | 163 |
+| Terra 6.1 @medium, Codex | 0.765* | 28/39* | 13* | 0.69* | 2/5 | plan credits | 52 |
+| Oracle v1 | 0.971 | 38/39 | 9 | 0.88 | 5/5 | 0.072 | 72 |
+| Oracle v2 | 0.993 | 38/39 | 6 | 0.91 | 4/5 | 0.008 | 32 |
+| Oracle v3 (production) | 0.956 | 37/39 | 6 | 0.90 | 4/5 | 0.007 | 24 |
+| Oracle v3.1 | 0.949 | 36/39 | 5 | 0.90 | 5/5 | 0.008 | 28 |
+| Oracle v3.2 | 0.956 | 37/39 | 6 | 0.90 | 5/5 | 0.008 | 29 |
+
+\* Opus-corrected; see below. Sonnet gave Haiku 0.882 and Terra 0.735, 26/39, 14 false positives.
+
+**Grader check.** Opus 5.5 regraded every saved session (`runs/baseline-holdout-v1-opus-judge`, `runs/oracle-holdout-v1-opus-judge`, $2.38). On the 195 Oracle decisions the judges agreed on all of them. On the 78 native decisions they disagreed on 8, and on reading each against the auditor text Opus was right every time: Sonnet shifted all six decisions on Haiku h02 one slot (each expected finding got its neighbour's match, so the found count stayed 6 by coincidence), wrote "No prediction about GCP... wait" and recorded a miss for Terra's explicit GCP finding on h02, and refused Terra's "ranges labelled Atlas rather than Covalent" as Covalent's missing ranges on h06. Twelve sampled agreements were all correct, and every Oracle miss is absent from the predictions. Sonnet stays the judge for agent arms; the match step now makes each decision copy its expected finding's title, so a slot shift fails validation and retries.
+
+Oracle v2 to v3.2 are within one finding of each other on holdout; the binders are close to saturated for the agent, so hill climbing should use dev and harder cases.

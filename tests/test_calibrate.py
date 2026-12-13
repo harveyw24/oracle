@@ -105,7 +105,18 @@ def test_local_cap_retry_increases_the_output_budget(monkeypatch):
 def test_match_quote_must_come_from_the_selected_prediction():
     predictions = [{"description": "Unsigned Form 1572."}, {"description": "CLIA certification lapses."}]
     with pytest.raises(ValueError, match="verbatim quote from prediction 0"):
-        check_matches({"0": {"prediction": 0, "quote": "CLIA certification lapses."}}, {0}, predictions)
+        check_matches(
+            {"0": {"finding": "Unsigned 1572", "prediction": 0, "quote": "CLIA certification lapses."}},
+            {0: "Unsigned 1572"},
+            predictions,
+        )
+
+
+def test_match_decision_must_name_its_own_expected_finding():
+    predictions = [{"description": "Unsigned Form 1572."}]
+    shifted = {"0": {"finding": "Expired CLIA", "prediction": 0, "quote": "Unsigned Form 1572."}}
+    with pytest.raises(ValueError, match="copy the title of expected finding 0"):
+        check_matches(shifted, {0: "Unsigned 1572"}, predictions)
 
 
 def test_grader_matches_the_ranked_key_then_grades_only_extras():
@@ -125,16 +136,10 @@ def test_grader_matches_the_ranked_key_then_grades_only_extras():
     def generate(system, prompt, schema):
         if "matches" in schema["properties"]:
             assert "DOCUMENTS\n" not in prompt
-            return {
-                "matches": {
-                    "0": {"prediction": 0, "quote": "lacks IRB approval", "reason": "Same consent and issue"},
-                    "1": {"prediction": None, "quote": None, "reason": "Protocol approval absent"},
-                    "2": {"prediction": None, "quote": None, "reason": "Signature page absent"},
-                    "3": {"prediction": None, "quote": None, "reason": "Task absent"},
-                    "4": {"prediction": None, "quote": None, "reason": "CLIA lapse absent"},
-                    "5": {"prediction": None, "quote": None, "reason": "Ranges absent"},
-                }
-            }
+            titles = {str(row["index"]): row["title"] for row in key["expected_findings"]}
+            decisions = {i: {"prediction": None, "quote": None, "reason": "absent"} for i in titles}
+            decisions["0"] = {"prediction": 0, "quote": "lacks IRB approval", "reason": "Same consent and issue"}
+            return {"matches": {i: {"finding": titles[i], **row} for i, row in decisions.items()}}
         assert "DOCUMENTS\n" in prompt
         assert list(schema["properties"]["extras"]["properties"]) == ["1"]
         return {"extras": {"1": {"label": "false_positive", "reason": "CLIA remains current"}}}
@@ -214,8 +219,8 @@ def test_claude_stream_pairs_tool_calls_with_results_and_returns_the_final_paylo
 def test_grader_lists_the_answer_key_by_index_not_priority(tmp_path):
     key = {
         "expected_findings": [
-            {"index": 1, "priority": 1, "issue": "Unsigned Form FDA 1572"},
-            {"index": 0, "priority": 2, "issue": "Expired CLIA certificate"},
+            {"index": 1, "priority": 1, "title": "Unsigned 1572", "issue": "Unsigned Form FDA 1572"},
+            {"index": 0, "priority": 2, "title": "Expired CLIA", "issue": "Expired CLIA certificate"},
         ]
     }
     prompts = []
@@ -223,7 +228,7 @@ def test_grader_lists_the_answer_key_by_index_not_priority(tmp_path):
     def generate(system, prompt, schema):
         prompts.append(prompt)
         miss = {"prediction": None, "quote": None, "reason": "absent"}
-        return {"matches": {"0": miss, "1": miss}}
+        return {"matches": {"0": {"finding": "Expired CLIA", **miss}, "1": {"finding": "Unsigned 1572", **miss}}}
 
     grade(tmp_path, key, [{"title": "Something else"}], generate, attempts=1, review_extras=False)
     assert prompts[0].index("Expired CLIA certificate") < prompts[0].index("Unsigned Form FDA 1572")

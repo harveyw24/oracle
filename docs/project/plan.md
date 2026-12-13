@@ -4,7 +4,7 @@ Last updated 2026-12-13. Start here, then read [decisions.md](decisions.md) and 
 
 ## Current focus
 
-Benchmark dataset v1 (generator refresh v5) is frozen: 18 dev and 6 holdout binders (d01-d18, h01-h06), answer keys under `data/keys/`, hashes in `data/freeze.json`. Read [dataset-v5.md](dataset-v5.md) for the binder list and how to edit v1. No agent or baseline has run on v1 yet; the next step is a costed holdout run of every agent version plus native Haiku, Terra and Sonnet baselines, with an Opus check of the Sonnet grader. The dashboard (Binders, Evaluations, Ontology, Chat, Traces) reads v1 and archives older runs as legacy.
+Benchmark dataset v1 (generator refresh v5) is frozen: 18 dev and 6 holdout binders (d01-d18, h01-h06), answer keys under `data/keys/`, hashes in `data/freeze.json`. Read [dataset-v5.md](dataset-v5.md) for the binder list and how to edit v1. Holdout baselines ran on 2026-12-13 (results.md): Oracle v1-v3.2 score 0.95-0.99 against native Haiku 0.87 and Terra 6.1 0.77, and an Opus regrade confirmed the Sonnet grader on agent arms. Sol and Sonnet baselines are held. Next is hill climbing on dev. The dashboard (Binders, Evaluations, Ontology, Chat, Traces) reads v1 and archives older runs as legacy.
 
 ## Product
 
