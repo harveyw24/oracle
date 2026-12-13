@@ -138,6 +138,17 @@ Further reading:
   a binder). The dashboard swaps each session's paid extraction for that record. Cost shows n/a when no full price is
   known; never compare a run whose extraction was only partly priced.
 
+### Extraction quality
+
+A monitor, not a benchmark: it compares each extracted document with its truth document to find extraction gaps. It reads the extraction cache and calls no model unless `--fresh` is passed.
+
+```bash
+uv run python -m oracle.diagnose quality --data data/v4 --split dev --binders p03 p05 p14 --variant v4 \
+  --extraction-model claude:claude-haiku-5-5 [--fresh] [--label name]
+```
+
+It writes `runs/extraction-quality/<label>.json` and the dashboard's Extraction tab lists those runs. It reports classification confusion, then per type and field the match rate (dates exact, people ignoring titles and degrees, lists as sets, entries matched by person or code), values missing or spurious, and null values in fields the rules read (found by running the rules on truth documents with attribute access recorded). Retyped documents count only in the confusion, not in field rates. Uncached documents are listed as cache misses, never extracted. `--fresh` extracts into an empty temporary cache and records cost and seconds. Each type is tagged as present in both splits or one (counted from truth); use `--split holdout` only at a milestone, and do not tune from it.
+
 ## 5. Commands
 
 ```sh

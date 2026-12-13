@@ -1,11 +1,14 @@
-"""Stage diagnosis. Without --extract, run the graph verifier on truth documents and attribute each miss and extra.
+"""Stage diagnosis. With `quality` as the first argument, run the extraction quality monitor instead.
+Without --extract, run the graph verifier on truth documents and attribute each miss and extra.
 With --extract, also extract the binder with that model and attribute each difference to ingestion."""
 
 import argparse
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
+from oracle import extraction_quality
 from oracle.context import AuditContext
 from oracle.extract import Cached, extract_binder
 from oracle.graph.profiles import PROFILES, ProfileId
@@ -84,6 +87,9 @@ def ingestion(binder: Path, model: str, cache: Path, workers: int, variant: str 
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["quality"]:
+        extraction_quality.main(sys.argv[2:])
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", default="dev", choices=SPLITS)
     parser.add_argument("--data", type=Path, default=Path("data"))

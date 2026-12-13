@@ -90,12 +90,13 @@ function parseHash() {
     location.replace("#/chat");
     return;
   }
-  state.section = ["runs", "ontology", "chat", "trace"].includes(section) ? section : "binders";
+  state.section = ["runs", "extraction", "ontology", "chat", "trace"].includes(section) ? section : "binders";
   const binderTab = state.section === "ontology" && id === "binder";
   state.ontologyProfile = state.section === "ontology" && id && !binderTab ? decodeURIComponent(id) : null;
   state.ontologyRoute = binderTab
     ? { binder: kind ? decodeURIComponent(kind) : null, source: rest[0] ? decodeURIComponent(rest[0]) : "truth", focus: rest[1] ? decodeURIComponent(rest[1]) : null }
     : null;
+  state.extractionRun = state.section === "extraction" && id ? decodeURIComponent(id) : null;
   state.binderId = state.section === "binders" ? id : null;
   state.docPath = state.section === "binders" && kind === "doc" ? decodeURIComponent(rest.join("/")) : null;
   state.runId = state.section === "runs" && id ? decodeURIComponent(id) : null;
@@ -137,6 +138,14 @@ async function render() {
       if (version !== renderVersion) return;
       side.replaceChildren();
       content.replaceChildren(ontologyView(ontology, state.ontologyProfile, state.ontologyRoute, binders, runs));
+      delete content.dataset.binderId;
+      return;
+    }
+    if (state.section === "extraction") {
+      const page = h("div", { class: "page" }, await extractionIndex(state.extractionRun));
+      if (version !== renderVersion) return;
+      side.replaceChildren();
+      content.replaceChildren(page);
       delete content.dataset.binderId;
       return;
     }

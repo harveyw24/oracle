@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from oracle.synth.dataset import SPLITS, load_truth
-from oracle.web import agent_view, catalog, concepts_view, evals, runs
+from oracle.web import agent_view, catalog, concepts_view, evals, extraction, runs
 from oracle.web.catalog import BinderDetail, BinderSummary, GroundTruth
 from oracle.web.live_chat import ChatError, LiveChat
 
@@ -129,6 +129,10 @@ def create_app(
         if split not in SPLITS:
             raise HTTPException(404)
         return evals.benchmark(run_dir, root(), split)
+
+    @app.get("/api/extraction")
+    def extraction_quality() -> list[dict]:
+        return extraction.quality_runs(run_dir)
 
     @app.get("/api/runs/{run_id}/models/{model}/binders/{binder_id}")
     def evaluation_case(run_id: str, model: str, binder_id: str) -> dict:

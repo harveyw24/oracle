@@ -9,6 +9,7 @@ EVAL_SIDE = (
     "oracle.cli",
     "oracle.diagnose",
     "oracle.evaluate",
+    "oracle.extraction_quality",
     "oracle.web",
 )
 

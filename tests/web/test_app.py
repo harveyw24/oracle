@@ -272,3 +272,17 @@ def test_a_cookie_or_query_picks_the_dataset_version(tmp_path):
     assert client.get("/api/binders").json()[0]["id"] == "e01"
     client.cookies.set("dataset", "no-such-version")
     assert client.get("/api/datasets").json()["current"] == info["latest"]
+
+
+def test_extraction_quality_runs_are_listed_newest_first(tmp_path):
+    folder = tmp_path / "extraction-quality"
+    folder.mkdir()
+    (folder / "old.json").write_text(json.dumps({"overall": {"docs": 1}}))
+    (folder / "new.json").write_text(json.dumps({"overall": {"docs": 2}}))
+    (folder / "old.json").touch()
+    (folder / "new.json").touch()
+    client = TestClient(create_app(DATA, runs_root=tmp_path))
+    assert [(r["label"], r["overall"]["docs"]) for r in client.get("/api/extraction").json()] == [
+        ("new", 2),
+        ("old", 1),
+    ]
