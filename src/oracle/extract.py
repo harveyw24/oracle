@@ -29,6 +29,7 @@ DESCRIPTIONS = {
     DocType.LAB_NORMAL_RANGES: "Laboratory reference (normal) ranges",
     DocType.EQUIPMENT_INVENTORY: "List or inventory of study equipment",
     DocType.EQUIPMENT_CALIBRATION: "Calibration or maintenance certificate for one piece of equipment",
+    DocType.SPONSOR_REQUIREMENTS: "Sponsor site activation requirements or checklist with documentation parameters",
     DocType.OTHER: "Anything else: correspondence, agendas, rosters, schedules",
 }
 

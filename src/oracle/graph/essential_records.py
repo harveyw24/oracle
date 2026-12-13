@@ -437,6 +437,19 @@ RECORDS = (
         "US IND requirement, not an Appendix C row.",
         appendix_c=False,
     ),
+    EssentialRecord(
+        "US-SPONSOR",
+        "Sponsor site activation requirements (documentation parameters stricter than the default)",
+        True,
+        "site, shared with sponsor",
+        M,
+        ("sponsor_requirements",),
+        (),
+        (),
+        "Not an Appendix C row. Read as parameters: CV age and GCP validity replace the audit defaults, so the "
+        "same binder can pass one sponsor and fail another.",
+        appendix_c=False,
+    ),
 )
 
 

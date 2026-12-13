@@ -269,6 +269,9 @@ class World(BaseModel):
         description="Tests the protocol requires for eligibility and safety, by lab role: local and central"
     )
     procedures: list[str] = Field(description="Protocol procedures; each implies the equipment in PROCEDURE_EQUIPMENT")
+    sponsor_policy: dict[str, int] | None = Field(
+        None, description="Documentation parameters the sponsor's requirements document sets, when one is filed"
+    )
     correspondence: dict[str, date] = Field(description="Dates of the sponsor and IRB letters filed as correspondence")
     sponsor_contacts: dict[str, str] = Field(description="Sponsor staff named in correspondence, by role")
     date_style: str
@@ -535,6 +538,7 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         assets=assets,
         procedures=procedures,
         protocol_tests=protocol_tests,
+        sponsor_policy=None,
         correspondence=correspondence,
         sponsor_contacts=sponsor_contacts,
         date_style=rng.choice(["iso", "us", "long", "dmy"]),

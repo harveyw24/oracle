@@ -116,3 +116,18 @@ def test_correspondence_varies_by_world_and_agrees_with_it():
     names = {file for seed in range(30) for _, file in noise_documents(generate(seed))}
     assert len(names) > 20
     assert all(clean_world_violations(generate(seed)) == [] for seed in range(30))
+
+
+def test_the_same_binder_passes_the_default_and_fails_the_sponsor():
+    from oracle.documents import SponsorRequirements
+    from oracle.sponsor import apply_sponsor
+
+    spec = next(s for s in SPECS if s.id == "f01")
+    truth, _ = make(spec)
+    context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
+    stale = [f for f in audit(truth.documents, context) if f.check == "cv.stale"]
+    assert len(stale) == 1
+    plain = [d for d in truth.documents if not isinstance(d.facts, SponsorRequirements)]
+    assert [f for f in audit(plain, context) if f.check == "cv.stale"] == []
+    assert apply_sponsor(truth.documents, context).cv_max_age_months == 12
+    assert apply_sponsor(plain, context).cv_max_age_months == 24

@@ -30,6 +30,7 @@ from oracle.documents import (
     Other,
     Protocol,
     ProtocolSignaturePage,
+    SponsorRequirements,
     TrainingLog,
 )
 from oracle.synth.longform import consent, cv, investigator_brochure, irb_letter, other, protocol
@@ -305,7 +306,35 @@ def equipment_calibration(r: Renderer, f: EquipmentCalibration) -> list:
     ]
 
 
+def sponsor_requirements(r: Renderer, f: SponsorRequirements) -> list:
+    w = r.w
+    rows = [
+        [
+            "Investigator CV",
+            f"Signed and dated by the investigator within {f.cv_max_age_months} months of the site activation date.",
+        ],
+        [
+            "GCP training",
+            f"A GCP certificate that prints no expiration date is valid for {f.gcp_validity_months} months from the "
+            "completion date. A certificate that prints an expiration date is valid through that date.",
+        ],
+        ["Delegation of authority", "Every person who performs study tasks is on the delegation log."],
+        ["Regulatory binder", "The binder is complete for the sponsor's activation review before IP is shipped."],
+    ]
+    return [
+        para(f.sponsor or "", H2),
+        para("SITE ACTIVATION REQUIREMENTS", H1),
+        kv([("Protocol", f.protocol_number or ""), ("Issued to", w.site_name)]),
+        para(
+            "These requirements apply to this study and are stricter than, or in addition to, the minimum set by "
+            "regulation. The sponsor reviews the regulatory binder against them before issuing the activation notice."
+        ),
+        grid(["Item", "Sponsor requirement"], rows),
+    ]
+
+
 RENDERERS = {
+    SponsorRequirements: sponsor_requirements,
     Protocol: protocol,
     ProtocolSignaturePage: protocol_signature,
     InvestigatorBrochure: investigator_brochure,

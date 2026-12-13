@@ -196,6 +196,22 @@ SPECS = [
         ["form1572_former_pi", "drop_delegation_log", "irb_expiring", "drop_lab_certificates:local_lab"],
     ),
     _spec(
+        "f01",
+        "dev",
+        401,
+        "nih",
+        "Equipment and lab scope: the protocol's blood pressure monitor has no calibration, the central lab's ranges "
+        "omit a protocol test, the local lab holds a Certificate of Waiver for nonwaived tests, and the sponsor's "
+        "own 12-month CV rule makes one CV stale. Behind a waived point-of-care lab that is fine.",
+        [
+            "drop_calibration:bp_monitor",
+            "ranges_missing_analyte:central_lab",
+            "lab_certificate_type_insufficient:local_lab",
+            "sponsor_stricter_cv:subi",
+        ],
+        ["poc_lab", "name_variants:pi", "departed_staff:pharmacist", "unsigned_1572_copy"],
+    ),
+    _spec(
         "hold-01",
         "holdout",
         201,

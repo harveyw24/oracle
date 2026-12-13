@@ -834,3 +834,45 @@ def poc_lab(b: Bench, _: str) -> None:
         )
     )
     w.protocol_tests["poc"] = ["Urine pregnancy test", "Urine dipstick"]
+
+
+def _sponsor_policy(b: Bench, **overrides: int) -> None:
+    b.world.sponsor_policy = {
+        "cv_max_age_months": 24,
+        "gcp_validity_months": 36,
+        **(b.world.sponsor_policy or {}),
+        **overrides,
+    }
+
+
+@world_defect
+def sponsor_stricter_cv(b: Bench, target: str) -> list[Expected]:
+    """The sponsor wants CVs within 12 months. The CV is 15 months old: valid by default, stale for this sponsor."""
+    p = b.person(target)
+    _sponsor_policy(b, cv_max_age_months=12)
+    p.cv_signed = b.world.activation_date - timedelta(days=456)
+    for other in b.world.investigators:
+        if other is not p:
+            other.cv_signed = max(other.cv_signed, b.world.activation_date - timedelta(days=300))
+    return expect("cv.stale", subject(p))
+
+
+@world_defect
+def sponsor_stricter_gcp(b: Bench, target: str) -> list[Expected]:
+    """The sponsor allows 24 months for a GCP certificate with no printed expiry. This one is 30 months old."""
+    p = b.person(target)
+    _sponsor_policy(b, gcp_validity_months=24)
+    p.gcp_provider, p.gcp_course, p.gcp_expires = "NIDA Clinical Trials Network", "Good Clinical Practice", None
+    p.gcp_completed = b.world.activation_date - timedelta(days=900)
+    for other in b.world.people:
+        if other is not p and other.gcp_expires is None:
+            other.gcp_completed = max(other.gcp_completed, b.world.activation_date - timedelta(days=400))
+    return expect("training.gcp_expired", subject(p))
+
+
+@world_trap
+def sponsor_lenient_cv(b: Bench, target: str) -> None:
+    """The sponsor allows CVs within 36 months, so a 30-month-old CV is fine here though the default would flag it."""
+    p = b.person(target)
+    _sponsor_policy(b, cv_max_age_months=36)
+    p.cv_signed = b.world.activation_date - timedelta(days=912)

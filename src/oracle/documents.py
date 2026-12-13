@@ -28,6 +28,7 @@ class DocType(StrEnum):
     LAB_NORMAL_RANGES = "lab_normal_ranges"
     EQUIPMENT_INVENTORY = "equipment_inventory"
     EQUIPMENT_CALIBRATION = "equipment_calibration"
+    SPONSOR_REQUIREMENTS = "sponsor_requirements"
     OTHER = "other"
 
 
@@ -289,6 +290,18 @@ class EquipmentCalibration(BaseModel):
     passed: bool | None = None
 
 
+class SponsorRequirements(BaseModel):
+    doc_type: Literal[DocType.SPONSOR_REQUIREMENTS] = DocType.SPONSOR_REQUIREMENTS
+    sponsor: str | None = None
+    protocol_number: str | None = None
+    cv_max_age_months: int | None = Field(
+        None, description="Months before site activation within which an investigator CV must be signed and dated"
+    )
+    gcp_validity_months: int | None = Field(
+        None, description="Months a GCP certificate with no printed expiration stays valid from completion"
+    )
+
+
 class Other(BaseModel):
     doc_type: Literal[DocType.OTHER] = DocType.OTHER
     description: str | None = None
@@ -311,6 +324,7 @@ Facts = Annotated[
     | LabNormalRanges
     | EquipmentInventory
     | EquipmentCalibration
+    | SponsorRequirements
     | Other,
     Field(discriminator="doc_type"),
 ]

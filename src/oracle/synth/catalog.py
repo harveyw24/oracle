@@ -54,6 +54,7 @@ def who(p: Person) -> str:
 
 def expected_findings(world: World, documents: list[Document], ctx: AuditContext) -> set[Key]:
     w = world
+    ctx = ctx.model_copy(update=w.sponsor_policy or {})
     found: set[Key] = set()
     facts = [d.facts for d in documents]
 

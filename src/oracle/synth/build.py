@@ -29,6 +29,7 @@ from oracle.documents import (
     ProtocolSignaturePage,
     Role,
     Signature,
+    SponsorRequirements,
     TrainingEntry,
     TrainingLog,
 )
@@ -323,6 +324,17 @@ def build(world: World, layout: str) -> list[Document]:
             asset=a.asset_id,
         )
     logs = {EquipmentKind.REFRIGERATOR: "Temperature_Log", EquipmentKind.FREEZER: "Freezer_Temperature_Log"}
+    if w.sponsor_policy:
+        add(
+            "other",
+            SponsorRequirements(
+                sponsor=w.sponsor,
+                protocol_number=w.protocol_number,
+                cv_max_age_months=w.sponsor_policy.get("cv_max_age_months"),
+                gcp_validity_months=w.sponsor_policy.get("gcp_validity_months"),
+            ),
+            name="Sponsor_Site_Activation_Requirements",
+        )
     for description, name in noise_documents(w):
         add("other", Other(description=description), name=name)
     for kind in sorted(logs.keys() & {a.kind for a in w.assets}):

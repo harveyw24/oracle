@@ -13,6 +13,7 @@ from oracle.graph.engine import PropertyGraph, evidence_paths, resolve, rule_mes
 from oracle.graph.profiles import ProfileId
 from oracle.graph.projection import project
 from oracle.graph.workflow import plan_rules
+from oracle.sponsor import apply_sponsor
 
 
 def jsonable(value: Any) -> Any:
@@ -58,6 +59,7 @@ def rule_firings(graph: PropertyGraph, rule: Rule) -> list[dict]:
 def build_trace(
     documents: list[Document], context: AuditContext, choice: ProfileId = ProfileId.AUTO, *, complete: bool = True
 ) -> dict:
+    context = apply_sponsor(documents, context)
     coverage, evaluated = plan_rules(documents, choice, extraction_complete=complete)
     profile = coverage.selection.profile
     records = project(documents, context) if documents else []

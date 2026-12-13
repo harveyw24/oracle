@@ -3,11 +3,13 @@ from oracle.checks import equipment, investigators, labs, staff, study
 from oracle.context import AuditContext
 from oracle.documents import Document
 from oracle.findings import Finding, rank
+from oracle.sponsor import apply_sponsor
 
 DOMAINS = (study, investigators, staff, labs, equipment)
 
 
 def audit(documents: list[Document], ctx: AuditContext) -> list[Finding]:
+    ctx = apply_sponsor(documents, ctx)
     binder = Binder(documents)
     merged: dict[tuple[str, str], Finding] = {}
     for domain in DOMAINS:
