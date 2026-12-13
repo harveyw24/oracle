@@ -213,7 +213,8 @@ def test_no_delegation_log_no_check():
 def test_definitions():
     from oracle.definitions import CHECKS, Tier
 
-    assert CHECKS[LAPSED].tier == CHECKS[NOT_DELEGATED].tier == Tier.P1
+    assert CHECKS[LAPSED].tier == Tier.P2
+    assert CHECKS[NOT_DELEGATED].tier == Tier.P1
     assert CHECKS[LAPSED].title == "Staff delegated a task have no sponsor-required credential current at activation"
     assert CHECKS[NOT_DELEGATED].title == "Task log entry made by someone not delegated the task"
 

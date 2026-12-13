@@ -1232,7 +1232,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         (
             Check(
                 "training.task_credential_lapsed",
-                Tier.P1,
+                Tier.P2,
                 "Staff delegated a task have no sponsor-required credential current at activation",
                 "Obtain the reissued credential from the issuer and file it with the person's training records, or "
                 "remove the task from their delegation.",
