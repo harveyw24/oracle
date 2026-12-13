@@ -282,11 +282,11 @@ async function chatPage() {
   const pendingList = h("div", { class: "chat-pending" });
   const thread = h("div", { class: "chat-thread", "aria-label": "Conversation", tabindex: 0 },
     h("div", { class: "chat-stage" }, empty, historyList, pendingList, followUp));
-  const newButton = h("button", { type: "button", class: "btn", onclick: () => newChat() }, "New chat");
-  const page = h("div", { class: "chat" },
-    h("header", { class: "chat-bar" },
-      h("div", { class: "chat-bar-inner" },
-        h("h1", {}, "Binder chat"), newButton)),
+  const newButton = h("button", {
+    type: "button", class: "btn chat-new", "aria-label": "Start a new chat", onclick: () => newChat(),
+  }, "New chat");
+  const page = h("section", { class: "chat", "aria-label": "Binder chat" },
+    newButton,
     thread,
     h("div", { class: "chat-composer" }, errorBox,
       h("form", { class: "chat-box", onsubmit: (event) => { event.preventDefault(); send(); } },

@@ -38,6 +38,17 @@ function checkViewport(name) {
   });
 }
 
+async function checkNewChatPlacement() {
+  assert.equal(await evaluate(`(() => {
+    const button = document.querySelector('.chat-new');
+    const { left, right, top, bottom } = button.getBoundingClientRect();
+    const stage = document.querySelector('.chat-stage').getBoundingClientRect();
+    const thread = document.querySelector('.chat-thread').getBoundingClientRect();
+    return (left >= stage.right || bottom <= thread.top) &&
+      button.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2));
+  })()`), true, "New chat is obscured or overlaps the conversation");
+}
+
 async function capture(name) {
   if (!process.env.ORACLE_UI_SHOTS) return;
   const { data } = await send("Page.captureScreenshot", { format: "png" });
@@ -122,7 +133,8 @@ try {
   await waitFor("document.querySelector('.tr-head h1')", "Saved trace did not open");
   await click(".sections a[data-section=chat]");
   await waitFor("document.querySelectorAll('.chat-markdown h3').length === 2", "Chat did not reopen after trace inspection");
-  await evaluate("[...document.querySelectorAll('.chat-bar button, .chat-bar a')].find(el => el.textContent.trim() === 'New chat')?.click()");
+  await checkNewChatPlacement();
+  await click(".chat-new");
   await waitFor("document.querySelector('.chat-empty:not([hidden])')", "New chat did not start a fresh thread");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-binder-chip:not([hidden])'))"), false, "New chat inherited the previous binder");
   await type(".chat-box textarea", "Ready to audit?");
@@ -141,6 +153,8 @@ try {
   await checkViewport("Mobile binder list");
   await visit("#/chat/new/" + binder.id, binderChosen);
   await checkViewport("Mobile Chat");
+  await checkNewChatPlacement();
+  await capture("chat-mobile");
   await click(".chat-binder-chip");
   await waitFor("document.querySelector('.chat-binder-preview .chat-binder-file')", "Mobile binder preview did not load");
   await checkViewport("Mobile binder preview");
