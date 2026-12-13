@@ -152,3 +152,13 @@ def test_parallel_tool_calls_do_not_reset_the_model_call_clock():
     _, calls, model_calls, _ = parse_stream(events, started=0.0)
     assert [c["latency_s"] for c in model_calls] == [2.1, 2.0]
     assert [c["latency_s"] for c in calls] == [0.5, 0.9]
+
+
+def test_each_model_call_keeps_its_reasoning_and_text_for_the_trace():
+    events = [
+        (1.0, assistant("m1", [{"type": "thinking", "thinking": "Check the 1572 first."}], usage(5, 1))),
+        (2.0, assistant("m1", [{"type": "text", "text": "Reading the 1572."}], usage(5, 9))),
+        (3.0, assistant("m2", [{"type": "text", "text": "Done."}], usage(8, 2))),
+    ]
+    _, _, calls, _ = parse_stream(events, 0.0)
+    assert [(c["thinking"], c["text"]) for c in calls] == [("Check the 1572 first.", "Reading the 1572."), ("", "Done.")]

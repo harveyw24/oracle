@@ -309,6 +309,8 @@ def model_call_rows(session: dict) -> list[dict]:
             "latency_s": call.get("latency_s"),
             "stop_reason": call.get("stop_reason"),
             "tools": [name.removeprefix("mcp__oracle__") for name in call.get("tools") or []],
+            "text": call.get("text") or "",
+            "thinking": call.get("thinking") or "",
         }
         for call in session.get("model_calls") or []
         if isinstance(call, dict)

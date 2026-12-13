@@ -51,6 +51,8 @@ def parse_stream(events: Iterable[tuple[float, dict]], started: float) -> tuple[
                     "message_id": body["id"],
                     "model": body.get("model"),
                     "tools": [],
+                    "text": "",
+                    "thinking": "",
                     "since": boundary,
                 }
                 by_message[body["id"]] = record
@@ -60,7 +62,11 @@ def parse_stream(events: Iterable[tuple[float, dict]], started: float) -> tuple[
         for block in body.get("content", []) if isinstance(body.get("content"), list) else []:
             if not isinstance(block, dict):
                 continue
-            if kind == "assistant" and block.get("type") == "tool_use" and block.get("name") != "StructuredOutput":
+            if kind == "assistant" and block.get("type") == "text":
+                record["text"] += block.get("text", "")
+            elif kind == "assistant" and block.get("type") == "thinking":
+                record["thinking"] += block.get("thinking", "")
+            elif kind == "assistant" and block.get("type") == "tool_use" and block.get("name") != "StructuredOutput":
                 call = {"tool": block["name"], "input": block.get("input"), "result": None, "asked": received}
                 by_id[block["id"]] = call
                 calls.append(call)
@@ -94,7 +100,7 @@ def externalize_results(calls: list[dict]) -> dict[str, str]:
 
 def pydantic_calls(messages: list, tools: Iterable[str]) -> list[dict]:
     """One record per model response in a PydanticAI run, in the same shape as the Claude stream's."""
-    from pydantic_ai.messages import ModelResponse, ToolCallPart
+    from pydantic_ai.messages import ModelResponse, TextPart, ThinkingPart, ToolCallPart
 
     tools = set(tools)
     records = []
@@ -115,6 +121,8 @@ def pydantic_calls(messages: list, tools: Iterable[str]) -> list[dict]:
                     for part in message.parts
                     if isinstance(part, ToolCallPart) and part.tool_name in tools
                 ],
+                "text": "".join(part.content for part in message.parts if isinstance(part, TextPart)),
+                "thinking": "".join(part.content for part in message.parts if isinstance(part, ThinkingPart)),
                 "input_tokens": usage.input_tokens,
                 "output_tokens": usage.output_tokens,
                 "cache_read_tokens": usage.cache_read_tokens,
