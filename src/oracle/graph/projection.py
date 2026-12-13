@@ -27,7 +27,6 @@ from oracle.documents import (
     INVESTIGATOR_ROLES,
     INVESTIGATOR_TASKS,
     ActivityLog,
-    ConsentForm,
     CurriculumVitae,
     DelegationTaskMatrix,
     DeviationLog,
@@ -100,7 +99,7 @@ def study_records(binder: Binder) -> Iterator[Record]:
         )
     for doc, _ in binder.of(InvestigatorBrochure):
         yield fact("ib", path=doc.path)
-    consents = binder.of(ConsentForm)
+    consents = binder.consents
     if consents:
         doc, consent = max(consents, key=lambda pair: version_key(pair[1].version))
         yield fact(

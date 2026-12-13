@@ -236,6 +236,9 @@ def normalize_document(document: Document) -> Document:
         return Document(path=document.path, facts=Other())
     if isinstance(facts, DelegationTaskMatrix):
         return Document(path=document.path, facts=_investigators_together(facts))
+    if isinstance(facts, ConsentForm) and facts.language and facts.component in (None, "main"):
+        if not facts.language.strip().lower().startswith("en"):
+            return Document(path=document.path, facts=facts.model_copy(update={"component": "translation"}))
     updates = {
         name: normalize_signature(getattr(facts, name))
         for name, field in type(facts).model_fields.items()
@@ -826,12 +829,34 @@ class Binder:
         return sorted(found.values())
 
     @cached_property
+    def consent_components(self) -> list[tuple[Document, ConsentForm]]:
+        """Assent forms, parental permission pages, translations and short forms: parts of a consent version, not
+        consents of their own."""
+        return [(d, f) for d, f in self.of(ConsentForm) if f.component not in (None, "main")]
+
+    @cached_property
+    def main_consents(self) -> list[tuple[Document, ConsentForm]]:
+        return [(d, f) for d, f in self.of(ConsentForm) if f.component in (None, "main")]
+
+    @cached_property
+    def consents(self) -> list[tuple[Document, ConsentForm]]:
+        """The consents judged against the IRB: the main forms, or when none is marked main, the components that carry
+        a version, so a binder with only a translation is still checked."""
+        return self.main_consents or [(d, f) for d, f in self.consent_components if version_key(f.version)]
+
+    def consent_version(self, form: ConsentForm) -> str | None:
+        """A component's own version, else the version of the latest consent it belongs to."""
+        if form.version or not self.consents:
+            return form.version
+        return max(self.consents, key=lambda pair: version_key(pair[1].version))[1].version
+
+    @cached_property
     def versioned_documents(self) -> list[tuple[str, str, str, bool]]:
         """(subject, kind, path, complete) for each protocol, consent and brochure edition."""
         rows = []
         for kind, items in (
             ("protocol", [(d, f.version, f.version_date) for d, f in self.of(Protocol)]),
-            ("consent", [(d, f.version, f.version_date) for d, f in self.of(ConsentForm)]),
+            ("consent", [(d, f.version, f.version_date) for d, f in self.main_consents]),
             ("ib", [(d, f.edition, f.edition_date) for d, f in self.of(InvestigatorBrochure)]),
         ):
             for doc, version, day in items:

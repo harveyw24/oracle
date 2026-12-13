@@ -192,6 +192,13 @@ class ConsentForm(BaseModel):
     version: str | None = None
     version_date: date | None = None
     irb_approval_stamp_date: date | None = None
+    component: Literal["main", "assent", "parental_permission", "translation", "short_form"] | None = Field(
+        None,
+        description="Which part of a consent version this document is: main (the full adult informed consent form), "
+        "assent (a form for a child or minor), parental_permission (the parent or guardian's permission form or its "
+        "signature page), translation (the consent in another language) or short_form; null when unclear",
+    )
+    language: str | None = Field(None, description="Language the document is written in, e.g. English or Spanish")
 
 
 class Form1572(BaseModel):

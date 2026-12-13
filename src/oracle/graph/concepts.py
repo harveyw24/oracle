@@ -13,7 +13,6 @@ from oracle.definitions import PI, REGULATORY_COORDINATOR, SUB
 from oracle.documents import (
     FACT_MODELS,
     TASKS,
-    ConsentForm,
     CurriculumVitae,
     DocType,
     Document,
@@ -90,7 +89,9 @@ class NodeClass:
 CLASSES: dict[str, NodeClass] = {
     "Study": NodeClass("study", "The protocol under audit", ("protocol_number", "ind_number")),
     "ProtocolVersion": NodeClass("study", "One version of the protocol", ("version", "version_date", "on_file")),
-    "ConsentVersion": NodeClass("study", "One version of the consent form", ("version", "version_date", "on_file")),
+    "ConsentVersion": NodeClass(
+        "study", "One version of the consent form", ("version", "version_date", "on_file", "components")
+    ),
     "IbEdition": NodeClass("study", "One edition of the Investigator's Brochure", ("edition", "edition_date")),
     "IrbAction": NodeClass(
         "study",
@@ -684,7 +685,7 @@ def instance(documents: list[Document], ctx: AuditContext, trace: dict | None = 
         )
         g.edge("governs", ib, study, doc.path)
         evidence_edge(ib, doc.path)
-    for doc, c in binder.of(ConsentForm):
+    for doc, c in binder.consents:
         key = version(c.version)
         if key:
             cid = g.node(
@@ -696,6 +697,13 @@ def instance(documents: list[Document], ctx: AuditContext, trace: dict | None = 
                 on_file=True,
             )
             g.edge("governs", cid, study, doc.path)
+            evidence_edge(cid, doc.path)
+    for doc, c in binder.consent_components:
+        if key := version(binder.consent_version(c)):
+            cid = g.node(f"consent:{key}", "ConsentVersion", f"Consent v{key}", version=key)
+            g.nodes[cid]["attrs"].setdefault("components", []).append(
+                f"{c.component}{f' ({c.language})' if c.language else ''}: {doc.path}"
+            )
             evidence_edge(cid, doc.path)
     for doc, page in binder.of(ProtocolSignaturePage):
         if pid := protocol_version(page.protocol_version):
