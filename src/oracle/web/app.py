@@ -67,7 +67,7 @@ def create_app(
 
     @app.get("/api/datasets")
     def dataset_versions() -> dict:
-        """Every dataset version with its holdout size, best agent, baseline, per-version scores and native baselines."""
+        """Every dataset version: holdout size, best agent, baseline, per-version scores, native baselines."""
 
         def summary(name: str, folder: Path) -> dict:
             bench = evals.benchmark(run_dir, folder, "holdout")
