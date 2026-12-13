@@ -1,0 +1,138 @@
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { launchBrowser, sleep } from "./browser.mjs";
+
+const base = (process.argv[2] ?? "http://127.0.0.1:8769").replace(/\/$/, "");
+const checks = readFileSync(new URL("./checks.js", import.meta.url), "utf8");
+const { send, evaluate, errors, close } = await launchBrowser();
+
+async function waitFor(expression, message) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const value = await evaluate(expression);
+    if (value) return value;
+    await sleep(100);
+  }
+  throw Error(message + " at " + await evaluate("location.hash"));
+}
+
+async function visit(hash, ready) {
+  await evaluate("location.hash = " + JSON.stringify(hash));
+  await waitFor(ready, "View did not load");
+}
+
+function click(selector) {
+  return evaluate("document.querySelector(" + JSON.stringify(selector) + ")?.click()");
+}
+
+function type(selector, value) {
+  return evaluate("(() => { const input = document.querySelector(" + JSON.stringify(selector) +
+    "); input.focus(); input.value = " + JSON.stringify(value) +
+    "; input.dispatchEvent(new Event('input', {bubbles: true})); return document.activeElement === input; })()");
+}
+
+function checkViewport(name) {
+  return evaluate(checks).then((findings) => {
+    assert.deepEqual(findings ?? [], [], name + " has layout defects");
+  });
+}
+
+async function capture(name) {
+  if (!process.env.ORACLE_UI_SHOTS) return;
+  const { data } = await send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(join(process.env.ORACLE_UI_SHOTS, name + ".png"), Buffer.from(data, "base64"));
+}
+
+try {
+  const binders = await (await fetch(base + "/api/binders")).json();
+  const binder = binders.filter((row) => row.split === "dev")[2];
+  assert.ok(binder, "Use the synthetic UI test server.");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await send("Page.navigate", { url: base + "/#/binders" });
+  await waitFor("document.querySelector('.binder-table a[href=\"#/binders/" + binder.id + "\"]')", "Binder link missing");
+  await evaluate("document.querySelector('.binder-table a[href=\"#/binders/" + binder.id + "\"]').focus()");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+  await waitFor("document.querySelector('.explorer-search')", "Binder search missing");
+  assert.equal(await type(".explorer-search", "not-in-this-binder-zzzzz"), true);
+  await waitFor("document.querySelector('.explorer-scroll')?.textContent.includes('No files')", "Search empty state missing");
+  await type(".explorer-search", "PROTOCOL");
+  await waitFor("document.querySelector('.search-results .file-row')", "Search results missing");
+  await click(".search-results .file-row");
+  await waitFor("document.querySelector('.viewer iframe')?.getAttribute('src')", "PDF did not open");
+  assert.equal(await evaluate("document.querySelector('.explorer-search').value"), "PROTOCOL");
+  await click(".explorer-bar button:last-child");
+  await waitFor("document.querySelector('.explorer-bar button:last-child').getAttribute('aria-pressed') === 'true'", "As-filed mode did not open");
+  await click(".binder-links .btn-primary");
+
+  const binderChosen = "document.querySelector('.chat-bar [aria-label=Binder]')?.value === " + JSON.stringify(binder.id);
+  await waitFor(binderChosen, "Chat selected the wrong binder");
+  await waitFor("document.querySelector('.chat-context')?.textContent.includes(" + JSON.stringify(binder.activation_date) + ")", "Activation date missing");
+  await waitFor("document.querySelector('.chat-send:not(:disabled)') || document.querySelector('.chat-box textarea')", "Composer unavailable");
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-empty:not([hidden])'))"), true, "Handoff started a model call");
+  await type(".chat-box textarea", "Which issue blocks activation?");
+  await click(".chat-send");
+  await waitFor("document.querySelector('.chat-thread')?.textContent.includes('Reading the protocol')", "Tool activity never appeared");
+  await capture("chat-activity");
+
+  await visit("#/trace", "document.querySelector('main h1')?.textContent === 'Traces'");
+  await click(".sections a[data-section=chat]");
+  await waitFor("document.querySelector('.chat-thread')?.textContent.includes('Which issue blocks activation?')", "Pending turn was lost");
+  await waitFor("document.querySelector('.chat-markdown h3')?.textContent.includes('Activation readiness')", "Answer was not restored");
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-markdown ol'))"), true, "Ordered list missing");
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-markdown img, .chat-markdown a[href^=\"javascript:\"]'))"), false, "Unsafe markup was rendered");
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-answer a[href^=\"#/trace/\"]'))"), true, "Trace link missing");
+  assert.equal(await evaluate("performance.getEntriesByType('resource').some(entry => new URL(entry.name).pathname.endsWith('/trace'))"),
+    false, "Chat fetched a full trace to display the saved answer");
+  await capture("chat-answer");
+  await click(".chat-markdown a[href*='?page=2']");
+  await waitFor("document.querySelector('.viewer iframe')?.getAttribute('src').includes('#page=2&')", "PDF citation did not open its page");
+
+  await click(".sections a[data-section=chat]");
+  await waitFor("document.querySelector('.chat-markdown h3')", "Answer lost after opening evidence");
+  await send("Page.reload", { ignoreCache: true });
+  await waitFor("document.querySelector('.chat-markdown h3')", "Answer lost after reload");
+  await click("[aria-label='Suggested follow-up questions'] button");
+  assert.ok(await evaluate("document.querySelector('.chat-box textarea').value"), "Follow-up suggestion did not fill the composer");
+  await type(".chat-box textarea", "simulate failure");
+  await click(".chat-send");
+  await waitFor("document.querySelector('main')?.textContent.includes('Synthetic audit failure')", "Failed turn error missing");
+  assert.equal(await evaluate("document.querySelector('.chat-box textarea').value"), "simulate failure");
+  await type(".chat-box textarea", "Why does this matter?");
+  await click(".chat-send");
+  await waitFor("document.querySelectorAll('.chat-markdown h3').length === 2", "Follow-up answer missing");
+  await click(".chat-answer a[href^='#/trace/']");
+  await waitFor("document.querySelector('.tr-head h1')", "Saved trace did not open");
+  await click(".sections a[data-section=chat]");
+  await waitFor("document.querySelectorAll('.chat-markdown h3').length === 2", "Chat did not reopen after trace inspection");
+  await evaluate("[...document.querySelectorAll('.chat-bar button, .chat-bar a')].find(el => el.textContent.trim() === 'New chat')?.click()");
+  await waitFor("document.querySelector('.chat-empty:not([hidden])')", "New chat did not start a fresh thread");
+  await visit("#/chat/new/unavailable-fixture", "document.querySelector('.chat-context')?.textContent.toLowerCase().includes('unavailable')");
+  assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "An unknown binder can be sent to the runner");
+
+  await send("Emulation.setDeviceMetricsOverride", { width: 430, height: 900, deviceScaleFactor: 1, mobile: false });
+  await visit("#/binders", "document.querySelector('.binder-table')");
+  await checkViewport("Mobile binder list");
+  await visit("#/chat/new/" + binder.id, binderChosen);
+  await checkViewport("Mobile Chat");
+  await visit("#/ontology/binder/" + binder.id + "/truth/", "document.querySelector('.ontology h1')");
+  await visit("#/runs", "document.querySelector('.ev-page h1')");
+  await evaluate("[...document.querySelectorAll('button')].find(el => el.textContent.trim() === 'Dev')?.click()");
+  await waitFor("document.querySelector('.ev-dataset')?.textContent.includes('Dev (tuning)')", "Evaluations dev split did not load");
+  await checkViewport("Mobile Evaluations");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await click(".ev-arm-head");
+  await waitFor("document.querySelector('.ev-case-row')", "Evaluation arm did not open");
+  await click(".ev-case-row");
+  await waitFor("document.querySelector('.ev-case .case')", "Evaluation verdict did not load");
+  const caseLink = await evaluate("location.hash");
+  await send("Page.reload", { ignoreCache: true });
+  await waitFor("document.querySelector('.ev-case .case')", "Evaluation case deep link did not restore");
+  assert.equal(await evaluate("location.hash"), caseLink);
+  await evaluate("(() => { const picker = document.querySelector('.ev-dataset-select'); picker.value = 'v2'; picker.dispatchEvent(new Event('change', {bubbles:true})); })()");
+  await waitFor("document.querySelector('.ev-dataset-select')?.value === 'v2' && document.querySelector('.ev-page .notice')?.textContent.includes('No graded runs')", "Dataset switch did not show the new empty split");
+  assert.deepEqual(errors, [], "Browser exceptions");
+  console.log("Passed binder keyboard navigation, search, PDF, live activity, chat persistence, citations, follow-up, retry, trace, new chat, evaluation drill-down, dataset switching, and narrow layouts.");
+} finally {
+  await close();
+}

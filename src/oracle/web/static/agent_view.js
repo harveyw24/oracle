@@ -15,7 +15,7 @@ function traceHash(run, model, binder) {
 }
 
 function routeParts() {
-  return location.hash.split("/").slice(2).map(decodeURIComponent);
+  return location.hash.split("/").slice(2).map(decodeHashPart);
 }
 
 function money(value) {
@@ -62,9 +62,9 @@ function expandable(text, cls = "code") {
   return h("div", {}, pre, button);
 }
 
-function docLink(binder, path) {
-  return h("a", { class: "doc-chip", href: binderHash(binder, path.replace(/^\.\//, "")), title: path, onclick: (e) => e.stopPropagation() },
-    h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }), basename(path));
+function docLink(binder, path, page = null) {
+  return h("a", { class: "doc-chip", href: binderHash(binder, path.replace(/^\.\//, ""), page), title: path, onclick: (e) => e.stopPropagation() },
+    h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }), page ? `${basename(path)} p.${page}` : basename(path));
 }
 
 function severityBadge(severity) {
@@ -77,7 +77,7 @@ function issueRow(issue, index, binder, verdict = null) {
     h("div", { class: "issue-top" }, h("span", { class: "issue-rank" }, index + 1), severityBadge(issue.severity), h("strong", { class: "issue-title" }, issue.title), verdict),
     issue.description ? h("p", { class: "issue-desc" }, issue.description) : null,
     (issue.documents ?? []).length ? h("div", { class: "key-docs" }, issue.documents.map((path) => docLink(binder, path))) : null,
-    (issue.evidence ?? []).map((cite) => h("blockquote", { class: "quote" }, `“${cite.quote}”`, h("span", { class: "muted small" }, ` ${basename(cite.path)} p.${cite.page}`))));
+    (issue.evidence ?? []).map((cite) => h("blockquote", { class: "quote" }, `“${cite.quote}”`, docLink(binder, cite.path, cite.page))));
 }
 
 function armTitle(trace) {

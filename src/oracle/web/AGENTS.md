@@ -8,6 +8,8 @@ A local dashboard for the synthetic eBinder benchmark. Binders lists every binde
 uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'))"
 uv run pytest tests/web -q
 node tests/ui/audit.mjs http://127.0.0.1:8000   # layout audit of every view; see .claude/skills/ui-audit
+uv run python tests/ui/serve.py                   # starts a dashboard with scripted chat on port 8769
+node tests/ui/journeys.mjs http://127.0.0.1:8769    # binder, evidence, chat and trace interactions
 ```
 
 Open http://127.0.0.1:8000. There is no build step. Edit files in `static/` and reload the page.
@@ -36,7 +38,7 @@ The API:
 | `GET /api/agent/runs` | Saved agent and native sessions grouped by run and arm, with a one-line summary per binder. Live-chat turns appear as runs named `live-...`; runs on an older dataset are marked `legacy`. |
 | `GET /api/agent/runs/{run}/models/{model}/binders/{binder}/trace` | One session's model inputs (system prompt split into sections, tool definitions, user message, answer schema), each model call's reasoning and text, ordered tool calls, corrections and verification, final issues and token, cost and latency totals. Never includes the answer key; grading is fetched separately from the evaluation case route and labelled in the UI. |
 | `GET /api/agent/chat/options`, `GET /api/agent/chat/estimate` | Live chat models (local Ollama by default, Claude Haiku and Codex Terra as opt-ins), binders and the per-turn spend cap; the estimated cost of the next turn. |
-| `POST /api/agent/chat/turns`, `GET /api/agent/chat/jobs/{id}`, `GET /api/agent/chat/conversations/{id}` | Start a turn (hosted models are refused unless `allow_hosted` is true), poll it, and read a conversation. Turn 1 is the audit; later turns resume the audit session. Each turn is saved under the runs root as `live-<time>-<binder>/`. |
+| `POST /api/agent/chat/turns`, `GET /api/agent/chat/jobs/{id}`, `GET /api/agent/chat/conversations/{id}` | Start a turn, poll bounded model and tool activity, or restore a conversation and its active job. Hosted sends require authorization for the turn. Saved answers include ranked findings and observed activity. Full model and tool records stay in the trace. |
 | `GET /api/ontology` | Each requirement profile's record kinds and fields (observed on the dev truth projection plus rule matches), rules with readable clauses, and the document-type to CDISC TMF mapping. Built from the profile and rule objects, so new rules appear without UI changes. Each profile also has `graph` (`nodes` of type entity, doc or rule, and `edges` of kind relates, checks or about), built by `ontology_graph.py`; the `KIND_REL` table there maps record kinds to entities and document types, so a new record kind needs one row. |
 
 ## Gotchas
@@ -52,6 +54,8 @@ The API:
 - **Evaluations binder rows.** Verdict first: what the answer key expected, what the agent reported with the judge's notes, then what it tried. Keep the saved grader and reviewed matches visible as distinct sources.
 - **Binders.** The organized layout is the default. As-filed shows the auditor's view of the same PDFs. Search matches filenames, paths, and document types without changing the selected PDF. A dev binder's audit action opens `#/chat/new/<binder>` with the binder selected and waits for the user to send a message.
 - **Chat context.** The composer uses the planned activation date from the selected fixture and shows the agent version returned by the server. Saved conversations use the recorded arm for trace links.
+- **Chat continuity.** Chat keeps the active conversation and draft per dataset in browser session storage. The saved conversation supplies completed turns and any current job. New chat clears that selection. Recovery during the initial send depends on receiving the first job ID. For a turn interrupted before that response, Chat restores the draft and asks the user to check Traces before retrying.
+- **Evidence.** Answers render a small Markdown subset with DOM nodes. PDF paths are binder-relative and links can include `#page=N`. Use the same PDF viewer from Chat, Traces, and Binders. New answer cards read findings directly from the saved turn. Load the trace on demand for debugging and for older turns whose findings were saved only in the trace.
 - **Traces.** `agent_view.py` reads saved sessions from the runs root and `live_chat.py` runs live chat on a PDF-only copy of a dev binder. Native arms open in the same deep dive with the inputs they did not have marked. Sessions saved after the logging change carry per-call tokens and latency (`model_calls`), the tool definitions and system prompt sent, and full tool results in `<binder>.tool-results.json`; older sessions still open. Evidence links open documents through the existing `#/binders/<id>/doc/<path>` route.
 - Keep the frontend framework-free and build-free until a real need forces a change. Add a view as one render function that returns elements built with `h(...)`. Never use `innerHTML` with data, because document text is untrusted input.
 - Ground truth must never leak into the default view. Only the overview table and the sidebar finding counts show truth-derived numbers, because they describe dataset coverage.

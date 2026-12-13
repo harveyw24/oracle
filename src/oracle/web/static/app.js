@@ -14,6 +14,7 @@ const state = {
   section: "binders",
   binderId: null,
   docPath: null,
+  docPage: null,
   runId: null,
   runModel: null,
   runBinder: null,
@@ -42,7 +43,14 @@ function h(tag, attrs = {}, ...children) {
 function fetchJson(url, fresh = false) {
   if (fresh) cache.delete(url);
   if (!cache.has(url)) {
-    cache.set(url, fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`)))));
+    const request = fetch(url).then((response) => {
+      if (!response.ok) throw new Error(`${response.status} ${url}`);
+      return response.json();
+    }).catch((error) => {
+      if (cache.get(url) === request) cache.delete(url);
+      throw error;
+    });
+    cache.set(url, request);
   }
   return cache.get(url);
 }
@@ -82,8 +90,14 @@ function tierBadge(tier, text = tier) {
   return h("span", { class: `tier tier-${tier ?? "none"}` }, text);
 }
 
-function binderHash(id, path = null) {
-  return path ? `#/binders/${id}/doc/${encodeURIComponent(path)}` : `#/binders/${id}`;
+function decodeHashPart(value) {
+  try { return decodeURIComponent(value); } catch { return value; }
+}
+
+function binderHash(id, path = null, page = null) {
+  const binder = `#/binders/${encodeURIComponent(id)}`;
+  const anchor = /^[1-9]\d*$/.test(String(page)) ? `?page=${page}` : "";
+  return path ? `${binder}/doc/${encodeURIComponent(path)}${anchor}` : binder;
 }
 
 function parseHash() {
@@ -94,19 +108,22 @@ function parseHash() {
   }
   state.section = ["runs", "ontology", "chat", "trace"].includes(section) ? section : "binders";
   const binderTab = state.section === "ontology" && id === "binder";
-  state.ontologyProfile = state.section === "ontology" && id && !binderTab ? decodeURIComponent(id) : null;
+  state.ontologyProfile = state.section === "ontology" && id && !binderTab ? decodeHashPart(id) : null;
   state.ontologyRoute = binderTab
-    ? { binder: kind ? decodeURIComponent(kind) : null, source: rest[0] ? decodeURIComponent(rest[0]) : "truth", focus: rest[1] ? decodeURIComponent(rest[1]) : null }
+    ? { binder: kind ? decodeHashPart(kind) : null, source: rest[0] ? decodeHashPart(rest[0]) : "truth", focus: rest[1] ? decodeHashPart(rest[1]) : null }
     : null;
-  state.binderId = state.section === "binders" ? id : null;
+  state.binderId = state.section === "binders" && id ? decodeHashPart(id) : null;
   if (state.binderId && state.binderId !== state.documentSearchBinder) {
     state.documentSearchBinder = state.binderId;
     state.documentSearch = "";
   }
-  state.docPath = state.section === "binders" && kind === "doc" ? decodeURIComponent(rest.join("/")) : null;
-  state.runId = state.section === "runs" && id ? decodeURIComponent(id) : null;
-  state.runModel = state.section === "runs" && kind ? decodeURIComponent(kind) : null;
-  state.runBinder = state.section === "runs" && rest[0] ? decodeURIComponent(rest[0]) : null;
+  const doc = state.section === "binders" && kind === "doc" ? rest.join("/") : "";
+  const page = /\?page=([1-9]\d*)$/.exec(doc);
+  state.docPath = doc ? decodeHashPart(page ? doc.slice(0, page.index) : doc) : null;
+  state.docPage = page?.[1] ?? null;
+  state.runId = state.section === "runs" && id ? decodeHashPart(id) : null;
+  state.runModel = state.section === "runs" && kind ? decodeHashPart(kind) : null;
+  state.runBinder = state.section === "runs" && rest[0] ? decodeHashPart(rest[0]) : null;
 }
 
 async function render() {
@@ -154,13 +171,14 @@ async function render() {
       delete content.dataset.binderId;
       return;
     }
-    const binders = await api.binders();
-    state.binderIds = binders.map((b) => b.id);
+    const binderId = state.binderId;
+    const binderPage = binderId ? Promise.all([api.binder(binderId), api.truth(binderId)]) : null;
+    const [binders, detail] = await Promise.all([api.binders(), binderPage]);
     if (version !== renderVersion) return;
+    state.binderIds = binders.map((b) => b.id);
     const sameBinder = content.dataset.binderId === String(state.binderId);
     const scrolled = [".explorer-scroll", ".truth"].map((sel) => [sel, document.querySelector(sel)?.scrollTop ?? 0]);
-    const body = state.binderId ? await binderView(state.binderId) : overview(binders);
-    if (version !== renderVersion) return;
+    const body = detail ? binderView(...detail) : overview(binders);
     side.replaceChildren(sidebar(binders));
     content.replaceChildren(body);
     content.dataset.binderId = state.binderId;
@@ -170,7 +188,8 @@ async function render() {
     }
     document.querySelector(".file-row.active")?.scrollIntoView({ block: "nearest" });
   } catch (error) {
-    if (version === renderVersion) content.replaceChildren(h("div", { class: "empty" }, `Could not load: ${error.message}`));
+    if (version === renderVersion) content.replaceChildren(h("div", { class: "empty" },
+      h("p", {}, `Could not load: ${error.message}`), h("button", { type: "button", onclick: render }, "Try again")));
   }
 }
 
@@ -236,7 +255,8 @@ function overview(binders) {
         h("div", { class: "tier-counts" }, TIERS.map((t) => h("div", { class: "tier-count", title: TIER_INFO[t].note }, h("span", { class: "tier-count-value" }, totals[t]), h("span", { class: "tier-count-name" }, tierBadge(t), TIER_INFO[t].name)))))),
     h("div", { class: "toolbar" },
       h("div", { class: "segmented", role: "group", "aria-label": "Split" },
-        [["all", "All"], ["dev", "Dev"], ["holdout", "Holdout"]].map(([value, label]) => h("button", { type: "button", class: filter === value ? "active" : null, onclick: () => setFilter(value) }, label))),
+        [["all", "All"], ["dev", "Dev"], ["holdout", "Holdout"]].map(([value, label]) => h("button",
+          { type: "button", "aria-pressed": String(filter === value), class: filter === value ? "active" : null, onclick: () => setFilter(value) }, label))),
       h("span", { class: "muted small" }, `${shown.length} binders`)),
     h("div", { class: "card table-card" }, h("table", { class: "table binder-table" },
       h("thead", {}, h("tr", {}, h("th", {}, "Binder"), h("th", {}, "Scenario"), h("th", {}, "Should report"))),
@@ -245,7 +265,8 @@ function overview(binders) {
         const count = findingCount(b);
         return h("tr", { class: "clickable", onclick: () => (location.hash = binderHash(b.id)) },
           h("td", { class: "binder-cell" },
-            h("div", { class: "binder-id" }, h("span", { class: "mono" }, b.id), b.split === "holdout" ? h("span", { class: "badge badge-accent" }, "holdout") : null),
+            h("div", { class: "binder-id" }, h("a", { href: binderHash(b.id), class: "mono", "aria-label": `Open binder ${b.id}` }, b.id),
+              b.split === "holdout" ? h("span", { class: "badge badge-accent" }, "holdout") : null),
             h("div", { class: "binder-tags" }, h("span", { class: `badge ${b.difficulty === "hard" ? "badge-warn" : ""}` }, b.difficulty),
               h("span", { class: "badge badge-outline" }, b.under_ind ? "IND" : "Non-IND")),
             h("div", { class: "muted small" }, LAYOUTS[b.layout] ?? b.layout)),
@@ -261,8 +282,8 @@ function overview(binders) {
   ));
 }
 
-async function binderView(id) {
-  const [detail, truth] = await Promise.all([api.binder(id), api.truth(id)]);
+function binderView(detail, truth) {
+  const id = detail.summary.id;
   const s = detail.summary;
   const [, body] = splitNote(s.note);
   return h(
@@ -435,7 +456,11 @@ function viewer(detail) {
     h("div", {}, h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }),
       h("h2", {}, "Document preview"), h("p", { class: "muted" }, "Select a PDF from the file explorer.")));
   const row = detail.documents[path];
+  if (!row) return h("section", { class: "viewer viewer-empty" },
+    h("div", {}, h("h2", {}, "Document unavailable"), h("p", { class: "muted" }, path),
+      h("a", { href: binderHash(id), class: "btn" }, "Back to documents")));
   const url = api.fileUrl(id, path);
+  const page = state.docPage ? `page=${state.docPage}&` : "";
   return h(
     "section",
     { class: "viewer" },
@@ -445,7 +470,7 @@ function viewer(detail) {
       h("div", { class: "viewer-filename", title: path }, h("strong", {}, basename(path)),
         path.includes("/") ? h("span", { class: "muted small" }, path.split("/").slice(0, -1).join(" / ")) : null),
       h("span", { class: "viewer-actions" },
-        h("a", { href: url, target: "_blank", rel: "noopener", class: "btn btn-sm" }, "Open PDF"),
+        h("a", { href: state.docPage ? `${url}#page=${state.docPage}` : url, target: "_blank", rel: "noopener", class: "btn btn-sm" }, "Open PDF"),
         h("a", { href: binderHash(id), class: "btn btn-sm" }, "Close")),
     ),
     row ? h("dl", { class: "meta viewer-meta" },
@@ -456,7 +481,7 @@ function viewer(detail) {
       row.expires ? meta("Expires / due", row.expires) : null,
       row.status ? meta("Status", statusChip(row, detail.summary)) : null,
     ) : null,
-    h("iframe", { src: `${url}#navpanes=0&view=FitH`, title: path }),
+    h("iframe", { src: `${url}#${page}navpanes=0&view=FitH`, title: path }),
   );
 }
 
