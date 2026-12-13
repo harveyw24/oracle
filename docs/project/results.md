@@ -609,3 +609,15 @@ Run: `runs/hc-v55-v41-dev-a`.
   the class to a check that produced nothing.
 - Not promoted. v5.6 re-tiers the credential check, fixes the task-log check, and reads consent components (assent,
   parental permission, translation) as parts of a consent version, which accounts for 7 of v5.4's 20 false positives.
+
+## Agents v4.2 and v5.4 on dataset v4.1 dev, set B (2026-12-13)
+
+Set B (p03 p06 p09 p12 p15 p18) was not used to build v5.3-v5.5. Both arms extracted cold.
+
+| Arm | Score | Precision | Recall | Weighted recall | Found | FP | Top blocker first | $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v4.2 | 0.626 | 0.850 | 0.595 | 0.595 | 69/116 | 12 | **1.000** | 0.21 | 238 |
+| **v5.4** | **0.808** | **0.916** | **0.750** | **0.787** | **87/116** | **8** | 0.833 | **0.16** | **170** |
+
+Run: `runs/hc-v54-v41-dev-b`. v5.4 confirms on the held-back dev half: it beats v4.2 on score, precision, recall,
+false positives, cost and latency; it puts the top blocker first on 5 of 6 binders against 6 of 6.
