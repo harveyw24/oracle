@@ -194,7 +194,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         (
             Check(
                 "cv.unsigned",
-                Tier.P3,
+                Tier.P1,
                 "CV not signed and dated",
                 "Request a signed and dated copy of the investigator's CV.",
             ),
@@ -213,7 +213,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         (
             Check(
                 "cv.stale",
-                Tier.P3,
+                Tier.P1,
                 "CV older than the sponsor's currency window",
                 "Request a current investigator CV under the sponsor's currency policy.",
             ),

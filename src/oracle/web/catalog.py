@@ -142,19 +142,27 @@ class Brief(BaseModel):
     subject: str
 
 
+class Injection(BaseModel):
+    name: str
+    target: str
+    note: str = ""
+    label: str = ""
+
+
 class BinderSummary(BaseModel):
     id: str
     split: str
     difficulty: str
     layout: str
     under_ind: bool
+    title: str
     note: str
     as_of: date
     activation_date: date
     findings_by_tier: dict[str, int]
     defects: list[str]
     expected: list[Brief]
-    traps: list[str]
+    traps: list[Injection]
 
 
 class Signing(StrEnum):
@@ -194,12 +202,6 @@ class BinderDetail(BaseModel):
     documents: dict[str, DocumentRow]
     filed: Folder
     organized: Folder
-
-
-class Injection(BaseModel):
-    name: str
-    target: str
-    note: str = ""
 
 
 class ExpectedFinding(BaseModel):
@@ -253,6 +255,32 @@ def ranked(truth: Truth) -> list:
     return sorted(truth.expected, key=lambda e: (CHECKS[e.check].tier, e.check, e.subject))
 
 
+TRAP_LABELS = {
+    "conditional_before_final": "Conditional IRB letter, later final",
+    "cta_draft_copy": "Draft agreement beside the executed one",
+    "departed_staff": "Departed staff member",
+    "gcp_r2_course": "GCP course under ICH E6(R2)",
+    "gcp_without_expiry": "GCP certificate with no expiry",
+    "irb_other_site_letter": "IRB letter for an affiliate site",
+    "lab_alias": "Lab named by an alias",
+    "misleading_1572_filename": "1572 file named DRAFT",
+    "name_variants": "Investigator name variants",
+    "omb_expired_1572": "1572 form past its OMB date",
+    "poc_lab": "Waived point-of-care lab",
+    "roster_superseded": "Last year's IRB roster",
+    "sponsor_lenient_cv": "Sponsor accepts older CVs",
+    "staff_name_variants": "Staff name variants",
+    "superseded_normal_ranges": "Superseded ranges sheet",
+    "trained_on_approval_day": "Trained on the approval day",
+    "unlisted_staff_documents": "Extra staff paperwork",
+    "unsigned_1572_copy": "Unsigned 1572 copy beside the signed one",
+}
+
+
+def trap(name: str, target: str) -> Injection:
+    return Injection(name=name, target=target, note=injection_note(name), label=TRAP_LABELS[name])
+
+
 def injection_note(name: str) -> str:
     fn = {**DEFECTS, **WORLD_DEFECTS, **TRAPS, **WORLD_TRAPS}.get(name)
     return (fn.__doc__ or "").split("\n")[0].strip() if fn else ""
@@ -270,6 +298,7 @@ def summarize(truth: Truth) -> BinderSummary:
         difficulty=spec.difficulty,
         layout=spec.layout,
         under_ind=spec.under_ind,
+        title=spec.title,
         note=spec.note,
         as_of=truth.as_of,
         activation_date=truth.activation_date,
@@ -279,7 +308,7 @@ def summarize(truth: Truth) -> BinderSummary:
             Brief(tier=CHECKS[e.check].tier.name, title=CHECKS[e.check].title, subject=subject_label(e.subject, names))
             for e in ranked(truth)
         ],
-        traps=[name for name, _ in spec.traps],
+        traps=[trap(n, t) for n, t in spec.traps],
     )
 
 
@@ -449,7 +478,7 @@ def ground_truth(truth: Truth) -> GroundTruth:
     ]
     return GroundTruth(
         defects=[Injection(name=n, target=t, note=injection_note(n)) for n, t in truth.spec.defects],
-        traps=[Injection(name=n, target=t, note=injection_note(n)) for n, t in truth.spec.traps],
+        traps=[trap(n, t) for n, t in truth.spec.traps],
         expected=expected,
         facts={doc.path: doc.facts.model_dump(mode="json") for doc in truth.documents},
     )

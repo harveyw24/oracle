@@ -238,9 +238,9 @@ function overview(binders) {
         [["all", "All"], ["dev", "Dev"], ["holdout", "Holdout"]].map(([value, label]) => h("button", { type: "button", class: filter === value ? "active" : null, onclick: () => setFilter(value) }, label))),
       h("span", { class: "muted small" }, `${shown.length} binders`)),
     h("div", { class: "card table-card" }, h("table", { class: "table binder-table" },
-      h("thead", {}, h("tr", {}, h("th", {}, "Binder"), h("th", {}, "Scenario"), h("th", {}, "Should report"), h("th", { class: "right" }, "Traps"))),
+      h("thead", {}, h("tr", {}, h("th", {}, "Binder"), h("th", {}, "Scenario"), h("th", {}, "Should report"))),
       h("tbody", {}, shown.map((b) => {
-        const [headline, body] = splitNote(b.note);
+        const [headline] = splitNote(b.note);
         const count = findingCount(b);
         return h("tr", { class: "clickable", onclick: () => (location.hash = binderHash(b.id)) },
           h("td", { class: "binder-cell" },
@@ -248,13 +248,15 @@ function overview(binders) {
             h("div", { class: "binder-tags" }, h("span", { class: `badge ${b.difficulty === "hard" ? "badge-warn" : ""}` }, b.difficulty),
               h("span", { class: "badge badge-outline" }, b.under_ind ? "IND" : "Non-IND")),
             h("div", { class: "muted small" }, LAYOUTS[b.layout] ?? b.layout)),
-          h("td", { class: "scenario-cell" }, headline ? h("div", { class: "scenario-head" }, headline) : null, h("div", { class: "scenario-body" }, body)),
+          h("td", { class: "scenario-cell" }, h("div", { class: "scenario-head" }, b.title || headline || b.note),
+            b.traps.length ? h("div", { class: "scenario-traps" }, h("span", { class: "scenario-traps-label" }, `${b.traps.length} trap${b.traps.length === 1 ? "" : "s"}`),
+              b.traps.slice(0, 4).map((trap) => h("span", { class: "trap-chip", title: trap.note }, trap.label)),
+              b.traps.length > 4 ? h("span", { class: "trap-more", title: b.traps.slice(4).map((trap) => trap.label).join("\n") }, `+${b.traps.length - 4} more`) : null) : null),
           h("td", { class: "expect-cell" },
             h("div", { class: "expect-top" }, count ? h("strong", {}, `${count} issue${count === 1 ? "" : "s"}`) : h("span", { class: "badge badge-good" }, "✓ Clean")),
             count ? h("ul", { class: "expect-list" }, b.expected.map((e) => h("li", {}, h("span", { class: `dot dot-${e.tier}`, title: `${e.tier} ${TIER_INFO[e.tier].name}` }),
               h("span", { class: "expect-title" }, e.title), h("span", { class: "expect-subject" }, e.subject))))
-              : h("p", { class: "muted small" }, "A correct audit reports no issues.")),
-          h("td", { class: "right traps-cell" }, b.traps.length ? h("span", { class: "badge", title: b.traps.map(humanize).join(", ") }, b.traps.length) : h("span", { class: "muted" }, "0")));
+              : h("p", { class: "muted small" }, "A correct audit reports no issues.")));
       })),
     )),
   ));
@@ -263,7 +265,7 @@ function overview(binders) {
 async function binderView(id) {
   const [detail, truth] = await Promise.all([api.binder(id), api.truth(id)]);
   const s = detail.summary;
-  const [headline, body] = splitNote(s.note);
+  const [, body] = splitNote(s.note);
   return h(
     "div",
     { class: `binder ${state.docPath ? "reading" : "browsing"}` },
@@ -271,19 +273,18 @@ async function binderView(id) {
       "header",
       { class: "binder-head" },
       h("div", { class: "binder-title" },
-        h("div", { class: "binder-nav" }, h("a", { href: "#/binders", class: "eyebrow" }, "← All binders"), neighbours(id)),
-        h("div", { class: "binder-title-row" }, h("h1", { class: "mono" }, s.id),
+        h("a", { href: "#/binders", class: "eyebrow" }, "← All binders"),
+        h("div", { class: "binder-title-row" }, h("h1", {}, h("span", { class: "mono" }, s.id), s.title ? h("span", { class: "binder-name" }, s.title) : null),
           h("span", { class: `badge ${s.difficulty === "hard" ? "badge-warn" : ""}` }, s.difficulty),
           h("span", { class: "badge badge-outline" }, s.under_ind ? "IND study" : "Non-IND study"),
           s.split === "holdout" ? h("span", { class: "badge badge-accent" }, "holdout") : null),
-        h("p", { class: "binder-note" }, headline ? h("strong", {}, `${headline}. `) : null, body)),
-      h(
-        "dl",
-        { class: "meta" },
-        meta("Audit date", s.as_of),
-        meta("Planned activation", s.activation_date),
-        meta("Filed as", LAYOUTS[s.layout] ?? s.layout),
-      ),
+        h("p", { class: "binder-note" }, body.replace(/^./, (c) => c.toUpperCase()))),
+      h("div", { class: "binder-side" },
+        neighbours(id),
+        h("dl", { class: "meta" },
+          meta("Audit date", s.as_of),
+          meta("Planned activation", s.activation_date),
+          meta("Filed as", LAYOUTS[s.layout] ?? s.layout))),
     ),
     h("div", { class: "binder-body" }, browser(detail, truth), viewer(detail), truthPanel(id, truth)),
   );
@@ -434,16 +435,15 @@ function setKeyOpen(open) {
 }
 
 function keyVerdict(truth) {
-  const n = truth.expected.length, traps = truth.traps.length;
-  const trapText = traps ? ` and leaves ${traps} trap${traps === 1 ? "" : "s"} alone` : "";
-  if (!n) return h("div", { class: "key-verdict clean" },
-    h("div", { class: "key-verdict-main" }, h("span", { class: "key-verdict-mark" }, "✓"), h("span", { class: "key-verdict-word" }, "Clean binder")),
-    h("p", {}, `A correct audit reports no issues${trapText}. Anything reported is a false positive.`));
+  const n = truth.expected.length;
   const counts = TIERS.map((t) => [t, truth.expected.filter((f) => f.tier === t).length]).filter(([, c]) => c);
+  const stat = (label, value, extra) => h("div", { class: "key-stat" }, h("span", { class: "key-stat-label" }, label), h("span", { class: "key-stat-row" }, h("span", { class: "key-stat-value" }, value), extra));
   return h("div", { class: "key-verdict" },
-    h("div", { class: "key-verdict-main" }, h("span", { class: "key-verdict-count" }, n), h("span", { class: "key-verdict-word" }, `issue${n === 1 ? "" : "s"} to report`)),
-    h("p", {}, `A correct audit reports these, most urgent first${trapText}.`),
-    h("div", { class: "key-verdict-tiers" }, counts.map(([t, c]) => h("span", { class: "key-verdict-tier", title: TIER_INFO[t].note }, tierBadge(t), ` ${c} ${TIER_INFO[t].name.toLowerCase()}`))));
+    h("div", { class: "key-stats" },
+      stat("Issues to report", n, n ? null : h("span", { class: "badge badge-good" }, "Clean")),
+      stat("Traps to leave alone", truth.traps.length)),
+    n ? h("div", { class: "key-verdict-tiers" }, counts.map(([t, c]) => h("span", { class: "key-verdict-tier", title: TIER_INFO[t].note }, tierBadge(t), `${c} ${TIER_INFO[t].name.toLowerCase()}`)))
+      : h("p", { class: "key-verdict-note" }, "A correct audit reports nothing here. Any issue it reports is a false positive."));
 }
 
 function truthPanel(id, truth) {
@@ -473,7 +473,7 @@ function truthPanel(id, truth) {
 }
 
 function injectionRow(i) {
-  return h("li", {}, h("div", { class: "trap-name" }, humanize(i.name), i.target ? h("span", { class: "muted" }, ` · ${humanize(i.target)}`) : null),
+  return h("li", {}, h("div", { class: "trap-name" }, i.label || humanize(i.name), i.target ? h("span", { class: "muted" }, ` · ${humanize(i.target)}`) : null),
     i.note ? h("div", { class: "trap-note" }, i.note) : null);
 }
 

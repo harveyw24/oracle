@@ -43,6 +43,7 @@ class BinderSpec(BaseModel):
     records: bool = Field(False, exclude_if=lambda value: not value)
     defects: list[tuple[str, str]] = []
     traps: list[tuple[str, str]] = []
+    title: str = ""
     note: str
 
 
@@ -66,9 +67,37 @@ def _spec(id, split, seed, layout, difficulty, note, defects=(), traps=(), under
         records=records,
         defects=parse(defects),
         traps=parse(traps),
+        title=TITLES[id],
         note=note,
     )
 
+
+TITLES = {
+    "d01": "Everything looks wrong, nothing is",
+    "d02": "Benign traps only",
+    "d03": "Equipment and lab scope",
+    "d04": "PI change cascade",
+    "d05": "Non-IND study under an outside IRB",
+    "d06": "Sponsor's stricter GCP window",
+    "d07": "Undersized IRB, missing agreement",
+    "d08": "Non-IND start-up gaps",
+    "d09": "Recruitment, labels and system access",
+    "d10": "Quiet lapses",
+    "d11": "Timing at the edges",
+    "d12": "Non-IND lab gaps",
+    "d13": "One event cascades",
+    "d14": "1572 for the wrong protocol",
+    "d15": "Approval for another site",
+    "d16": "Start-up paperwork never collected",
+    "d17": "IND documents missing",
+    "d18": "Filed from the sponsor portal",
+    "h01": "Clean, with look-alike traps",
+    "h02": "Non-IND consent and training gaps",
+    "h03": "Many small gaps",
+    "h04": "Late changes and lapses",
+    "h05": "Delegation and identity errors",
+    "h06": "Non-IND timing and lab gaps",
+}
 
 SPECS = [
     _spec(
