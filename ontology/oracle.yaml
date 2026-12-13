@@ -73,73 +73,54 @@ enums:
 
   RequirementId:
     description: >-
-      Requirements of this slice. Each one names who it applies to, its condition, and its time window.
-      Tiers are not stated here: severity lives in CHECKS.
+      Requirements of this slice, stated in the ontology's terms: who each applies to, its condition, and its
+      time window over the events below. Each id names a requirement in oracle.definitions, which holds its
+      statement, checks and tiers.
     permissible_values:
       training.gcp_missing:
-        description: A GCP certificate is on file
         annotations:
           applies_to: delegated_staff
           condition: Staff currently on the delegation log
           window: must exist
-          checks: training.gcp_missing
       training.gcp_expired:
-        description: GCP training has not lapsed
         annotations:
           applies_to: delegated_staff
           condition: Staff currently on the delegation log
           window: "valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days"
           anchor: activation_date
-          checks: "training.gcp_expired, training.gcp_expiring_soon"
       training.protocol_missing:
-        description: Protocol training is recorded
         annotations:
           applies_to: delegated_staff
           condition: Staff currently on the delegation log
           window: must exist
-          checks: training.protocol_missing
       training.protocol_version_outdated:
-        description: Protocol training is on the current version
         annotations:
           applies_to: delegated_staff
           window: trained version equals the protocol version in force
-          checks: training.protocol_version_outdated
       training.after_delegation_start:
-        description: Training precedes delegated duties
         annotations:
           applies_to: delegated_staff
           window: "earliest TrainingCompleted <= DutiesStarted"
-          checks: training.after_delegation_start
       training.before_irb_approval:
-        description: Training on an amendment follows its IRB approval
         annotations:
           applies_to: delegated_staff
           window: "TrainingCompleted >= IrbApprovedVersion for the same version"
-          checks: training.before_irb_approval
       delegation.pi_authorization_missing:
-        description: The PI authorized the delegation entry
         annotations:
           applies_to: delegated_staff
           window: must exist
-          checks: delegation.pi_authorization_missing, delegation.pi_authorization_pending
       delegation.authorized_after_start:
-        description: The PI authorized before duties started
         annotations:
           applies_to: delegated_staff
           window: "DelegationAuthorized <= DutiesStarted"
-          checks: delegation.authorized_after_start
       delegation.task_outside_role:
-        description: Investigator-only tasks (D, E) are held only by investigators
         annotations:
           applies_to: non_investigators
           window: "task list excludes D and E"
-          checks: delegation.task_outside_role
       delegation.log_missing:
-        description: A delegation of authority log exists
         annotations:
           applies_to: study
           window: must exist
-          checks: delegation.log_missing
 
 classes:
   Address:

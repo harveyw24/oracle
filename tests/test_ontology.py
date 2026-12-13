@@ -9,7 +9,6 @@ import pytest
 from oracle import documents
 from oracle.definitions import REQUIREMENTS
 from oracle.documents import TASKS
-from oracle.findings import CHECKS
 from oracle.graph.catalog_requirements import SLOTS
 from oracle.ontology import MODELS, generate_models, models
 from oracle.ontology.render import render, schema, tokens
@@ -106,14 +105,11 @@ def test_enums_and_slots_match_the_code():
         assert (note["on_1572"], note["tasks"]) == (slot.on_1572, slot.tasks)
 
 
-def test_slice_requirements_use_real_checks_and_agree_with_the_catalog():
-    catalog = {e.id: e for e in REQUIREMENTS}
+def test_slice_requirements_name_defined_requirements():
+    defined = {e.id: e for e in REQUIREMENTS}
     for rid, value in schema()["enums"]["RequirementId"]["permissible_values"].items():
-        checks = [c.strip() for c in value["annotations"]["checks"].split(",")]
-        assert all(c in CHECKS for c in checks), rid
-        if rid in catalog:
-            assert tuple(checks) == catalog[rid].check_ids, rid
-            assert value["description"] == catalog[rid].statement, rid
+        assert rid in defined and defined[rid].checks, rid
+        assert set(value["annotations"]) <= {"applies_to", "condition", "window", "anchor"}, rid
 
 
 def test_relations_and_events_point_at_declared_classes():

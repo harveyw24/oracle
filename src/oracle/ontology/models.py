@@ -201,48 +201,18 @@ class TaskCode(str, Enum):
 
 class RequirementId(str, Enum):
     """
-    Requirements of this slice. Each one names who it applies to, its condition, and its time window. Tiers are not stated here: severity lives in CHECKS.
+    Requirements of this slice, stated in the ontology's terms: who each applies to, its condition, and its time window over the events below. Each id names a requirement in oracle.definitions, which holds its statement, checks and tiers.
     """
     trainingFULL_STOPgcp_missing = "training.gcp_missing"
-    """
-    A GCP certificate is on file
-    """
     trainingFULL_STOPgcp_expired = "training.gcp_expired"
-    """
-    GCP training has not lapsed
-    """
     trainingFULL_STOPprotocol_missing = "training.protocol_missing"
-    """
-    Protocol training is recorded
-    """
     trainingFULL_STOPprotocol_version_outdated = "training.protocol_version_outdated"
-    """
-    Protocol training is on the current version
-    """
     trainingFULL_STOPafter_delegation_start = "training.after_delegation_start"
-    """
-    Training precedes delegated duties
-    """
     trainingFULL_STOPbefore_irb_approval = "training.before_irb_approval"
-    """
-    Training on an amendment follows its IRB approval
-    """
     delegationFULL_STOPpi_authorization_missing = "delegation.pi_authorization_missing"
-    """
-    The PI authorized the delegation entry
-    """
     delegationFULL_STOPauthorized_after_start = "delegation.authorized_after_start"
-    """
-    The PI authorized before duties started
-    """
     delegationFULL_STOPtask_outside_role = "delegation.task_outside_role"
-    """
-    Investigator-only tasks (D, E) are held only by investigators
-    """
     delegationFULL_STOPlog_missing = "delegation.log_missing"
-    """
-    A delegation of authority log exists
-    """
 
 
 

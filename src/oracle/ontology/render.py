@@ -6,9 +6,8 @@ Role slots and every other requirement come from the catalog, so the text covers
 
 import yaml
 
-from oracle.definitions import DELEGATED, INVESTIGATORS, MUST_EXIST, NON_INVESTIGATORS, REQUIREMENTS, Requirement
+from oracle.definitions import BY_ID, DELEGATED, INVESTIGATORS, MUST_EXIST, NON_INVESTIGATORS, REQUIREMENTS, Requirement
 from oracle.documents import INVESTIGATOR_ROLES
-from oracle.findings import CHECKS
 from oracle.graph.catalog_requirements import SLOTS
 from oracle.ontology import SCHEMA
 
@@ -35,29 +34,24 @@ def audience(applies_to: tuple[str, ...] | str) -> str:
     return ", ".join(applies_to)
 
 
-def tier(checks: list[str] | tuple[str, ...], planned: str = "planned") -> str:
-    return f"P{min(CHECKS[c].tier for c in checks)}" if checks else planned
-
-
 def entry_line(entry: Requirement) -> str:
     parts = [f"{entry.id} [{audience(entry.applies_to)}] {entry.statement}."]
     if entry.window.text != MUST_EXIST.text:
         parts.append(f"Window: {entry.window.text}.")
     if entry.condition:
         parts.append(f"If: {entry.condition}.")
-    parts.append(tier(entry.check_ids) if entry.checks else f"planned {entry.tier.name}")
+    parts.append(entry.tier.name if entry.checks else f"planned {entry.tier.name}")
     return " ".join(parts)
 
 
 def slice_line(rid: str, value: dict) -> str:
-    note = value["annotations"]
-    checks = [c.strip() for c in note["checks"].split(",")]
-    parts = [f"{rid} [{AUDIENCES[note['applies_to']]}] {value['description']}."]
+    note, entry = value["annotations"], BY_ID[rid]
+    parts = [f"{rid} [{AUDIENCES[note['applies_to']]}] {entry.statement}."]
     if note["window"] != "must exist":
         parts.append(f"Window: {note['window']}.")
     if "condition" in note:
         parts.append(f"If: {note['condition']}.")
-    parts.append(tier(checks))
+    parts.append(entry.tier.name)
     return " ".join(parts)
 
 
