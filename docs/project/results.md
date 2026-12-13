@@ -382,3 +382,21 @@ These runs measure how hard dataset v2 (`data/v2`, [benchmark-v2.md](benchmark-v
 - **Cost per binder on v2.**
   - Native Haiku: $0.30 to $0.67, plus about $0.04 for the judge.
   - Agent v4: $0.12 to $0.17 all in. Extraction alone is $0.10 to $0.14 (`.cache/extract-cost`), inside the $0.25 target.
+
+## Agent v4.1 hill-climb on dataset v2 (2026-12-13)
+
+Runs `runs/hc-v41-dev` (6 of the 18 v2 dev binders: e01, e04, e07, e10, e13, e16, every third id so the mix is not hand-picked; 46 expected) and `runs/hc-v41-holdout` (g01-g06, 53 expected). Haiku 5.5 @medium for extraction and auditor, Sonnet 5.5 judge. v4 and v4.1 ran together in the dev run dir, each extracting live with its own cache.
+
+| Split | Arm | Score | Weighted recall | Found | False positives | Top blocker first | Auditor $/binder | s/binder |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev (6) | v4 | 0.890 | 0.974 | 45/46 | 23 | 0.8 | 0.142 | 133 |
+| dev (6) | v4.1 | 0.996 | 1.000 | 46/46 | 1 | 1.0 | 0.137 | 141 |
+| holdout (6) | v4.1 | 1.000 | 1.000 | 53/53 | 0 | 1.0 | 0.125 | 114 |
+
+v4.1 changes: extraction variant v3 puts a hidden OCR text layer (rapidocr-onnxruntime, 330 dpi, cached by page image hash) under every image-only PDF before any reader sees it, so extraction, `read_document`, `search_documents` and quote verification all read the same text; a rejection in reinstate-or-justify counts only if its quote is on the cited page, names the finding's subject (or topic for a study-level finding) and shows a date when the finding is dated (`review.refutes`); temperature and usage logs are described as other, not calibration. v4 keeps its behaviour (the strict rule is a version flag, the v2 extraction cache is untouched).
+
+**OCR quality** (all 90 dev scans against the text they were rasterized from, `oracle.synth.dataset.make` as reference, the auditor never sees it): 87.8% of reference words reproduced exactly, 97.5% when spaces are ignored (rapidocr drops spaces between words in small print: "signedbyLauraFrancis"), 97.3% of numeric tokens (dates, IDs). The worst pages are signature pages and disclosures (56-60%) where a small-print paragraph is missed; the signer name, signature and date were read on the page checked by eye. About 1 s per page.
+
+**Where the v4 false positives came from:** nearly all of the 23 were scans the text extractor read as empty (a GCP, calibration, CLIA or CAP certificate looking missing). With OCR one remained. The tightened rejection was exercised once in v4.1 (rejected, not accepted) and zero times in v4; it is covered by a unit test only, not shown to matter here.
+
+**Spend:** about $2.9: dev $1.67 sessions plus $0.33 judge, holdout $0.75 plus $0.16. The calibrate budget reserves `--session-usd` per concurrent worker, so 4 workers at $0.75 hit a $3 cap after $1.2 of real spend; resumed with $0.4 per session.
