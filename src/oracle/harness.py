@@ -16,11 +16,13 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
-from pydantic_ai import RunContext
+from pydantic_ai import ModelRetry, RunContext
 
+from oracle import review
+from oracle.agents import AGENTS, V1, AgentVersion
 from oracle.binder import person_key
 from oracle.context import AuditContext
 from oracle.documents import Document
@@ -38,27 +40,10 @@ os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
 PAGE_CHARS = 8000
 MAX_HITS = 40
 MAX_ISSUES = 10
+MAX_CORRECTIONS = 12
 TIER_SEVERITY = {"P0": "blocker", "P1": "critical", "P2": "important", "P3": "warning"}
 
-INSTRUCTIONS = """You audit a US clinical-trial site regulatory binder for activation readiness.
-
-1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns
-   findings already ranked: most urgent first, by tier and then by the date each one blocks on.
-2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an
-   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder
-   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.
-3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the
-   documents show it, with no check id.
-4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.
-   Drop a check finding only when the documents contradict it."""
-
-
-def instructions_for(world_model: bool) -> str:
-    if not world_model:
-        return INSTRUCTIONS
-    from oracle.ontology.render import render
-
-    return f"{INSTRUCTIONS}\n\n{render()}"
+INSTRUCTIONS = V1.instructions()
 
 
 class Issue(BaseModel):
@@ -70,6 +55,22 @@ class Issue(BaseModel):
 
 class Answer(BaseModel):
     issues: list[Issue] = Field(max_length=MAX_ISSUES)
+
+
+class Citation(BaseModel):
+    path: str = Field(description="Binder file, relative to its root")
+    page: int = Field(description="Page number, from 1")
+    quote: str = Field(description="Verbatim text from that page, at most 25 words")
+
+
+class CitedIssue(Issue):
+    evidence: list[Citation] = Field(
+        default_factory=list, description="Required when check is null: where the documents show the issue"
+    )
+
+
+class CitedAnswer(BaseModel):
+    issues: list[CitedIssue] = Field(max_length=MAX_ISSUES)
 
 
 class NoCalls:
@@ -92,6 +93,7 @@ class Binder:
     live_extraction: bool = True
     documents: list[Document] | None = field(default=None, repr=False)
     meter: Metered | None = field(default=None, repr=False)
+    corrections: list[dict] = field(default_factory=list)
 
     def path(self, relative: str) -> Path:
         resolved = (self.root / relative).resolve()
@@ -108,6 +110,12 @@ class Binder:
 
     def findings(self) -> list:
         return rank(verify_binder(self.extracted(), self.context, self.profile)[0])
+
+    def state(self) -> dict:
+        """What the session leaves behind: extraction spend, corrections and the findings they produce."""
+        meter = {"calls": self.meter.calls, "cost_usd": round(self.meter.cost_usd, 4)} if self.meter else {}
+        findings = [finding_row(i, f) for i, f in enumerate(self.findings(), 1)] if self.documents else []
+        return {**meter, "corrections": self.corrections, "findings": findings}
 
 
 def list_documents(ctx: RunContext[Binder]) -> list[str]:
@@ -135,20 +143,21 @@ def search_documents(ctx: RunContext[Binder], pattern: str) -> list[str]:
     return hits
 
 
+def finding_row(index: int, f) -> dict:
+    return {
+        "rank": index,
+        "check": f.check,
+        "severity": TIER_SEVERITY[f.tier.name],
+        "subject": f.subject,
+        "message": f.message,
+        "blocks_on": f.blocks_on and f.blocks_on.isoformat(),
+        "documents": f.evidence,
+    }
+
+
 def run_checks(ctx: RunContext[Binder]) -> list[dict]:
     """Extract every document and run the deterministic activation checks. Findings come ranked, most urgent first."""
-    return [
-        {
-            "rank": index,
-            "check": f.check,
-            "severity": TIER_SEVERITY[f.tier.name],
-            "subject": f.subject,
-            "message": f.message,
-            "blocks_on": f.blocks_on and f.blocks_on.isoformat(),
-            "documents": f.evidence,
-        }
-        for index, f in enumerate(ctx.deps.findings(), 1)
-    ]
+    return [finding_row(index, f) for index, f in enumerate(ctx.deps.findings(), 1)]
 
 
 def get_facts(ctx: RunContext[Binder], path: str) -> dict:
@@ -192,7 +201,81 @@ def get_requirements(ctx: RunContext[Binder], topic: str) -> list[dict]:
     ][:40]
 
 
+def set_path(data: Any, path: list[str], value: Any) -> Any:
+    """Return the old value at a dotted path (dict keys and list indices) and set the new one."""
+    *parents, last = path
+    for part in parents:
+        data = data[int(part)] if isinstance(data, list) else data[part]
+    key = int(last) if isinstance(data, list) else last
+    if isinstance(data, dict) and key not in data:
+        raise KeyError(f"no field {last!r}; fields here are {sorted(data)}")
+    old = data[key]
+    data[key] = value
+    return old
+
+
+def correct_fact(ctx: RunContext[Binder], path: str, field: str, value: Any, quote: str) -> dict:
+    """Correct one extracted value that the document's own text shows is wrong, then rerun the checks.
+
+    path is the binder file. field is a dotted path into its get_facts output, with list positions as numbers, for
+    example required_equipment, signature.signed_date or entries.2.start_date. value is the corrected value in the
+    same JSON shape get_facts shows (a list for a list field, YYYY-MM-DD for a date, null to clear). quote is a short
+    verbatim passage from the document that shows the corrected value; the correction is refused if the quote is not
+    on a page of that document. Returns the old and new value and the check findings added and removed.
+    """
+    binder = ctx.deps
+    if len(binder.corrections) >= MAX_CORRECTIONS:
+        raise ModelRetry(f"at most {MAX_CORRECTIONS} corrections per session")
+    page = review.find_quote(binder.root, path, quote)
+    if page is None:
+        raise ModelRetry(f"the quote is not in {path}; copy the text exactly as it appears on the page")
+    documents = binder.extracted()
+    index = next((i for i, d in enumerate(documents) if d.path == path), None)
+    if index is None:
+        raise ModelRetry(f"No extracted document at {path}")
+    facts = documents[index].facts
+    data = facts.model_dump(mode="json")
+    try:
+        if isinstance(value, str) and value[:1] in "[{":
+            value = json.loads(value)
+        old = set_path(data, field.split("."), value)
+        updated = type(facts).model_validate(data)
+    except (KeyError, IndexError, ValueError, TypeError) as error:
+        raise ModelRetry(f"cannot set {field}: {error}") from error
+    before = {(f.check, f.subject): f.message for f in binder.findings()}
+    documents[index] = Document(path=path, facts=updated)
+    after = {(f.check, f.subject): f.message for f in binder.findings()}
+    effect = {
+        "findings_added": [
+            {"check": c, "subject": s, "message": m} for (c, s), m in after.items() if (c, s) not in before
+        ],
+        "findings_removed": [{"check": c, "subject": s} for (c, s) in before if (c, s) not in after],
+    }
+    record = {"path": path, "field": field, "old": old, "new": value, "quote": quote, "page": page, **effect}
+    binder.corrections.append(record)
+    return record
+
+
+def review_issues(ctx: RunContext[Binder], issues: list[CitedIssue]) -> list[dict]:
+    """Check a draft answer before you submit it. For each issue, reports whether a current run_checks finding backs
+    its check id, whether an issue without a check id overlaps a check finding (a likely repeat), and whether each
+    citation quote is on the cited page. Returns notes and the reviewer questions to settle for model-only issues.
+    """
+    findings = [finding_row(i, f) for i, f in enumerate(ctx.deps.findings(), 1)]
+    drafts = [issue if isinstance(issue, dict) else issue.model_dump() for issue in issues]
+    return review.review(ctx.deps.root, drafts, findings)
+
+
 TOOLS = [run_checks, get_facts, inspect_entity, get_requirements, search_documents, list_documents, read_document]
+ALL_TOOLS = {tool.__name__: tool for tool in [*TOOLS, correct_fact, review_issues]}
+
+
+def tools_for(version: AgentVersion) -> list:
+    return [ALL_TOOLS[name] for name in version.tools]
+
+
+def answer_type(version: AgentVersion) -> type[BaseModel]:
+    return CitedAnswer if version.cite else Answer
 
 
 def settle(issues: list[Issue]) -> list[dict]:
@@ -205,6 +288,30 @@ def settle(issues: list[Issue]) -> list[dict]:
         ).model_dump()
         for issue in issues[:MAX_ISSUES]
     ]
+
+
+def matching_finding(issue: dict, findings: list[dict]) -> dict | None:
+    same = [f for f in findings if f["check"] == issue["check"]]
+    named = [f for f in same if review.mentions(issue["title"], f)]
+    return (named or same or [None])[0]
+
+
+def present(root: Path, settled: list[dict], findings: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Attach page evidence and the requirement source to check issues; drop model-only issues with no quote found."""
+    kept, dropped = [], []
+    for issue in settled:
+        if issue["check"]:
+            finding = matching_finding(issue, findings)
+            located = review.check_evidence(root, finding) if finding else []
+            cited = review.verified_citations(root, issue.get("evidence", []))
+            kept.append({**issue, "evidence": cited or located, "requirement": review.requirement_for(issue["check"])})
+            continue
+        cited = review.verified_citations(root, issue.get("evidence", []))
+        if cited:
+            kept.append({**issue, "evidence": cited, "requirement": None})
+        else:
+            dropped.append({**issue, "reason": "no citation quote found on the cited pages"})
+    return kept, dropped
 
 
 def prompt_for(context: AuditContext, task: str) -> str:
@@ -235,7 +342,7 @@ def pydantic_model(spec: str, effort: str | None):
 
 
 def run_pydantic(
-    binder: Binder, model, prompt: str, *, effort: str | None, request_limit: int, instructions: str = INSTRUCTIONS
+    binder: Binder, model, prompt: str, *, effort: str | None, request_limit: int, version: AgentVersion = V1
 ) -> dict:
     from pydantic_ai import Agent, capture_run_messages
     from pydantic_ai.messages import ModelMessagesTypeAdapter, ToolCallPart, ToolReturnPart
@@ -246,7 +353,11 @@ def run_pydantic(
 
     llm, settings = (model, ModelSettings()) if isinstance(model, Model) else pydantic_model(model, effort)
     agent = Agent(
-        llm, deps_type=Binder, output_type=Answer, instructions=instructions, toolsets=[FunctionToolset(TOOLS)]
+        llm,
+        deps_type=Binder,
+        output_type=answer_type(version),
+        instructions=version.instructions(),
+        toolsets=[FunctionToolset(tools_for(version))],
     )
     error, result = None, None
     with capture_run_messages() as captured:
@@ -261,7 +372,7 @@ def run_pydantic(
         {"tool": p.tool_name, "input": p.args_as_dict(), "result": str(returns[p.tool_call_id].content)}
         for m in messages
         for p in m.parts
-        if isinstance(p, ToolCallPart) and p.tool_call_id in returns
+        if isinstance(p, ToolCallPart) and p.tool_call_id in returns and p.tool_name in version.tools
     ]
     usage = result.usage if result else None
     return {
@@ -271,6 +382,7 @@ def run_pydantic(
         "num_turns": usage.requests if usage else None,
         "model_usage": usage and {"input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens},
         "session_cost_usd": 0.0,
+        "state": binder.state(),
         "messages": ModelMessagesTypeAdapter.dump_python(messages, mode="json"),
     }
 
@@ -287,7 +399,7 @@ def binder_args(binder: Binder) -> list[str]:
 
 
 def run_claude(
-    binder: Binder, model: str, prompt: str, *, max_usd: float, timeout: int, instructions: str = INSTRUCTIONS
+    binder: Binder, model: str, prompt: str, *, max_usd: float, timeout: int, version: AgentVersion = V1
 ) -> dict:
     from oracle.calibrate import clean_env, read_stream
 
@@ -295,74 +407,99 @@ def run_claude(
         meter_file = Path(temporary) / "meter.json"
         server = {
             "command": sys.executable,
-            "args": ["-m", "oracle.harness", "serve", *binder_args(binder), "--meter-file", str(meter_file)],
+            "args": [
+                "-m",
+                "oracle.harness",
+                "serve",
+                *binder_args(binder),
+                "--meter-file",
+                str(meter_file),
+                "--version",
+                version.name,
+            ],  # fmt: skip
         }
         command = [
             "claude", "-p",
             "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {"oracle": server}}),
             "--setting-sources", "", "--no-session-persistence", "--disable-slash-commands",
-            "--system-prompt", instructions,
+            "--system-prompt", version.instructions(),
             "--model", model,
             "--output-format", "stream-json", "--verbose",
-            "--json-schema", json.dumps(Answer.model_json_schema()),
+            "--json-schema", json.dumps(answer_type(version).model_json_schema()),
             "--max-budget-usd", str(max_usd),
             "--tools", "",
-            "--allowedTools", *(f"mcp__oracle__{tool.__name__}" for tool in TOOLS),
+            "--allowedTools", *(f"mcp__oracle__{name}" for name in version.tools),
         ]  # fmt: skip
         result = subprocess.run(
             command, input=prompt, capture_output=True, text=True, cwd=binder.root, env=clean_env(), timeout=timeout
         )
-        meter = json.loads(meter_file.read_text()) if meter_file.exists() else {}
+        state = json.loads(meter_file.read_text()) if meter_file.exists() else {}
     payload, calls = read_stream(result.stdout)
     structured = payload.get("structured_output") or {}
+    issue_type = CitedIssue if version.cite else Issue
     return {
         "error": None if structured else (payload.get("result") or result.stderr[-500:]),
-        "issues": [Issue.model_validate(issue) for issue in structured.get("issues", [])],
+        "issues": [issue_type.model_validate(issue) for issue in structured.get("issues", [])],
         "tool_calls": [{**call, "tool": call["tool"].removeprefix("mcp__oracle__")} for call in calls],
         "num_turns": payload.get("num_turns"),
         "model_usage": payload.get("modelUsage"),
         "session_cost_usd": payload.get("total_cost_usd", 0.0),
-        "extraction": meter,
+        "state": state,
         "command": command,
     }
 
 
 def run_session(
     binder: Binder, model, task: str, *, effort: str | None = None, request_limit: int = 40, max_usd: float = 1.0,
-    timeout: int = 1800, world_model: bool = False,
+    timeout: int = 1800, world_model: bool = False, version: AgentVersion | None = None,
 ) -> dict:  # fmt: skip
     """One agent session over a binder, in the shape calibrate saves for every auditor."""
+    version = version or AGENTS["v2" if world_model else "v1"]
     prompt = prompt_for(binder.context, task)
-    instructions = instructions_for(world_model)
     started = time.monotonic()
     if isinstance(model, str) and model.startswith("claude:"):
         outcome = run_claude(
-            binder, model.removeprefix("claude:"), prompt, max_usd=max_usd, timeout=timeout, instructions=instructions
+            binder, model.removeprefix("claude:"), prompt, max_usd=max_usd, timeout=timeout, version=version
         )
     else:
-        outcome = run_pydantic(
-            binder, model, prompt, effort=effort, request_limit=request_limit, instructions=instructions
-        )
-        if binder.meter:
-            outcome["extraction"] = {"calls": binder.meter.calls, "cost_usd": round(binder.meter.cost_usd, 4)}
-    extraction_cost = outcome.get("extraction", {}).get("cost_usd", 0.0)
+        outcome = run_pydantic(binder, model, prompt, effort=effort, request_limit=request_limit, version=version)
+    state = outcome.pop("state")
+    extraction = {key: state[key] for key in ("calls", "cost_usd") if key in state}
+    extraction_cost = extraction.get("cost_usd", 0.0)
+    findings = settle(outcome.pop("issues"))
+    extra: dict = {}
+    if version.cite:
+        findings, extra["dropped"] = present(binder.root, findings, state.get("findings", []))
+    verifier_cost = 0.0
+    if "pass" in version.verify and isinstance(model, str):
+        verifier = Metered(connect(model))
+        draft = findings
+        findings, extra["verification"] = review.verify_pass(verifier, binder.root, draft, state.get("findings", []))
+        extra["draft_findings"] = draft
+        verifier_cost = round(verifier.cost_usd, 4)
+        extra["verification"]["cost_usd"] = verifier_cost
     return {
         "prompt": prompt,
-        "condition": "oracle-agent+onto" if world_model else "oracle-agent",
+        "condition": "oracle-agent+onto" if version.world_model else "oracle-agent",
+        "agent_version": version.name,
         "extraction_model": binder.extraction_model,
         "wall_seconds": round(time.monotonic() - started, 1),
         "tool_cost_usd": extraction_cost,
-        "cost_usd": round(outcome["session_cost_usd"] + extraction_cost, 4),
-        "findings": settle(outcome.pop("issues")),
+        "cost_usd": round(outcome["session_cost_usd"] + extraction_cost + verifier_cost, 4),
+        "findings": findings,
+        "corrections": state.get("corrections", []),
+        "checks_at_end": state.get("findings", []),
+        "extraction": extraction,
+        **extra,
         **outcome,
     }
 
 
-def serve(binder: Binder, meter_file: Path) -> None:
-    """Minimal MCP stdio server over the same tools."""
+def serve(binder: Binder, meter_file: Path, version: AgentVersion = V1) -> None:
+    """Minimal MCP stdio server over the version's tools. After each call it writes the session state to meter_file."""
     from pydantic_ai.toolsets import FunctionToolset
 
-    tools = FunctionToolset(TOOLS).tools
+    tools = FunctionToolset(tools_for(version)).tools
     ctx = SimpleNamespace(deps=binder)
     for line in sys.stdin:
         if not line.strip():
@@ -395,9 +532,8 @@ def serve(binder: Binder, meter_file: Path) -> None:
                     "isError": True,
                     "content": [{"type": "text", "text": f"{type(failure).__name__}: {failure}"}],
                 }
-            if binder.meter:
-                meter = {"calls": binder.meter.calls, "cost_usd": round(binder.meter.cost_usd, 4)}
-                meter_file.write_text(json.dumps(meter))
+            if binder.documents is not None:
+                meter_file.write_text(json.dumps(binder.state(), default=str))
         else:
             reply = {
                 "jsonrpc": "2.0",
@@ -415,6 +551,7 @@ def main() -> None:
     served = sub.add_parser("serve", help="serve the agent tools over MCP stdio for a Claude CLI session")
     for name in ("--root", "--as-of", "--activation", "--profile", "--extraction-model", "--cache", "--meter-file"):
         served.add_argument(name, required=True)
+    served.add_argument("--version", default="v1", choices=sorted(AGENTS))
     args = parser.parse_args()
     binder = Binder(
         root=Path(args.root),
@@ -423,7 +560,7 @@ def main() -> None:
         extraction_model=args.extraction_model,
         cache=Path(args.cache),
     )
-    serve(binder, Path(args.meter_file))
+    serve(binder, Path(args.meter_file), AGENTS[args.version])
 
 
 if __name__ == "__main__":

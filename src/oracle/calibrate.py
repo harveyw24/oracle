@@ -24,6 +24,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import TypedDict
 
+from oracle.agents import parse_spec
 from oracle.calibration_grading import (
     GRADING_CONTRACT,
     MATCH_SYSTEM,
@@ -307,19 +308,18 @@ def outside_workspace(commands: list[dict]) -> list[str]:
     return [c["command"] for c in commands if reached.search(c["command"].replace("/bin/bash -lc", ""))]
 
 
-AGENT_PREFIX = "agent:"
-AGENT_ONTO_PREFIX = "agent+onto:"
 EXTRACTION_CACHE = Path(".cache/extract")
+JUDGED_FIELDS = ("title", "severity", "documents", "check")
 
 
 def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float) -> dict:
-    """agent:<model> runs our harness on a binder copy. Extraction uses the same model, cached across runs."""
+    """agent:<model>, agent+onto:<model> or agent-<version>:<model> runs our harness on a binder copy.
+    Extraction uses the same model, cached across runs."""
     from oracle.graph.profiles import ProfileId
     from oracle.harness import Binder
     from oracle.harness import run_session as run_agent
 
-    world_model = model.startswith(AGENT_ONTO_PREFIX)
-    backend = model.removeprefix(AGENT_ONTO_PREFIX if world_model else AGENT_PREFIX)
+    version, backend = parse_spec(model)
     with tempfile.TemporaryDirectory(prefix="oracle-binder-") as temporary:
         workdir = Path(temporary) / "binder"
         copy_binder(binder_dir / "binder", workdir)
@@ -330,9 +330,7 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
             extraction_model=backend,
             cache=EXTRACTION_CACHE,
         )
-        session = run_agent(
-            binder, backend, TASK, max_usd=max_usd, timeout=MAX_SESSION_SECONDS, world_model=world_model
-        )
+        session = run_agent(binder, backend, TASK, max_usd=max_usd, timeout=MAX_SESSION_SECONDS, version=version)
     if session["error"] and not session["findings"]:
         raise RuntimeError(f"{model} {binder_dir.name}: {session['error']}")
     return {"binder": binder_dir.name, "model": model, "input_mode": "agent_tools", **session}
@@ -342,7 +340,7 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
     started = time.monotonic()
     prompt = prompt_for(truth)
     source = binder_dir / "binder"
-    if model.startswith((AGENT_PREFIX, AGENT_ONTO_PREFIX)):
+    if parse_spec(model):
         return run_agent_session(model, binder_dir, truth, max_usd)
     if model.startswith("ollama:"):
         full_prompt = f"{prompt}\n\nBINDER CONTENTS\n\n{binder_text(source)}"
@@ -532,7 +530,7 @@ def calibrate_one(
     session_file, judge_file = out / f"{binder_dir.name}.session.json", out / f"{binder_dir.name}.judge.json"
     try:
         if judge is None and not session_file.exists():
-            priced = model.removeprefix(AGENT_ONTO_PREFIX).removeprefix(AGENT_PREFIX).startswith("claude:")
+            priced = (parsed[1] if (parsed := parse_spec(model)) else model).startswith("claude:")
             cap = budget.reserve() if priced else MAX_SESSION_USD
             if cap is None:
                 raise BudgetExceeded(f"run spend cap ${budget.limit:.2f} reached before {model} {binder_dir.name}")
@@ -553,7 +551,9 @@ def calibrate_one(
             session = json.loads(session_file.read_text())
             started = time.monotonic()
             key = json.loads((run_dir / "answer-keys" / f"{binder_dir.name}.json").read_text())
-            judgment = run_judge(binder_dir / "binder", key, session["findings"], judge, review_extras=review_extras)
+            # Judge only what every auditor reports; evidence and requirement fields are for presentation.
+            judged = [{k: f[k] for k in JUDGED_FIELDS if k in f} for f in session["findings"]]
+            judgment = run_judge(binder_dir / "binder", key, judged, judge, review_extras=review_extras)
             judgment.update(judge=judge.name, wall_seconds=round(time.monotonic() - started, 1))
             write_json(judge_file, judgment)
             print(f"judge   {model} {binder_dir.name} done", flush=True)
@@ -753,6 +753,15 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path =
     return summary
 
 
+def agent_manifest(models: list[str]) -> dict:
+    """Each agent arm's immutable version config, so a run records exactly which agent it measured."""
+    return {
+        model: {**version.manifest(), "backend": backend}
+        for model in models
+        if (parsed := parse_spec(model)) and (version := parsed[0]) and (backend := parsed[1])
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
@@ -815,6 +824,7 @@ def main() -> None:
         "models": models,
         "judge": args.judge,
         **({"plugin_conditions": conditions} if conditions else {}),
+        **({"agents": agents} if (agents := agent_manifest(models)) else {}),
         "local_output_budgets": [list(setting) for setting in LOCAL_OUTPUT_BUDGETS],
         "prompt_sha256": sha256(json.dumps(prompt_contract).encode()).hexdigest(),
         "answer_key_sha256": sha256(json.dumps(keys).encode()).hexdigest(),

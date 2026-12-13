@@ -80,7 +80,7 @@ linkml_meta = LinkMLMeta({'default_prefix': 'oracle',
                              'prefix_reference': 'https://w3id.org/linkml/'},
                   'oracle': {'prefix_prefix': 'oracle',
                              'prefix_reference': 'https://oracle.example/ontology/'}},
-     'source_file': '/home/harveywang/Projects/oracle-ontology/ontology/oracle.yaml'} )
+     'source_file': 'ontology/oracle.yaml'} )
 
 class Role(str, Enum):
     """
