@@ -93,3 +93,12 @@
 summaries of 27 legacy runs (hard-*, gen-*, calibration-v2/v3, agent-v1..v3.1 on the old splits). Their sessions and
 judgments remain, and results.md keeps their headline numbers, but their summary.json is gone. Rescore now refuses a
 run whose binders are missing. Copy `runs/` before any sweep that rewrites it.
+
+## Dataset v2 (2026-12-13)
+
+- **System-training defects need a person with system duties.** Only tasks G, H (EDC) and N (IRT) need system training, so `drop_system_training:nurse4` declared a finding the binder could never show. Both system defects now assert the target has a row.
+- **A 1572 that drops a lab hides that lab's certificate findings.** The lab checks walk the labs listed on the 1572, so `form1572_drop_lab:central_lab` with `lab_certificate_expiring:central_lab` lost the second finding. Put lab-certificate defects on the other lab.
+- **`pi_change` needs a world with no continuing review.** IRB letters keep the former PI's name, and with three letters they outvote the 1572, delegation log and signature page, so the binder picks the former PI and misses the new PI's financial disclosure. v2 picks a seed without a continuing review.
+- Some seeds put a lab's normal-ranges date after the audit date and fail `violations`; pick another seed rather than move the clean-world draw (that would change v1).
+- A trap's file name must not contain the trap's id: `_prior_year` matched `calibration_prior` in the leak scan. Name superseded copies by year.
+- A superseded copy needs a rule for which copy governs. GCP and CV checks already take the best copy; calibration took every copy, so `calibration_prior` made last year's certificate overdue. The latest calibration per asset now governs in both the checks and the graph projection. Lab certificates still check every copy, so there is no superseded-CLIA trap yet.

@@ -4,6 +4,7 @@ Checked facts come only from Document.facts. Corpus prose and Faker detail add v
 must never state a fact a check reads.
 """
 
+import random
 import re
 from datetime import timedelta
 
@@ -625,6 +626,11 @@ def citation(rng, faker: Faker, author: str, year: int) -> str:
 
 def cv(r: Renderer, f: CurriculumVitae) -> list:
     w, rng, faker = r.w, r.rng, fake(r)
+    if w.long_documents:
+        # Every copy of one person's CV tells the same career, so an older version differs only in recent years.
+        rng = random.Random(f"{w.seed}:cv:{f.person_name}")
+        faker = Faker("en_US")
+        faker.seed_instance(rng.randrange(2**32))
     year = w.as_of.year
     position = f.current_position or "Staff"
     physician = "MD" in f.degrees
@@ -636,6 +642,8 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
     start = person.site_start_year if person else signed
     if person and person.role == Role.PRINCIPAL_INVESTIGATOR:
         start = min(start, w.approval(IrbReview.INITIAL).letter_date.year)
+    if w.long_documents:
+        start = min(start, signed)
     earlier = POSITIONS.get(position, ["Staff"])[1:]
     history = [[f"{start}-present", w.site_name, position]]
     bounds = [start - round((start - graduated) * i / max(len(earlier), 1)) for i in range(len(earlier) + 1)]

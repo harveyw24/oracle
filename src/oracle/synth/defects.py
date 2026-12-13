@@ -805,6 +805,9 @@ def unlisted_staff_documents(b: Bench, _: str) -> None:
         expiration_date=w.as_of - timedelta(days=365),
     )
     folder = PurePosixPath(b.all(CurriculumVitae)[0].path).parent
+    if w.long_documents:
+        # Layouts with a folder per person file the archive under its own name, not inside someone else's folder.
+        folder = PurePosixPath(b.path("cv", last=last, first=first)).parent
     b.docs.append(Document(path=str(folder / f"{last}_{first}_CV_archive.pdf"), facts=cv))
     b.docs.append(Document(path=str(folder / f"{last}_{first}_GCP_2022.pdf"), facts=gcp))
 
