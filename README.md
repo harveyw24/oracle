@@ -40,7 +40,7 @@ There are two verifiers behind the same report:
 | P2 | Fix before first participant | Lab identity mismatch, missing normal ranges, calibration overdue, training after delegation start |
 | P3 | Warning | Credentials or calibration expiring within 90 days of activation, stale CV under sponsor policy |
 
-`CHECKS` in `src/oracle/findings.py` is the single source of severity policy.
+`src/oracle/definitions.py` is the single source of each requirement and its checks, including severity; `CHECKS` is derived from it.
 
 ## Components
 

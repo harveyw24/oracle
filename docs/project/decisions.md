@@ -18,7 +18,7 @@ What would change it: rules authored by non-programmers (then consider SHACL or 
 
 ## D3. The check registry is the single source of severity policy
 
-`CHECKS` in `src/oracle/findings.py` lists every check id with its tier and title. Findings carry only the check id; the tier comes from the registry. The eval, the naive baseline prompt and the UI all read the same table.
+`CHECKS` lists every check id with its tier and title. It is derived from the requirement definitions in `src/oracle/definitions.py`. Findings carry only the check id; the tier comes from the registry. The eval, the naive baseline prompt and the UI all read the same table.
 
 ## D4. LLMs at the edges, deterministic logic in the middle
 

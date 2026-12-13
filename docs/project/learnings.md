@@ -45,3 +45,5 @@
 - **Parallel arms on an uncached binder each pay for extraction.** Pre-extract new binders once (runbook section 9) before a multi-arm run.
 - **MCP tool calls bypass PydanticAI argument validation.** The stdio server calls the function with raw JSON, so a tool typed `list[CitedIssue]` receives dicts. Tools must accept both.
 - **Evidence can be located after extraction instead of extracted.** Page and quote come from searching the PDF text for the finding's subject names, identifiers and dates, so the extraction cache stays valid and provenance costs nothing. A quote the model supplies is checked the same way, tolerating whitespace and small copying differences.
+- **`/api/ontology` edge order depends on the hash seed.** `profile_graph` walks a set, so two runs of the same code can order edges differently. Set `PYTHONHASHSEED=0` before diffing payload snapshots.
+- **`CHECKS` is ordered by tier, then by definition order.** The naive baseline prompt lists checks in that order, so moving a requirement in `definitions.py` reorders that prompt.
