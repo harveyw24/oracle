@@ -590,3 +590,22 @@ Run: `runs/hc-v53-v54-v41-dev-a`.
   v5.3's jump over v5.1 (0.653 to 0.803) besides batched classification.
 - v5.4 is cheaper and faster than v5.3 (code does the join) but still slower and costlier than v4.2, with 5 more false
   positives. Dev set B (v4.2 against v5.4) and v5.5 on set A are running.
+
+## Agent v5.5 on dataset v4.1 dev, set A (2026-12-13)
+
+v5.5 adds two checks on sponsor-stated staff rules: a task credential lapsed under the sponsor's reissue period, and
+a task-log entry by someone not delegated the task (extraction v5.3). Cold extraction.
+
+| Arm | Score | Precision | Recall | Weighted recall | Found | FP | $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v5.4 | **0.838** | 0.836 | **0.852** | **0.861** | **104/122** | 20 | 0.09 | 173 |
+| v5.5 | 0.804 | **0.866** | 0.844 | 0.822 | 103/122 | **16** | 0.10 | 208 |
+
+Run: `runs/hc-v55-v41-dev-a`.
+
+- **The credential check finds all 12 lapsed sponsor certifications** (v5.4: 6), but at P1 where the key has P2, so
+  none earns severity credit and the tier-weighted score drops.
+- **The task-log check never fired** on any binder; undelegated IP handling fell from 5 to 1 of 9, as the agent left
+  the class to a check that produced nothing.
+- Not promoted. v5.6 re-tiers the credential check, fixes the task-log check, and reads consent components (assent,
+  parental permission, translation) as parts of a consent version, which accounts for 7 of v5.4's 20 false positives.
