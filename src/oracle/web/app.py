@@ -45,6 +45,10 @@ def create_app(data_root: Path, runs_root: Path | None = None) -> FastAPI:
     def evaluation_runs() -> list[dict]:
         return runs.list_runs(run_dir)
 
+    @app.get("/api/trends")
+    def evaluation_trends() -> dict:
+        return runs.trends(run_dir)
+
     @app.get("/api/runs/{run_id}/models/{model}/binders/{binder_id}")
     def evaluation_case(run_id: str, model: str, binder_id: str) -> dict:
         result = runs.case_detail(run_dir, data_root, run_id, model, binder_id)
@@ -85,5 +89,5 @@ def create_app(data_root: Path, runs_root: Path | None = None) -> FastAPI:
     return app
 
 
-def serve(data_root: Path, host: str = "127.0.0.1", port: int = 8000) -> None:
-    uvicorn.run(create_app(data_root), host=host, port=port)
+def serve(data_root: Path, host: str = "127.0.0.1", port: int = 8000, runs_root: Path | None = None) -> None:
+    uvicorn.run(create_app(data_root, runs_root), host=host, port=port)

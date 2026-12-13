@@ -3,10 +3,10 @@ from pathlib import Path
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from oracle.calibrate import TASK
 from oracle.context import AuditContext
 from oracle.documents import Document
 from oracle.graph.profiles import ProfileId
-from oracle.calibrate import TASK
 from oracle.harness import Binder, run_session
 from oracle.synth.dataset import load_truth
 

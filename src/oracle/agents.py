@@ -1,0 +1,140 @@
+"""Named, immutable agent versions: prompt, toolset, skills, verification and the model for each step.
+
+A run records the version's config in its manifest. A new version names its parent and lists exactly what changed.
+"""
+
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+from pathlib import Path
+
+PROMPTS = Path(__file__).parent / "prompts"
+
+BASE_TOOLS = (
+    "run_checks",
+    "get_facts",
+    "inspect_entity",
+    "get_requirements",
+    "search_documents",
+    "list_documents",
+    "read_document",
+)
+
+
+@dataclass(frozen=True)
+class AgentVersion:
+    name: str
+    prompt: str
+    world_model: bool
+    tools: tuple[str, ...]
+    skills: tuple[str, ...] = ()
+    verify: str = "none"
+    cite: bool = False
+    review_sources: bool = False
+    models: tuple[tuple[str, str], ...] = (("extraction", "arm"), ("auditor", "arm"))
+    parent: str | None = None
+    changes: tuple[str, ...] = ()
+
+    def instructions(self) -> str:
+        text = (PROMPTS / self.prompt).read_text().strip()
+        if not self.world_model:
+            return text
+        from oracle.ontology.render import render
+
+        return f"{text}\n\n{render()}"
+
+    def manifest(self) -> dict:
+        """JSON-shaped, so it compares equal to the copy a run directory stored."""
+        return {
+            **{key: list(value) if isinstance(value, tuple) else value for key, value in asdict(self).items()},
+            "models": dict(self.models),
+            "prompt_sha256": sha256((PROMPTS / self.prompt).read_bytes()).hexdigest(),
+            "instructions_sha256": sha256(self.instructions().encode()).hexdigest(),
+            **(
+                {"verifier_prompt_sha256": sha256((PROMPTS / "verifier-v1.md").read_bytes()).hexdigest()}
+                if "pass" in self.verify
+                else {}
+            ),
+        }
+
+
+V1 = AgentVersion(
+    name="v1",
+    prompt="auditor-v1.md",
+    world_model=False,
+    tools=BASE_TOOLS,
+    changes=("First harness: four numbered instructions over seven read-only tools.",),
+)
+V2 = AgentVersion(
+    name="v2",
+    prompt="auditor-v1.md",
+    world_model=True,
+    tools=BASE_TOOLS,
+    parent="v1",
+    changes=("Appends the rendered ontology world model (entities, role slots, tasks, dated events, requirements).",),
+)
+V3 = AgentVersion(
+    name="v3",
+    prompt="auditor-v3.md",
+    world_model=True,
+    tools=(*BASE_TOOLS, "correct_fact", "review_issues"),
+    skills=("triage", "correct-extraction", "guided-review", "verify-draft", "cite-evidence"),
+    verify="in-loop",
+    cite=True,
+    parent="v2",
+    changes=(
+        "Prompt v3: situation, role, tasks, principles and skills replace the four-step instruction list.",
+        "Reviewer principles: content over labels, conditional requirements, conventions, extraction first,"
+        " no repeats.",
+        "Tool correct_fact: the agent fixes an extracted value with a verified quote and the checks rerun; logged.",
+        "Tool review_issues: in-loop verification of the draft against current checks, duplicates and quotes.",
+        "Evidence: code attaches page, quote and requirement source to check issues; uncited model-only issues drop.",
+    ),
+)
+V3_PASS = AgentVersion(
+    name="v3-pass",
+    prompt="auditor-v3.md",
+    world_model=True,
+    tools=V3.tools,
+    skills=V3.skills,
+    verify="in-loop+pass",
+    cite=True,
+    models=(("extraction", "arm"), ("auditor", "arm"), ("verifier", "arm")),
+    parent="v3",
+    changes=(
+        "Verification skill in a separate context: a fresh call with prompts/verifier-v1.md, which never saw the"
+        " proposing session, keeps or drops each model-only issue against its cited pages. Its model is a step of"
+        " its own, so a different model can verify.",
+    ),
+)
+
+V3_1 = AgentVersion(
+    name="v3.1",
+    prompt="auditor-v3.md",
+    world_model=True,
+    tools=V3.tools,
+    skills=V3.skills,
+    verify="in-loop",
+    cite=True,
+    review_sources=True,
+    parent="v3",
+    changes=(
+        "review_issues shows the page text behind each check-backed issue and asks for correct_fact when the text"
+        " contradicts it. Targets check findings that rest on one misread fact (an end date, a required-equipment"
+        " list).",
+    ),
+)
+
+AGENTS = {version.name: version for version in (V1, V2, V3, V3_PASS, V3_1)}
+LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}
+
+
+def parse_spec(spec: str) -> tuple[AgentVersion, str] | None:
+    """agent:<model> is v1, agent+onto:<model> is v2, agent-<version>:<model> names any version."""
+    for prefix, name in LEGACY_PREFIXES.items():
+        if spec.startswith(prefix):
+            return AGENTS[name], spec.removeprefix(prefix)
+    if spec.startswith("agent-"):
+        name, _, backend = spec.removeprefix("agent-").partition(":")
+        if name in AGENTS and backend:
+            return AGENTS[name], backend
+    return None

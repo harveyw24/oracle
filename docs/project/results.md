@@ -269,3 +269,49 @@ Run `runs/agent-v2-onto`: hard-03 and hard-05, one trial, Haiku auditor and extr
 - **False positives.** The Justin Harding decoy and the duplicate continuing-review item are gone. The BP-monitor calibration stays. A new one appears: hard-03's draft Form 1572 reported as the only 1572 on file.
 - **Tool calls (v1 to v2, both binders).** read_document 38 to 21, search_documents 7 to 4, inspect_entity 5 to 2, run_checks 2 to 2, list_documents 2 to 2. Fewer turns and less document reading, same findings.
 - The v2 seconds exclude extraction, which v1 paid for. Compare turns and reads, not seconds. With n=2 and one trial this is a direction, not a result.
+
+## Agent v3: persona prompt, correct_fact, in-loop review, cited evidence (2026-12-12)
+
+Branch `agent-v3`. Runs `runs/agent-v3-haiku` (hard-02 to hard-07) and `runs/agent-v3-haiku-dev` (dev-02, dev-09, dev-11, dev-12) in oracle-harder, plus `agent-v3.1-haiku` and `agent-v3.1-haiku-dev`. Haiku 5.5 extracts and audits, Sonnet 5.5 grades, one trial per arm. Extractions came from the shared cache. The eight binders without cached Haiku extractions were extracted once beforehand for $0.60. No holdout was read.
+
+**Hypotheses, bundled in one version (v3):**
+
+1. A situation, role, principles and skills prompt (`prompts/auditor-v3.md`) removes model-only false positives in the conditional-requirement, content-over-labels, convention and restatement families.
+2. `correct_fact` lets the agent fix a misread fact behind a false check finding, removing that finding without touching the rules.
+3. `review_issues` (in-loop) and the code-side quote check drop unsupported model-only issues before they reach the answer.
+
+The separate-context verifier (`v3-pass`, `prompts/verifier-v1.md`) was tested both as an arm and offline on v2's saved findings.
+
+| Cohort | Arm | F1 | Found | False positives | Top blocker first | $ per binder | Turns (total) |
+|---|---|---|---|---|---|---|---|
+| hard-02 to hard-07 | v2 (`agent+onto:`) | 0.866 | 29/30 | 8 | 6/6 | 0.007 | 113 |
+| | **v3** | **0.936** | 29/30 | **3** | 6/6 | 0.007 | 98 |
+| | v3-pass | 0.950 | 29/30 | 2 | 6/6 | 0.010 | 128 |
+| | v3.1 | 0.921 | 29/30 | 4 | 6/6 | 0.007 | 110 |
+| dev-02, 09, 11, 12 | v2 | 0.645 | 10/10 | 11 | 2/3 | 0.010 | 113 |
+| | **v3** | **0.869** | 10/10 | **3** | 3/3 | 0.008 | 68 |
+| | v3-pass | 0.769 | 10/10 | 6 | 3/3 | 0.008 | 62 |
+| | v3.1 | 0.769 | 10/10 | 6 | 3/3 | 0.008 | 70 |
+
+Per binder, as found/expected and false positives, v2 then v3: hard-02 2/2 fp2 then 2/2 fp1; hard-03 4/4 fp0 then fp0; hard-04 6/6 fp1 then fp0; hard-05 7/7 fp1 then fp0; hard-06 4/5 fp1 then 4/5 fp0; hard-07 6/6 fp3 then fp2; dev-02 (clean) fp4 then fp1; dev-09 3/3 fp3 then fp1; dev-11 2/2 fp3 then fp0; dev-12 5/5 fp1 then fp1. Every arm misses the same expected finding on hard-06: `training.protocol_missing` for John Vargas, whose training row is misspelled "Vargae". Extraction joins the misspelled row to him, so `identity.staff_name_mismatch` fires but the missing-training check does not.
+
+**Which false positives each change removed:**
+
+- **Prompt principles (v2 to v3):** model-only false positives went from 10 to 0, and stayed at 0 in all 30 v3-family sessions (v3, v3-pass, v3.1). The families removed were: GCP or tasks for departed staff (hard-02, dev-02 twice, dev-11; *requirements are conditional*), a 1572 demanded in a non-IND study (hard-04; *conditional*), an affiliate site's IRB letter (hard-06), training dated before a conditional approval (hard-07), the "DRAFT" 1572 (dev-02; *content outranks labels*), and a restated IRB determination (dev-11; *one problem, one issue*).
+- **`correct_fact`:** 8 corrections in 5 of 30 sessions, each with a verified quote. On dev-09, v3 changed an amendment letter's extracted determination from `modifications_required` to `approved`, which removed two false P0 findings (`irb.protocol_version_not_approved`, `irb.consent_version_not_approved`). On dev-02, it corrected a CV signature misread as unsigned (`cv.unsigned`). On hard-05, v3-pass removed the inferred `bp_monitor` from the protocol's required equipment, quoting the equipment paragraph. Only one of the three dev-09 sessions made the IRB correction, so whether it happens varies a lot from session to session.
+- **Quote check and `review_issues`:** the code dropped no issue for a missing quote. The agent called `review_issues` in 20 of 30 sessions. The step adds a turn, and its effect cannot be separated from the prompt's in this bundle.
+- **Separate verifier.** In the v3-pass arm it had nothing to judge, because v3 proposed no model-only issues. Offline on v2's saved findings, a Haiku verifier dropped 6 of 10 model-only false positives and no true issue, for $0.011 across both cohorts. A Sonnet verifier gave the same verdicts on hard for $0.067 (`v2-plus-verifier*.json` in each run). Both kept the departed-staff items. **In-loop wins:** the v3 prompt plus review removed 10 of 10, at no extra cost. The separate verifier stays available as `v3-pass`, to be retested once auditors propose more model-only issues, for example on Sonnet.
+
+**Remaining false positives** are all check-backed:
+
+- The BP-monitor calibration item (6 of 10 binders, every arm). This is the generator gap where the protocol's schedule lists vital signs but the world requires no monitor.
+- hard-07 `training.gcp_missing` for a departed pharmacist. Extraction lost his end date, which the PDF prints split as "2026-11 -09".
+- hard-07 equipment kind "other" (v3 only).
+
+**v3.1 (rejected).** `review_issues` showed the page row behind each check-backed issue. F1 fell on both cohorts (hard 0.921, dev 0.769). The row never appeared for the target false positive, because `gcp_missing` is an absence finding with no evidence document. The dev difference is the dev-09 correction not recurring, so most of the change is session variance. The next hypothesis for this failure class: for an absence finding about a person, show that person's delegation row.
+
+**Evidence for presentation.** Every v3 issue carries page-level evidence. A check-backed issue gets the page and a 25-word quote, located in the PDF text by subject names, identifiers and dates, plus the requirement statement and its source (`requirement_for`). A model-only issue must carry its own citation, and code verifies it on the page. This needed no extraction change, and the cache stays valid. Adding page and quote fields to the extraction schema instead would change every fact schema, and so every cache key: about $0.075 × 22 binders ≈ $1.65 to refresh dev and hard with Haiku.
+
+**Spend:** $1.60 in total. That is $0.60 of extraction, $0.32 of agent sessions, $0.60 of Sonnet grading, $0.08 for the offline verifier tests and a smoke run.
+
+**Decision:** keep v3 as the dev baseline. Do not promote v3-pass or v3.1. The promotion gate (`hillclimb-runbook.md`) runs on the rebuilt holdout.
