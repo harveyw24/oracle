@@ -7,8 +7,8 @@ const TIER_CHIPS = {
 };
 const LANE_COLORS = { IRB: "#2f6f9f", Credentials: "#2f7d5b", Delegation: "#c2591b", Equipment: "#6b7a8c" };
 const LANES = Object.keys(LANE_COLORS);
-const COL_W = [170, 136, 140, 140, 140, 140];
-const COL_GAP = [190, 160, 150, 150, 150];
+const COL_W = [172, 176, 160, 160, 160, 160];
+const COL_GAP = [190, 150, 120, 140, 120];
 const COL_X = COL_W.map((_, i) => 24 + COL_W.slice(0, i).reduce((a, b) => a + b, 0) + COL_GAP.slice(0, i).reduce((a, b) => a + b, 0));
 const LANE_EDGES = [COL_X[0] - 10, COL_X[0] + COL_W[0] + 10, COL_X[1] + COL_W[1] + 2, COL_X[4] - 10];
 const LANE_SPANS = [["Roles and people", 0, 0], ["Credentials and person documents", 1, 1], ["Study spine", 2, 3], ["Facilities", 4, 5]];
@@ -53,7 +53,7 @@ function chipStyle(item, mode) {
 
 function chipItems(chips, ui, mode) {
   const list = chips.filter((c) => (ui.planned || !c.planned) && (!ui.violationsOnly || c.status === "violated"));
-  const text = (c) => `${c.anchor.kind === "edge" ? "⇄ " : ""}${c.label}`;
+  const text = (c) => `${c.scope === "relation" ? "⇄ " : ""}${c.label}`;
   if (mode === "schema" || ui.expand) return list.map((c) => ({ id: c.id, text: text(c), status: c.status, tier: c.tier, chips: [c] }));
   const out = list.filter((c) => c.status === "violated").map((c) => ({ id: c.id, text: text(c), status: "violated", tier: c.tier, chips: [c] }));
   for (const [status, mark, word] of [["satisfied", "✓", "ok"], ["planned", "○", "planned"], ["na", "–", "n/a"]]) {
@@ -73,13 +73,12 @@ function boardLayout(board, ui) {
   const groups = new Map();
   const put = (key, chip) => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(chip); };
   for (const chip of board.chips) {
-    const a = chip.anchor;
-    if (a.kind === "pill" && vnodes.has(a.id)) put(`p:${a.id}`, chip);
-    else if (a.kind === "node" && vnodes.has(a.id)) put(`n:${a.id}`, chip);
-    else if (vnodes.has(a.fallback)) put(`n:${a.fallback}`, chip);
+    const home = [chip.home, chip.fallback].find((id) => vnodes.has(id));
+    if (home) put(home, chip);
   }
   const items = new Map([...groups].map(([key, chips]) => [key, chipItems(chips, ui, board.mode).map((i) => ({ ...i, w: textWidth(i.text, 9.5, 500) + 14 }))]));
-  const count = (key) => (items.get(key) ?? []).length;
+  const count = (id) => (items.get(id) ?? []).length;
+  const below = (id, base) => base + count(id) * CHIP_STEP + (count(id) ? 4 : 0);
   const pos = new Map();
   const place = (id, x, y, w, h) => pos.set(id, { x, y, w, h, cy: y + h / 2, right: x + w });
   let y = 46;
@@ -92,11 +91,11 @@ function boardLayout(board, ui) {
     for (const block of blocks) {
       let cursor = y;
       for (const id of block.pills.filter((p) => vnodes.has(p))) {
-        const h = Math.max(30, count(`p:${id}`) * CHIP_STEP) + 6;
-        place(id, COL_X[1], cursor + (h - 30) / 2, COL_W[1], 30);
+        const h = below(id, 30) + 6;
+        place(id, COL_X[1], cursor, COL_W[1], 30);
         cursor += h;
       }
-      const cardHeights = block.cards.map((c) => 40 + count(`n:${c}`) * CHIP_STEP + 4);
+      const cardHeights = block.cards.map((c) => below(c, 40) + 4);
       const height = Math.max(cursor - y, cardHeights.reduce((a, b) => a + b, 0));
       let top = y + (block.cards.length === 1 ? (height - cardHeights[0]) / 2 : 0);
       block.cards.forEach((c, i) => { place(c, COL_X[0], top, COL_W[0], 40); top += cardHeights[i]; });
@@ -108,7 +107,7 @@ function boardLayout(board, ui) {
   for (const col of [2, 3, 4, 5]) {
     const members = board.nodes.filter((n) => n.kind === "spine" && n.col === col && vnodes.has(n.id)).sort((a, b) => SPINE_ORDER.indexOf(a.key) - SPINE_ORDER.indexOf(b.key)).map((n) => {
       const ys = [...vedges.values()].filter((e) => e.src === n.id || e.dst === n.id).map((e) => pos.get(e.src === n.id ? e.dst : e.src)).filter(Boolean).map((p) => p.cy);
-      return { n, h: 36 + count(`n:${n.id}`) * CHIP_STEP + 4, want: ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : null };
+      return { n, h: below(n.id, 36), want: ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : null };
     });
     let last = 60;
     members.forEach((m) => { m.want ??= last + 40; last = m.want; });
@@ -179,18 +178,19 @@ function drawBoard(board, ui, hooks) {
       svg("title", {}, e.absent ? `${e.rel}: not on the form` : label)));
   }
   for (const n of board.nodes.filter((x) => vnodes.has(x.id))) nodeLayer.append(drawNode(n, pos.get(n.id), board, ui, badNodes.has(n.id), near && !near.nodes.has(n.id), violated, hooks));
-  const placement = (key) => {
-    const [kind, ...rest] = key.split(":");
-    if (kind === "n") { const p = pos.get(rest.join(":")); return { x: p.x, y: p.y + p.h + 4, anchor: "start" }; }
-    const p = pos.get(rest.join(":"));
-    return { x: p.right + 8, y: p.cy, anchor: "start", center: true };
-  };
-  const stacks = [...items].filter(([, list]) => list.length).map(([key, list]) => {
-    const at = placement(key), h = list.length * CHIP_STEP - (CHIP_STEP - CHIP_H);
-    return { list, at, top: at.center ? at.y - h / 2 : at.y };
+  const stacks = [...items].filter(([, list]) => list.length).map(([id, list]) => {
+    const p = pos.get(id);
+    return { list, x: p.x, top: p.y + p.h + 4 };
   });
-  for (const st of stacks) st.list.forEach((item, i) => chipLayer.append(drawChip(item, st.at.x, st.top + i * CHIP_STEP, board, ui, near, hooks)));
+  for (const st of stacks) st.list.forEach((item, i) => chipLayer.append(drawChip(item, st.x, st.top + i * CHIP_STEP, board, ui, near, hooks)));
   return { root, view, layout };
+}
+
+function cardSummary(n, board) {
+  const mine = board.chips.filter((c) => c.nodes.includes(n.id) && !c.planned && c.status !== "na");
+  if (board.mode === "schema") return { text_: `${mine.length} checks`, fill: "#eef1f5", stroke: "#a8b1be", text: "#3d4a5a" };
+  const bad = mine.filter((c) => c.status === "violated").length, ok = mine.filter((c) => c.status === "satisfied").length;
+  return { text_: `${bad} ✗  ${ok} ✓`, fill: bad ? RED : "#e4f2e9", stroke: bad ? RED : "#2e7d4f", text: bad ? "#fff" : "#1d5a37" };
 }
 
 function drawNode(n, p, board, ui, bad, dim, violated, hooks) {
@@ -199,17 +199,16 @@ function drawNode(n, p, board, ui, bad, dim, violated, hooks) {
   const dark = n.kind === "spine" && (study || facility) && n.state !== "missing";
   const fill = n.state === "missing" || n.kind === "card" ? "#fff" : dark ? (study ? "#2f6f9f" : "#2f7d5b") : "#eef1f5";
   const stroke = bad ? RED : n.kind === "card" ? "#c2591b" : dark ? fill : "#a8b1be";
-  const count = violated.filter((c) => c.nodes.includes(n.id)).length;
-  const badge = n.kind === "card" ? (board.mode === "schema" ? n.badge.replace("exactly ", "") : count || null) : null;
-  const badgeW = badge ? Math.max(22, textWidth(String(badge), 9, 700) + 10) : 0;
+  const badge = n.kind === "card" ? cardSummary(n, board) : null;
+  const badgeW = badge ? Math.max(22, textWidth(badge.text_, 9, 700) + 10) : 0;
   const tx = p.x + (n.kind === "card" ? 10 : 6);
   return svg("g", { class: `cg-node${dim ? " dim" : ""}${selected ? " selected" : ""}`, onclick: (ev) => { ev.stopPropagation(); hooks.pick(n.id, true); } },
     svg("rect", { x: p.x, y: p.y, width: p.w, height: p.h, rx: n.kind === "pill" ? 4 : 6, fill, stroke, "stroke-width": bad || selected ? 2.6 : 1.3, "stroke-dasharray": dashed ? "4 3" : null }),
     n.kind === "card" ? svg("rect", { x: p.x, y: p.y, width: 4, height: p.h, rx: 2, fill: "#c2591b" }) : null,
     svg("text", { x: tx, y: p.y + (n.sub ? p.h / 2 - 2 : p.h / 2 + 4), class: "cg-node-text", fill: dark ? "#fff" : "#1c2430" }, fit(n.label, 10.5, p.w - 16, 600)),
     n.sub ? svg("text", { x: tx, y: p.y + p.h / 2 + 10, class: "cg-node-sub", fill: n.state === "missing" ? RED : dark ? "#dbe7f2" : "#5c6877" }, fit(n.sub, 8.5, p.w - 14 - badgeW)) : null,
-    badge ? svg("g", {}, svg("rect", { x: p.right - 4 - badgeW, y: p.y + p.h - 17, width: badgeW, height: 13, rx: 6.5, fill: board.mode === "schema" ? "#eef1f5" : RED, stroke: board.mode === "schema" ? "#a8b1be" : null }),
-      svg("text", { x: p.right - 4 - badgeW / 2, y: p.y + p.h - 7.5, class: "cg-badge", fill: board.mode === "schema" ? "#3d4a5a" : "#fff" }, String(badge))) : null,
+    badge ? svg("g", {}, svg("rect", { x: p.right - 4 - badgeW, y: p.y + p.h - 17, width: badgeW, height: 13, rx: 6.5, fill: badge.fill, stroke: badge.stroke }),
+      svg("text", { x: p.right - 4 - badgeW / 2, y: p.y + p.h - 7.5, class: "cg-badge", fill: badge.text }, badge.text_)) : null,
     svg("title", {}, `${n.label}${n.sub ? `\n${n.sub}` : ""}`));
 }
 
@@ -217,9 +216,9 @@ function drawChip(item, x, y, board, ui, near, hooks) {
   const style = chipStyle(item, board.mode), ids = item.chips.map((c) => c.id);
   const selected = ids.includes(ui.selected);
   const lit = ui.linked && ids.some((id) => ui.linked.has(id));
-  const dim = near && !(near.chip ? ids.includes(near.chip.id) : item.chips.some((c) => c.nodes.every((n) => near.nodes.has(n)) || near.nodes.has(c.anchor.id) || near.edges.has(c.anchor.id)));
+  const dim = near && !(near.chip ? ids.includes(near.chip.id) : item.chips.some((c) => c.nodes.every((n) => near.nodes.has(n)) || near.nodes.has(c.home) || c.edges.some((e) => near.edges.has(e))));
   const title = item.chips.map((c) => `${c.req} [${c.tier} ${c.gate}${c.planned ? ", planned" : ""}]\n${c.statement}\n${c.window}`).join("\n\n");
-  const target = item.summary && item.chips[0].anchor.kind !== "edge" ? () => hooks.pick(item.chips[0].anchor.kind === "pill" ? item.chips[0].anchor.id : item.chips[0].anchor.id, true) : () => hooks.chip(ids[0]);
+  const target = item.summary && item.chips[0].scope !== "relation" ? () => hooks.pick(item.chips[0].home, true) : () => hooks.chip(ids[0]);
   return svg("g", { class: `cg-chip${dim ? " dim" : ""}${selected ? " selected" : ""}${lit ? " picked" : ""}${style.faded ? " faded" : ""}`, onclick: (ev) => { ev.stopPropagation(); target(); } },
     svg("rect", { x, y, width: item.w, height: CHIP_H, rx: 7.5, fill: style.fill, stroke: style.stroke, "stroke-dasharray": style.dash }),
     svg("text", { x: x + item.w / 2, y: y + 10.8, class: "cg-chip-text", fill: style.text }, item.text),
@@ -227,6 +226,7 @@ function drawChip(item, x, y, board, ui, near, hooks) {
 }
 
 const STATUS = { violated: [RED, "Violated"], satisfied: ["#2e7d4f", "Satisfied"], planned: ["#5c6877", "Planned, not checked yet"], na: ["#8795a8", "Not applicable"], schema: ["#2f6f9f", "Checked by a rule"] };
+const SCOPE_TEXT = { record: "on a record", entity: "on an entity", person: "on the person", relation: "on a relation" };
 const STATUS_ORDER = ["violated", "satisfied", "schema", "planned", "na"];
 const TIER_TEXT = { P0: "Blocks use", P1: "Blocks activation", P2: "Needs correction", P3: "Monitor" };
 const REL = {
@@ -263,19 +263,21 @@ function tierTag(tier) {
   return tierBadge(tier, `${tier} · ${TIER_TEXT[tier]}`);
 }
 
-function requirementCard(c, hooks) {
+function requirementCard(c, hooks, board, here) {
+  const home = board.nodes.find((n) => n.id === c.home);
   const [color] = STATUS[c.status] ?? STATUS.na;
   return h("button", { type: "button", class: "cg-req", style: `border-left-color:${color}`, onclick: () => hooks.chip(c.id) },
-    h("div", { class: "cg-req-head" }, tierTag(c.tier), statusTag(c.status), c.anchor.kind === "edge" ? h("span", { class: "cg-mini" }, "⇄ relation") : null),
+    h("div", { class: "cg-req-head" }, tierTag(c.tier), statusTag(c.status), c.scope === "relation" ? h("span", { class: "cg-mini" }, "⇄ relation") : null, h("span", { class: "cg-mini" }, SCOPE_TEXT[c.scope])),
     h("div", { class: "cg-req-title" }, c.statement),
+    here && c.home !== here && home ? h("div", { class: "cg-req-home" }, `shown on ${home.label}`) : null,
     h("div", { class: "cg-req-meta" }, [c.window, c.gate === "monitor" ? "monitored after activation" : "must hold at activation"].filter(Boolean).join(" · ")),
     (c.findings ?? []).map((f) => h("div", { class: "cg-req-finding" }, f.message)));
 }
 
-function grouped(chips, hooks) {
+function grouped(chips, hooks, board, here) {
   return STATUS_ORDER.map((status) => {
     const some = chips.filter((c) => c.status === status);
-    return some.length ? h("div", { class: "cg-group" }, h("div", { class: "cg-group-head" }, `${(STATUS[status] ?? STATUS.na)[1]} (${some.length})`), some.map((c) => requirementCard(c, hooks))) : null;
+    return some.length ? h("div", { class: "cg-group" }, h("div", { class: "cg-group-head" }, `${(STATUS[status] ?? STATUS.na)[1]} (${some.length})`), some.map((c) => requirementCard(c, hooks, board, here))) : null;
   });
 }
 
@@ -307,7 +309,7 @@ function chipDetail(chip, board, nodes, hooks) {
 }
 
 function nodeDetail(n, board, nodes, hooks) {
-  const mine = board.chips.filter((c) => (n.kind === "card" ? c.nodes.includes(n.id) : c.anchor.id === n.id || c.anchor.fallback === n.id || c.nodes.includes(n.id)));
+  const mine = board.chips.filter((c) => (n.kind === "card" ? c.nodes.includes(n.id) : c.home === n.id || c.fallback === n.id || c.nodes.includes(n.id)));
   const attrs = Object.entries(n.attrs ?? {}).filter(([k, v]) => v !== null && v !== "" && typeof v !== "object" && k !== "path");
   const links = board.edges.filter((e) => (e.src === n.id || e.dst === n.id) && nodes.has(e.src === n.id ? e.dst : e.src));
   const verbs = new Map();
@@ -324,7 +326,7 @@ function nodeDetail(n, board, nodes, hooks) {
     n.sub ? h("p", { class: "small muted" }, n.sub) : null, n.note ? h("p", { class: "small muted" }, n.note) : null,
     mine.length ? tally(mine) : null,
     verbs.size ? section("Relations", h("div", { class: "cg-rels" }, [...verbs].map(([verb, others]) => h("div", { class: "cg-rel" }, h("span", { class: "cg-rel-verb" }, verb), h("div", { class: "cg-chips" }, others.map((o) => nodeButton(o, board, hooks))))))) : null,
-    section(`Requirements (${mine.length})`, mine.length ? grouped(mine, hooks) : h("p", { class: "small muted" }, "None attach here.")),
+    section(`Requirements (${mine.length})`, mine.length ? grouped(mine, hooks, board, n.id) : h("p", { class: "small muted" }, "None attach here.")),
     n.paths?.length ? section("Documents", h("ul", { class: "cg-docs" }, n.paths.map((p) => h("li", { class: "mono small", title: p }, p.split("/").pop())))) : null,
     attrs.length ? h("details", { class: "cg-more" }, h("summary", {}, "Extracted fields"), h("dl", { class: "cg-attrs" }, attrs.flatMap(([k, v]) => [h("dt", {}, humanKey(k)), h("dd", { class: "mono small" }, String(v))]))) : null,
   ];
@@ -507,7 +509,7 @@ function boardView(board, ui, options = {}) {
     const q = ev.target.value.trim().toLowerCase();
     const chip = board.chips.find((c) => c.req === q && c.status === "violated") ?? board.chips.find((c) => c.req === q);
     const node = board.nodes.find((n) => n.label.toLowerCase() === q) ?? board.nodes.find((n) => n.kind !== "pill" && n.label.toLowerCase().includes(q));
-    if (chip) { ui.selected = null; hooks.chip(chip.id); zoom.reveal(chip.anchor.kind === "pill" ? chip.anchor.id : chip.anchor.fallback); } else if (node) hooks.pickNode(node.id);
+    if (chip) { ui.selected = null; hooks.chip(chip.id); zoom.reveal(chip.home); } else if (node) hooks.pickNode(node.id);
   } });
   const refresh = (key) => (on) => { ui[key] = on; draw(); };
   const tabs = h("div", { class: "cg-seg" }, ["Graph", "Code"].map((name) => h("button", { type: "button", class: name === "Graph" ? "selected" : "", onclick: (ev) => {
@@ -523,16 +525,53 @@ function boardView(board, ui, options = {}) {
   const graphOnly = [filters, strip, stage];
   const host = h("div", { class: "og cg-board" }, h("div", { class: "og-controls" }, tabs), filters, board.mode === "binder" ? strip : null, stage, code);
   draw();
+  host.hooks = hooks;
+  host.zoom = zoom;
   return host;
 }
 
 const defaultUi = () => ({ pillDocs: true, studyDocs: true, planned: true, violationsOnly: false, expand: false, focus: null, selected: null, pick: null, linked: null, view: null });
 
 function schemaView(profile) {
-  const board = profile.board, d = board.defaults;
+  const board = profile.board, d = board.defaults, graph = boardView(board, defaultUi());
   return h("div", {},
-    h("p", { class: "small muted" }, `${board.counts.checked} requirements are checked and ${board.counts.planned} are planned. Each chip sits beside the node it constrains (⇄ marks a requirement on one of its relations) and carries its time window (warning ${d.warning_days} days, CV ${d.cv_max_age_months} months, GCP ${d.gcp_validity_months} months). Chip colour is the tier. Scroll to zoom and drag to pan. Click a chip for its statement, rule and source, or a node for its relations and requirements. The Code tab shows the rules as written.`),
-    boardView(board, defaultUi()));
+    h("p", { class: "small muted" }, `${board.counts.checked} requirements are checked and ${board.counts.planned} are planned. ${board.placement} (⇄ marks a relation requirement). Each chip carries its time window (warning ${d.warning_days} days, CV ${d.cv_max_age_months} months, GCP ${d.gcp_validity_months} months). Chip colour is the tier. Scroll to zoom and drag to pan. Click a chip for its statement, rule and source, or a node for its relations and requirements. The Code tab shows the rules as written.`),
+    graph, coverageTable(board, graph));
+}
+
+const COVERAGE_COLOR = { checked: "#2e7d4f", modeled: "#2f6f9f", not_generated: "#b7791f", out_of_scope: "#8795a8" };
+
+function coverageTable(board, graph) {
+  const cov = board.coverage, state = { status: "all" };
+  const body = h("div", {});
+  const jump = (act) => { graph.scrollIntoView({ behavior: "smooth", block: "start" }); act(); };
+  const nodeLink = (key) => {
+    const n = board.nodes.find((x) => x.key === key);
+    return n ? h("button", { type: "button", class: "cg-node-chip", onclick: () => jump(() => graph.hooks.pickNode(n.id)) }, h("span", { class: "cg-dot", style: `background:${kindOf(n, board.mode)[1]}` }), n.label) : null;
+  };
+  const reqLink = (id) => {
+    const chip = board.chips.find((c) => c.req === id);
+    return chip ? h("button", { type: "button", class: "cg-node-chip mono", title: chip.statement, onclick: () => jump(() => { graph.hooks.chip(chip.id); graph.zoom.reveal(chip.home); }) }, id) : null;
+  };
+  const render = () => {
+    const rows = cov.rows.filter((r) => state.status === "all" || r.status === state.status);
+    body.replaceChildren(h("table", { class: "cg-cov" },
+      h("thead", {}, h("tr", {}, ["Record (ICH E6(R3) Appendix C)", "Usual holder", "Coverage", "Document types", "Graph node", "Checks"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, rows.map((r) => h("tr", { class: `cov-${r.status}` },
+        h("td", {}, h("span", { class: "mono small muted" }, `${r.appendix_c ? "C" : ""}${r.id}${r.prestart ? "*" : ""} `), r.name, r.note ? h("div", { class: "small muted" }, r.note) : null),
+        h("td", { class: "small" }, r.holder),
+        h("td", {}, h("span", { class: "cg-status", style: `color:${COVERAGE_COLOR[r.status]};border-color:${COVERAGE_COLOR[r.status]}` }, cov.labels[r.status])),
+        h("td", { class: "mono small" }, r.doc_types.join(", ")),
+        h("td", {}, h("div", { class: "cg-chips" }, r.nodes.map(nodeLink))),
+        h("td", {}, h("div", { class: "cg-chips" }, r.requirements.map(reqLink))))))));
+  };
+  const pick = (status, text) => h("button", { type: "button", class: "cg-cov-filter", onclick: (ev) => { state.status = status; ev.currentTarget.parentNode.querySelectorAll("button").forEach((b) => b.classList.toggle("selected", b === ev.currentTarget)); render(); } }, text);
+  const filters = h("div", { class: "cg-cov-filters" }, pick("all", `All (${Object.values(cov.counts).reduce((a, b) => a + b, 0)})`), Object.entries(cov.labels).map(([status, label]) => pick(status, `${label} (${cov.counts[status]})`)));
+  filters.firstChild.classList.add("selected");
+  render();
+  return h("section", { class: "cg-coverage" }, h("h4", {}, "Essential records coverage"),
+    h("p", { class: "small muted" }, "Every row of the ICH E6(R3) Appendix C Essential Records Table (16 June 2026 consolidated text, pp.79-81), plus two US IND forms. * marks records that should be in place before the trial starts. Coverage lives in src/oracle/graph/essential_records.py."),
+    filters, body);
 }
 
 function field(label, control) {
@@ -551,7 +590,7 @@ function binderPage(binders, runs, route, navigate) {
   const show = (graph) => {
     const bad = graph.board.chips.filter((c) => c.status === "violated").length;
     facts.replaceChildren(...[["Profile", graph.profile ?? "none"], ["Audit date", graph.context.as_of], ["Activation", graph.context.activation], ["Violated", String(bad)]].map(([k, v]) => h("span", { class: "cg-fact" }, h("span", { class: "cg-field-label" }, k), h("strong", {}, v))));
-    body.replaceChildren(h("p", { class: "small muted" }, "The schema's layout, filled with this binder's people, documents and facilities. Red chips are violated requirements, green are satisfied, grey are planned. Click a timeline dot to see the requirements it belongs to."), boardView(graph.board, ui, { sync }));
+    body.replaceChildren(h("p", { class: "small muted" }, "The schema's layout, filled with this binder's people, documents and facilities. " + graph.board.placement + " Red chips are violated requirements, green are satisfied, grey are planned. Click a timeline dot to see the requirements it belongs to."), boardView(graph.board, ui, { sync }));
   };
   fetchJson(url).then((result) => {
     if (result.extracted) {
