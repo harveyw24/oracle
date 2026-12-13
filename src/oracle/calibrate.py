@@ -576,6 +576,8 @@ def calibrate_one(
 
 
 CLASS_WEIGHT = {1: 8, 2: 4, 3: 2, 4: 1}
+SEVERITY_CREDIT = {0: 1.0, 1: 0.5, 2: 0.25}
+SCORE_BETA = 2
 ADJUDICATIONS = Path("data/adjudications.tsv")
 
 
@@ -592,13 +594,16 @@ def load_adjudications(path: Path = ADJUDICATIONS) -> dict[tuple[str, str, str],
 
 
 def headline(truth: Truth, findings: list[dict], judgment: dict, labels: list[str]) -> Counter:
-    """Recall weighted toward blockers, whether the first finding is a top-class issue, and precision counts."""
+    """Recall weighted toward blockers, with partial credit for a wrong severity, the top-issue hit, and precision."""
     rows = list(zip(expected_rows(truth), judgment["expected"], strict=True))
     score = Counter()
     for row, verdict in rows:
         weight = CLASS_WEIGHT[row["class"]]
         score["weight_expected"] += weight
-        score["weight_found"] += weight * (verdict["prediction"] is not None)
+        if verdict["prediction"] is not None:
+            said = SEVERITY_CLASS[findings[verdict["prediction"]]["severity"]]
+            score["weight_found"] += weight
+            score["weight_credit"] += weight * SEVERITY_CREDIT[min(abs(said - row["class"]), 2)]
     if rows:
         top = min(row["class"] for row, _ in rows)
         score["binders_with_issues"] += 1
@@ -623,6 +628,16 @@ def severity_summary(confusion: Counter) -> dict:
         "severity_under": count(lambda key, said: said > key),
         "severity_over": count(lambda key, said: said < key),
     }
+
+
+def f_beta(precision: float | None, recall: float | None, beta: float = SCORE_BETA) -> float | None:
+    """F-beta of precision and severity-weighted recall: beta 2 counts a miss four times as much as a false alarm."""
+    if recall is None:
+        return None
+    precision = 1.0 if precision is None else precision
+    if not precision and not recall:
+        return 0.0
+    return round((1 + beta**2) * precision * recall / (beta**2 * precision + recall), 3)
 
 
 def rate(hits: int, total: int) -> float | None:
@@ -736,7 +751,9 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path =
         precision = rate(scores["true_positives"], scores["true_positives"] + scores["false_positives"])
         summary[model] = {
             "headline": {
-                "score": rate(scores["weight_found"], scores["weight_expected"]),
+                "score": f_beta(precision, rate(scores["weight_credit"], scores["weight_expected"])),
+                "weighted_recall": rate(scores["weight_found"], scores["weight_expected"]),
+                "severity_weighted_recall": rate(scores["weight_credit"], scores["weight_expected"]),
                 "top_blocker_first": rate(scores["top1_hits"], scores["binders_with_issues"]),
                 "precision": precision,
                 "recall": recall,
@@ -796,7 +813,24 @@ def agent_manifest(models: list[str]) -> dict:
     }
 
 
+def rescore(run_dir: Path, data: Path = Path("data")) -> None:
+    """Recompute a finished run's summary from its stored sessions and judgments, with no model calls."""
+    manifest = json.loads((run_dir / "manifest.json").read_text())
+    old = json.loads((run_dir / "summary.json").read_text())
+    by_name = {d.name: d for d in binder_dirs(data, manifest["split"])}
+    models = list(old["models"])
+    requested = dict.fromkeys(b for s in old["models"].values() for b in s.get("requested_binders", s["binders"]))
+    if missing := [name for name in requested if name not in by_name]:
+        raise SystemExit(f"{run_dir}: binders {', '.join(missing)} are no longer in {data}; summary left as it was")
+    dirs = [by_name[name] for name in requested]
+    write_json(run_dir / "summary.json", {**old, "models": summarize(run_dir, models, dirs)})
+
+
 def main() -> None:
+    if sys.argv[1:2] == ["rescore"]:
+        for run_dir in sys.argv[2:]:
+            rescore(Path(run_dir))
+        return
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "--models",

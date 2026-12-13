@@ -4,7 +4,7 @@
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 const EVAL_METRICS = [
-  { key: "score", label: "Score", note: "Share of the answer key found, weighted by tier: P0 8, P1 4, P2 2, P3 1.", format: pct, max: 1, better: "higher" },
+  { key: "score", label: "Score", note: "F2 of precision and recall weighted by tier (P0 8, P1 4, P2 2, P3 1), with half credit for a severity one class off. A miss counts four times a false alarm.", format: pct, max: 1, better: "higher" },
   { key: "recall", label: "Recall", note: "Share of the answer key's issues found, each counted once. Misses are false negatives.", format: pct, max: 1, better: "higher" },
   { key: "precision", label: "Precision", note: "Share of reported issues that are real: in the key, or judged valid. The rest are false positives.", format: pct, max: 1, better: "higher" },
   { key: "severity_accuracy", label: "Severity accuracy", note: "Share of found issues reported at the key's tier, pooled over every found issue. An arm that found nothing has no bar.", format: pct, max: 1, better: "higher" },
