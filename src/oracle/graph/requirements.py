@@ -37,6 +37,9 @@ tasks = Var("tasks")
 form_path = Var("form_path")
 approved = Var("approved")
 tests = Var("tests")
+system = Var("system")
+access = Var("access")
+gaps = Var("gaps")
 
 study = match("study")
 investigator = match("investigator", subject=subject, name=name)
@@ -459,5 +462,68 @@ RULES = (
         ),
         (path, related, protocol_path),
         message="Calibration record for asset {asset_label} matches no inventoried asset",
+    ),
+    Rule(
+        "irb.composition_invalid",
+        STUDY,
+        (match("roster_gap", path=path, gaps=gaps),),
+        (path,),
+        message="IRB roster shows {gaps}",
+    ),
+    Rule(
+        "advertisement.not_irb_approved",
+        STUDY,
+        (match("advertisement_gap", path=path),),
+        (path,),
+        message="Advertisement {path} lacks IRB approval of its current version",
+    ),
+    Rule(
+        "agreement.cta_missing",
+        STUDY,
+        (match("start_up_file"), absent(match("cta"))),
+        message="No clinical trial agreement found",
+    ),
+    Rule(
+        "agreement.cta_not_executed",
+        STUDY,
+        (match("cta", path=path, executed=False), absent(match("cta", executed=True))),
+        (path,),
+        message="The clinical trial agreement {path} is not signed by both parties",
+    ),
+    Rule(
+        "blinding.emergency_procedure_missing",
+        STUDY,
+        (match("start_up_file"), match("blinded_study", path=path), absent(match("unblinding_procedure"))),
+        (path,),
+        message="The protocol describes a blinded study but no emergency unblinding procedure is on file",
+    ),
+    Rule(
+        "training.system_missing",
+        subject,
+        (
+            match("start_up_file"),
+            match("system_duty", subject=subject, name=name, system=system),
+            absent(match("system_training", subject=subject, system=system)),
+        ),
+        message="{name} is delegated {system} tasks but has no {system} training record",
+    ),
+    Rule(
+        "training.system_after_access",
+        subject,
+        (
+            match("system_duty", subject=subject, name=name, system=system),
+            match("system_training", subject=subject, system=system, trained_on=trained, access=access, path=path),
+            Compare("<", access, trained),
+        ),
+        (path,),
+        message="{name} had {system} access on {access} and trained on {trained}",
+        blocks_on=access,
+    ),
+    Rule(
+        "ip_label.caution_statement_missing",
+        STUDY,
+        (match("ip_label", path=path, caution=False),),
+        (path,),
+        message="The sample investigational product label omits the federal caution statement",
     ),
 )

@@ -9,7 +9,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from oracle.documents import Document
 from oracle.synth.build import build
@@ -21,6 +21,7 @@ from oracle.synth.validate import (
     equipment_violations,
     log_violations,
     provenance_violations,
+    start_up_violations,
     violations,
 )
 from oracle.synth.world import World, generate
@@ -32,6 +33,7 @@ class BinderSpec(BaseModel):
     seed: int
     layout: str
     under_ind: bool = True
+    records: bool = Field(False, exclude_if=lambda value: not value)
     defects: list[tuple[str, str]] = []
     traps: list[tuple[str, str]] = []
     note: str
@@ -45,7 +47,7 @@ class Truth(BaseModel):
     documents: list[Document]
 
 
-def _spec(id, split, seed, layout, note, defects=(), traps=(), under_ind=True) -> BinderSpec:
+def _spec(id, split, seed, layout, note, defects=(), traps=(), under_ind=True, records=False) -> BinderSpec:
     parse = lambda items: [tuple(item.split(":")) if ":" in item else (item, "") for item in items]
     return BinderSpec(
         id=id,
@@ -53,6 +55,7 @@ def _spec(id, split, seed, layout, note, defects=(), traps=(), under_ind=True) -
         seed=seed,
         layout=layout,
         under_ind=under_ind,
+        records=records,
         defects=parse(defects),
         traps=parse(traps),
         note=note,
@@ -208,8 +211,11 @@ SPECS = [
             "ranges_missing_analyte:central_lab",
             "lab_certificate_type_insufficient:local_lab",
             "sponsor_stricter_cv:subi",
+            "advertisement_revised",
+            "label_without_caution",
         ],
         ["poc_lab", "name_variants:pi", "departed_staff:pharmacist", "unsigned_1572_copy"],
+        records=True,
     ),
     _spec(
         "f02",
@@ -231,7 +237,10 @@ SPECS = [
             "superseded_normal_ranges:central_lab",
             "conditional_before_final",
             "gcp_without_expiry:coordinator",
+            "cta_draft_copy",
+            "roster_superseded",
         ],
+        records=True,
     ),
     _spec(
         "f03",
@@ -241,8 +250,9 @@ SPECS = [
         "PI change cascade: the PI left right after the SIV, the new PI signed the 1572 and the protocol, the "
         "IRB letters still name the former PI, and the new PI's financial disclosure is missing. Behind a filed "
         "archive CV, name variants and a departed coordinator.",
-        ["pi_change"],
+        ["pi_change", "drop_system_training:pi"],
         ["unlisted_staff_documents", "staff_name_variants:coordinator", "departed_staff:coordinator", "poc_lab"],
+        records=True,
     ),
     _spec(
         "f04",
@@ -253,9 +263,15 @@ SPECS = [
         "protocol but the consent form on file is an unapproved version, the delegation log authorizes a task "
         "late, and the sub-investigator's license is from another state. Behind a waived point-of-care lab, name "
         "variants and an unsigned blank copy.",
-        ["consent_unapproved", "delegation_authorized_late:nurse", "license_wrong_state:subi"],
+        [
+            "consent_unapproved",
+            "delegation_authorized_late:nurse",
+            "license_wrong_state:subi",
+            "advertisement_unapproved",
+        ],
         ["poc_lab", "name_variants:pi", "lab_alias:local_lab"],
         under_ind=False,
+        records=True,
     ),
     _spec(
         "f05",
@@ -271,8 +287,61 @@ SPECS = [
             "amendment_pending",
             "calibration_overdue:asset0",
             "form1572_drop_lab:central_lab",
+            "roster_no_nonscientist",
         ],
         ["gcp_r2_course:coordinator", "unlisted_staff_documents", "superseded_normal_ranges:central_lab"],
+        records=True,
+    ),
+    _spec(
+        "dev-16",
+        "dev",
+        116,
+        "florence",
+        "Clean IND binder with the full start-up file: roster, agreements, budget, insurance, pharmacy manual, "
+        "shipments, unblinding procedure, system manuals and training, and monitoring reports. A redline draft of "
+        "the executed agreement sits beside it.",
+        traps=["cta_draft_copy", "name_variants:pi"],
+        records=True,
+    ),
+    _spec(
+        "dev-17",
+        "dev",
+        117,
+        "nih",
+        "IND binder whose IRB roster has four voting members, whose clinical trial agreement is missing, and whose "
+        "coordinator's EDC account predates the training. A calibration is also missing.",
+        ["roster_too_few_members", "drop_cta", "system_access_before_training:coordinator", "drop_calibration:asset1"],
+        ["poc_lab", "departed_staff:pharmacist"],
+        records=True,
+    ),
+    _spec(
+        "dev-18",
+        "dev",
+        118,
+        "flat",
+        "Non-IND binder: the IRB has no unaffiliated member, the sponsor has not countersigned the agreement, the "
+        "pharmacist has no IRT training and the emergency unblinding procedure is missing.",
+        ["roster_no_unaffiliated", "cta_unsigned", "drop_system_training:pharmacist", "drop_unblinding_procedure"],
+        ["name_variants:pi", "gcp_without_expiry:coordinator"],
+        under_ind=False,
+        records=True,
+    ),
+    _spec(
+        "dev-19",
+        "dev",
+        119,
+        "florence",
+        "IND binder: an unapproved advertisement, a sample label without the caution statement, no emergency "
+        "unblinding procedure, the PI's EDC access ahead of training, and a sub-investigator license lapsing soon.",
+        [
+            "advertisement_unapproved",
+            "label_without_caution",
+            "drop_unblinding_procedure",
+            "system_access_before_training:pi",
+            "license_expiring:subi",
+        ],
+        ["roster_superseded", "unlisted_staff_documents"],
+        records=True,
     ),
     _spec(
         "hold-01",
@@ -419,7 +488,7 @@ def make(spec: BinderSpec) -> tuple[Truth, World]:
         raise ValueError(f"{spec.id}: unknown defects or traps {sorted(unknown)}")
     if overlaps := lint([*spec.defects, *spec.traps]):
         raise ValueError(f"{spec.id}: defects overlap: {overlaps}")
-    world = generate(spec.seed, under_ind=spec.under_ind)
+    world = generate(spec.seed, under_ind=spec.under_ind, records=spec.records)
     if problems := clean_world_violations(world):
         raise ValueError(f"{spec.id}: clean world breaks invariants: {problems}")
     bench = Bench(world=world, docs=[], layout=spec.layout)
@@ -438,6 +507,8 @@ def make(spec: BinderSpec) -> tuple[Truth, World]:
         if name in DEFECTS:
             expected[i] += DEFECTS[name](bench, target)
     paths = [d.path for d in bench.docs]
+    if spec.records and (problems := start_up_violations(bench.docs, world)):
+        raise ValueError(f"{spec.id}: start-up records contradict the staff: {problems}")
     if problems := violations(bench.docs, world.as_of):
         raise ValueError(f"{spec.id}: impossible timeline: {problems}")
     if len(paths) != len(set(paths)):

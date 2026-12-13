@@ -71,7 +71,7 @@ CLAIMS: dict[str, tuple[str, ...]] = {
     "staff_name_mismatch": ("name.{t}", "training.{t}"),
     "staff_name_variants": ("name.{t}",),
     "name_variants": ("name.{t}", "cv.{t}.name", "license.{t}.name"),
-    "departed_staff": ("doa.end.{t}", "gcp.{t}"),
+    "departed_staff": ("doa.end.{t}", "gcp.{t}", "systrain.{t}"),
     "unlisted_staff_documents": ("archive",),
     "drop_lab_certificates": ("labcert.{t}",),
     "lab_certificate_expired": ("labcert.{t}",),
@@ -94,6 +94,19 @@ CLAIMS: dict[str, tuple[str, ...]] = {
     "calibration_overdue": ("cal.{t}",),
     "calibration_due_soon": ("cal.{t}",),
     "calibration_wrong_asset": ("cal.{t}",),
+    "roster_too_few_members": ("irb.roster",),
+    "roster_no_nonscientist": ("irb.roster",),
+    "roster_no_unaffiliated": ("irb.roster",),
+    "roster_superseded": ("irb.roster",),
+    "advertisement_unapproved": ("ad",),
+    "advertisement_revised": ("ad",),
+    "drop_cta": ("cta",),
+    "cta_unsigned": ("cta",),
+    "cta_draft_copy": ("cta",),
+    "drop_unblinding_procedure": ("unblinding",),
+    "drop_system_training": ("systrain.{t}",),
+    "system_access_before_training": ("systrain.{t}",),
+    "label_without_caution": ("label",),
 }
 
 

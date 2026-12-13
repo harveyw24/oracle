@@ -61,8 +61,8 @@ def test_binder_places_pi_requirements_on_records_and_lists_them_all_on_the_card
     pi = next(n for n in board["nodes"] if n["kind"] == "card" and n["sub"] == "Principal Investigator")
     concerning = [c for c in board["chips"] if pi["id"] in c["nodes"]]
     assert {c["scope"] for c in concerning} == {"record", "person", "relation"}
-    assert len(concerning) == 19
-    assert len({c["id"] for c in concerning}) == 19
+    assert len(concerning) == 21
+    assert len({c["id"] for c in concerning}) == 21
     expired = next(c for c in concerning if c["req"] == "license.expired")
     assert nodes[expired["home"]]["label"] == "Medical license"
     assert expired["status"] == "violated"

@@ -23,10 +23,13 @@ from oracle.documents import (
     IrbDetermination,
     IrbLetter,
     IrbReview,
+    MonitoringReport,
     Other,
     Protocol,
     ProtocolSignaturePage,
     Role,
+    ShipmentRecord,
+    SystemTrainingLog,
     TrainingLog,
 )
 from oracle.extract import read_pdf
@@ -34,7 +37,7 @@ from oracle.synth.world import CLIA_STATE_CODES, GCP_YEARS, World
 
 CLEAN_MARGIN = timedelta(days=90)
 
-FUTURE_FIELDS = {"expiration_date", "next_due_date", "end_date"}
+FUTURE_FIELDS = {"expiration_date", "next_due_date", "end_date", "coverage_end", "expiry_date"}
 INTERVALS = [
     ("effective_date", "expiration_date"),
     ("issue_date", "expiration_date"),
@@ -42,6 +45,9 @@ INTERVALS = [
     ("approval_date", "expiration_date"),
     ("calibration_date", "next_due_date"),
     ("start_date", "end_date"),
+    ("coverage_start", "coverage_end"),
+    ("ship_date", "received_date"),
+    ("received_date", "may_proceed_date"),
 ]
 
 
@@ -215,6 +221,115 @@ def clean_world_violations(w: World) -> list[str]:
     local_tests = set(w.protocol_tests["local"]), set(w.protocol_tests["central"])
     for lab, tests in zip(w.labs, local_tests, strict=True):
         need(tests <= set(lab.analytes), f"{lab.name} ranges omit {sorted(tests - set(lab.analytes))}")
+    if w.records:
+        found += start_up_world_violations(w)
+    return found
+
+
+def start_up_world_violations(w: World) -> list[str]:
+    """Chronology of the start-up records, stated from the manifest and independent of any check."""
+    found = []
+
+    def need(ok: bool, message: str) -> None:
+        if not ok:
+            found.append(message)
+
+    plan, mail = w.records, w.correspondence
+    initial = w.approval(IrbReview.INITIAL).letter_date
+    first_protocol, current_protocol = w.protocol_versions[0][1], w.protocol_versions[-1][1]
+    horizon = w.activation_date + CLEAN_MARGIN
+    voting = [m for m in plan.irb_members if m.voting]
+    need(len(voting) >= 5, "IRB roster has fewer than five voting members")
+    need(
+        any(m.scientific for m in voting) and any(not m.scientific for m in voting),
+        "IRB roster lacks a scientist or a nonscientist",
+    )
+    need(any(not m.affiliated for m in voting), "IRB roster has no member unaffiliated with the institution")
+    need(plan.roster_effective <= initial, "IRB roster took effect after the first approval")
+    need(
+        mail["cda_signed"] < plan.site_selection_visit < mail["welcome_letter"], "site selection visit is out of order"
+    )
+    need(
+        plan.site_selection_visit < plan.site_selection_report <= plan.budget_date < plan.cta_executed,
+        "selection report, budget and agreement are out of order",
+    )
+    need(
+        mail["welcome_letter"] <= plan.cta_executed < w.siv_date,
+        "agreement was executed outside the window between welcome letter and SIV",
+    )
+    need(plan.service_agreement < initial, "IRB services agreement is dated after the first approval")
+    need(w.siv_date <= plan.initiation_report <= w.as_of, "initiation report is out of order")
+    need(
+        plan.insurance_start <= plan.ip_ship_date and plan.insurance_issued <= w.as_of,
+        "insurance does not cover the first shipment",
+    )
+    need(plan.insurance_end > horizon, "insurance lapses near activation")
+    for name in (
+        "ad_version_date",
+        "material_date",
+        "pharmacy_manual_date",
+        "label_date",
+        "unblinding_date",
+        "system_manual_date",
+    ):
+        need(getattr(plan, name) < initial, f"{name} is after the first IRB approval")
+    need(current_protocol < plan.crf_date <= w.as_of, "sample CRF predates the protocol version it matches")
+    need(
+        plan.ind_received + timedelta(days=30) == plan.ind_may_proceed < first_protocol,
+        "IND is not in effect before the first protocol",
+    )
+    need(plan.ind_received < plan.ind_letter < plan.ind_may_proceed, "IND acknowledgment dates are out of order")
+    for name in ("materials_ship_date", "ip_ship_date"):
+        shipped = getattr(plan, name)
+        need(
+            max(w.siv_date, plan.cta_executed, w.form1572_signed) <= shipped < w.as_of,
+            f"{name} is before the agreement, 1572 or SIV",
+        )
+    need(
+        plan.coa_release < plan.ip_ship_date and plan.lot_expiry > horizon,
+        "certificate of analysis dates are out of order",
+    )
+    return found
+
+
+def start_up_violations(documents: list[Document], world: World) -> list[str]:
+    """Staff-dependent facts of the start-up records, checked after the world's defects have been applied."""
+    found = []
+    held = {person_key(p.name): p for p in world.people}
+    for doc in documents:
+        f = doc.facts
+        if isinstance(f, ShipmentRecord) and f.received_date:
+            task = "M" if f.kind == "investigational_product" else "I"
+            if person_key(f.received_by or "") not in {
+                person_key(p.name) for p in world.on_duty(f.received_date, task)
+            }:
+                found.append(
+                    f"{doc.path}: received by {f.received_by}, who did not hold task {task} on {f.received_date}"
+                )
+        if isinstance(f, ShipmentRecord) and not f.received_date:
+            found.append(f"{doc.path}: nobody was delegated to receive the shipment before the audit")
+        if isinstance(f, MonitoringReport) and f.kind == "initiation":
+            attended = {person_key(n) for n in f.attendees}
+            trained = {
+                person_key(row.name or "")
+                for d in documents
+                if isinstance(d.facts, TrainingLog)
+                for row in d.facts.entries
+                if row.training_date == f.visit_date
+            }
+            if trained - attended:
+                found.append(
+                    f"{doc.path}: trained at the SIV but absent from its attendee list: {sorted(trained - attended)}"
+                )
+        if isinstance(f, SystemTrainingLog):
+            manual = world.records.system_manual_date
+            for row in f.entries:
+                if row.training_date and row.training_date < manual:
+                    found.append(
+                        f"{doc.path}: {row.name} trained on {row.training_date}, before the manual of {manual}"
+                    )
+                if person_key(row.name or "") not in held:
+                    found.append(f"{doc.path}: {row.name} is not on the staff")
     return found
 
 

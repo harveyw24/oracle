@@ -22,6 +22,9 @@ from oracle.clia import key as clia_key
 from oracle.context import AuditContext, months_before
 from oracle.documents import (
     INVESTIGATOR_TASKS,
+    SYSTEM_TASKS,
+    Advertisement,
+    Agreement,
     ConsentForm,
     CurriculumVitae,
     DelegationLog,
@@ -31,16 +34,20 @@ from oracle.documents import (
     Form1572,
     GcpCertificate,
     InvestigatorBrochure,
+    IpLabel,
     IrbDetermination,
     IrbLetter,
     IrbReview,
+    IrbRoster,
     LabCertificate,
     LabNormalRanges,
     MedicalLicense,
     Protocol,
     ProtocolSignaturePage,
     Role,
+    SystemTrainingLog,
     TrainingLog,
+    UnblindingProcedure,
 )
 from oracle.synth.world import Person, World
 
@@ -250,4 +257,39 @@ def expected_findings(world: World, documents: list[Document], ctx: AuditContext
     for cal in calibrations:
         if cal.asset_id not in inventoried:
             flag("equipment.id_mismatch", f"equipment:{cal.asset_id}")
+
+    if w.records:
+        rosters = sorted(of(IrbRoster), key=lambda f: f.effective_date)
+        if rosters:
+            voting = [m for m in rosters[-1].members if m.voting is not False]
+            if (
+                len(voting) < 5
+                or not any(m.scientific is True for m in voting)
+                or not any(m.scientific is False for m in voting)
+                or not any(m.affiliated is False for m in voting)
+            ):
+                flag("irb.composition_invalid")
+        if any(not f.irb_approval_stamp_date or f.irb_approval_stamp_date < f.version_date for f in of(Advertisement)):
+            flag("advertisement.not_irb_approved")
+        ctas = [f for f in of(Agreement) if f.kind == "clinical_trial_agreement"]
+        if not ctas:
+            flag("agreement.cta_missing")
+        elif not any(f.institution_signature.signed and f.counterparty_signature.signed for f in ctas):
+            flag("agreement.cta_not_executed")
+        if "blind" in w.title.lower() and not of(UnblindingProcedure):
+            flag("blinding.emergency_procedure_missing")
+        rows = [row for log in of(SystemTrainingLog) for row in log.entries]
+        for p in w.people:
+            if p.delegation_end and p.delegation_end < ctx.activation_date:
+                continue
+            for system, codes in SYSTEM_TASKS.items():
+                if not set(codes) & set(p.tasks):
+                    continue
+                mine = [r for r in rows if r.system == system and person_key(r.name) == person_key(p.name)]
+                if not mine:
+                    flag("training.system_missing", who(p))
+                elif any(r.access_granted_date < r.training_date for r in mine):
+                    flag("training.system_after_access", who(p))
+        if ind and any(not f.caution_statement for f in of(IpLabel)):
+            flag("ip_label.caution_statement_missing")
     return found

@@ -19,6 +19,8 @@ from oracle.binder import lab_key, person_key, version_key, version_text
 from oracle.clia import NONWAIVED, key
 from oracle.documents import (
     Address,
+    Advertisement,
+    Agreement,
     ConsentForm,
     CurriculumVitae,
     DelegationLog,
@@ -29,9 +31,11 @@ from oracle.documents import (
     Form1572,
     GcpCertificate,
     InvestigatorBrochure,
+    IpLabel,
     IrbDetermination,
     IrbLetter,
     IrbReview,
+    IrbRoster,
     LabCertificate,
     LabNormalRanges,
     MedicalLicense,
@@ -39,7 +43,9 @@ from oracle.documents import (
     ProtocolSignaturePage,
     Role,
     Signature,
+    SystemTrainingLog,
     TrainingLog,
+    UnblindingProcedure,
 )
 from oracle.synth.build import signed
 from oracle.synth.layouts import LAYOUTS
@@ -956,3 +962,112 @@ def pi_change_paperwork(b: Bench, _: str) -> list[Expected]:
     new = b.world.pi
     b.drop(FinancialDisclosure, is_person(new))
     return expect("financial_disclosure.missing", subject(new))
+
+
+# Start-up records
+
+
+def _active(b: Bench, target: str) -> Person:
+    """The current holder of a role: a replaced principal investigator or a departed pharmacist no longer counts."""
+    role = Role.PRINCIPAL_INVESTIGATOR if target == "pi" else Role(target)
+    return next(p for p in b.world.people if p.role == role and p.delegation_end is None)
+
+
+@defect
+def roster_too_few_members(b: Bench, _: str) -> list[Expected]:
+    roster = b.one(IrbRoster)
+    roster.members = [m for m in roster.members if m.voting][:4]
+    return expect("irb.composition_invalid")
+
+
+@defect
+def roster_no_nonscientist(b: Bench, _: str) -> list[Expected]:
+    roster = b.one(IrbRoster)
+    roster.members = [m for m in roster.members if m.scientific]
+    return expect("irb.composition_invalid")
+
+
+@defect
+def roster_no_unaffiliated(b: Bench, _: str) -> list[Expected]:
+    for member in b.one(IrbRoster).members:
+        member.affiliated = True
+    return expect("irb.composition_invalid")
+
+
+@defect
+def advertisement_unapproved(b: Bench, _: str) -> list[Expected]:
+    b.one(Advertisement).irb_approval_stamp_date = None
+    return expect("advertisement.not_irb_approved")
+
+
+@defect
+def advertisement_revised(b: Bench, _: str) -> list[Expected]:
+    """The IRB approved version 1.0; the file holds a later revision that carries the old stamp."""
+    ad = b.one(Advertisement)
+    ad.version, ad.version_date = "1.1", ad.irb_approval_stamp_date + timedelta(days=20)
+    return expect("advertisement.not_irb_approved")
+
+
+@defect
+def drop_cta(b: Bench, _: str) -> list[Expected]:
+    b.drop(Agreement, lambda f: f.kind == "clinical_trial_agreement")
+    return expect("agreement.cta_missing")
+
+
+@defect
+def cta_unsigned(b: Bench, _: str) -> list[Expected]:
+    """The site signed; the sponsor's countersignature is still outstanding."""
+    cta = b.one(Agreement, lambda f: f.kind == "clinical_trial_agreement")
+    cta.counterparty_signature = Signature(signed=False)
+    return expect("agreement.cta_not_executed")
+
+
+@defect
+def drop_unblinding_procedure(b: Bench, _: str) -> list[Expected]:
+    b.drop(UnblindingProcedure)
+    return expect("blinding.emergency_procedure_missing")
+
+
+@defect
+def drop_system_training(b: Bench, target: str) -> list[Expected]:
+    p = _active(b, target)
+    log = b.one(SystemTrainingLog)
+    log.entries = [e for e in log.entries if person_key(e.name) != person_key(p.name)]
+    return expect("training.system_missing", subject(p))
+
+
+@defect
+def system_access_before_training(b: Bench, target: str) -> list[Expected]:
+    """The account was opened three days before the user trained."""
+    p = _active(b, target)
+    mine = [e for e in b.one(SystemTrainingLog).entries if person_key(e.name) == person_key(p.name)]
+    for entry in mine:
+        entry.access_granted_date = entry.training_date - timedelta(days=3)
+    return expect("training.system_after_access", subject(p))
+
+
+@defect
+def label_without_caution(b: Bench, _: str) -> list[Expected]:
+    assert b.world.ind_number, "the caution statement is required for IND studies only"
+    b.one(IpLabel).caution_statement = False
+    return expect("ip_label.caution_statement_missing")
+
+
+@trap
+def cta_draft_copy(b: Bench, _: str) -> None:
+    final = next(d for d in b.all(Agreement, lambda f: f.kind == "clinical_trial_agreement"))
+    draft = final.facts.model_copy(deep=True)
+    draft.institution_signature, draft.counterparty_signature = Signature(signed=False), Signature(signed=False)
+    stem = PurePosixPath(final.path)
+    b.docs.append(Document(path=str(stem.with_name("Clinical_Trial_Agreement_DRAFT_redline.pdf")), facts=draft))
+
+
+@trap
+def roster_superseded(b: Bench, _: str) -> None:
+    """Last year's roster, with a board too small to qualify, filed beside the current one."""
+    current = b.all(IrbRoster)[0]
+    old = current.facts.model_copy(deep=True)
+    old.effective_date = current.facts.effective_date - timedelta(days=400)
+    old.members = [m for m in old.members if m.voting][:4]
+    stem = PurePosixPath(current.path)
+    b.docs.append(Document(path=str(stem.with_name("IRB_Membership_Roster_prior.pdf")), facts=old))

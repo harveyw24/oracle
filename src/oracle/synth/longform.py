@@ -662,7 +662,10 @@ def _welcome_letter(r: Renderer) -> list:
         f"to enroll adults with {w.indication} under protocol {w.protocol_number}.",
         f"{w.sponsor} will schedule a site initiation visit with your team. Before enrollment can begin, the "
         "sponsor reviews the regulatory binder and issues a written site activation notice. Study drug and "
-        "laboratory kits are shipped only after that notice.",
+        + (
+            "laboratory kits are shipped after the site initiation visit and held in quarantine until that notice.",
+            "laboratory kits are shipped only after that notice.",
+        )[not w.records],
         f"Your clinical research associate, {w.sponsor_contacts['clinical_research_associate']}, is your day-to-day "
         "contact for regulatory documents, training and monitoring visits.",
     )

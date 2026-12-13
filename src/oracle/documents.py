@@ -29,6 +29,22 @@ class DocType(StrEnum):
     EQUIPMENT_INVENTORY = "equipment_inventory"
     EQUIPMENT_CALIBRATION = "equipment_calibration"
     SPONSOR_REQUIREMENTS = "sponsor_requirements"
+    IRB_ROSTER = "irb_roster"
+    DATA_TOOL_SAMPLE = "data_tool_sample"
+    PARTICIPANT_MATERIAL = "participant_material"
+    ADVERTISEMENT = "advertisement"
+    FINANCIAL_ARRANGEMENT = "financial_arrangement"
+    INSURANCE_STATEMENT = "insurance_statement"
+    AGREEMENT = "agreement"
+    IP_HANDLING_INSTRUCTIONS = "ip_handling_instructions"
+    SHIPMENT_RECORD = "shipment_record"
+    UNBLINDING_PROCEDURE = "unblinding_procedure"
+    SYSTEM_MANUAL = "system_manual"
+    SYSTEM_TRAINING_LOG = "system_training_log"
+    MONITORING_REPORT = "monitoring_report"
+    IP_LABEL = "ip_label"
+    IND_ACKNOWLEDGMENT = "ind_acknowledgment"
+    CERTIFICATE_OF_ANALYSIS = "certificate_of_analysis"
     OTHER = "other"
 
 
@@ -61,6 +77,7 @@ TASKS = {
     "O": "Specimen shipping",
 }
 INVESTIGATOR_TASKS = {"D", "E"}
+SYSTEM_TASKS = {"IRT": ("N",), "EDC": ("G", "H")}
 
 
 class EquipmentKind(StrEnum):
@@ -302,6 +319,180 @@ class SponsorRequirements(BaseModel):
     )
 
 
+class IrbMember(BaseModel):
+    name: str | None = None
+    degrees: str | None = None
+    capacity: str | None = Field(None, description="Representative capacity, e.g. Chair, Physician, Community member")
+    scientific: bool | None = Field(
+        None, description="True if the member's primary concerns are scientific, False if nonscientific"
+    )
+    affiliated: bool | None = Field(None, description="True if affiliated with the IRB's institution")
+    voting: bool | None = Field(None, description="True for a voting member, False for an alternate")
+
+
+class IrbRoster(BaseModel):
+    doc_type: Literal[DocType.IRB_ROSTER] = DocType.IRB_ROSTER
+    irb_name: str | None = None
+    effective_date: date | None = None
+    members: list[IrbMember] = Field(default_factory=list)
+
+
+class DataToolSample(BaseModel):
+    doc_type: Literal[DocType.DATA_TOOL_SAMPLE] = DocType.DATA_TOOL_SAMPLE
+    protocol_number: str | None = None
+    tool_kind: str | None = Field(None, description="Case report form, participant diary or questionnaire")
+    protocol_version: str | None = None
+    version: str | None = None
+    version_date: date | None = None
+    forms: list[str] = Field(default_factory=list)
+
+
+class ParticipantMaterial(BaseModel):
+    doc_type: Literal[DocType.PARTICIPANT_MATERIAL] = DocType.PARTICIPANT_MATERIAL
+    protocol_number: str | None = None
+    title: str | None = None
+    version: str | None = None
+    version_date: date | None = None
+    irb_approval_stamp_date: date | None = None
+
+
+class Advertisement(BaseModel):
+    doc_type: Literal[DocType.ADVERTISEMENT] = DocType.ADVERTISEMENT
+    protocol_number: str | None = None
+    medium: str | None = Field(None, description="Flyer, web posting or radio script")
+    version: str | None = None
+    version_date: date | None = None
+    irb_approval_stamp_date: date | None = Field(
+        None, description="Date of the IRB approval stamp printed on the advertisement, if any"
+    )
+
+
+class FinancialArrangement(BaseModel):
+    doc_type: Literal[DocType.FINANCIAL_ARRANGEMENT] = DocType.FINANCIAL_ARRANGEMENT
+    protocol_number: str | None = None
+    sponsor: str | None = None
+    institution: str | None = None
+    budget_date: date | None = None
+    per_participant_usd: int | None = None
+    startup_fee_usd: int | None = None
+    payment_terms: str | None = None
+
+
+class InsuranceStatement(BaseModel):
+    doc_type: Literal[DocType.INSURANCE_STATEMENT] = DocType.INSURANCE_STATEMENT
+    protocol_number: str | None = None
+    insured: str | None = None
+    insurer: str | None = None
+    policy_number: str | None = None
+    issued_date: date | None = None
+    coverage_start: date | None = None
+    coverage_end: date | None = None
+    per_occurrence_limit_usd: int | None = None
+
+
+class Agreement(BaseModel):
+    doc_type: Literal[DocType.AGREEMENT] = DocType.AGREEMENT
+    kind: Literal["clinical_trial_agreement", "service_provider_agreement"] | None = None
+    title: str | None = None
+    protocol_number: str | None = None
+    parties: list[str] = Field(default_factory=list)
+    effective_date: date | None = None
+    institution_signature: Signature | None = None
+    counterparty_signature: Signature | None = None
+
+
+class IpHandlingInstructions(BaseModel):
+    doc_type: Literal[DocType.IP_HANDLING_INSTRUCTIONS] = DocType.IP_HANDLING_INSTRUCTIONS
+    protocol_number: str | None = None
+    version: str | None = None
+    version_date: date | None = None
+    storage: str | None = Field(None, description="Storage condition as written, e.g. 2-8 C refrigerated")
+
+
+class ShipmentLine(BaseModel):
+    item: str | None = None
+    lot: str | None = None
+    quantity: int | None = None
+    expiry_date: date | None = None
+
+
+class ShipmentRecord(BaseModel):
+    doc_type: Literal[DocType.SHIPMENT_RECORD] = DocType.SHIPMENT_RECORD
+    kind: Literal["investigational_product", "trial_materials"] | None = None
+    protocol_number: str | None = None
+    shipment_id: str | None = None
+    carrier: str | None = None
+    ship_date: date | None = None
+    received_date: date | None = None
+    received_by: str | None = None
+    temperature_within_range: bool | None = None
+    lines: list[ShipmentLine] = Field(default_factory=list)
+
+
+class UnblindingProcedure(BaseModel):
+    doc_type: Literal[DocType.UNBLINDING_PROCEDURE] = DocType.UNBLINDING_PROCEDURE
+    protocol_number: str | None = None
+    version: str | None = None
+    version_date: date | None = None
+    method: str | None = None
+    emergency_phone: str | None = None
+
+
+class SystemManual(BaseModel):
+    doc_type: Literal[DocType.SYSTEM_MANUAL] = DocType.SYSTEM_MANUAL
+    protocol_number: str | None = None
+    system: Literal["IRT", "EDC"] | None = None
+    version: str | None = None
+    version_date: date | None = None
+
+
+class SystemTrainingEntry(BaseModel):
+    name: str | None = None
+    system: Literal["IRT", "EDC"] | None = None
+    training_date: date | None = None
+    access_granted_date: date | None = None
+
+
+class SystemTrainingLog(BaseModel):
+    doc_type: Literal[DocType.SYSTEM_TRAINING_LOG] = DocType.SYSTEM_TRAINING_LOG
+    protocol_number: str | None = None
+    entries: list[SystemTrainingEntry] = Field(default_factory=list)
+
+
+class MonitoringReport(BaseModel):
+    doc_type: Literal[DocType.MONITORING_REPORT] = DocType.MONITORING_REPORT
+    kind: Literal["site_selection", "initiation"] | None = None
+    protocol_number: str | None = None
+    visit_date: date | None = None
+    report_date: date | None = None
+    monitor: str | None = None
+    attendees: list[str] = Field(default_factory=list)
+
+
+class IpLabel(BaseModel):
+    doc_type: Literal[DocType.IP_LABEL] = DocType.IP_LABEL
+    protocol_number: str | None = None
+    version_date: date | None = None
+    caution_statement: bool | None = Field(
+        None, description="True if the label prints the federal investigational-use caution statement"
+    )
+
+
+class IndAcknowledgment(BaseModel):
+    doc_type: Literal[DocType.IND_ACKNOWLEDGMENT] = DocType.IND_ACKNOWLEDGMENT
+    ind_number: str | None = None
+    received_date: date | None = None
+    letter_date: date | None = None
+    may_proceed_date: date | None = None
+
+
+class CertificateOfAnalysis(BaseModel):
+    doc_type: Literal[DocType.CERTIFICATE_OF_ANALYSIS] = DocType.CERTIFICATE_OF_ANALYSIS
+    lot: str | None = None
+    release_date: date | None = None
+    expiry_date: date | None = None
+
+
 class Other(BaseModel):
     doc_type: Literal[DocType.OTHER] = DocType.OTHER
     description: str | None = None
@@ -325,9 +516,44 @@ Facts = Annotated[
     | EquipmentInventory
     | EquipmentCalibration
     | SponsorRequirements
+    | IrbRoster
+    | DataToolSample
+    | ParticipantMaterial
+    | Advertisement
+    | FinancialArrangement
+    | InsuranceStatement
+    | Agreement
+    | IpHandlingInstructions
+    | ShipmentRecord
+    | UnblindingProcedure
+    | SystemManual
+    | SystemTrainingLog
+    | MonitoringReport
+    | IpLabel
+    | IndAcknowledgment
+    | CertificateOfAnalysis
     | Other,
     Field(discriminator="doc_type"),
 ]
+
+START_UP_RECORDS = (
+    IrbRoster,
+    DataToolSample,
+    ParticipantMaterial,
+    Advertisement,
+    FinancialArrangement,
+    InsuranceStatement,
+    Agreement,
+    IpHandlingInstructions,
+    ShipmentRecord,
+    UnblindingProcedure,
+    SystemManual,
+    SystemTrainingLog,
+    MonitoringReport,
+    IpLabel,
+    IndAcknowledgment,
+    CertificateOfAnalysis,
+)
 
 FACT_MODELS: dict[DocType, type[BaseModel]] = {
     model.model_fields["doc_type"].default: model for model in Facts.__origin__.__args__

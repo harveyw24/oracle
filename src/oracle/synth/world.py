@@ -10,7 +10,7 @@ from datetime import date, timedelta
 from faker import Faker
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from oracle.documents import Address, EquipmentKind, IrbDetermination, IrbReview, Role
+from oracle.documents import Address, EquipmentKind, IrbDetermination, IrbMember, IrbReview, Role
 
 SITE_CITIES = [
     ("Boston", "MA", "02114"),
@@ -237,6 +237,50 @@ class Approval(BaseModel):
         return self.determination == IrbDetermination.APPROVED
 
 
+INSURERS = ["Hartwell Specialty Insurance", "Lakeshore Life Sciences Underwriters", "Orchard Mutual Clinical Risk"]
+CARRIERS = ["FedEx Priority Overnight", "World Courier", "Marken Clinical Logistics"]
+ADVERTISEMENT_MEDIA = ["Flyer", "Web posting", "Radio script"]
+
+
+class RecordsPlan(BaseModel):
+    """Dates and identifiers of the start-up records. Anything that depends on the staff is derived when built."""
+
+    irb_members: list[IrbMember]
+    roster_effective: date
+    site_selection_visit: date
+    site_selection_report: date
+    initiation_report: date
+    ind_received: date
+    ind_letter: date
+    ind_may_proceed: date
+    service_agreement: date
+    cta_executed: date
+    budget_date: date
+    per_participant_usd: int
+    startup_fee_usd: int
+    insurer: str
+    policy_number: str
+    insurance_issued: date
+    insurance_start: date
+    insurance_end: date
+    insurance_limit_usd: int
+    ad_medium: str
+    ad_version_date: date
+    material_date: date
+    crf_date: date
+    crf_protocol_version: str
+    pharmacy_manual_date: date
+    label_date: date
+    unblinding_date: date
+    system_manual_date: date
+    materials_ship_date: date
+    ip_ship_date: date
+    carrier: str
+    lot: str
+    lot_expiry: date
+    coa_release: date
+
+
 class World(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
@@ -280,6 +324,7 @@ class World(BaseModel):
     date_style: str
     planned_enrollment: int
     study_phone: str
+    records: RecordsPlan | None = Field(None, exclude_if=lambda value: value is None)
     faker: Faker | None = Field(None, exclude=True, repr=False)
 
     @property
@@ -347,7 +392,89 @@ def version_on(versions: list[tuple[str, date]], day: date) -> str:
     return [v for v, issued in versions if issued <= day][-1]
 
 
-def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) -> World:
+def records_plan(
+    seed: int,
+    *,
+    as_of: date,
+    siv: date,
+    correspondence: dict[str, date],
+    protocol_versions: list[tuple[str, date]],
+    initial: date,
+) -> RecordsPlan:
+    """A separate random stream, so enabling the records never moves a date the legacy world drew."""
+    rng = random.Random(f"{seed}:records")
+    fake = Faker("en_US")
+    fake.seed_instance(seed + 20_000)
+    ago = lambda day, low, high: day - timedelta(days=rng.randint(low, high))
+    cda, welcome = correspondence["cda_signed"], correspondence["welcome_letter"]
+    ssv = cda + timedelta(days=rng.randint(2, 12))
+    ssv_report = ssv + timedelta(days=rng.randint(3, 10))
+    cta = max(welcome, ssv_report) + timedelta(days=rng.randint(2, 14))
+    ind_received = ago(protocol_versions[0][1], 45, 90)
+    ship = siv + timedelta(days=rng.randint(1, 3))
+    seats = [
+        ("Chair", "MD", True, True),
+        ("Vice Chair", "PhD", True, True),
+        ("Physician", "MD", True, False),
+        ("Physician", "MD", True, True),
+        ("Pharmacist", "PharmD", True, True),
+        ("Nurse", "RN", True, False),
+        ("Community member", "", False, False),
+        ("Attorney", "JD", False, False),
+        ("Chaplain", "MDiv", False, True),
+        ("Alternate physician", "MD", True, True),
+    ]
+    members = [
+        IrbMember(
+            name=f"{fake.first_name()} {fake.last_name()}",
+            degrees=degrees or None,
+            capacity=capacity,
+            scientific=scientific,
+            affiliated=affiliated,
+            voting=not capacity.startswith("Alternate"),
+        )
+        for capacity, degrees, scientific, affiliated in seats
+    ]
+    insurance_start = ago(initial, 30, 60)
+    return RecordsPlan(
+        irb_members=members,
+        roster_effective=ago(initial, 20, 120),
+        site_selection_visit=ssv,
+        site_selection_report=ssv_report,
+        initiation_report=min(siv + timedelta(days=rng.randint(2, 4)), as_of),
+        ind_received=ind_received,
+        ind_letter=ind_received + timedelta(days=rng.randint(7, 14)),
+        ind_may_proceed=ind_received + timedelta(days=30),
+        service_agreement=ago(initial, 20, 50),
+        cta_executed=cta,
+        budget_date=ago(cta, 3, 12) if ago(cta, 3, 12) > ssv_report else ssv_report + timedelta(days=1),
+        per_participant_usd=rng.choice([6200, 7800, 9400, 11500]),
+        startup_fee_usd=rng.choice([4500, 6000, 7500]),
+        insurer=rng.choice(INSURERS),
+        policy_number=f"POL-{rng.randint(1000000, 9999999)}",
+        insurance_issued=cta,
+        insurance_start=insurance_start,
+        insurance_end=max(insurance_start + timedelta(days=730), as_of + timedelta(days=540)),
+        insurance_limit_usd=rng.choice([5_000_000, 10_000_000]),
+        ad_medium=rng.choice(ADVERTISEMENT_MEDIA),
+        ad_version_date=ago(initial, 10, 25),
+        material_date=ago(initial, 8, 20),
+        crf_date=protocol_versions[-1][1] + timedelta(days=rng.randint(1, 10)),
+        crf_protocol_version=protocol_versions[-1][0],
+        pharmacy_manual_date=ago(initial, 5, 15),
+        label_date=ago(initial, 10, 20),
+        unblinding_date=ago(initial, 5, 15),
+        system_manual_date=ago(initial, 10, 40),
+        materials_ship_date=siv + timedelta(days=rng.randint(0, 2)),
+        ip_ship_date=ship,
+        carrier=rng.choice(CARRIERS),
+        lot=f"LOT-{rng.randint(10000, 99999)}",
+        lot_expiry=as_of + timedelta(days=rng.randint(500, 900)),
+        coa_release=ship - timedelta(days=rng.randint(20, 60)),
+    )
+
+
+def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None, records: bool = False) -> World:
     rng = random.Random(seed)
     fake = Faker("en_US")
     fake.seed_instance(seed)
@@ -530,6 +657,16 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         )
     approvals.sort(key=lambda a: a.letter_date)
     v2_signed = min(v2 + timedelta(days=rng_sign), *(a.letter_date for a in approvals if a.protocol_version == "2.0"))
+    plan = None
+    if records:
+        plan = records_plan(
+            seed,
+            as_of=as_of,
+            siv=siv,
+            correspondence=correspondence,
+            protocol_versions=protocol_versions,
+            initial=initial,
+        )
     return World(
         seed=seed,
         as_of=as_of,
@@ -568,6 +705,7 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         correspondence=correspondence,
         sponsor_contacts=sponsor_contacts,
         date_style=rng.choice(["iso", "us", "long", "dmy"]),
+        records=plan,
         planned_enrollment=random.Random(f"{seed}:enrollment").choice([180, 240, 300, 360]),
         study_phone=f"({AREA_CODES[city]}) 555-{random.Random(f'{seed}:phone').randint(1000, 9999)}",
         faker=fake,
