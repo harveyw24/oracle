@@ -6,7 +6,7 @@ from dataclasses import fields as dataclass_fields
 from oracle.context import AuditContext
 from oracle.documents import DocType, Document
 from oracle.findings import CHECKS
-from oracle.graph.contract import Absent, Clause, Compare, Match, Rule, Var
+from oracle.graph.contract import Absent, Clause, Compare, Match, Record, Rule, Var
 from oracle.graph.profiles import PROFILES, TAXONOMY_SOURCE, TAXONOMY_VERSION, TMF_TERMS, requirement_source
 from oracle.graph.projection import project
 from oracle.graph.trace import jsonable
@@ -61,17 +61,16 @@ def render_rule(rule: Rule) -> dict:
 type Sample = list[tuple[list[Document], AuditContext]]
 
 
-def record_kinds(sample: Sample, rules: tuple[Rule, ...]) -> list[dict]:
+def record_kinds(records: list[Record], rules: tuple[Rule, ...]) -> list[dict]:
     """Kinds and fields come from projecting sample binders, plus whatever the rules match on."""
     seen: dict[str, dict[str, dict]] = defaultdict(dict)
     counts: dict[str, int] = defaultdict(int)
-    for documents, context in sample:
-        for record in project(documents, context):
-            counts[record.kind] += 1
-            for name, value in record.fields.items():
-                entry = seen[record.kind].setdefault(name, {"types": set(), "count": 0, "example": jsonable(value)})
-                entry["types"].add(type(value).__name__)
-                entry["count"] += 1
+    for record in records:
+        counts[record.kind] += 1
+        for name, value in record.fields.items():
+            entry = seen[record.kind].setdefault(name, {"types": set(), "count": 0, "example": jsonable(value)})
+            entry["types"].add(type(value).__name__)
+            entry["count"] += 1
     for rule in rules:
         for match in clause_matches(rule.clauses):
             seen[match.kind]
@@ -108,6 +107,7 @@ def document_terms() -> list[dict]:
 
 
 def ontology(sample: Sample) -> dict:
+    records = [record for documents, context in sample for record in project(documents, context)]
     return {
         "taxonomy": {"version": TAXONOMY_VERSION, "source": TAXONOMY_SOURCE},
         "document_types": document_terms(),
@@ -117,7 +117,7 @@ def ontology(sample: Sample) -> dict:
                 "version": profile.version,
                 "description": profile.description,
                 "under_ind": profile.under_ind,
-                "records": record_kinds(sample, profile.rules),
+                "records": record_kinds(records, profile.rules),
                 "rules": [render_rule(rule) for rule in profile.rules],
             }
             for profile in PROFILES.values()

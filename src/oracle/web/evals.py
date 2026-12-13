@@ -7,12 +7,13 @@ has one number per metric.
 import json
 from hashlib import sha256
 from pathlib import Path
+from stat import S_ISDIR
 
 from oracle.agents import AGENTS, PRODUCTION, parse_spec
 from oracle.calibrate import extraction_record, f_beta, headline, load_adjudications
 from oracle.llm import codex_usd
 from oracle.synth import freeze
-from oracle.synth.dataset import binder_dirs, load_truth
+from oracle.synth.dataset import Truth, binder_dirs, load_truth
 from oracle.web.runs import arm_identity, child, current_binders, is_legacy, read_object
 
 METRICS = (
@@ -61,16 +62,15 @@ def arm_key(model: str, identity: dict) -> tuple[str, str, str]:
     return model.split("@")[0], f"{harness} · {model_name(model)}", harness
 
 
-def binder_totals(arm: Path, model: str, binder: str, split: str) -> tuple[float | None, float]:
+def binder_totals(model: str, binder: str, split: str, session: dict) -> tuple[float | None, float]:
     """Agent cost and latency count a full extraction even when the session read it from the cache. With no known
     full price the cost is unknown, since a partly cached session paid only part of it."""
     parsed = parse_spec(model)
     backend = parsed[1].partition("@")[0] if parsed else None
-    session = read_object(arm, f"{binder}.session.json")
     cost, wall = session.get("cost_usd"), session.get("wall_seconds") or 0
     if backend:
         path = extraction_record(split, binder, backend, parsed[0].extraction)
-        record = json.loads(path.read_text()) if path.exists() else {}
+        record = read_object(path.parent, path.name)
         full = session.get("tool_full_usd") or record.get("usd") or session.get("extraction_full_usd")
         if cost is not None:
             cost = None if full is None else cost - (session.get("tool_cost_usd") or 0.0) + full
@@ -82,13 +82,35 @@ def binder_totals(arm: Path, model: str, binder: str, split: str) -> tuple[float
     return cost, wall
 
 
-def session_totals(arm: Path, model: str, binders: list[str], split: str) -> tuple[float | None, float | None]:
-    rows = [binder_totals(arm, model, binder, split) for binder in binders]
+def sum_totals(rows: list[tuple[float | None, float]]) -> tuple[float | None, float]:
     costs = [cost for cost, _ in rows]
     return (None if None in costs else sum(costs)), sum(wall for _, wall in rows)
 
 
-def binder_score(truth, session: dict, judgment: dict, model: str, binder: str, reviewed: dict) -> float | None:
+def session_totals(arm: Path, model: str, binders: list[str], split: str) -> tuple[float | None, float]:
+    return sum_totals([binder_totals(model, b, split, read_object(arm, f"{b}.session.json")) for b in binders])
+
+
+def read_sessions(arm: Path, binders: list[str]) -> tuple[str, dict[str, dict]] | None:
+    digest = sha256()
+    sessions = {}
+    for binder in sorted(binders):
+        path = child(arm, f"{binder}.session.json")
+        if path is None:
+            return None
+        try:
+            payload = path.read_bytes()
+            session = json.loads(payload)
+        except OSError, ValueError:
+            return None
+        if not isinstance(session, dict):
+            return None
+        digest.update(payload)
+        sessions[binder] = session
+    return digest.hexdigest(), sessions
+
+
+def binder_score(truth: Truth, session: dict, judgment: dict, model: str, binder: str, reviewed: dict) -> float | None:
     """The run score formula on one binder; None when the binder has nothing expected."""
     if "expected" not in judgment:
         return None
@@ -104,15 +126,22 @@ def binder_score(truth, session: dict, judgment: dict, model: str, binder: str, 
     return f_beta(precision, credit)
 
 
-def run_cases(arm: Path, model: str, report: dict, split: str, dirs: dict[str, Path], reviewed: dict) -> list[dict]:
+def run_cases(
+    arm: Path,
+    model: str,
+    report: dict,
+    sessions: dict[str, dict],
+    totals: list[tuple[float | None, float]],
+    truths: dict[str, Truth],
+    reviewed: dict,
+) -> list[dict]:
     cases = []
-    for binder in report["binders"]:
+    for binder, (usd, seconds) in zip(report["binders"], totals, strict=True):
         row = report.get("per_binder", {}).get(binder, {})
-        usd, seconds = binder_totals(arm, model, binder, split)
-        session, judgment = read_object(arm, f"{binder}.session.json"), read_object(arm, f"{binder}.judge.json")
+        judgment = read_object(arm, f"{binder}.judge.json")
         score = (
-            binder_score(load_truth(dirs[binder]), session, judgment, model, binder, reviewed)
-            if binder in dirs
+            binder_score(truths[binder], sessions[binder], judgment, model, binder, reviewed)
+            if binder in truths
             else None
         )
         cases.append(
@@ -130,10 +159,11 @@ def run_cases(arm: Path, model: str, report: dict, split: str, dirs: dict[str, P
     return cases
 
 
-def run_points(path: Path, split: str, current: set[str], dirs: dict[str, Path], reviewed: dict) -> list[dict]:
-    summary, manifest = read_object(path, "summary.json"), read_object(path, "manifest.json")
+def run_points(path: Path, split: str, current: set[str], truths: dict[str, Truth], reviewed: dict) -> list[dict]:
+    manifest = read_object(path, "manifest.json")
     if manifest.get("split") != split:
         return []
+    summary = read_object(path, "summary.json")
     points = []
     for model, report in summary.get("models", {}).items():
         head, binders = report.get("headline", {}), report.get("binders", [])
@@ -143,16 +173,19 @@ def run_points(path: Path, split: str, current: set[str], dirs: dict[str, Path],
         identity = arm_identity(model, manifest)
         if identity["kind"] == "plugin":
             continue
-        usd, seconds = session_totals(arm, model, binders, split)
+        saved = read_sessions(arm, binders)
+        if saved is None:
+            continue
+        digest, sessions = saved
+        totals = [binder_totals(model, b, split, sessions[b]) for b in binders]
+        usd, seconds = sum_totals(totals)
         key, label, harness = arm_key(model, identity)
         found, expected, false_positives = head.get("found"), head.get("expected"), head.get("false_positives") or 0
         points.append(
             {
                 "run": path.name,
                 "judge": summary.get("judge", manifest.get("judge")),
-                "sessions": sha256(
-                    b"".join((arm / f"{b}.session.json").read_bytes() for b in sorted(binders))
-                ).hexdigest(),
+                "sessions": digest,
                 "model": model,
                 "key": key,
                 "label": label,
@@ -160,8 +193,8 @@ def run_points(path: Path, split: str, current: set[str], dirs: dict[str, Path],
                 "kind": identity["kind"],
                 "version": identity["version"],
                 "binders": len(binders),
-                "complete": len(binders) >= len(dirs),
-                "cases": run_cases(arm, model, report, split, dirs, reviewed),
+                "complete": len(binders) >= len(truths),
+                "cases": run_cases(arm, model, report, sessions, totals, truths, reviewed),
                 "dataset": manifest.get("dataset"),
                 "score": head["score"],
                 "weighted_recall": head.get("weighted_recall"),
@@ -216,12 +249,19 @@ def mean(values: list) -> float | None:
 
 
 def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
-    dirs = binder_dirs(data_root, split)
+    truths = {path.name: load_truth(path) for path in binder_dirs(data_root, split)}
     current = current_binders(data_root) or set()
-    folders = sorted((p for p in root.iterdir() if p.is_dir() and not p.is_symlink()), key=lambda p: p.stat().st_mtime)
-    named, reviewed = {d.name: d for d in dirs}, load_adjudications()
+    folders = []
+    for path in root.glob("*"):
+        try:
+            info = path.stat(follow_symlinks=False)
+        except FileNotFoundError:
+            continue
+        if S_ISDIR(info.st_mode):
+            folders.append((info.st_mtime, path))
+    reviewed = load_adjudications()
     points = regrades_resolved(
-        [point for path in folders for point in run_points(path, split, current, named, reviewed)]
+        [point for _, path in sorted(folders) for point in run_points(path, split, current, truths, reviewed)]
     )
     arms: dict[str, dict] = {}
     for point in points:
@@ -257,8 +297,8 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
     baseline = arms.get(BASELINE)
     return {
         "split": split,
-        "binders": len(dirs),
-        "expected": sum(len(load_truth(d).expected) for d in dirs),
+        "binders": len(truths),
+        "expected": sum(len(truth.expected) for truth in truths.values()),
         "dataset": freeze.dataset(data_root),
         "baseline": {"key": BASELINE, "label": baseline["label"], "metrics": baseline["metrics"]} if baseline else None,
         "arms": ranked,

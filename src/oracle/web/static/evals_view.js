@@ -1,7 +1,7 @@
 // Evaluations: dataset, one expandable row per arm with its runs, binders and grading, each metric's trend over agent
 // versions against the native baselines, score against cost and latency, and the promoted chain of agent versions.
 // Routes: #/runs, #/runs/<run>[/<model>[/<binder>]] opens that arm, run and binder inline.
-// Data: /api/evals?split=, /api/datasets, /api/agents/<name>, /api/runs, the run case and trace endpoints.
+// Data: /api/evals?split=, /api/datasets, /api/agents/<name>, and the run split, case and trace endpoints.
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 const EVAL_METRICS = [
@@ -27,6 +27,7 @@ const pointLabel = (arm) => (arm.version && armSub(arm) === "Haiku 5.5" ? arm.ve
 
 const evalApi = {
   benchmark: (split) => fetchJson(`/api/evals?split=${split}`, true),
+  runSplit: (run) => fetchJson(`/api/runs/${encodeURIComponent(run)}/split`, true),
   version: (name) => fetchJson(`/api/agents/${encodeURIComponent(name)}`),
 };
 
@@ -64,7 +65,7 @@ function trendChart(metric, bench) {
   const byVersion = new Map(bench.arms.filter((a) => a.version && armSub(a) === HAIKU).map((a) => [a.version, a]));
   const names = bench.versions.map((v) => v.name).filter((n) => byVersion.get(n)?.metrics[metric.key] != null);
   const natives = bench.arms.filter((a) => !a.version && a.metrics[metric.key] != null);
-  if (!names.length && !natives.length) return metricCard(metric, h("div", { class: "ev-empty" }, "No graded runs on this dataset yet."));
+  if (!names.length && !natives.length) return null;
   const value = (arm) => arm.metrics[metric.key];
   const values = [...names.map((n) => value(byVersion.get(n))), ...natives.map(value)];
   const low = metric.max ? Math.max(0, Math.floor((Math.min(...values) - 0.05) * 10) / 10) : 0;
@@ -141,12 +142,8 @@ function placeLabels(points, edge) {
 function tradeoffChart(xKey, arms) {
   const xm = METRIC[xKey];
   const rows = arms.filter((arm) => arm.metrics.score != null && arm.metrics[xKey] != null);
+  if (!rows.length) return null;
   const title = `Score against ${xm.label.toLowerCase()}`;
-  const card = (body) => h("section", { class: "card card-pad ev-metric" },
-    h("div", { class: "ev-metric-head" }, h("h3", {}, title), h("span", { class: "muted small" }, "up and to the left is better")),
-    h("p", { class: "muted small ev-note" }, `Each point is one agent or baseline. The dashed line joins the arms no other arm beats on both score and ${xm.label.toLowerCase()}.`),
-    body);
-  if (!rows.length) return card(h("div", { class: "ev-empty" }, "No graded runs on this dataset yet."));
   const width = 520, height = 260, left = 40, right = 16, top = 12, bottom = 34;
   const values = rows.map((arm) => Math.max(arm.metrics[xKey], 1e-3));
   const lo = Math.log10(Math.min(...values) / 1.6), hi = Math.log10(Math.max(...values) * 1.6);
@@ -171,7 +168,10 @@ function tradeoffChart(xKey, arms) {
         Math.abs(p.ly - p.cy) > 2 ? svg("line", { x1: p.cx, y1: p.cy, x2: p.lx + (p.anchor === "start" ? -3 : 3), y2: p.ly - 4, class: "ev-leader" }) : null,
         svg("circle", { cx: p.cx, cy: p.cy, r: 5.5 }),
         svg("text", { x: p.lx, y: p.ly, class: "ev-point-label", "text-anchor": p.anchor }, p.text))));
-  return card(chart);
+  return h("section", { class: "card card-pad ev-metric" },
+    h("div", { class: "ev-metric-head" }, h("h3", {}, title), h("span", { class: "muted small" }, "up and to the left is better")),
+    h("p", { class: "muted small ev-note" }, `Each point is one agent or baseline. The dashed line joins the arms no other arm beats on both score and ${xm.label.toLowerCase()}.`),
+    chart);
 }
 
 function delta(metric, value, parent) {
@@ -467,39 +467,53 @@ function armCard(arm, bench, route, startOpen) {
 
 function armsSection(bench, route) {
   const target = route.run ? bench.arms.find((a) => a.runs.some((r) => r.run === route.run && (!route.model || r.model === route.model))) : null;
+  const warning = route.run && !target ? h("p", { class: "notice notice-warn" }, `Run ${route.run} is not in this dataset's ${bench.split} results. Pick the other split or dataset.`) : null;
+  if (!bench.arms.length) return warning;
   return [
     h("h2", { class: "ev-section" }, "Agents and baselines"),
     h("p", { class: "muted small ev-section-note" }, "Open an arm for its per-binder results. Open a binder to compare its report with the answer key."),
-    route.run && !target ? h("p", { class: "notice notice-warn" }, `Run ${route.run} is not in this dataset's ${bench.split} results. Pick the other split or dataset.`) : null,
-    bench.arms.length ? h("div", { class: "card ev-arms" },
+    warning,
+    h("div", { class: "card ev-arms" },
       h("div", { class: "ev-arm-columns", role: "row" }, h("span", {}, "Agent or baseline"), ARM_COLUMNS.map((c) => h("span", { class: "ev-cell" }, c))),
-      bench.arms.map((arm) => armCard(arm, bench, route, arm === target)))
-      : h("p", { class: "muted" }, "No graded runs on this dataset yet."),
+      bench.arms.map((arm) => armCard(arm, bench, route, arm === target))),
   ];
 }
 
 async function evalsIndex() {
+  const version = renderVersion;
   const route = { run: state.runId, model: state.runModel, binder: state.runBinder };
+  let split = state.evalSplit ?? "holdout";
   if (route.run) {
-    const run = (await api.runs()).find((row) => row.id === route.run);
-    if (run?.split && SPLIT_VALUES.includes(run.split) && !state.evalRouted) state.evalSplit = run.split;
+    const hint = await evalApi.runSplit(route.run);
+    if (version !== renderVersion) return null;
+    if (SPLIT_VALUES.includes(hint.split)) split = hint.split;
   }
-  state.evalRouted = Boolean(route.run);
-  const split = state.evalSplit ?? "holdout";
-  const [bench, history] = await Promise.all([evalApi.benchmark(split), fetchJson("/api/datasets", true)]);
+  const datasetUrl = split === "dev" ? "/api/datasets?summary=false" : "/api/datasets";
+  const [bench, history] = await Promise.all([evalApi.benchmark(split), fetchJson(datasetUrl, true)]);
+  if (version !== renderVersion) return null;
+  state.evalSplit = split;
   const setSplit = (value) => { state.evalSplit = value; setRoute(); state.runId = state.runModel = state.runBinder = null; render(); };
+  const trends = EVAL_METRICS.map((metric) => trendChart(metric, bench)).filter(Boolean);
+  const tradeoffs = ["usd_per_binder", "seconds_per_binder"].map((metric) => tradeoffChart(metric, bench.arms)).filter(Boolean);
   return h("div", { class: "page-inner ev-page" },
     h("header", { class: "page-head ev-head" },
       h("div", {}, h("h1", {}, "Evaluations"), h("p", { class: "muted" }, "Each agent version and native baseline on the frozen benchmark. Several runs of one arm average into one point.")),
       h("div", { class: "segmented", role: "group", "aria-label": "Split" },
-        [["holdout", "Holdout"], ["dev", "Dev"]].map(([value, label]) => h("button", { type: "button", class: split === value ? "active" : null, onclick: () => setSplit(value) }, label)))),
+        [["holdout", "Holdout"], ["dev", "Dev"]].map(([value, label]) => h("button", {
+          type: "button", class: split === value ? "active" : null, "aria-pressed": String(split === value), onclick: () => setSplit(value),
+        }, label)))),
     datasetCard(bench, history),
-    h("h2", { class: "ev-section" }, "Progress by agent version"),
-    h("p", { class: "muted small ev-section-note" }, "Oracle on Haiku 5.5 for each agent version run on this dataset, against the native baselines."),
-    trendLegend(bench),
-    h("div", { class: "ev-grid ev-grid-metrics" }, EVAL_METRICS.map((m) => trendChart(m, bench))),
-    h("h2", { class: "ev-section" }, "Performance against cost"),
-    h("div", { class: "ev-grid ev-grid-wide" }, tradeoffChart("usd_per_binder", bench.arms), tradeoffChart("seconds_per_binder", bench.arms)),
+    bench.arms.length ? null : h("p", { class: "notice" }, "No graded runs on this dataset and split yet."),
+    trends.length ? [
+      h("h2", { class: "ev-section" }, "Progress by agent version"),
+      h("p", { class: "muted small ev-section-note" }, "Oracle on Haiku 5.5 for each agent version run on this dataset, against the native baselines."),
+      trendLegend(bench),
+      h("div", { class: "ev-grid ev-grid-metrics" }, trends),
+    ] : null,
+    tradeoffs.length ? [
+      h("h2", { class: "ev-section" }, "Cost and latency"),
+      h("div", { class: "ev-grid ev-grid-wide" }, tradeoffs),
+    ] : null,
     h("h2", { class: "ev-section" }, "Agent versions"),
     h("p", { class: "muted small ev-section-note" }, "Top row: each promoted version, oldest to production. Below a promoted version: the variants it was chosen over. Numbers are Haiku 5.5 on this split, with the change from the version each one builds on. Open a version for what changed, its prompt, context, tools and skills."),
     versionLanes(bench.versions),

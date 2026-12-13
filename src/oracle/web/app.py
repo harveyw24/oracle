@@ -45,7 +45,10 @@ def create_app(
     latest = list(versions)[-1]
     default = dataset if dataset in versions else latest
     selected: ContextVar[str] = ContextVar("dataset", default=default)
-    chats = {default: chat} if chat else {}
+    chats = {
+        name: chat if name == default and chat is not None else LiveChat(folder, run_dir)
+        for name, folder in versions.items()
+    }
 
     @app.middleware("http")
     async def pick_dataset(request: Request, call_next):
@@ -60,16 +63,13 @@ def create_app(
         return versions[selected.get()]
 
     def live() -> LiveChat:
-        name = selected.get()
-        if name not in chats:
-            chats[name] = LiveChat(versions[name], run_dir)
-        return chats[name]
+        return chats[selected.get()]
 
     @app.get("/api/datasets")
-    def dataset_versions() -> dict:
+    def dataset_versions(summary: bool = True) -> dict:
         """Every dataset version: holdout size, best agent and Haiku baseline."""
 
-        def summary(name: str, folder: Path) -> dict:
+        def summarize(name: str, folder: Path) -> dict:
             bench = evals.benchmark(run_dir, folder, "holdout")
             agents = [arm for arm in bench["arms"] if arm.get("kind") == "agent" and arm["metrics"].get("score")]
             best = max(agents, key=lambda arm: arm["metrics"]["score"], default=None)
@@ -86,7 +86,7 @@ def create_app(
         return {
             "current": selected.get(),
             "latest": latest,
-            "versions": [summary(name, folder) for name, folder in versions.items()],
+            "versions": [summarize(name, folder) if summary else {"name": name} for name, folder in versions.items()],
         }
 
     def chatting(action):
@@ -123,6 +123,12 @@ def create_app(
     @app.get("/api/runs")
     def evaluation_runs() -> list[dict]:
         return runs.list_runs(run_dir, root())
+
+    @app.get("/api/runs/{run_id}/split")
+    def evaluation_run_split(run_id: str) -> dict:
+        path = runs.child(run_dir, run_id)
+        manifest = runs.read_object(path, "manifest.json") if path is not None else {}
+        return {"split": manifest.get("split")}
 
     @app.get("/api/evals")
     def evaluation_benchmark(split: str = "holdout") -> dict:
@@ -178,7 +184,7 @@ def create_app(
 
     @app.get("/api/agent/chat/options")
     def chat_options() -> dict:
-        return live().options()
+        return {**live().options(), "dataset": selected.get()}
 
     @app.get("/api/agent/chat/estimate")
     def chat_estimate(model: str, kind: str = "audit") -> dict:

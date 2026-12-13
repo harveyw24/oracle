@@ -7,10 +7,12 @@ DATA = Path(__file__).parents[2] / "data"
 HOLDOUT = [f"h0{i}" for i in range(1, 7)]
 
 
-def graded_run(root: Path, name: str, model: str, binders: list[str], score: float, cost: float) -> None:
+def graded_run(
+    root: Path, name: str, model: str, binders: list[str], score: float, cost: float, split: str = "holdout"
+) -> None:
     arm = root / name / model
     arm.mkdir(parents=True)
-    (root / name / "manifest.json").write_text(json.dumps({"split": "holdout", "models": [model]}))
+    (root / name / "manifest.json").write_text(json.dumps({"split": split, "models": [model]}))
     head = {"score": score, "recall": 0.6, "precision": 0.8, "top_blocker_first": 0.5, "false_positives": 6}
     head["weighted_recall"] = 0.7
     head |= {"severity_accuracy": 0.9, "severity_mean_error": 0.1, "severity_matched": 10}
@@ -66,6 +68,22 @@ def test_a_summary_without_precision_derives_it_from_the_counts(tmp_path):
     summary.write_text(json.dumps(data))
     [arm] = benchmark(tmp_path, DATA, "holdout")["arms"]
     assert (arm["harness"], arm["metrics"]["recall"], arm["metrics"]["precision"]) == ("Native Codex", 0.5, 0.75)
+
+
+def test_missing_run_artifacts_are_visible_after_they_are_saved(tmp_path):
+    root = tmp_path / "runs"
+    model = "claude:claude-haiku-5-5"
+    assert benchmark(root, DATA, "dev")["arms"] == []
+
+    graded_run(root, "dev-run", model, ["d03"], 0.5, 0.2, split="dev")
+    session = root / "dev-run" / model / "d03.session.json"
+    payload = session.read_text()
+    session.unlink()
+    assert benchmark(root, DATA, "dev")["arms"] == []
+
+    session.write_text(payload)
+    [arm] = benchmark(root, DATA, "dev")["arms"]
+    assert (arm["metrics"]["score"], arm["runs"][0]["cases"][0]["binder"]) == (0.5, "d03")
 
 
 def test_an_old_run_of_v3_pass_counts_as_v3_2():

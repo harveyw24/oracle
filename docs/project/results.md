@@ -461,3 +461,14 @@ report, which is run-to-run variance. Set B was not used to build v4.2. Holdout 
   goes from 58 to 67 of 68. False positives stay level (3 and 4 against 4 and 4).
 - **Holdout follows dev**: 0.97 against v4.1's 0.88, with 2 false positives against 0.
 - Extraction v4 keeps every v3 classification (two-step question), so v4.1 runs reproduce from cache.
+
+## Dashboard API performance (2026-12-13)
+
+Compared dashboard branch base `14537bc8` with request-scoped reuse in Evaluations and Ontology. The synthetic fixture used 18 runs of 18 dev binders with 324 sessions of approximately 32 KB each and 324 judgments. Both sides used the same files and local FastAPI test client. Nine alternating warm measurements per side followed an excluded warm-up pair. Every benchmark and Ontology report matched the baseline JSON. The lighter dataset picker response retained all version names and the selected version.
+
+| API path | Before median and range | After median and range |
+| --- | --- | --- |
+| Evaluations Dev benchmark plus dataset picker | 264 ms (255–300) | 84 ms (80–110) |
+| Ontology | 139 ms (110–200) | 105 ms (75–138) |
+
+Baseline profiling found 342 truth loads for 18 binders in Evaluations and 36 projections for 18 binders across the two Ontology profiles. The new code shares each truth load and each projection within the request. Dev loads the dataset picker without historical holdout summaries. The timing includes the API, response serialization, and test-client JSON parsing. It excludes browser rendering and model response time. Ontology ranges overlapped on the final run. The local scripts, profiles, and synthetic inputs are under `.cache/dashboard-perf` in the dashboard worktree.
