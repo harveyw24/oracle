@@ -12,7 +12,7 @@ from oracle.agents import AGENTS, PRODUCTION, parse_spec
 from oracle.calibrate import extraction_record, f_beta, headline, load_adjudications
 from oracle.llm import codex_usd
 from oracle.synth import freeze
-from oracle.synth.dataset import binder_dirs, load_truth
+from oracle.synth.dataset import binder_dirs, load_truth, truth_path
 from oracle.web.runs import arm_identity, child, current_binders, is_legacy, read_object
 
 METRICS = (
@@ -130,9 +130,17 @@ def run_cases(arm: Path, model: str, report: dict, split: str, dirs: dict[str, P
     return cases
 
 
+def graded_on_other_keys(manifest: dict, dirs: dict[str, Path]) -> bool:
+    """A run graded against an earlier build of a binder that kept its name, such as a regenerated dataset."""
+    return any(
+        name in dirs and files.get("truth.json") != sha256(truth_path(dirs[name]).read_bytes()).hexdigest()
+        for name, files in manifest.get("binders", {}).items()
+    )
+
+
 def run_points(path: Path, split: str, current: set[str], dirs: dict[str, Path], reviewed: dict) -> list[dict]:
     summary, manifest = read_object(path, "summary.json"), read_object(path, "manifest.json")
-    if manifest.get("split") != split:
+    if manifest.get("split") != split or graded_on_other_keys(manifest, dirs):
         return []
     points = []
     for model, report in summary.get("models", {}).items():
