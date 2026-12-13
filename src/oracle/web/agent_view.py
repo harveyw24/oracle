@@ -2,9 +2,10 @@ import json
 import re
 from pathlib import Path
 
-from oracle.agents import AGENTS, PROMPTS, parse_spec
+from oracle.agents import PROMPTS, parse_spec
 from oracle.session_log import SIDECAR_SUFFIX
-from oracle.web.runs import arm_identity, child, paths_with_suffix, read_object, trace_steps, trends
+from oracle.web.evals import arm_key
+from oracle.web.runs import arm_identity, child, current_binders, paths_with_suffix, read_object, trace_steps
 
 SECTION = re.compile(r"<(\w+)>\n(.*?)\n</\1>", re.S)
 WORLD_MODEL = "WORLD MODEL."
@@ -16,58 +17,6 @@ SECTION_TITLES = {
     "skills": "Skills",
     "answer": "Answer format",
     "task": "Task",
-}
-STAGES = [
-    {
-        "id": "extraction",
-        "title": "Read the documents",
-        "actor": "LLM, fixed schema",
-        "text": (
-            "Each PDF is classified and extracted into typed facts. This is the only step that reads "
-            "documents for the checks."
-        ),
-    },
-    {
-        "id": "checks",
-        "title": "Run the checks",
-        "actor": "Code",
-        "text": (
-            "Applicability, dates, versions, identity, severity and ranking are decided by rules over "
-            "the extracted facts."
-        ),
-    },
-    {
-        "id": "loop",
-        "title": "Audit loop",
-        "actor": "Agent model with tools",
-        "text": (
-            "The agent triages the findings, checks them against the pages, corrects misread facts and looks for gaps."
-        ),
-    },
-    {
-        "id": "verification",
-        "title": "Verify the draft",
-        "actor": "Tool, optional second model",
-        "text": (
-            "review_issues tests the draft against the checks and the pages. A later version adds a "
-            "separate verifier call."
-        ),
-    },
-    {
-        "id": "present",
-        "title": "Present the answer",
-        "actor": "Code",
-        "text": (
-            "Code fixes severities from the check catalogue, attaches page evidence and drops "
-            "model-only issues without a found quote."
-        ),
-    },
-]
-NATIVE_BASELINES = ("claude:claude-haiku-5-5", "codex:gpt-5.6-terra")
-ROLE_NOTES = {
-    "extraction": "Reads each document into typed facts. Per document, schema-bound.",
-    "auditor": "Runs the loop: triage, correction, review and the final list.",
-    "verifier": "A separate context that keeps or drops model-only issues against their cited pages.",
 }
 
 
@@ -101,30 +50,6 @@ def tool_definitions() -> list[dict]:
     return definitions
 
 
-def version_summary(name: str) -> dict:
-    version = AGENTS[name].manifest()
-    return {key: version[key] for key in ("name", "parent", "changes", "tools", "skills", "verify", "cite", "models")}
-
-
-def architecture(version_name: str | None) -> dict | None:
-    name = version_name or "v3"
-    if name not in AGENTS:
-        return None
-    version = AGENTS[name]
-    instructions = version.instructions()
-    return {
-        "versions": [version_summary(key) for key in AGENTS],
-        "selected": version_summary(name),
-        "system_prompt": {"text": instructions, "sections": split_prompt(instructions)},
-        "tools": [tool for tool in tool_definitions() if tool["name"] in version.tools],
-        "stages": STAGES,
-        "model_roles": [
-            {"role": role, "setting": setting, "note": ROLE_NOTES.get(role, "")} for role, setting in version.models
-        ],
-        "verifier_prompt": (PROMPTS / "verifier-v1.md").read_text().strip() if "pass" in version.verify else None,
-    }
-
-
 def command_value(command: list, flag: str) -> str | None:
     if flag in command and command.index(flag) + 1 < len(command):
         return command[command.index(flag) + 1]
@@ -144,62 +69,10 @@ def session_kind(session: dict, identity: dict) -> str | None:
     return None
 
 
-METRICS = ("f1", "false_positives_per_binder", "top_blocker_first", "usd_per_binder", "turns_per_binder")
-
-
-def session_mean(arm: Path, binders: list[str], key: str, digits: int) -> float | None:
-    values = [read_object(arm, f"{binder}.session.json").get(key) for binder in binders]
-    values = [value for value in values if isinstance(value, int | float)]
-    return round(sum(values) / len(values), digits) if values else None
-
-
-def arm_metrics(run: Path, model: str) -> dict | None:
-    """Headline numbers for one arm of a graded run. Recall is left out because every arm saturates it."""
-    report = read_object(run, "summary.json").get("models", {}).get(model, {})
-    head, binders = report.get("headline", {}), report.get("binders", [])
-    arm = child(run, model)
-    if not binders or head.get("f1") is None or arm is None:
-        return None
-    folder = sorted(binders)
-    return {
-        "binders": len(binders),
-        "f1": head["f1"],
-        "false_positives": head.get("false_positives"),
-        "false_positives_per_binder": round(head.get("false_positives", 0) / len(binders), 2),
-        "top_blocker_first": head.get("top_blocker_first"),
-        "usd_per_binder": session_mean(arm, folder, "cost_usd", 3),
-        "turns_per_binder": session_mean(arm, folder, "num_turns", 1),
-    }
-
-
-def version_metrics(root: Path) -> dict:
-    """Mean metrics per agent version over one binder cohort: the one with the most versions, then the most binders."""
-    cohorts: dict[tuple, list[dict]] = {}
-    for point in trends(root)["points"]:
-        if point["kind"] == "agent":
-            cohorts.setdefault((point["split"], tuple(point["cohort"])), []).append(point)
-    if not cohorts:
-        return {"cohort": None, "versions": {}}
-    (split, binders), points = max(
-        cohorts.items(), key=lambda item: (len({p["version"] for p in item[1]}), len(item[0][1]))
-    )
-    rows: dict[str, list[dict]] = {}
-    for point in points:
-        metrics = arm_metrics(root / point["run"], point["model"])
-        if metrics:
-            rows.setdefault(point["version"], []).append(metrics)
-    averaged = {}
-    for version, trials in rows.items():
-        averaged[version] = {"trials": len(trials)}
-        for key in METRICS:
-            values = [trial[key] for trial in trials if trial[key] is not None]
-            averaged[version][key] = round(sum(values) / len(values), 4) if values else None
-    return {"cohort": {"split": split, "binders": list(binders)}, "versions": averaged}
-
-
-def list_agent_runs(root: Path) -> list[dict]:
+def list_agent_runs(root: Path, data_root: Path | None = None) -> list[dict]:
     if not root.is_dir():
         return []
+    current = current_binders(data_root)
     listing = []
     folders = [path for path in root.iterdir() if path.is_dir() and not path.is_symlink()]
     for run in sorted(folders, key=lambda item: (item.stat().st_mtime, item.name), reverse=True):
@@ -207,7 +80,7 @@ def list_agent_runs(root: Path) -> list[dict]:
         arms = []
         for arm in sorted(path for path in run.iterdir() if path.is_dir() and not path.is_symlink()):
             identity = arm_identity(arm.name, manifest)
-            if identity["kind"] == "plugin" or (identity["kind"] == "native" and arm.name not in NATIVE_BASELINES):
+            if identity["kind"] == "plugin":
                 continue
             cases = []
             for binder in sorted(paths_with_suffix(arm, ".session.json")):
@@ -216,6 +89,7 @@ def list_agent_runs(root: Path) -> list[dict]:
                     cases.append(
                         {
                             "binder": binder,
+                            "binder_id": session.get("binder") or binder,
                             "turn": session.get("turn"),
                             "issues": len(session.get("findings") or []),
                             "cost_usd": session.get("session_cost_usd", session.get("cost_usd")),
@@ -228,15 +102,23 @@ def list_agent_runs(root: Path) -> list[dict]:
                     {
                         "name": arm.name,
                         "kind": identity["kind"],
-                        "label": identity["label"],
+                        "label": arm_key(arm.name, identity)[1],
                         "version": identity["version"],
                         "backend": identity["backend"],
-                        "metrics": arm_metrics(run, arm.name),
                         "cases": cases,
                     }
                 )
         if arms:
-            listing.append({"id": run.name, "split": manifest.get("split"), "arms": arms})
+            cohort = {case["binder_id"] for arm in arms for case in arm["cases"]}
+            listing.append(
+                {
+                    "id": run.name,
+                    "split": manifest.get("split"),
+                    "live": run.name.startswith("live-"),
+                    "legacy": current is not None and not cohort <= current,
+                    "arms": arms,
+                }
+            )
     return listing
 
 

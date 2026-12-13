@@ -52,7 +52,6 @@ const api = {
   fileUrl: (id, path) => `/api/binders/${id}/files/${path.split("/").map(encodeURIComponent).join("/")}`,
   ontology: () => fetchJson("/api/ontology"),
   runs: () => fetchJson("/api/runs", true),
-  trends: () => fetchJson("/api/trends", true),
   runCase: (run, model, binder) => fetchJson(
     `/api/runs/${encodeURIComponent(run)}/models/${encodeURIComponent(model)}/binders/${encodeURIComponent(binder)}`, true,
   ),
@@ -225,10 +224,6 @@ function tierBar(counts, total = null) {
   return h("div", { class: "tier-bar", title: TIERS.map((t) => `${t} ${counts[t]}`).join(" · ") },
     sum ? TIERS.filter((t) => counts[t]).map((t) => h("span", { class: `seg seg-${t}`, style: `flex-grow:${counts[t]}` })) : h("span", { class: "seg seg-clean" }),
     width > sum ? h("span", { class: "seg seg-empty", style: `flex-grow:${width - sum}` }) : null);
-}
-
-function tierLegend() {
-  return h("div", { class: "tier-legend" }, TIERS.map((t) => h("span", { title: TIER_INFO[t].note }, h("span", { class: `dot dot-${t}` }), `${t} ${TIER_INFO[t].name}`)));
 }
 
 function overview(binders) {
@@ -542,209 +537,125 @@ function scoreRatio(found, expected) {
   return expected === 0 ? "No labeled issues" : `${found} / ${expected}`;
 }
 
-function runSidebar(runs) {
-  return h("nav", { class: "binder-list", "aria-label": "Evaluation runs" },
-    h("a", { href: runHash(), class: `overview-link ${state.runId ? "" : "active"}` }, "All evaluation runs"),
-    runs.map((run) => h("a", { href: runHash(run.id), class: `binder-item ${run.id === state.runId ? "active" : ""}` },
-      h("span", { class: "mono run-id" }, run.id, run.legacy ? h("span", { class: "split split-legacy" }, " legacy") : null),
-      h("div", { class: "note" }, run.models.map((model) => model.name).join(" · ")),
-    )),
-  );
-}
-
 function runTable(columns, rows) {
-  return h("div", { class: "run-table" }, h("table", { class: "grid" },
+  return h("div", { class: "card table-card" }, h("table", { class: "table" },
     h("thead", {}, h("tr", {}, columns.map((label) => h("th", { scope: "col" }, label)))),
     h("tbody", {}, rows.map((row) => h("tr", {}, row.map((cell) => h("td", {}, cell))))),
   ));
 }
 
-function ratioPercent(found, expected) {
-  return found == null || !expected ? "—" : `${Math.round(100 * found / expected)}%`;
-}
-
 function percent(value) {
-  return value == null ? "—" : `${Math.round(100 * value)}%`;
+  return value == null ? "n/a" : `${Math.round(100 * value)}%`;
 }
 
-function usd(value) {
-  return value == null ? "—" : "$" + value;
-}
-
-function headlineKpis(head) {
-  return h("dl", { class: "run-kpis meta" },
-    meta("Score", h("strong", {}, percent(head.score))),
-    meta("Top blocker first", percent(head.top_blocker_first)),
-    meta("F1", head.f1 ?? "—"),
-    meta("Issues found", scoreRatio(head.found, head.expected)),
-    meta("False positives", head.false_positives),
-    head.auditor_usd === undefined ? null : meta("Auditor cost", usd(head.auditor_usd)),
-    head.judge_usd === undefined ? null : meta("Grading cost", usd(head.judge_usd)),
-    head.seconds_per_binder === undefined ? null : meta("Seconds per binder", head.seconds_per_binder ?? "—"),
-  );
-}
-
-function scoreSource(source) {
-  return source === "review in originating assistant session" ? "Assistant review" : source;
-}
-
-function runStatus(run) {
-  if (run.models.every((model) => model.requested > 0 && model.graded === model.requested)) return "Complete";
-  if (run.models.every((model) => model.audited === model.requested)) return "Awaiting grades";
-  return "Partial run";
-}
-
-function runIndex(runs, trends) {
-  if (!runs.length) return h("p", { class: "muted" }, "No saved evaluations. Run a calibration to see its cases here.");
-  return h("div", { class: "run-index" }, agentTrends(trends, state.trendCohort, (key) => {
-    state.trendCohort = key;
-    render();
-  }), runs.map((run) => {
-    const status = runStatus(run);
-    return h("section", { class: "run-card run-index-card" },
-      h("div", { class: "run-index-heading" },
-        h("h2", {}, h("a", { href: runHash(run.id) }, run.id), run.legacy ? h("span", { class: "split split-legacy", title: "Graded on binders the benchmark no longer holds" }, " legacy") : null),
-        h("span", { class: `run-status ${status === "Complete" ? "complete" : ""}` }, status),
-      ),
-      run.models.map((model) => {
-        const score = model.scores?.find((row) => row.headline) ?? model.scores?.[0];
-        const head = score?.headline;
-        return h("div", { class: "run-model-row" },
-          h("div", {}, h("strong", {}, model.name),
-            h("div", { class: "small muted" }, `${model.graded} of ${model.requested} binders graded`)),
-          h("div", { class: "run-index-score", title: head ? "Score" : "Issue recall" },
-            h("strong", {}, head ? percent(head.score) : score ? ratioPercent(score.found, score.expected) : "—"),
-            h("span", { class: "small muted" }, head
-              ? `top blocker first ${percent(head.top_blocker_first)} · F1 ${head.f1} · ${head.found} of ${head.expected} issues · ${head.false_positives} false positives`
-              : score ? `${score.found} of ${score.expected} issues · ${scoreSource(score.source)}`
-              : "No score yet")),
-          h("a", { href: runHash(run.id, model.name), class: "run-button" }, "View results"),
-        );
-      }),
-    );
-  }));
-}
-
-function modelScorecard(score) {
-  if (score.headline) return h("section", { class: "run-card model-scorecard" },
-    h("h2", {}, scoreSource(score.source)), headlineKpis(score.headline));
-  const { by_class: tiers, evidence_and_ranking: evidence, extra_findings: extras } = score;
-  const metrics = [];
-  if (evidence.matches_with_reference_paths) metrics.push(meta("Reference files cited",
-    scoreRatio(evidence.matches_citing_reference_path, evidence.matches_with_reference_paths)));
-  if (evidence.binders_with_labeled_blockers) metrics.push(meta("Binders with blockers ranked first",
-    scoreRatio(evidence.binders_ranking_all_labeled_blockers_first, evidence.binders_with_labeled_blockers)));
-  for (const [label, count] of Object.entries(extras ?? {})) metrics.push(meta(label, count));
-  const tierRows = Object.entries(tiers).filter(([, row]) => row.expected > 0);
-  return h("section", { class: "run-card model-scorecard" },
-    h("h2", {}, scoreSource(score.source)),
-    h("dl", { class: "run-kpis meta" },
-      meta("Issue recall", h("strong", {}, ratioPercent(score.found, score.expected))),
-      meta("Issues found", scoreRatio(score.found, score.expected)),
-      meta("Correct severity", scoreRatio(score.severity_correct, score.expected)),
-    ),
-    tierRows.length ? runTable(["Expected tier", "Issues found", "Correct severity"],
-      tierRows.map(([tier, row]) => [tierBadge(TIERS[Number(tier) - 1]), scoreRatio(row.found, row.expected),
-        scoreRatio(row.severity_correct, row.expected)])) : null,
-    metrics.length ? h("dl", { class: "meta run-score-meta" }, metrics) : null,
-  );
+function scoreRatio(found, expected) {
+  if (found == null || expected == null) return "n/a";
+  return expected === 0 ? "clean" : `${found} / ${expected}`;
 }
 
 function modelResults(run, model) {
-  const showReview = model.reviewed_found != null;
-  return h("div", { class: "model-results" },
-    h("div", { class: "run-controls model-progress" },
-      h("span", { class: "run-status" }, `${model.audited} of ${model.requested} audited`),
-      h("span", { class: "run-status" }, `${model.graded} of ${model.requested} graded`),
-      model.audit_seconds == null ? null : h("span", { class: "small muted" }, `${model.audit_seconds} s total audit time`),
-    ),
-    model.scores?.length ? h("div", { class: "run-score-grid" }, model.scores.map(modelScorecard))
-      : h("p", { class: "notice run-card" }, "No graded score yet. Open an audited binder to see the saved findings."),
-    h("h2", { class: "run-section-title" }, "Binder results"),
-    runTable(["Binder", "Status", "Saved matches", ...(showReview ? ["Reviewed matches"] : []), "Top-1", "False positives", "Predictions"],
+  const head = (model.scores?.find((row) => row.headline) ?? model.scores?.[0])?.headline;
+  const stat = (label, value) => h("div", { class: "verdict-stat" }, h("span", { class: "stat-label" }, label), h("span", { class: "stat-value" }, value));
+  return h("div", { class: "case" },
+    h("section", { class: "card card-pad verdict" },
+      stat("Graded", `${model.graded} of ${model.requested}`),
+      head ? stat("Score", percent(head.score)) : null,
+      head ? stat("Top blocker first", percent(head.top_blocker_first)) : null,
+      head ? stat("False positives", head.false_positives) : null),
+    runTable(["Binder", "Status", "Found", "Top blocker first", "False positives", "Reported"],
       model.cases.map((row) => [
         h("a", { class: "mono", href: runHash(run.id, model.name, row.id) }, row.id),
         row.status, scoreRatio(row.found, row.expected),
-        ...(showReview ? [scoreRatio(row.reviewed_found, row.expected)] : []),
-        row.top1_hit == null ? "—" : row.top1_hit ? "Hit" : "Miss", row.false_positives ?? "—", row.predictions ?? "—",
-      ])),
-  );
+        row.top1_hit == null ? "n/a" : row.top1_hit ? "Yes" : "No", row.false_positives ?? "n/a", row.predictions ?? "n/a",
+      ])));
 }
 
-function runPage(runs, run, model, result, trends) {
-  const modelLink = run && model ? runHash(run.id, model.name) : null;
-  return h("div", { class: "page run-page" },
+function runPage(runs, run, model, result) {
+  return h("div", { class: "page" }, h("div", { class: "page-inner" },
+    h("a", { href: result ? runHash(run.id, model.name) : runHash(), class: "eyebrow" }, result ? `← ${run.id}` : "← Evaluations"),
     h("header", { class: "page-head run-head" },
-      h("div", {},
-        result ? h("a", { href: modelLink, class: "eyebrow" }, "← Run results")
-          : run ? h("a", { href: runHash(), class: "eyebrow" }, "← All evaluation runs") : null,
-        h("h1", {}, result ? `Evaluation · ${result.binder}` : run?.id ?? "Evaluation Runs"),
-        run ? h("p", { class: "muted run-id" }, [result ? run.id : run.split, run.legacy ? "legacy binders" : null, run.protocol].filter(Boolean).join(" · ")) : null,
-      ),
-      h("button", { type: "button", class: "run-button", onclick: render }, "Refresh"),
-    ),
-    run ? h("nav", { class: "run-controls", "aria-label": "Auditor model" },
-      run.models.map((m) => h("a", {
+      h("div", {}, h("h1", {}, result ? `${result.binder} · ${model.name}` : run.id),
+        h("p", { class: "muted small" }, [run.split, run.legacy ? "archived: graded on retired binders" : null, run.judge ? `judge ${run.judge}` : null].filter(Boolean).join(" · "))),
+      run.models.length > 1 ? h("div", { class: "segmented" }, run.models.map((m) => h("a", {
         href: runHash(run.id, m.name, ...(result && m.cases.some((c) => c.id === result.binder) ? [result.binder] : [])),
-        class: `run-button ${m.name === model?.name ? "selected" : ""}`,
-        "aria-current": m.name === model?.name ? "page" : null,
-      }, m.name)),
-    ) : null,
-    result ? runCaseView(result, run, model) : model ? modelResults(run, model) : runIndex(runs, trends),
-  );
+        class: m.name === model?.name ? "active" : null }, m.name))) : null),
+    result ? runCaseView(result, run, model) : modelResults(run, model)));
 }
 
 function runEvidence(result, paths) {
-  return paths.length ? h("ul", { class: "run-evidence" }, paths.map((path) => {
+  return paths.length ? h("div", { class: "key-docs" }, paths.map((path) => {
     const normalized = path.replace(/^\.\//, "");
-    return h("li", {}, result.available_paths.includes(normalized)
-      ? h("a", { href: binderHash(result.binder, normalized), title: path }, basename(path))
-      : h("span", { class: "muted", title: path }, path));
+    return result.available_paths.includes(normalized) ? docLink(result.binder, normalized) : h("span", { class: "doc-chip", title: path }, basename(path));
   })) : null;
 }
 
-function severityBadge(severity) {
-  return tierBadge({ blocker: "P0", critical: "P1", important: "P2", warning: "P3" }[severity], humanize(severity ?? "unknown"));
+const EXTRA_LABELS = {
+  false_positive: ["False positive", "badge-bad"],
+  valid_unlabeled: ["Valid, not in key", "badge-warn"],
+  duplicate: ["Duplicate", ""],
+};
+const SEVERITY_WEIGHT = { blocker: 8, critical: 4, important: 2, warning: 1 };
+
+function verdictStat(label, value, note, tone = "") {
+  return h("div", { class: `verdict-stat ${tone}` }, h("span", { class: "stat-label" }, label), h("span", { class: "stat-value" }, value),
+    note ? h("span", { class: "stat-note" }, note) : null);
 }
 
 function runCaseView(result, run, model) {
-  const primary = result.grades[0];
-  const labels = new Map(result.key?.expected_findings.map((row) => [row.index, row]) ?? []);
-  const accepted = new Map(primary?.matches.map((row) => [row.index, row.prediction]) ?? []);
-  const keyRows = result.key?.expected_findings;
-  return h("div", { class: "run-detail" },
-    h("div", { class: "run-controls" },
-      h("a", { href: binderHash(result.binder), class: "run-button" }, "Open binder"),
-      result.input_mode ? h("span", { class: "muted small" }, `Input ${humanize(result.input_mode)}`) : null,
-      result.wall_seconds == null ? null : h("span", { class: "muted small" }, `${result.wall_seconds} s audit`),
-      result.extraction_model ? h("span", { class: "muted small" }, `Tool extraction ${result.extraction_model} · ${usd(result.tool_cost_usd)}`) : null,
-    ),
-    modelTraceView(result),
-    result.has_graph ? graphSection(run.id, model.name, result.binder) : null,
-    result.grades.length ? h("div", { class: "run-score-grid" }, result.grades.map((grade) =>
-      h("section", { class: "run-card" }, h("h2", {}, scoreSource(grade.source)),
-        h("dl", { class: "meta" },
-          meta("Issues found", scoreRatio(grade.found, grade.expected)),
-          meta("Correct severity", scoreRatio(grade.severity_correct, grade.expected)),
-        ),
-      ))) : h("p", { class: "notice" }, result.predictions === null ? "Audit pending." : "Audit saved. Awaiting a grade."),
-    h("div", { class: "run-columns" },
-      h("section", { class: "run-card" },
-        h("h2", {}, "Answer key"),
-        result.key_source ? h("p", { class: "small muted" }, result.key_source) : null,
-        keyRows?.length ? h("ol", { class: "run-findings" }, keyRows.map((row) => {
-          const match = accepted.get(row.index);
-          return h("li", {}, h("div", { class: "finding-head" }, severityBadge(row.severity), h("strong", {}, row.title)),
-            h("p", { class: "small muted mono" }, `${row.check} · ${row.subject}`),
-            h("p", {}, row.issue), runEvidence(result, row.reference_paths ?? []),
-            primary ? match == null ? h("span", { class: "small muted" }, "Missed") : h("button", {
-              type: "button", class: "run-button small", onclick: () => document.getElementById(`prediction-${match}`)?.scrollIntoView({ block: "center" }),
-            }, `Prediction ${match + 1}`) : null,
-          );
-        })) : h("p", { class: "muted" }, keyRows ? "No labeled issues." : "Answer key unavailable for this run."),
-      ),
-    ),
-  );
+  const grade = result.grades[0];
+  if (!grade) return h("div", { class: "notice" }, result.predictions === null ? "Audit pending." : "Audit saved. Awaiting a grade.");
+  const keyRows = result.key?.expected_findings ?? [];
+  const predictions = result.predictions ?? [];
+  const matchOf = new Map(grade.matches.map((row) => [row.index, row]));
+  const byPrediction = new Map(grade.matches.filter((row) => row.prediction != null).map((row) => [row.prediction, row]));
+  const extras = new Map(grade.extras.map((row) => [row.prediction, row]));
+  const weightOf = (row) => SEVERITY_WEIGHT[row.severity] ?? 1;
+  const total = keyRows.reduce((n, row) => n + weightOf(row), 0);
+  const got = keyRows.reduce((n, row) => n + (matchOf.get(row.index)?.prediction != null ? weightOf(row) : 0), 0);
+  const heaviest = Math.max(0, ...keyRows.map(weightOf));
+  const topFirst = keyRows.some((row) => weightOf(row) === heaviest && matchOf.get(row.index)?.prediction === 0);
+  const falsePositives = [...extras.values()].filter((row) => row.label === "false_positive").length;
+  const traceLink = result.steps.length || result.prompt ? traceHash(run.id, model.name, result.binder) : null;
+  const missed = keyRows.filter((row) => matchOf.get(row.index)?.prediction == null);
+  return h("div", { class: "case" },
+    h("section", { class: "card card-pad verdict" },
+      verdictStat("Found", `${grade.found} of ${grade.expected}`, keyRows.length ? `score ${percent(total ? got / total : null)}` : "clean binder", grade.found === grade.expected ? "good" : "bad"),
+      verdictStat("False positives", falsePositives, `${predictions.length} issues reported`, falsePositives ? "bad" : "good"),
+      verdictStat("Top blocker first", keyRows.length ? (topFirst ? "Yes" : "No") : "n/a", keyRows.length ? "first issue is among the most urgent" : null, keyRows.length ? (topFirst ? "good" : "bad") : ""),
+      verdictStat("Cost", result.usage.cost_usd != null ? `$${result.usage.cost_usd.toFixed(2)}` : "n/a", result.wall_seconds != null ? `${Math.round(result.wall_seconds)}s` : null),
+      h("div", { class: "verdict-actions" }, traceLink ? h("a", { class: "btn btn-primary", href: traceLink }, "Open the full trace") : null,
+        h("a", { class: "btn", href: binderHash(result.binder) }, "Open binder"))),
+    missed.length ? h("p", { class: "notice notice-warn" }, h("strong", {}, "Missed: "), missed.map((row) => row.title).join("; ")) : null,
+    h("div", { class: "case-columns" },
+      h("section", { class: "card card-pad" },
+        h("div", { class: "card-head" }, h("h2", {}, "Answer key"), h("p", {}, keyRows.length ? `${keyRows.length} expected` : "clean")),
+        keyRows.length ? h("ol", { class: "issue-list" }, keyRows.map((row) => {
+          const match = matchOf.get(row.index);
+          const hit = match?.prediction != null;
+          return h("li", { class: `issue ${hit ? "hit" : "miss"}` },
+            h("div", { class: "issue-top" }, h("span", { class: `mark ${hit ? "good" : "bad"}` }, hit ? "✓" : "✗"), severityBadge(row.severity), h("strong", { class: "issue-title" }, row.title),
+              hit ? h("span", { class: "badge badge-good" }, `reported #${match.prediction + 1}`) : h("span", { class: "badge badge-bad" }, "missed")),
+            h("p", { class: "issue-desc" }, row.issue),
+            match?.reason ? h("p", { class: "judge-note" }, h("span", { class: "field-label" }, "Judge "), match.reason) : null,
+            runEvidence(result, row.reference_paths ?? []));
+        })) : h("p", { class: "muted" }, "Nothing should be reported.")),
+      h("section", { class: "card card-pad" },
+        h("div", { class: "card-head" }, h("h2", {}, "What the auditor reported"), h("p", {}, `${predictions.length} issues, in its order`)),
+        predictions.length ? h("ol", { class: "issue-list" }, predictions.map((row, i) => {
+          const match = byPrediction.get(i);
+          const extra = extras.get(i);
+          const [label, tone] = match ? ["Matches key", "badge-good"] : EXTRA_LABELS[extra?.label] ?? ["Not matched", ""];
+          return h("li", { class: `issue ${match ? "hit" : extra?.label === "false_positive" ? "miss" : ""}` },
+            h("div", { class: "issue-top" }, h("span", { class: "issue-rank" }, i + 1), severityBadge(row.severity), h("strong", { class: "issue-title" }, row.title ?? `Issue ${i + 1}`), h("span", { class: `badge ${tone}` }, label)),
+            row.description ? h("p", { class: "issue-desc" }, row.description) : null,
+            match ? h("p", { class: "judge-note" }, h("span", { class: "field-label" }, "Key "), keyRows.find((k) => k.index === match.index)?.title ?? "") : null,
+            extra?.reason ? h("p", { class: "judge-note" }, h("span", { class: "field-label" }, "Judge "), extra.reason) : null,
+            runEvidence(result, row.documents ?? []));
+        })) : h("p", { class: "muted" }, "The auditor reported nothing."))),
+    result.steps.length ? h("section", { class: "card card-pad" },
+      h("div", { class: "card-head" }, h("h2", {}, "What it tried"), h("p", {}, `${result.steps.length} tool calls in order`)),
+      h("ol", { class: "attempts" }, result.steps.map((step) => h("li", {}, h("span", { class: "mono" }, step.summary)))),
+      traceLink ? h("a", { class: "btn btn-sm", href: traceLink }, "Inputs, reasoning and tool results →") : null) : null);
 }
 
 const toggle = document.getElementById("truth-toggle");

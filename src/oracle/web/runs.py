@@ -3,7 +3,7 @@ import re
 from hashlib import sha256
 from pathlib import Path
 
-from oracle.agents import AGENTS, parse_spec
+from oracle.agents import parse_spec
 from oracle.calibration_grading import answer_key
 from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
@@ -203,41 +203,6 @@ def arm_identity(model: str, manifest: dict) -> dict:
         "label": f"{name.removesuffix('+oracle')} ({cli}{' + plugin' if plugin else ''})",
         "inferred": True,
     }
-
-
-def trends(root: Path) -> dict:
-    """One point per run and arm with a grade: accuracy and cost per binder, for version trendlines and the
-    cost-versus-accuracy scatter. Points from different binder sets are not comparable; each carries its cohort."""
-    points = []
-    folders = [path for path in root.iterdir() if path.is_dir() and not path.is_symlink()] if root.is_dir() else []
-    for path in sorted(folders, key=lambda item: item.stat().st_mtime):
-        summary, manifest = read_object(path, "summary.json"), read_object(path, "manifest.json")
-        for model, report in summary.get("models", {}).items():
-            head, binders = report.get("headline", {}), report.get("binders", [])
-            if not binders or head.get("f1") is None:
-                continue
-            usd = head.get("auditor_usd")
-            points.append(
-                {
-                    "run": path.name,
-                    "model": model,
-                    **arm_identity(model, manifest),
-                    "split": manifest.get("split"),
-                    "cohort": sorted(binders),
-                    "binders": len(binders),
-                    "f1": head["f1"],
-                    "recall": rate_of(head.get("found"), head.get("expected")),
-                    "found": head.get("found"),
-                    "expected": head.get("expected"),
-                    "false_positives": head.get("false_positives"),
-                    "false_positives_per_binder": round(head.get("false_positives", 0) / len(binders), 2),
-                    "top_blocker_first": head.get("top_blocker_first"),
-                    "usd_per_binder": round(usd / len(binders), 4) if usd is not None else None,
-                    "judge": summary.get("judge"),
-                }
-            )
-    present = {point["version"] for point in points if point["kind"] == "agent"}
-    return {"versions": [name for name in AGENTS if name in present], "points": points}
 
 
 def rate_of(found: int | None, expected: int | None) -> float | None:

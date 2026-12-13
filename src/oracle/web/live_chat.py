@@ -246,7 +246,7 @@ class LiveChat:
         session = self.runner(
             binder,
             state["model"],
-            TASK,
+            f"{TASK}\n\nThe coordinator also asks: {message}" if turn == 1 and message else TASK,
             version=AGENTS[VERSION],
             max_usd=self.cap_usd,
             follow_up=FOLLOW_UP_PROMPT + message if turn > 1 else None,

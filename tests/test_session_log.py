@@ -161,4 +161,7 @@ def test_each_model_call_keeps_its_reasoning_and_text_for_the_trace():
         (3.0, assistant("m2", [{"type": "text", "text": "Done."}], usage(8, 2))),
     ]
     _, _, calls, _ = parse_stream(events, 0.0)
-    assert [(c["thinking"], c["text"]) for c in calls] == [("Check the 1572 first.", "Reading the 1572."), ("", "Done.")]
+    assert [(c["thinking"], c["text"]) for c in calls] == [
+        ("Check the 1572 first.", "Reading the 1572."),
+        ("", "Done."),
+    ]

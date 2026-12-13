@@ -68,10 +68,6 @@ def create_app(data_root: Path, runs_root: Path | None = None, chat: LiveChat | 
             raise HTTPException(404)
         return evals.benchmark(run_dir, data_root, split)
 
-    @app.get("/api/trends")
-    def evaluation_trends() -> dict:
-        return runs.trends(run_dir)
-
     @app.get("/api/runs/{run_id}/models/{model}/binders/{binder_id}")
     def evaluation_case(run_id: str, model: str, binder_id: str) -> dict:
         result = runs.case_detail(run_dir, data_root, run_id, model, binder_id)
@@ -102,18 +98,7 @@ def create_app(data_root: Path, runs_root: Path | None = None, chat: LiveChat | 
 
     @app.get("/api/agent/runs")
     def agent_runs() -> list[dict]:
-        return agent_view.list_agent_runs(run_dir)
-
-    @app.get("/api/agent/architecture")
-    def agent_architecture(version: str | None = None) -> dict:
-        result = agent_view.architecture(version)
-        if result is None:
-            raise HTTPException(404, f"No agent version {version}")
-        return result
-
-    @app.get("/api/agent/versions")
-    def agent_versions() -> dict:
-        return agent_view.version_metrics(run_dir)
+        return agent_view.list_agent_runs(run_dir, data_root)
 
     @app.get("/api/agent/runs/{run_id}/models/{model}/binders/{binder_id}/trace")
     def agent_trace(run_id: str, model: str, binder_id: str) -> dict:

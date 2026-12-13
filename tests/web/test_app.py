@@ -217,7 +217,6 @@ def test_runs_on_retired_binders_load_and_are_labelled_legacy(tmp_path):
         assert result["legacy"] is True
         assert result["key_source"] == "Saved with run"
         assert result["available_paths"] == []
-        assert client.get("/api/trends").status_code == 200
         assert client.get("/api/runs/old-hard-run/models/model/binders/hard-03/graph").status_code == 404
 
 
