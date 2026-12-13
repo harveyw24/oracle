@@ -199,7 +199,7 @@ function versionLanes(versions) {
   const anchor = (v) => { while (v && !promoted.has(v.name)) v = byName.get(v.parent); return v?.name; };
   const variants = new Map(chain.map((n) => [n, []]));
   for (const v of versions) if (!promoted.has(v.name)) variants.get(anchor(v))?.push(v);
-  const columns = `grid-template-columns: repeat(${chain.length}, minmax(230px, 1fr))`;
+  const columns = `grid-template-columns: repeat(${chain.length}, minmax(200px, 1fr))`;
   return h("div", { class: "ev-lanes-scroll" },
     h("div", { class: "ev-lanes", style: columns },
       chain.map((n, i) => h("div", { class: `ev-lane-chain${i < chain.length - 1 ? " linked" : ""}` }, versionNode(byName.get(n), byName.get(byName.get(n).parent), true))),
