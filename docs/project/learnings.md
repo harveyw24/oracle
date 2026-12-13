@@ -143,3 +143,7 @@ Extraction guidance is part of the agent version (`AgentVersion.extraction`, var
 - **Codex's workspace guard must allow the standard streams.** Terra piped the PDF helper into `grep ... /dev/stdin`
   and the guard rejected the session as leaving the binder. `/dev/stdin`, `/dev/stdout` and `/dev/stderr` are now
   allowed beside `/dev/null`.
+- **Do not build the next version in the worktree an eval is running from.** Each agent session starts a fresh
+  harness process that imports the live code and renders the world model from the live definitions, so a commit
+  landing mid-run can change the prompt and checks of the remaining sessions. Compare `system_prompt` hashes across a
+  run's sessions, and give a builder subagent its own worktree while an eval runs.
