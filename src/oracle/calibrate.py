@@ -8,7 +8,6 @@ Ollama uses a whole-binder text mode. A separate judge matches predictions to th
 
 import argparse
 import json
-import os
 import re
 import subprocess
 import sys
@@ -34,7 +33,7 @@ from oracle.calibration_grading import (
 )
 from oracle.checks import audit
 from oracle.context import AuditContext
-from oracle.isolation import auditor_workspace
+from oracle.isolation import auditor_workspace, clean_env
 from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama, codex_usd, connect, strict_schema
 from oracle.naive import binder_text
 from oracle.session_log import SIDECAR_SUFFIX
@@ -243,11 +242,6 @@ def read_stream(stdout: str) -> tuple[dict, list[dict]]:
                 text = content if isinstance(content, str) else json.dumps(content)
                 by_id[block["tool_use_id"]]["result"] = text[:TOOL_RESULT_CHARS]
     return payload, calls
-
-
-def clean_env() -> dict[str, str]:
-    """Drop the parent Claude Code session's markers so the child starts as an unrelated top-level session."""
-    return {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_") and k != "CLAUDECODE"}
 
 
 def generate_local(

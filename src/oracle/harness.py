@@ -557,7 +557,7 @@ def run_claude(
     resume: str | None = None, follow_up: bool = False, persist: bool = False, effort: str | None = None,
 ) -> dict:  # fmt: skip
     """persist keeps the CLI's own session so a later turn can resume it. A follow-up turn resumes `resume`."""
-    from oracle.calibrate import clean_env
+    from oracle.isolation import clean_env
 
     with tempfile.TemporaryDirectory(prefix="oracle-agent-") as temporary:
         meter_file = Path(temporary) / "meter.json"

@@ -4,6 +4,7 @@ Every auditor (our agent harness, the native `claude -p` and Codex baselines, ca
 keys under data/keys and anything else in the checkout are never in its working directory.
 """
 
+import os
 import shutil
 import tempfile
 from collections.abc import Iterator
@@ -37,3 +38,8 @@ def auditor_workspace(source: Path, prefix: str = "oracle-binder-") -> Iterator[
             raise RuntimeError(f"auditor workspace {binder} is inside the repository; set TMPDIR elsewhere")
         copy_pdfs(source, binder)
         yield binder
+
+
+def clean_env() -> dict[str, str]:
+    """Drop the parent Claude Code session's markers so the child starts as an unrelated top-level session."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_") and k != "CLAUDECODE"}

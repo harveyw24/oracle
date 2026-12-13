@@ -12,6 +12,22 @@ Read `docs/project/plan.md` first (status and next steps), then `docs/project/de
 - **Requirements are conditional.** 1572, IB and financial disclosure apply only to IND studies. CVs, licenses and disclosures apply to investigators. Training applies to staff currently on the delegation log. Do not add universal requirements without a cited source in `docs/research/verified/`.
 - Code is readable without comments. Keep a comment only for a non-obvious why.
 
+## Two worlds
+
+The generator (`src/oracle/synth/`, `data/`) is the synthetic universe and its answer keys. The auditor (everything
+the agent runs: definitions, rules, extraction, harness, prompts, agent versions) is the system under test.
+
+- Issue types that existed before dataset v3 are shared: an auditor check defines each one and truth replay proves the
+  keys with it. This is a known, accepted leak.
+- New issue types are held out. The generator declares them with a verifier under `src/oracle/synth/truth/`, and the
+  auditor gets no check for them. The auditor earns one only from a cited source in `docs/research/verified/` and a
+  dev failure, both recorded in `docs/project/decisions.tsv`.
+- Auditor code never imports the generator or the grader (`tests/test_boundaries.py`).
+- Two subagent roles enforce the split with hooks (`.claude/agents/`): `generator` edits only the generator side, and
+  `world-model` cannot read the generator, keys or judge files. The overseer runs evals and hands `world-model` failure
+  reports (binder, what was missed or wrongly reported, the pages that show it), never the generator code.
+- Tune on dev only. Holdout runs once per candidate version and its failures are not read to make changes.
+
 ## To add a check
 
 1. **Definition.** Add a `Check` to an existing `Requirement` in `src/oracle/definitions.py`, or a new `Requirement`, with its tier, title, action, sources and `Chip`. Use `condition=IND_STUDIES` for IND-only requirements.
