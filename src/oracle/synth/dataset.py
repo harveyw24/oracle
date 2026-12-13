@@ -245,6 +245,31 @@ SPECS = [
         ["unlisted_staff_documents", "staff_name_variants:coordinator", "departed_staff:coordinator", "poc_lab"],
     ),
     _spec(
+        "f04",
+        "dev",
+        404,
+        "nih",
+        "Non-IND study under an outside IRB: no 1572, IB or financial disclosure is required. The IRB approved the "
+        "protocol but the consent form on file is an unapproved version, the delegation log authorizes a task "
+        "late, and the sub-investigator's license is from another state. Behind a waived point-of-care lab, name "
+        "variants and an unsigned blank copy.",
+        ["consent_unapproved", "delegation_authorized_late:nurse", "license_wrong_state:subi"],
+        ["poc_lab", "name_variants:pi", "lab_alias:local_lab"],
+        under_ind=False,
+    ),
+    _spec(
+        "f05",
+        "dev",
+        405,
+        "florence",
+        "IND study where the sponsor requires GCP within 24 months: the nurse's GCP is valid by the default rule but "
+        "stale for this sponsor. Also an amendment trained on before IRB approval, a calibration overdue, and a "
+        "form 1572 that omits the central lab. Behind an R2 GCP course, a departed pharmacist and a superseded "
+        "ranges sheet.",
+        ["sponsor_stricter_gcp:nurse", "amendment_pending", "calibration_overdue:asset0", "form1572_drop_lab:central_lab"],
+        ["gcp_r2_course:coordinator", "unlisted_staff_documents", "superseded_normal_ranges:central_lab"],
+    ),
+    _spec(
         "hold-01",
         "holdout",
         201,
