@@ -4,11 +4,12 @@ from pathlib import Path
 from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from oracle.agents import V1
 from oracle.calibrate import TASK
 from oracle.context import AuditContext
 from oracle.documents import Document
 from oracle.graph.profiles import ProfileId
-from oracle.harness import Binder, run_session
+from oracle.harness import Binder, answer_type, run_session
 from oracle.synth.dataset import load_truth
 
 D11 = Path("data/dev/d11")
@@ -46,6 +47,44 @@ def test_agent_runs_checks_and_code_settles_check_severities():
     ]
     assert trace["tool_calls"][0]["tool"] == "run_checks"
     assert trace["num_turns"] == 2
+
+
+def test_first_chat_question_gets_a_reply_with_audit_findings_and_live_activity():
+    truth = load_truth(D11)
+    binder = Binder(
+        root=D11 / "binder",
+        context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
+        profile=ProfileId.US_IND,
+        extraction_model="unused",
+        cache=Path("unused"),
+        documents=truth.documents,
+    )
+    events = []
+
+    def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        response = scripted(messages, info)
+        (call,) = response.parts
+        if isinstance(call, ToolCallPart) and call.tool_name != "run_checks":
+            call.args = {**call.args_as_dict(), "reply": "Confirm the delegation authorization first."}
+        return response
+
+    trace = run_session(
+        binder,
+        FunctionModel(answer),
+        TASK,
+        request_limit=5,
+        audit_reply=True,
+        activity=lambda kind, label: events.append((kind, label)),
+    )
+    assert trace["error"] is None
+    assert trace["reply"] == "Confirm the delegation authorization first."
+    assert trace["findings"][0]["check"] == "delegation.authorized_after_start"
+    assert events == [
+        ("model", "Waiting for the model"),
+        ("tool", "Running binder checks"),
+        ("model", "Waiting for the model"),
+    ]
+    assert "reply" not in answer_type(V1).model_json_schema()["properties"]
 
 
 def test_pydantic_session_logs_every_model_call_and_the_inputs_sent():

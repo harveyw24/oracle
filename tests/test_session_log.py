@@ -1,12 +1,16 @@
 import json
+import sys
 from datetime import date
 from pathlib import Path
 
+from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.models.function import FunctionModel
+
 from oracle import harness
-from oracle.agents import V3
+from oracle.agents import AGENTS, V3
 from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
-from oracle.harness import Binder, run_claude, run_session, tool_definitions
+from oracle.harness import Binder, answer_type, run_claude, run_session, tool_definitions
 from oracle.session_log import RESULT_INLINE, externalize_results, parse_stream
 
 
@@ -35,14 +39,23 @@ BIG = "x" * 5000
 EVENTS = [
     (1.0, {"type": "system", "subtype": "init", "tools": ["mcp__oracle__run_checks"], "session_id": "s1"}),
     (3.0, assistant("m1", [{"type": "text", "text": "ok"}], usage(10, 1))),
-    (3.5, assistant("m1", [{"type": "tool_use", "id": "t1", "name": "mcp__oracle__run_checks", "input": {}}], usage(10, 7))),
+    (
+        3.5,
+        assistant(
+            "m1", [{"type": "tool_use", "id": "t1", "name": "mcp__oracle__run_checks", "input": {}}], usage(10, 7)
+        ),
+    ),
     (4.0, tool_result("t1", BIG)),
     (
         6.0,
-        assistant("m2", [{"type": "tool_use", "id": "t2", "name": "StructuredOutput", "input": {"issues": []}}], usage(30, 4, 8, 2)),
+        assistant(
+            "m2",
+            [{"type": "tool_use", "id": "t2", "name": "StructuredOutput", "input": {"issues": []}}],
+            usage(30, 4, 8, 2),
+        ),
     ),
     (6.1, {"type": "result", "session_id": "s1", "structured_output": {"issues": []}, "total_cost_usd": 0.01}),
-]  # fmt: skip
+]
 
 
 def test_stream_log_has_one_record_per_model_call_with_tokens_and_latency():
@@ -107,6 +120,110 @@ def test_claude_command_resumes_a_follow_up_and_logs_the_stream(tmp_path, monkey
     assert first["claude_session_id"] == "s1" and len(first["model_calls"]) == 2
     assert follow["tool_calls"][0]["tool"] == "run_checks"
     assert seen[1][1] == "why?"
+
+
+def test_claude_progress_uses_observed_messages_and_only_registered_tools(tmp_path, monkeypatch):
+    partial = {
+        "type": "stream_event",
+        "event": {"type": "message_start", "message": {"id": "m1"}},
+    }
+    thought = {"type": "thinking", "thinking": "Private draft reasoning"}
+    bogus = {"type": "tool_use", "id": "bogus", "name": "mcp__other__secret", "input": {"key": "private"}}
+    reply = "The [license](license.pdf#page=1) is current."
+    received, result = EVENTS[-1]
+    events = [
+        EVENTS[0],
+        (1.1, partial),
+        (2.0, assistant("m1", [thought, bogus], usage(10, 2))),
+        *EVENTS[1:-1],
+        (received, {**result, "structured_output": {"issues": [], "reply": reply}}),
+    ]
+    observed = []
+
+    def stream(command, prompt, *, cwd, env, timeout, on_event):
+        assert "--include-partial-messages" in command
+        schema = json.loads(command[command.index("--json-schema") + 1])
+        assert set(schema["properties"]) == {"issues", "reply"}
+        for received, event in events:
+            on_event(event)
+            if received == 1.1:
+                assert observed[-1] == ("model", "Claude started a response")
+        return [(t, json.dumps(e) + "\n") for t, e in events], "", 0.0
+
+    monkeypatch.setattr(harness, "run_streaming", stream)
+    outcome = run_claude(
+        binder(tmp_path), "claude-haiku-5-5", "audit", max_usd=0.1, timeout=5, version=V3,
+        activity=lambda kind, label: observed.append((kind, label)),
+        audit_reply=True,
+    )  # fmt: skip
+    assert observed == [
+        ("status", "Claude session initialized"),
+        ("model", "Claude started a response"),
+        ("tool", "Running binder checks"),
+        ("model", "Claude started a response"),
+    ]
+    assert outcome["model_calls"][0]["thinking"] == "Private draft reasoning"
+    assert outcome["reply"] == reply
+
+
+def test_pydantic_reports_model_requests_and_executed_tools(tmp_path):
+    observed = []
+    reply = "Check the [license](license.pdf#page=1)."
+    issue = {"title": "Expired license", "severity": "blocker", "documents": ["license.pdf"]}
+
+    def respond(messages, info):
+        assert observed[-1] == ("model", "Waiting for the model")
+        if len(observed) == 1:
+            return ModelResponse(parts=[ToolCallPart("list_documents", {})])
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"issues": [issue], "reply": reply})])
+
+    trace = run_session(
+        binder(tmp_path), FunctionModel(respond), "audit", audit_reply=True,
+        activity=lambda kind, label: observed.append((kind, label)),
+    )  # fmt: skip
+    assert trace["error"] is None
+    assert trace["reply"] == reply and trace["findings"] == [{**issue, "check": None}]
+    assert observed == [
+        ("model", "Waiting for the model"),
+        ("tool", "Listing binder documents"),
+        ("model", "Waiting for the model"),
+    ]
+    assert [call["tool"] for call in trace["tool_calls"]] == ["list_documents"]
+
+
+def test_only_question_audits_require_a_direct_reply_alongside_findings():
+    version = AGENTS["v4.2"]
+    audit = answer_type(version).model_json_schema()
+    asked = answer_type(version, audit_reply=True).model_json_schema()
+    reply = asked["properties"].pop("reply")
+    assert reply["type"] == "string"
+    asked["required"].remove("reply")
+    assert audit == asked and "rejected_checks" in audit["properties"]
+
+
+def test_stream_observer_receives_partial_messages_before_the_process_finishes(tmp_path):
+    script = """\
+import sys
+import time
+from pathlib import Path
+
+sys.stdin.read()
+print('{"type": "stream_event"}', flush=True)
+while not Path('observed').exists():
+    time.sleep(0.01)
+print('{"type": "result"}', flush=True)
+"""
+    observed = []
+
+    def observe(event):
+        observed.append(event["type"])
+        (tmp_path / "observed").touch()
+
+    lines, _, _ = harness.run_streaming(
+        [sys.executable, "-c", script], "audit", cwd=tmp_path, env={}, timeout=5, on_event=observe
+    )
+    assert observed == ["stream_event", "result"]
+    assert [json.loads(line)["type"] for _, line in lines] == ["result"]
 
 
 def test_session_carries_the_full_inputs_and_sidecar_texts(tmp_path, monkeypatch):

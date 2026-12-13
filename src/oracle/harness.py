@@ -13,6 +13,7 @@ import sys
 import tempfile
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -36,7 +37,15 @@ from oracle.graph.projection import project
 from oracle.graph.workflow import verify_binder
 from oracle.isolation import REPO, auditor_workspace, outside
 from oracle.llm import Metered, connect
-from oracle.session_log import externalize_results, parse_stream, pydantic_calls, stamp_stream
+from oracle.session_log import (
+    TOOL_ACTIVITY,
+    ActivityCallback,
+    claude_activity,
+    externalize_results,
+    parse_stream,
+    pydantic_calls,
+    stamp_stream,
+)
 
 os.environ.setdefault("PYDANTIC_AI_NO_BANNER", "1")
 os.environ.setdefault("PYDANTIC_AI_NO_VERSION_CHECK", "1")
@@ -84,8 +93,11 @@ class Rejection(BaseModel):
     citation: Citation = Field(description="The page text that shows the fact behind the finding is different")
 
 
+REPLY_DESCRIPTION = "Concise answer to the coordinator's question, citing relevant check ids and binder PDF links"
+
+
 class Reply(BaseModel):
-    reply: str = Field(description="Answer to the coordinator's question in plain text, citing check ids and files")
+    reply: str = Field(description=REPLY_DESCRIPTION)
 
 
 class NoCalls:
@@ -324,15 +336,16 @@ def tool_definitions(version: AgentVersion) -> list[dict]:
     ]
 
 
-def answer_type(version: AgentVersion, follow_up: bool = False) -> type[BaseModel]:
+def answer_type(version: AgentVersion, follow_up: bool = False, audit_reply: bool = False) -> type[BaseModel]:
     if follow_up:
         return Reply
     base = CitedAnswer if version.cite else Answer
-    if version.max_issues == MAX_ISSUES and not version.reinstate:
+    if version.max_issues == MAX_ISSUES and not (version.reinstate or audit_reply):
         return base
     fields = {
         "issues": (list[CitedIssue if version.cite else Issue], Field(max_length=version.max_issues)),
         **({"rejected_checks": (list[Rejection], Field(default_factory=list))} if version.reinstate else {}),
+        **({"reply": (str, Field(description=REPLY_DESCRIPTION))} if audit_reply else {}),
     }
     return create_model(base.__name__, **fields)
 
@@ -452,8 +465,10 @@ def pydantic_model(spec: str, effort: str | None):
 def run_pydantic(
     binder: Binder, model, prompt: str, *, effort: str | None, request_limit: int, version: AgentVersion = V1,
     history: list[dict] | None = None, follow_up: bool = False, retries: int = 1,
+    activity: ActivityCallback | None = None, audit_reply: bool = False,
 ) -> dict:  # fmt: skip
     from pydantic_ai import Agent, capture_run_messages
+    from pydantic_ai.capabilities import Hooks
     from pydantic_ai.messages import ModelMessagesTypeAdapter, ToolCallPart, ToolReturnPart
     from pydantic_ai.models import Model
     from pydantic_ai.settings import ModelSettings
@@ -461,7 +476,23 @@ def run_pydantic(
     from pydantic_ai.usage import UsageLimits
 
     llm, settings = (model, ModelSettings()) if isinstance(model, Model) else pydantic_model(model, effort)
-    output = answer_type(version, follow_up)
+    output = answer_type(version, follow_up, audit_reply)
+    capabilities = []
+    if activity is not None:
+        hooks = Hooks()
+
+        @hooks.on.prepare_model_request
+        async def report_model(_ctx, request_context):
+            activity("model", "Waiting for the model")
+            return request_context
+
+        @hooks.on.before_tool_execute(tools=version.tools)
+        async def report_tool(_ctx, *, call, tool_def, args):
+            name = tool_def.name
+            activity("tool", TOOL_ACTIVITY.get(name, f"Calling {name}"))
+            return args
+
+        capabilities.append(hooks)
     agent = Agent(
         llm,
         deps_type=Binder,
@@ -469,6 +500,7 @@ def run_pydantic(
         retries=retries,
         instructions=version.instructions(),
         toolsets=[FunctionToolset(tools_for(version))],
+        capabilities=capabilities,
     )
     prior = ModelMessagesTypeAdapter.validate_python(history) if history else None
     error, result = None, None
@@ -493,7 +525,7 @@ def run_pydantic(
     return {
         "error": error,
         "issues": [] if follow_up or not result else result.output.issues,
-        "reply": result.output.reply if follow_up and result else None,
+        "reply": getattr(result.output, "reply", None) if result else None,
         "raw_output": result.output.model_dump(mode="json") if result else None,
         "tool_calls": calls,
         "model_calls": model_calls,
@@ -531,7 +563,10 @@ def binder_args(binder: Binder) -> list[str]:
     ]  # fmt: skip
 
 
-def run_streaming(command: list[str], prompt: str, *, cwd: Path, env: dict, timeout: int) -> tuple[list, str, float]:
+def run_streaming(
+    command: list[str], prompt: str, *, cwd: Path, env: dict, timeout: int,
+    on_event: Callable[[dict], None] | None = None,
+) -> tuple[list, str, float]:  # fmt: skip
     """Run a command that prints JSON lines, stamping each line with the time it arrived."""
     started = time.monotonic()
     process = subprocess.Popen(
@@ -539,8 +574,23 @@ def run_streaming(command: list[str], prompt: str, *, cwd: Path, env: dict, time
     )
     lines: list[tuple[float, str]] = []
     errors: list[str] = []
+
+    def read_stdout() -> None:
+        for line in process.stdout:
+            received = time.monotonic()
+            if on_event is not None:
+                try:
+                    event = json.loads(line)
+                except json.JSONDecodeError:
+                    event = None
+                if isinstance(event, dict):
+                    on_event(event)
+                    if event.get("type") == "stream_event":
+                        continue
+            lines.append((received, line))
+
     readers = [
-        threading.Thread(target=lambda: [lines.append((time.monotonic(), line)) for line in process.stdout]),
+        threading.Thread(target=read_stdout),
         threading.Thread(target=lambda: errors.append(process.stderr.read())),
     ]
     for reader in readers:
@@ -561,6 +611,7 @@ def run_streaming(command: list[str], prompt: str, *, cwd: Path, env: dict, time
 def run_claude(
     binder: Binder, model: str, prompt: str, *, max_usd: float, timeout: int, version: AgentVersion = V1,
     resume: str | None = None, follow_up: bool = False, persist: bool = False, effort: str | None = None,
+    activity: ActivityCallback | None = None, audit_reply: bool = False,
 ) -> dict:  # fmt: skip
     """persist keeps the CLI's own session so a later turn can resume it. A follow-up turn resumes `resume`."""
     from oracle.isolation import clean_env
@@ -594,12 +645,16 @@ def run_claude(
             "--model", model,
             *(["--effort", effort] if effort else []),
             "--output-format", "stream-json", "--verbose",
-            "--json-schema", json.dumps(answer_type(version, follow_up).model_json_schema()),
+            *(["--include-partial-messages"] if activity is not None else []),
+            "--json-schema", json.dumps(answer_type(version, follow_up, audit_reply).model_json_schema()),
             "--max-budget-usd", str(max_usd),
             "--tools", "",
             "--allowedTools", *(f"mcp__oracle__{name}" for name in version.tools),
         ]  # fmt: skip
-        lines, stderr, started = run_streaming(command, prompt, cwd=binder.root, env=clean_env(), timeout=timeout)
+        observer = {"on_event": claude_activity(activity, version.tools)} if activity is not None else {}
+        lines, stderr, started = run_streaming(
+            command, prompt, cwd=binder.root, env=clean_env(), timeout=timeout, **observer
+        )
         state = json.loads(meter_file.read_text()) if meter_file.exists() else {}
     payload, calls, model_calls, init = parse_stream(stamp_stream(lines), started)
     structured = payload.get("structured_output") or {}
@@ -629,6 +684,7 @@ def run_session(
     binder: Binder, model, task: str, *, effort: str | None = None, request_limit: int = 40, max_usd: float = 1.0,
     timeout: int = 1800, world_model: bool = False, version: AgentVersion | None = None,
     follow_up: str | None = None, resume: dict | None = None, persist: bool = False, retries: int = 1,
+    activity: ActivityCallback | None = None, audit_reply: bool = False,
 ) -> dict:  # fmt: skip
     """One agent session over a binder, in the shape calibrate saves for every auditor.
 
@@ -639,7 +695,8 @@ def run_session(
     """
     arguments = dict(
         effort=effort, request_limit=request_limit, max_usd=max_usd, timeout=timeout, world_model=world_model,
-        version=version, follow_up=follow_up, resume=resume, persist=persist, retries=retries,
+        version=version, follow_up=follow_up, resume=resume, persist=persist, retries=retries, activity=activity,
+        audit_reply=audit_reply,
     )  # fmt: skip
     if outside(binder.root, REPO):
         return _session(binder, model, task, **arguments)
@@ -654,12 +711,14 @@ def run_session(
 
 def _session(
     binder: Binder, model, task: str, *, effort, request_limit, max_usd, timeout, world_model, version, follow_up,
-    resume, persist, retries,
+    resume, persist, retries, activity: ActivityCallback | None, audit_reply: bool,
 ) -> dict:  # fmt: skip
     version = version or AGENTS["v2" if world_model else "v1"]
     binder.review_sources = version.review_sources
     binder.extraction = version.extraction
     if VARIANTS[version.extraction].ocr:
+        if activity is not None:
+            activity("status", "Preparing searchable PDFs")
         ocr.add_text_layers(binder.root, binder.cache / "scan-text")
     resume = resume or {}
     prompt = follow_up or prompt_for(binder.context, task)
@@ -668,11 +727,13 @@ def _session(
         outcome = run_claude(
             binder, model.removeprefix("claude:"), prompt, max_usd=max_usd, timeout=timeout, version=version,
             resume=resume.get("claude_session_id"), follow_up=follow_up is not None, persist=persist, effort=effort,
+            activity=activity, audit_reply=audit_reply,
         )  # fmt: skip
     else:
         outcome = run_pydantic(
             binder, model, prompt, effort=effort, request_limit=request_limit, version=version,
-            history=resume.get("messages"), follow_up=follow_up is not None, retries=retries,
+            history=resume.get("messages"), follow_up=follow_up is not None, retries=retries, activity=activity,
+            audit_reply=audit_reply,
         )  # fmt: skip
     state = outcome.pop("state")
     tool_results = externalize_results(outcome["tool_calls"])
@@ -698,6 +759,8 @@ def _session(
         )
     verifier_cost = 0.0
     if "pass" in version.verify and isinstance(model, str) and follow_up is None:
+        if activity is not None:
+            activity("model", "Verifying draft findings")
         step = dict(version.models).get("verifier", "arm")
         verifier = Metered(connect(model if step == "arm" else step))
         draft = findings
@@ -725,7 +788,7 @@ def _session(
         "extraction": extraction,
         "system_prompt": version.instructions(),
         "tool_definitions": tool_definitions(version),
-        "answer_schema": answer_type(version, follow_up is not None).model_json_schema(),
+        "answer_schema": answer_type(version, follow_up is not None, audit_reply).model_json_schema(),
         **({"tool_results_full": tool_results} if tool_results else {}),
         **extra,
         **outcome,

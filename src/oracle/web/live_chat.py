@@ -9,10 +9,14 @@ Only the binder's PDFs, the dates and the profile reach the model. The answer ke
 import statistics
 import tempfile
 import threading
+import time
 import uuid
+from collections import deque
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+from typing import TypedDict
 
 from oracle.agents import AGENTS
 from oracle.calibrate import EXTRACTION_CACHE, TASK, write_json
@@ -20,7 +24,7 @@ from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
 from oracle.harness import Binder, run_session
 from oracle.isolation import copy_pdfs
-from oracle.session_log import SIDECAR_SUFFIX
+from oracle.session_log import SIDECAR_SUFFIX, ActivityCallback, ActivityKind
 from oracle.synth.dataset import binder_dirs, load_truth
 from oracle.web.runs import arm_identity, child, paths_with_suffix, read_object
 
@@ -37,10 +41,14 @@ MODELS = [
     {"id": "claude:claude-haiku-5-5", "label": "Claude Haiku 5.5, hosted and billed", "hosted": True},
     {"id": "codex:gpt-5.6-terra@medium", "label": "Codex Terra, hosted on plan credits", "hosted": True},
 ]
+CITATION_PROMPT = (
+    "Cite supporting PDFs with Markdown links to exact binder-relative file paths, for example "
+    "[approval letter](IRB/approval.pdf#page=2). Include #page=N when you know the page and encode spaces as %20."
+)
 FOLLOW_UP_PROMPT = (
     "Follow-up question from the coordinator about the same binder and audit. Answer in the reply field. "
-    "Use the tools if you need to check the binder, and name the check ids and files behind what you say. "
-    "Do not produce a new issue list unless asked.\n\n"
+    "Use the tools if you need to check the binder, and name the relevant check ids. "
+    f"Do not produce a new issue list unless asked. {CITATION_PROMPT}\n\n"
 )
 
 
@@ -48,6 +56,47 @@ class ChatError(Exception):
     def __init__(self, status: int, message: str) -> None:
         super().__init__(message)
         self.status = status
+
+
+class ActivityRow(TypedDict):
+    id: int
+    kind: ActivityKind
+    label: str
+    elapsed_seconds: float
+
+
+@dataclass
+class ChatJob:
+    id: str
+    conversation: str
+    turn: int
+    message: str | None
+    estimate: dict | None = None
+    started: float = field(default_factory=time.monotonic)
+    activity: deque[ActivityRow] = field(default_factory=lambda: deque(maxlen=40))
+    outcome: dict = field(default_factory=dict)
+
+    def report(self, kind: ActivityKind, label: str) -> None:
+        self.activity.append(
+            {
+                "id": self.activity[-1]["id"] + 1 if self.activity else 1,
+                "kind": kind,
+                "label": label,
+                "elapsed_seconds": round(time.monotonic() - self.started, 2),
+            }
+        )
+
+    def snapshot(self) -> dict:
+        return {
+            "job": self.id,
+            "status": "running",
+            "conversation": self.conversation,
+            "turn": self.turn,
+            "message": self.message,
+            "estimate": self.estimate,
+            "activity": list(self.activity),
+            **self.outcome,
+        }
 
 
 def model_option(model: str) -> dict:
@@ -103,8 +152,8 @@ class LiveChat:
             cap_usd,
             runner,
         )
-        self.jobs: dict[str, dict] = {}
-        self.busy: set[str] = set()
+        self.jobs: dict[str, ChatJob] = {}
+        self.active_jobs: dict[str, ChatJob] = {}
         self.lock = threading.Lock()
 
     def options(self) -> dict:
@@ -161,6 +210,12 @@ class LiveChat:
         return found
 
     def conversation(self, conversation: str) -> dict:
+        with self.lock:
+            state = self._read_conversation(conversation)
+            job = self.active_jobs.get(conversation)
+            return {**state, "active_job": job.snapshot() if job else None}
+
+    def _read_conversation(self, conversation: str) -> dict:
         folder = self.folder(conversation)
         state = read_object(folder, "conversation.json")
         if not state:
@@ -174,36 +229,43 @@ class LiveChat:
         if option["hosted"] and not allow_hosted:
             raise ChatError(403, f"{option['label']} spends money or credits. Tick the hosted spend box to use it.")
         if conversation is None:
-            state = self.create(binder, model)
-        else:
-            state = self.conversation(conversation)
+            conversation = self.create(binder, model)
+        question = (message or "").strip() or None
+        with self.lock:
+            state = self._read_conversation(conversation)
             if (state["binder"], state["model"]) != (binder, model):
                 raise ChatError(400, "A conversation keeps its binder and model")
-        turn = len(state["turns"]) + 1
-        if turn > 1 and not (message or "").strip():
-            raise ChatError(400, "Write a follow-up question")
-        with self.lock:
-            if state["id"] in self.busy:
+            if state["id"] in self.active_jobs:
                 raise ChatError(409, "This conversation is still answering the last turn")
-            self.busy.add(state["id"])
-        estimate = self.estimate(model, "audit" if turn == 1 else "follow_up")
-        job = str(uuid.uuid4())
-        self.jobs[job] = {"status": "running", "conversation": state["id"], "turn": turn, "estimate": estimate}
-        threading.Thread(
-            target=self.work, args=(job, state, turn, (message or "").strip(), estimate), daemon=True
-        ).start()
-        return {"job": job, **self.jobs[job]}
+            turn = len(state["turns"]) + 1
+            if turn > 1 and question is None:
+                raise ChatError(400, "Write a follow-up question")
+            job = ChatJob(str(uuid.uuid4()), state["id"], turn, question)
+            self.jobs[job.id] = self.active_jobs[job.conversation] = job
+        try:
+            estimate = self.estimate(model, "audit" if turn == 1 else "follow_up")
+            with self.lock:
+                job.estimate = estimate
+                started = job.snapshot()
+            threading.Thread(target=self.work, args=(job, state, estimate), daemon=True).start()
+        except Exception:
+            with self.lock:
+                del self.active_jobs[job.conversation], self.jobs[job.id]
+            raise
+        return started
 
     def job(self, job: str) -> dict:
-        if job not in self.jobs:
-            raise ChatError(404, f"No job {job}")
-        return self.jobs[job]
+        with self.lock:
+            entry = self.jobs.get(job)
+            if entry is None:
+                raise ChatError(404, f"No job {job}")
+            return entry.snapshot()
 
-    def create(self, binder: str, model: str) -> dict:
+    def create(self, binder: str, model: str) -> str:
         folder = next((d for d in binder_dirs(self.data_root, "dev") if d.name == binder), None)
         if folder is None:
             raise ChatError(404, f"No binder {binder}")
-        name = f"live-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{binder}"
+        name = f"live-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}-{binder}"
         run = self.runs_root / name
         (run / arm_name(model)).mkdir(parents=True)
         version = AGENTS[VERSION].manifest()
@@ -219,20 +281,44 @@ class LiveChat:
         )
         state = {"binder": binder, "model": model, "turns": [], "corrections": []}
         write_json(run / "conversation.json", state)
-        return {"id": name, **state}
+        return name
 
-    def work(self, job: str, state: dict, turn: int, message: str, estimate: dict) -> None:
-        try:
-            self.jobs[job] |= {"status": "done", "turn_record": self.run_turn(state, turn, message, estimate)}
-        except Exception as failure:
-            self.jobs[job] |= {"status": "error", "error": f"{type(failure).__name__}: {failure}"}
-        finally:
+    def work(self, job: ChatJob, state: dict, estimate: dict) -> None:
+        def report(kind: ActivityKind, label: str) -> None:
             with self.lock:
-                self.busy.discard(state["id"])
+                job.report(kind, label)
 
-    def run_turn(self, state: dict, turn: int, message: str, estimate: dict) -> dict:
-        run = self.folder(state["id"])
-        arm = run / arm_name(state["model"])
+        try:
+            record, corrections = self.run_turn(job, state, estimate, report)
+            with self.lock:
+                record["activity"] = list(job.activity)
+                if not record["error"] or record["findings"] or record["reply"]:
+                    write_json(
+                        self.folder(job.conversation) / "conversation.json",
+                        {
+                            "binder": state["binder"],
+                            "model": state["model"],
+                            "turns": [*state["turns"], record],
+                            "corrections": corrections,
+                        },
+                    )
+                job.outcome = {
+                    "status": "done",
+                    "turn_record": {**record, "run": job.conversation, "arm": state["arm"]},
+                }
+                del self.active_jobs[job.conversation]
+        except Exception as failure:
+            with self.lock:
+                job.outcome = {"status": "error", "error": f"{type(failure).__name__}: {failure}"}
+                del self.active_jobs[job.conversation]
+
+    def run_turn(self, job: ChatJob, state: dict, estimate: dict, activity: ActivityCallback) -> tuple[dict, list]:
+        activity("status", "Preparing the binder")
+        turn, message = job.turn, job.message
+        run = self.folder(job.conversation)
+        arm = child(run, state["arm"])
+        if arm is None or not arm.is_dir():
+            raise ChatError(404, "The conversation's saved audit folder is missing")
         folder = next(d for d in binder_dirs(self.data_root, "dev") if d.name == state["binder"])
         truth = load_truth(folder)
         hosted = model_option(state["model"])["hosted"]
@@ -240,7 +326,7 @@ class LiveChat:
         if turn > 1:
             previous = read_object(arm, f"{case_id(state['binder'], turn - 1)}.session.json")
             resume = {"claude_session_id": previous.get("claude_session_id"), "messages": previous.get("messages")}
-        workspace = Path(tempfile.gettempdir()) / "oracle-live" / state["id"] / "binder"
+        workspace = Path(tempfile.gettempdir()) / "oracle-live" / job.conversation / "binder"
         if not workspace.exists():
             workspace.parent.mkdir(parents=True, exist_ok=True)
             copy_pdfs(folder / "binder", workspace)
@@ -252,17 +338,27 @@ class LiveChat:
             cache=self.cache,
             corrections=list(state["corrections"]),
         )
+        audit_reply = turn == 1 and message is not None
+        task = TASK
+        if audit_reply:
+            task += (
+                "\n\nComplete the activation audit and answer the coordinator's question concisely in the reply field. "
+                f"{CITATION_PROMPT}\n\nThe coordinator asks: {message}"
+            )
         session = self.runner(
             binder,
             state["model"],
-            f"{TASK}\n\nThe coordinator also asks: {message}" if turn == 1 and message else TASK,
-            version=AGENTS[VERSION],
+            task,
+            version=AGENTS.get(state["agent_version"], AGENTS[VERSION]),
             max_usd=self.cap_usd,
-            follow_up=FOLLOW_UP_PROMPT + message if turn > 1 else None,
+            follow_up=FOLLOW_UP_PROMPT + message if turn > 1 and message else None,
             resume=resume,
             persist=True,
             retries=3,
+            activity=activity,
+            audit_reply=audit_reply,
         )
+        activity("status", "Saving the turn")
         metered = state["model"].startswith("claude:") or not hosted
         actual = session["cost_usd"] if metered else None
         results = session.pop("tool_results_full", None)
@@ -275,9 +371,10 @@ class LiveChat:
         record = {
             "turn": turn,
             "case": name,
-            "message": message or None,
+            "message": message,
             "reply": session.get("reply"),
-            "issues": len(session["findings"]),
+            "issues": session["findings_returned"],
+            "findings": session["findings"],
             "error": session.get("error"),
             "estimated_usd": estimate["usd"],
             "estimate_basis": estimate["basis"],
@@ -287,14 +384,4 @@ class LiveChat:
             "input_tokens": sum(c.get("input_tokens") or 0 for c in session.get("model_calls") or []),
             "output_tokens": sum(c.get("output_tokens") or 0 for c in session.get("model_calls") or []),
         }
-        if not session.get("error") or session["findings"] or session.get("reply"):
-            write_json(
-                run / "conversation.json",
-                {
-                    "binder": state["binder"],
-                    "model": state["model"],
-                    "turns": [*state["turns"], record],
-                    "corrections": session["corrections"],
-                },
-            )
-        return {**record, "run": state["id"], "arm": arm_name(state["model"])}
+        return record, session["corrections"]

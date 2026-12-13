@@ -1,6 +1,7 @@
 import json
 import time
 from pathlib import Path
+from threading import Event
 
 from fastapi.testclient import TestClient
 
@@ -9,6 +10,12 @@ from oracle.web.live_chat import DEFAULT_MODEL, LiveChat
 
 DATA = Path(__file__).parents[2] / "data"
 HAIKU = "claude:claude-haiku-5-5"
+FINDING = {
+    "title": "Expired license",
+    "severity": "blocker",
+    "documents": ["license.pdf"],
+    "evidence": [{"path": "license.pdf", "page": 1, "quote": "Expires February 14, 2026"}],
+}
 
 
 class FakeRunner:
@@ -20,8 +27,8 @@ class FakeRunner:
         follow = kwargs.get("follow_up")
         return {
             "prompt": follow or f"audit {binder.context.as_of}\n\n{task}",
-            "findings": [] if follow else [{"title": "Expired license", "severity": "blocker", "documents": []}],
-            "reply": "Because the license ends first." if follow else None,
+            "findings": [] if follow else [FINDING],
+            "reply": "Because the license ends first." if follow or kwargs.get("audit_reply") else None,
             "corrections": [{"path": "a.pdf", "field": "f", "new": 1}],
             "claude_session_id": "sess-1",
             "messages": [{"kind": "request"}],
@@ -86,6 +93,7 @@ def test_a_follow_up_continues_the_audit_session_and_every_turn_is_saved_as_a_ru
     done = finish(http, first.json())
     record = done["turn_record"]
     assert (record["turn"], record["case"], record["actual_usd"]) == (1, "d11", 0.03)
+    assert record["findings"] == [FINDING]
     conversation = record["run"]
     second = finish(http, ask(http, model=HAIKU, allow_hosted=True, conversation=conversation, message="Why?").json())
     assert second["turn_record"]["case"] == "d11.t2"
@@ -94,6 +102,8 @@ def test_a_follow_up_continues_the_audit_session_and_every_turn_is_saved_as_a_ru
     audit, follow = runner.calls
     assert audit["follow_up"] is None and audit["resume"] is None and audit["max_usd"] == 0.1
     assert follow["follow_up"].endswith("Why?") and follow["resume"]["claude_session_id"] == "sess-1"
+    assert audit["audit_reply"] is follow["audit_reply"] is False
+    assert "exact binder-relative file paths" in follow["follow_up"]
     assert follow["binder"].corrections == [{"path": "a.pdf", "field": "f", "new": 1}]
 
     arm = tmp_path / conversation / "agent-v3:claude:claude-haiku-5-5"
@@ -110,12 +120,68 @@ def test_a_follow_up_continues_the_audit_session_and_every_turn_is_saved_as_a_ru
     state = http.get(f"/api/agent/chat/conversations/{conversation}").json()
     assert [t["turn"] for t in state["turns"]] == [1, 2] and state["arm"] == "agent-v3:claude:claude-haiku-5-5"
     assert state["agent_version"] == "v3"
+    assert state["active_job"] is None
+    assert [turn["findings"] for turn in state["turns"]] == [[FINDING], []]
     runs = http.get("/api/agent/runs").json()
     live = next(run for run in runs if run["id"] == conversation)
     assert [c["binder"] for c in live["arms"][0]["cases"]] == ["d11", "d11.t2"]
     trace = http.get(f"/api/agent/runs/{conversation}/models/{live['arms'][0]['name']}/binders/d11.t2/trace").json()
     assert trace["binder"] == "d11" and trace["reply"] == "Because the license ends first."
     assert trace["gradable"] is False
+
+
+def test_live_activity_can_be_recovered_and_only_one_turn_can_run_at_a_time(tmp_path):
+    runner = FakeRunner()
+    working, release = Event(), Event()
+
+    def blocked_runner(binder, model, task, **kwargs):
+        activity = kwargs["activity"]
+        activity("model", "Waiting for the model")
+        activity("tool", "Running binder checks")
+        working.set()
+        if not release.wait(5):
+            raise TimeoutError("test did not release runner")
+        for _ in range(42):
+            activity("tool", "Reading a binder document")
+        return runner(binder, model, task, **kwargs)
+
+    http, _ = client(tmp_path, blocked_runner)
+    started = ask(http, message="  Audit this binder  ").json()
+    conversation = started["conversation"]
+    try:
+        assert working.wait(5)
+        state = http.get(f"/api/agent/chat/conversations/{conversation}").json()
+        job = http.get(f"/api/agent/chat/jobs/{started['job']}").json()
+        assert state["active_job"] == job
+        assert state["turns"] == []
+        assert (job["job"], job["status"], job["turn"], job["message"]) == (
+            started["job"],
+            "running",
+            1,
+            "Audit this binder",
+        )
+        assert [(row["id"], row["kind"], row["label"]) for row in job["activity"]] == [
+            (1, "status", "Preparing the binder"),
+            (2, "model", "Waiting for the model"),
+            (3, "tool", "Running binder checks"),
+        ]
+        seconds = [row["elapsed_seconds"] for row in job["activity"]]
+        assert seconds == sorted(seconds) and seconds[0] >= 0
+        assert ask(http, conversation=conversation, message="Another turn").status_code == 409
+    finally:
+        release.set()
+    done = finish(http, started)
+    assert done["status"] == "done" and len(done["activity"]) == 40
+    assert done["activity"][0]["id"] > 3
+    state = http.get(f"/api/agent/chat/conversations/{conversation}").json()
+    assert state["active_job"] is None
+    assert state["turns"][0]["findings"] == [FINDING]
+    assert state["turns"][0]["activity"] == done["activity"]
+    assert state["turns"][0]["reply"] == "Because the license ends first."
+    call = runner.calls[0]
+    assert call["audit_reply"] is True and call["follow_up"] is None
+    assert "[approval letter](IRB/approval.pdf#page=2)" in call["task"]
+    assert call["task"].endswith("The coordinator asks: Audit this binder")
 
 
 def test_a_conversation_keeps_its_binder_and_model_and_follow_ups_need_text(tmp_path):

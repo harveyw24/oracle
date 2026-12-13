@@ -5,10 +5,59 @@ goes to a sidecar `<binder>.tool-results.json` keyed by the tool call's position
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from typing import Literal
 
 RESULT_INLINE = 2000
 SIDECAR_SUFFIX = ".tool-results.json"
+
+type ActivityKind = Literal["model", "tool", "status"]
+type ActivityCallback = Callable[[ActivityKind, str], None]
+
+TOOL_ACTIVITY = {
+    "run_checks": "Running binder checks",
+    "get_facts": "Checking extracted facts",
+    "inspect_entity": "Inspecting binder records",
+    "get_requirements": "Looking up requirements",
+    "search_documents": "Searching binder documents",
+    "list_documents": "Listing binder documents",
+    "read_document": "Reading a binder document",
+    "correct_fact": "Correcting an extracted fact",
+    "review_issues": "Reviewing draft findings",
+}
+
+
+def claude_activity(activity: ActivityCallback, tools: Iterable[str]) -> Callable[[dict], None]:
+    allowed = {f"mcp__oracle__{name}": TOOL_ACTIVITY.get(name, f"Calling {name}") for name in tools}
+    model_messages: set[str] = set()
+    tool_calls: set[str] = set()
+
+    def model_started(message: dict) -> None:
+        identifier = message.get("id")
+        if identifier and identifier not in model_messages:
+            model_messages.add(identifier)
+            activity("model", "Claude started a response")
+
+    def observe(message: dict) -> None:
+        kind = message.get("type")
+        if kind == "system" and message.get("subtype") == "init":
+            activity("status", "Claude session initialized")
+        elif kind == "stream_event":
+            event = message.get("event") or {}
+            if event.get("type") == "message_start":
+                model_started(event.get("message") or {})
+        elif kind == "assistant":
+            body = message.get("message") or {}
+            model_started(body)
+            for block in body.get("content") or []:
+                if not isinstance(block, dict) or block.get("type") != "tool_use":
+                    continue
+                label, identifier = allowed.get(block.get("name")), block.get("id")
+                if label is not None and identifier and identifier not in tool_calls:
+                    tool_calls.add(identifier)
+                    activity("tool", label)
+
+    return observe
 
 
 def usage_row(usage: dict) -> dict:
