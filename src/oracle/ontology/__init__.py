@@ -9,9 +9,8 @@ MODELS = Path(__file__).with_name("models.py")
 def generate_models() -> str:
     from linkml.generators.pydanticgen import PydanticGenerator
 
-    # The generator embeds the schema's absolute path; keep it repo-relative so every checkout generates the same file.
-    root = SCHEMA.parents[1]
-    return PydanticGenerator(str(SCHEMA)).serialize().replace(f"{root}/", "")
+    root = str(SCHEMA.parents[1])
+    return PydanticGenerator(str(SCHEMA)).serialize().replace(root, ".")
 
 
 def write_models() -> None:
