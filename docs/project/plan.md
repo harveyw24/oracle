@@ -4,7 +4,7 @@ Last updated 2026-12-12. Start here, then read [decisions.md](decisions.md) and 
 
 ## Current focus
 
-Dataset v3 is in progress on the `harder-binders` branch (worktree `oracle-harder`). Steps 1 to 4 have landed: the world manifest, the provenance check, catalog-derived expected findings, and five-number scoring. For the state and the next steps, read the [Next session section of dataset-v3.md](dataset-v3.md#next-session). Evals now use a fixed chat-style baseline prompt, at most 10 findings, cheap match-only grading, and cost and latency tracking. A hard split (`data/hard`) holds a clean world and the defects Haiku 5.5 misses. The ontology plugin is being built on branch `ontology-plugin` for a raw-versus-plugin comparison on the same prompt.
+Dataset v5 is the frozen-benchmark candidate on the `refresh` branch: 18 dev and 6 holdout binders (d01-d18, h01-h06), each with a difficulty tag and the start-up records, answer keys under `data/keys/`, and every auditor isolated in a PDF-only temp copy. Read [dataset-v5.md](dataset-v5.md) for the binder list, coverage matrices, the old-to-new id map and the open freeze step. The `hard` split and ids such as `hard-03`, `dev-04` and `f01` are retired; runs that used them load in the dashboard as legacy. Evals use a fixed chat-style baseline prompt, at most 10 findings, Sonnet grading, and cost and latency tracking. The ontology plugin is being built on branch `ontology-plugin` for a raw-versus-plugin comparison on the same prompt.
 
 ## Product
 

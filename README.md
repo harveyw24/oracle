@@ -57,9 +57,10 @@ There are two verifiers behind the same report:
 | `src/oracle/evaluate.py` | Truth replay: runs a verifier on truth documents and compares with the declared findings. |
 | `src/oracle/calibrate.py`, `calibration_grading.py` | Agent evaluation: runs an auditor model on a binder copy and grades it against the answer key. |
 | `src/oracle/web/` | Local dashboard: binders, PDFs, ground truth behind a toggle, and evaluation runs with scores, cost and model traces. |
-| `data/{dev,holdout,hard}/<id>/` | Benchmark cases. `binder/` holds what the auditor sees. `manifest.json` (world) and `truth.json` (expected findings) are the answer key. |
+| `data/{dev,holdout}/<id>/binder/` | Benchmark cases: only the PDFs an auditor sees. 18 dev and 6 holdout binders, see [dataset v5](docs/project/dataset-v5.md). |
+| `data/keys/{dev,holdout}/<id>/` | Answer keys, kept apart from the PDFs: `manifest.json` (world) and `truth.json` (expected findings). |
 | `prototypes/graph_bakeoff/` | The property graph versus RDF/SHACL experiment behind the graph verifier. |
-| `docs/project/` | [Plan](docs/project/plan.md), [decisions](docs/project/decisions.md) and their log, [results](docs/project/results.md), [learnings](docs/project/learnings.md), [eval runbook](docs/project/eval-runbook.md), [dataset v3 design](docs/project/dataset-v3.md). |
+| `docs/project/` | [Plan](docs/project/plan.md), [decisions](docs/project/decisions.md) and their log, [results](docs/project/results.md), [learnings](docs/project/learnings.md), [eval runbook](docs/project/eval-runbook.md), [dataset v5](docs/project/dataset-v5.md). |
 | `docs/research/` | Domain research. `verified/` holds cited, checked notes. |
 
 ## Synthetic benchmark
@@ -137,8 +138,8 @@ uv run python -c "from pathlib import Path; from oracle.web.app import serve; se
 Audit a binder with local Ollama extraction, with the rules or with the graph verifier:
 
 ```sh
-uv run oracle audit data/dev/dev-04/binder --as-of 2026-12-10 --activation-date 2027-01-05
-uv run oracle audit data/dev/dev-04/binder --profile auto --as-of 2026-12-10 --activation-date 2027-01-05 --json
+uv run oracle audit data/dev/d09/binder --as-of 2026-11-23 --activation-date 2026-12-18
+uv run oracle audit data/dev/d09/binder --profile auto --as-of 2026-11-29 --activation-date 2027-01-05 --json
 ```
 
 The report lists ranked findings, next actions and evidence paths. A PDF that cannot be read makes the report incomplete and its recommendations provisional.
@@ -148,7 +149,7 @@ Replay the verifiers on truth documents, and calibrate an auditor model:
 ```sh
 uv run oracle eval --system oracle --split dev
 uv run oracle eval --system graph --split dev
-uv run python -m oracle.calibrate --split hard --models claude:claude-haiku-5-5 --run-dir runs/my-run
+uv run python -m oracle.calibrate --split dev --binders d10,d11,d14 --models claude:claude-haiku-5-5 --run-dir runs/my-run
 ```
 
 Model specs are `provider:model`, for example `ollama:qwen3.5:9b`, `claude:claude-haiku-5-5` or `codex:gpt-5.6-luna`. See the [evaluation runbook](docs/project/eval-runbook.md) for costs, resuming runs and debugging one binder.

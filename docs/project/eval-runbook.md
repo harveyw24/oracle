@@ -4,10 +4,10 @@ Run these commands from the repo root. Start with one dev binder, save the small
 
 ## Reproduce a finding
 
-The eval system name `oracle` means truth replay. It uses `truth.json` as input to the checker, bypassing the PDF reader and extraction model. It compares the exact `(check, subject)` pairs, including duplicate labels. It exits nonzero on disagreements or unreadable truth files. A clean replay establishes label agreement. Domain review establishes whether the labels and scenario are valid.
+The eval system name `oracle` means truth replay. It uses `truth.json` (under `data/keys/<split>/<id>/`) as input to the checker, bypassing the PDF reader and extraction model. It compares the exact `(check, subject)` pairs, including duplicate labels. It exits nonzero on disagreements or unreadable truth files. A clean replay establishes label agreement. Domain review establishes whether the labels and scenario are valid.
 
 ```sh
-uv run oracle eval --system oracle --split dev --binder dev-04
+uv run oracle eval --system oracle --split dev --binder d09
 uv run oracle eval --system oracle --split dev
 ```
 
@@ -15,9 +15,9 @@ Save both sides of the comparison in a fresh run directory. The second command i
 
 ```sh
 mkdir -p runs
-oracle_run_dir="$(mktemp -d runs/dev-04.XXXXXX)"
-uv run oracle eval --system oracle --split dev --binder dev-04 --json > "$oracle_run_dir/truth-replay.json"
-uv run oracle audit data/dev/dev-04/binder --as-of 2026-12-10 --activation-date 2027-01-05 \
+oracle_run_dir="$(mktemp -d runs/d09.XXXXXX)"
+uv run oracle eval --system oracle --split dev --binder d09 --json > "$oracle_run_dir/truth-replay.json"
+uv run oracle audit data/dev/d09/binder --as-of 2026-11-23 --activation-date 2026-12-18 \
   --model ollama:qwen3.5:9b --json > "$oracle_run_dir/audit.json"
 ```
 
@@ -26,7 +26,7 @@ uv run oracle audit data/dev/dev-04/binder --as-of 2026-12-10 --activation-date 
 3. For a mismatch in chat, compare the tool arguments and returned workflow report with the chat response. Inspect binder context, tool choice, priority order, and evidence links.
 4. For an unmatched calibration prediction, classify it as a real extra problem, a duplicate, or a false positive. Spot-check judge matches and severity on any claimed blocker. Record confirmed label or generator problems before tuning.
 
-Dev-04 is the first extraction regression to reproduce. Compare the protocol signature page and the two investigator CVs with the extracted signature and date fields. The [recorded baselines](results.md) give the expected findings and observed outcome.
+The retired dev-04 binder was the first extraction regression. On a current binder, compare the protocol signature page and the two investigator CVs with the extracted signature and date fields. The [recorded baselines](results.md) give the expected findings and observed outcome.
 
 ## Generate a dev candidate
 
@@ -63,7 +63,7 @@ from pathlib import Path
 from oracle.calibrate import summarize
 
 run = Path("runs/calibration-pilot")
-print(json.dumps(summarize(run, ["haiku"], [Path("data/dev/dev-04")]), indent=2))
+print(json.dumps(summarize(run, ["haiku"], [Path("data/dev/d09")]), indent=2))
 PY
 ```
 
@@ -72,9 +72,9 @@ A fresh directory pilot opens a copied binder in a read-only Codex session. The 
 ```sh
 uv run python -m oracle.calibrate --help
 uv run python -m oracle.calibrate --split dev --keys-only --run-dir runs/calibration-v1-answer-keys
-uv run python -m oracle.calibrate --split dev --binders dev-04 \
+uv run python -m oracle.calibrate --split dev --binders d09 \
   --models codex:gpt-5.6-terra --judge codex:gpt-5.6-sol \
-  --run-dir runs/calibration-directory-dev-04
+  --run-dir runs/calibration-directory-d09
 ```
 
 Each `answer-keys/<binder>.json` lists the labeled findings in expected order, with their severity, subject, issue details, and reference paths. Matching uses the key and auditor text. The grader returns a prediction ID and verbatim supporting quote for each hit. A second call adjudicates extras against the binder. Code validates the quotes and computes the five headline numbers per model: the blocker-weighted score, top blocker first, F1, issues found over expected, and false positives. `summary.json` keeps the raw counts behind them. Treat missing sessions or judgments as incomplete. Only the `gpt-5.6-*` Codex slugs are reachable on this account. `--judge` defaults to `codex:gpt-5.6-sol`.
