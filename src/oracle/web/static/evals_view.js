@@ -285,9 +285,31 @@ function legend(bench) {
     swatch("baseline", bench.baseline ? "Haiku 5.5 baseline (claude -p)" : "Haiku baseline not run yet"));
 }
 
+const SATURATED = 0.95;
+
+function benchmarkHistory(info) {
+  if (!info || info.versions.length < 2) return null;
+  const pct = (v) => (v == null ? "not run" : `${Math.round(v * 100)}%`);
+  return h("section", { class: "card card-pad ev-history" },
+    h("div", { class: "ev-history-head" }, h("h2", {}, "Benchmark versions"),
+      h("p", { class: "muted small" }, `When the best agent passes ${Math.round(SATURATED * 100)}% on a version's holdout, the next version adds harder binders. Pick one to see its runs.`)),
+    h("ol", { class: "ev-history-list" }, info.versions.map((v) => {
+      const saturated = v.best_agent && v.best_agent.score >= SATURATED;
+      return h("li", { class: `ev-history-item${v.name === info.current ? " current" : ""}` },
+        h("button", { type: "button", onclick: () => chooseDataset(v.name), disabled: v.name === info.current },
+          h("div", { class: "ev-history-name" }, `Dataset ${v.name}`,
+            saturated ? h("span", { class: "badge badge-warn", title: "The best agent is at or above the saturation line" }, "Saturated")
+              : v.name === info.latest ? h("span", { class: "badge badge-good" }, "Current benchmark") : null),
+          h("div", { class: "small muted" }, `${v.binders} holdout binders, ${v.expected} issues${v.frozen ? `, frozen ${v.frozen}` : ""}`),
+          h("dl", { class: "meta" },
+            meta("Best agent", v.best_agent ? `${v.best_agent.label} ${pct(v.best_agent.score)}` : "not run"),
+            meta("Haiku baseline", pct(v.baseline)))));
+    })));
+}
+
 async function evalsIndex(runs) {
   const split = state.evalSplit ?? "holdout";
-  const bench = await evalApi.benchmark(split);
+  const [bench, history] = await Promise.all([evalApi.benchmark(split), fetchJson("/api/datasets", true)]);
   const current = runs.filter((run) => !run.legacy);
   const archived = runs.filter((run) => run.legacy);
   const setSplit = (value) => { state.evalSplit = value; render(); };
@@ -296,6 +318,7 @@ async function evalsIndex(runs) {
       h("div", {}, h("h1", {}, "Evaluations"), h("p", { class: "muted" }, "Each agent version and native baseline on the frozen benchmark. Several runs of one arm average into one point.")),
       h("div", { class: "segmented", role: "group", "aria-label": "Split" },
         [["holdout", "Holdout"], ["dev", "Dev"]].map(([value, label]) => h("button", { type: "button", class: split === value ? "active" : null, onclick: () => setSplit(value) }, label)))),
+    benchmarkHistory(history),
     datasetCard(bench),
     legend(bench),
     h("div", { class: "ev-grid ev-grid-metrics" }, EVAL_METRICS.map((m) => metricChart(m, bench.arms, bench.baseline))),

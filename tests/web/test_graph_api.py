@@ -14,7 +14,7 @@ MODEL = "claude:fake+oracle"
 
 
 def test_ontology_api_lists_profiles_rules_and_terms():
-    body = TestClient(create_app(DATA)).get("/api/ontology").json()
+    body = TestClient(create_app(DATA, dataset="v1")).get("/api/ontology").json()
     profiles = {profile["id"]: profile for profile in body["profiles"]}
     assert set(profiles) == {"us-ind", "us-non-ind"}
     ind_checks = {rule["check"] for rule in profiles["us-ind"]["rules"]}
@@ -30,7 +30,7 @@ def test_graph_endpoint_serves_trace_and_truth_diff(tmp_path):
     folder = tmp_path / "run" / MODEL
     folder.mkdir(parents=True)
     (folder / "d09.graph.json").write_text(json.dumps({"extraction_model": "claude:fake", **trace}))
-    client = TestClient(create_app(DATA, runs_root=tmp_path))
+    client = TestClient(create_app(DATA, dataset="v1", runs_root=tmp_path))
 
     body = client.get(f"/api/runs/run/models/{MODEL}/binders/d09/graph").json()
 
@@ -43,7 +43,7 @@ def test_graph_endpoint_serves_trace_and_truth_diff(tmp_path):
 
 
 def test_concept_endpoints_serve_schema_and_dataset_and_run_graphs(tmp_path):
-    client = TestClient(create_app(DATA, tmp_path))
+    client = TestClient(create_app(DATA, tmp_path, dataset="v1"))
     schema = client.get("/api/ontology").json()["profiles"][0]["schema"]
     assert {"study", "people", "facilities", "documents", "requirements"} <= {g["id"] for g in schema["groups"]}
     graph = client.get("/api/data/dev/d11/concepts").json()

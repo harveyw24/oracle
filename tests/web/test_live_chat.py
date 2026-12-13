@@ -37,7 +37,7 @@ class FakeRunner:
 
 def client(tmp_path, runner=None):
     chat = LiveChat(DATA, tmp_path, cap_usd=0.1, runner=runner or FakeRunner())
-    return TestClient(create_app(DATA, tmp_path, chat)), chat
+    return TestClient(create_app(DATA, tmp_path, chat, dataset="v1")), chat
 
 
 def finish(http, started):

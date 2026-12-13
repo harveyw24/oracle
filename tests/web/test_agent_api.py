@@ -84,7 +84,7 @@ def test_split_prompt_names_each_block_and_the_world_model():
 
 def test_agent_runs_list_only_saved_agent_sessions(tmp_path):
     write_session(tmp_path)
-    with TestClient(create_app(DATA, tmp_path)) as client:
+    with TestClient(create_app(DATA, tmp_path, dataset="v1")) as client:
         runs = client.get("/api/agent/runs").json()
     assert [r["id"] for r in runs] == ["agent-run"]
     arms = {arm["name"]: arm for arm in runs[0]["arms"]}
@@ -107,7 +107,7 @@ def test_agent_runs_list_only_saved_agent_sessions(tmp_path):
 
 def test_native_arms_open_with_their_prompt_answer_and_missing_inputs_marked(tmp_path):
     write_session(tmp_path)
-    with TestClient(create_app(DATA, tmp_path)) as client:
+    with TestClient(create_app(DATA, tmp_path, dataset="v1")) as client:
         claude = client.get("/api/agent/runs/agent-run/models/claude:claude-haiku-5-5/binders/dev-02/trace").json()
         codex = client.get("/api/agent/runs/agent-run/models/codex:gpt-5.6-terra/binders/dev-02/trace").json()
     assert claude["kind"] == codex["kind"] == "native"
@@ -125,7 +125,7 @@ def test_native_arms_open_with_their_prompt_answer_and_missing_inputs_marked(tmp
 
 def test_trace_returns_model_inputs_steps_and_output_without_the_answer_key(tmp_path):
     write_session(tmp_path)
-    with TestClient(create_app(DATA, tmp_path)) as client:
+    with TestClient(create_app(DATA, tmp_path, dataset="v1")) as client:
         response = client.get(f"/api/agent/runs/agent-run/models/{ARM}/binders/dev-02/trace")
         assert client.get(f"/api/agent/runs/agent-run/models/{ARM}/binders/dev-99/trace").status_code == 404
         assert client.get(f"/api/agent/runs/agent-run/models/{ARM}/binders/..%2Fdev-02/trace").status_code == 404
@@ -168,7 +168,7 @@ def test_trace_reads_the_sidecar_and_per_call_usage_and_saved_tool_definitions(t
     session["system_prompt"] = SYSTEM
     (arm / "dev-02.session.json").write_text(json.dumps(session))
     (arm / "dev-02.tool-results.json").write_text(json.dumps({"0": full}))
-    with TestClient(create_app(DATA, tmp_path)) as client:
+    with TestClient(create_app(DATA, tmp_path, dataset="v1")) as client:
         trace = client.get(f"/api/agent/runs/agent-run/models/{ARM}/binders/dev-02/trace").json()
     first = trace["steps"][0]
     assert first["result"]["text"] == full and not first["result"]["truncated"]
@@ -182,7 +182,7 @@ def test_trace_reads_the_sidecar_and_per_call_usage_and_saved_tool_definitions(t
 
 def test_old_sessions_without_logging_fields_still_open(tmp_path):
     write_session(tmp_path)
-    with TestClient(create_app(DATA, tmp_path)) as client:
+    with TestClient(create_app(DATA, tmp_path, dataset="v1")) as client:
         trace = client.get(f"/api/agent/runs/agent-run/models/{ARM}/binders/dev-02/trace").json()
     assert trace["usage"]["calls"] == [] and trace["tools_source"] == "rebuilt"
     assert trace["steps"][0]["result"]["truncated"] is False

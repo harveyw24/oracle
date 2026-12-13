@@ -670,5 +670,24 @@ function runCaseView(result, run, model) {
       traceLink ? h("a", { class: "btn btn-sm", href: traceLink }, "Inputs, reasoning and tool results →") : null) : null);
 }
 
+function chooseDataset(name) {
+  document.cookie = `dataset=${encodeURIComponent(name)}; path=/; max-age=31536000; samesite=lax`;
+  cache.clear();
+  Object.assign(state, { binderId: null, docPath: null, runId: null, runModel: null, runBinder: null });
+  location.hash = `#/${state.section === "runs" ? "runs" : state.section}`;
+  datasetPicker();
+  render();
+}
+
+async function datasetPicker() {
+  const info = await fetchJson("/api/datasets", true);
+  const label = (v) => `Dataset ${v.name}${v.name === info.latest ? " (latest)" : ""}`;
+  const select = h("select", { class: "dataset-select", "aria-label": "Dataset version", title: "Every page shows this dataset's binders and runs", onchange: (e) => chooseDataset(e.target.value) },
+    info.versions.map((v) => h("option", { value: v.name, selected: v.name === info.current }, label(v))));
+  document.querySelector(".dataset-picker")?.remove();
+  document.querySelector(".topbar").append(h("div", { class: "dataset-picker" }, select));
+}
+
 window.addEventListener("hashchange", render);
+datasetPicker();
 render();

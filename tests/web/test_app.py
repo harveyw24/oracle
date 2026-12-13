@@ -12,7 +12,7 @@ DATA = Path(__file__).parents[2] / "data"
 
 @pytest.fixture(scope="module")
 def client() -> TestClient:
-    return TestClient(create_app(DATA))
+    return TestClient(create_app(DATA, dataset="v1"))
 
 
 def test_binder_list_spans_both_splits(client):
@@ -110,7 +110,7 @@ def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
             }
         )
     )
-    with TestClient(create_app(DATA, tmp_path)) as client:
+    with TestClient(create_app(DATA, tmp_path, dataset="v1")) as client:
         listed = client.get("/api/runs").json()[0]
         assert listed["legacy"] is False
         overview = listed["models"][0]
@@ -141,7 +141,7 @@ def test_evaluation_view_reads_the_answer_key_snapshot_during_an_incomplete_run(
     (keys / "dev-04.json").write_text(json.dumps({"expected_findings": [{"title": "Saved answer key"}]}))
     (out / "dev-04.session.json").write_text(json.dumps({"findings": []}))
     (tmp_path / "alias").symlink_to(run, target_is_directory=True)
-    with TestClient(create_app(DATA, tmp_path)) as client:
+    with TestClient(create_app(DATA, tmp_path, dataset="v1")) as client:
         assert [r["id"] for r in client.get("/api/runs").json()] == ["test-run"]
         assert client.get("/api/runs/alias/models/model/binders/dev-04").status_code == 404
         result = client.get("/api/runs/test-run/models/model/binders/dev-04").json()
@@ -174,7 +174,7 @@ def test_evaluation_case_exposes_allowlisted_model_trace_and_legacy_input(tmp_pa
             }
         )
     )
-    with TestClient(create_app(DATA, tmp_path)) as client:
+    with TestClient(create_app(DATA, tmp_path, dataset="v1")) as client:
         result = client.get("/api/runs/trace-run/models/model/binders/dev-04").json()
         assert result["trace"] == {
             "turns": [
@@ -194,7 +194,7 @@ def test_evaluation_case_exposes_allowlisted_model_trace_and_legacy_input(tmp_pa
     legacy_out.mkdir(parents=True)
     (legacy / "manifest.json").write_text(json.dumps({"models": ["model"], "binders": {"dev-04": {}}}))
     (legacy_out / "dev-04.session.json").write_text(json.dumps({"prompt": "saved brief", "findings": []}))
-    with TestClient(create_app(DATA, tmp_path)) as client:
+    with TestClient(create_app(DATA, tmp_path, dataset="v1")) as client:
         result = client.get("/api/runs/legacy-run/models/model/binders/dev-04").json()
         assert result["trace"]["turns"][0]["input_kind"] == "saved_brief"
 
@@ -210,7 +210,7 @@ def test_runs_on_retired_binders_load_and_are_labelled_legacy(tmp_path):
     (keys / "hard-03.json").write_text(json.dumps(key))
     (out / "hard-03.session.json").write_text(json.dumps({"findings": [{"title": "x", "severity": "warning"}]}))
     (out / "hard-03.judge.json").write_text(json.dumps({"expected": [{"index": 0, "prediction": 0}], "unmatched": []}))
-    with TestClient(create_app(DATA, tmp_path)) as client:
+    with TestClient(create_app(DATA, tmp_path, dataset="v1")) as client:
         [listed] = client.get("/api/runs").json()
         assert listed["legacy"] is True
         result = client.get("/api/runs/old-hard-run/models/model/binders/hard-03").json()
@@ -221,7 +221,7 @@ def test_runs_on_retired_binders_load_and_are_labelled_legacy(tmp_path):
 
 
 def test_ontology_graph_links_rules_documents_and_entities():
-    with TestClient(create_app(DATA)) as client:
+    with TestClient(create_app(DATA, dataset="v1")) as client:
         profiles = {p["id"]: p["graph"] for p in client.get("/api/ontology").json()["profiles"]}
     ind = {n["id"]: n for n in profiles["us-ind"]["nodes"]}
     assert "doc:financial_disclosure" in ind and ind["doc:financial_disclosure"]["ind_only"]
@@ -259,4 +259,16 @@ def test_every_document_type_has_a_binder_section_so_every_binder_opens():
 
     assert [t.value for t in DocType if t not in SECTIONS] == []
     for binder in ("d03", "d07", "h01"):
-        assert TestClient(create_app(DATA)).get(f"/api/binders/{binder}").status_code == 200
+        assert TestClient(create_app(DATA, dataset="v1")).get(f"/api/binders/{binder}").status_code == 200
+
+
+def test_a_cookie_or_query_picks_the_dataset_version(tmp_path):
+    client = TestClient(create_app(DATA, tmp_path))
+    info = client.get("/api/datasets").json()
+    assert [v["name"] for v in info["versions"]][:2] == ["v1", "v2"]
+    assert info["current"] == info["latest"]
+    assert client.get("/api/binders?dataset=v1").json()[0]["id"] == "d01"
+    client.cookies.set("dataset", "v2")
+    assert client.get("/api/binders").json()[0]["id"] == "e01"
+    client.cookies.set("dataset", "no-such-version")
+    assert client.get("/api/datasets").json()["current"] == info["latest"]
