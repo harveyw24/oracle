@@ -567,3 +567,26 @@ the Codex usage limit on retry.
   finds 16 of 18 late deviation reports, 9 of 9 undelegated IP handling and 12 of 12 lapsed sponsor certifications,
   against v5.1's 2, 5 and 6. It misses what the rules catch: missing documents and credentials expiring soon.
 - Its precision (0.34-0.42) keeps its score near Terra's despite the recall.
+
+## Agents v5.3 and v5.4 on dataset v4.1 dev, set A (2026-12-13)
+
+v5.3 is v5.1 with extraction v5.1 (batched classification, notes off). v5.4 adds the deviation reporting check
+(deviation log and IRB correspondence log joined against the sponsor's window; extraction v5.2). Both ran in one run
+directory with the same system prompt (sha 2fe9cd99), after the deviation requirement entered the definitions, so
+v5.3's catalog world model already lists it. Extraction was cold for both.
+
+| Arm | Score | Precision | Recall | Weighted recall | Found | FP | Top blocker first | $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v4.2 (earlier run) | 0.551 | 0.815 | 0.541 | 0.515 | 66/122 | 15 | 0.833 | 0.05 | 99 |
+| v5.1 (earlier run) | 0.653 | 0.713 | 0.697 | 0.678 | 85/122 | 33 | 0.833 | 0.09 | 179 |
+| v5.3 | 0.803 | 0.781 | 0.820 | 0.822 | 100/122 | 25 | 1.000 | 0.17 | 198 |
+| **v5.4** | **0.838** | **0.836** | **0.852** | **0.861** | **104/122** | 20 | **1.000** | 0.09 | 173 |
+
+Run: `runs/hc-v53-v54-v41-dev-a`.
+
+- **v5.4's check finds all 18 late deviation reports** (code fired 3 per binder).
+- **v5.3 already finds 14 of 18** with no check: the catalog world model names the requirement, and the agent then
+  joins the logs itself. A cited requirement in the world model changes what the agent looks for, which is part of
+  v5.3's jump over v5.1 (0.653 to 0.803) besides batched classification.
+- v5.4 is cheaper and faster than v5.3 (code does the join) but still slower and costlier than v4.2, with 5 more false
+  positives. Dev set B (v4.2 against v5.4) and v5.5 on set A are running.
