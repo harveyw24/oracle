@@ -6,7 +6,7 @@ has one number per metric.
 
 from pathlib import Path
 
-from oracle.agents import AGENTS
+from oracle.agents import AGENTS, PRODUCTION
 from oracle.llm import codex_usd
 from oracle.synth import freeze
 from oracle.synth.dataset import binder_dirs, load_truth
@@ -17,6 +17,8 @@ METRICS = (
     "recall",
     "precision",
     "top_blocker_first",
+    "severity_accuracy",
+    "severity_mean_error",
     "false_positives_per_binder",
     "usd_per_binder",
     "seconds_per_binder",
@@ -98,12 +100,23 @@ def run_points(path: Path, split: str, current: set[str], size: int) -> list[dic
                 "recall": head.get("recall", ratio(found, expected)),
                 "precision": head.get("precision", ratio(found, (found or 0) + false_positives)),
                 "top_blocker_first": head.get("top_blocker_first"),
+                "severity_accuracy": head.get("severity_accuracy", severity_fallback(report)),
+                "severity_mean_error": head.get("severity_mean_error"),
+                "severity_matched": head.get("severity_matched"),
                 "false_positives_per_binder": round(false_positives / len(binders), 2),
                 "usd_per_binder": round(usd / len(binders), 4) if usd is not None else None,
                 "seconds_per_binder": round(seconds / len(binders), 1),
             }
         )
     return points
+
+
+def severity_fallback(report: dict) -> float | None:
+    """Older summaries hold severity per class but no pooled accuracy."""
+    correct, found = report.get("severity_correct_recall_by_class"), report.get("recall_by_class")
+    if not correct or not found:
+        return None
+    return ratio(sum(row["found"] for row in correct.values()), sum(row["found"] for row in found.values()))
 
 
 def ratio(part: int | None, whole: int | None) -> float | None:
@@ -126,10 +139,13 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
             point["key"],
             {key: point[key] for key in ("key", "label", "harness", "kind", "version", "model")} | {"runs": []},
         )
-        arm["runs"].append({key: point[key] for key in ("run", "binders", "complete", "dataset", *METRICS)})
+        arm["runs"].append(
+            {key: point[key] for key in ("run", "binders", "complete", "dataset", "severity_matched", *METRICS)}
+        )
     for arm in arms.values():
         arm["metrics"] = {metric: mean([run[metric] for run in arm["runs"]]) for metric in METRICS}
         arm["complete"] = any(run["complete"] for run in arm["runs"])
+        arm["severity_matched"] = sum(run["severity_matched"] or 0 for run in arm["runs"])
     order = list(AGENTS)
     ranked = sorted(
         arms.values(),
@@ -154,6 +170,7 @@ def version_card(name: str, arms: dict) -> dict:
         "name": name,
         "title": version.title,
         "parent": version.parent,
+        "production": name == PRODUCTION,
         "headline": version.changes[0],
         "changes": list(version.changes),
         "tools": len(version.tools),

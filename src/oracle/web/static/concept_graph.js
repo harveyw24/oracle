@@ -712,7 +712,7 @@ function binderPage(binders, runs, route, navigate) {
   return h("div", {},
     h("div", { class: "cg-toolbar" }, field("Binder", binderSelect), sourceControl, seg, facts,
       h("a", { href: `#/binders/${encodeURIComponent(chosen.id)}`, class: "btn btn-sm" }, "Open binder →")),
-    h("div", { class: "cg-scenario" }, h("strong", {}, chosen.title), chosen.aim ? h("span", {}, ` ${chosen.aim}`) : null, chosen.catch ? h("span", { class: "muted" }, ` ${chosen.catch}`) : null),
+    h("div", { class: "cg-scenario" }, h("strong", {}, chosen.title), chosen.blurb ? h("span", { class: "muted" }, ` ${chosen.blurb}`) : null),
     issues,
     body);
 }

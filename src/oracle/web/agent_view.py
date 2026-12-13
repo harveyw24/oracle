@@ -2,7 +2,7 @@ import json
 import re
 from pathlib import Path
 
-from oracle.agents import AGENTS, PROMPTS, parse_spec
+from oracle.agents import AGENTS, PRODUCTION, PROMPTS, parse_spec
 from oracle.session_log import SIDECAR_SUFFIX
 from oracle.web.evals import arm_key
 from oracle.web.runs import arm_identity, child, current_binders, paths_with_suffix, read_object, trace_steps
@@ -320,6 +320,7 @@ def version_detail(name: str) -> dict | None:
         "name": version.name,
         "title": version.title,
         "lineage": lineage,
+        "production": version.name == PRODUCTION,
         "changes": list(version.changes),
         "models": dict(version.models),
         "verify": version.verify,

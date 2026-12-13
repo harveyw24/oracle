@@ -584,6 +584,23 @@ def headline(truth: Truth, findings: list[dict], judgment: dict, labels: list[st
     return score
 
 
+def severity_summary(confusion: Counter) -> dict:
+    """Severity over every matched issue, pooled across binders, so a binder with one match weighs one issue.
+
+    Class 1 is the most severe: a reported class above the key's is an under-call.
+    """
+    matched = sum(confusion.values())
+    count = lambda test: sum(n for (key, said), n in confusion.items() if test(key, said))
+    distance = sum(abs(key - said) * n for (key, said), n in confusion.items())
+    return {
+        "severity_matched": matched,
+        "severity_accuracy": rate(count(lambda key, said: key == said), matched),
+        "severity_mean_error": round(distance / matched, 3) if matched else None,
+        "severity_under": count(lambda key, said: said > key),
+        "severity_over": count(lambda key, said: said < key),
+    }
+
+
 def rate(hits: int, total: int) -> float | None:
     return round(hits / total, 3) if total else None
 
@@ -690,6 +707,7 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path =
                 "false_positives": binder_score["false_positives"],
             }
         matched = sum(confusion.values())
+        severity = severity_summary(confusion)
         recall = rate(sum(hits.values()), sum(totals.values()))
         precision = rate(scores["true_positives"], scores["true_positives"] + scores["false_positives"])
         summary[model] = {
@@ -698,6 +716,7 @@ def summarize(run_dir: Path, models: list[str], dirs: list[Path], ledger: Path =
                 "top_blocker_first": rate(scores["top1_hits"], scores["binders_with_issues"]),
                 "precision": precision,
                 "recall": recall,
+                **severity,
                 "f1": round(2 * precision * recall / (precision + recall), 3) if precision and recall else None,
                 "found": sum(hits.values()),
                 "expected": sum(totals.values()),

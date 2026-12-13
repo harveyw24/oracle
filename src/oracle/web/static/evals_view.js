@@ -7,15 +7,20 @@ const EVAL_METRICS = [
   { key: "score", label: "Score", note: "Share of the answer key found, weighted by tier: P0 8, P1 4, P2 2, P3 1.", format: pct, max: 1, better: "higher" },
   { key: "recall", label: "Recall", note: "Share of the answer key's issues found, each counted once. Misses are false negatives.", format: pct, max: 1, better: "higher" },
   { key: "precision", label: "Precision", note: "Share of reported issues that are real: in the key, or judged valid. The rest are false positives.", format: pct, max: 1, better: "higher" },
-  { key: "top_blocker_first", label: "Top tier first", note: "Binders where the first issue reported is in the binder's highest tier. Several issues often share that tier.", format: pct, max: 1, better: "higher" },
+  { key: "severity_accuracy", label: "Severity accuracy", note: "Share of found issues reported at the key's tier, pooled over every found issue. An arm that found nothing has no bar.", format: pct, max: 1, better: "higher" },
   { key: "usd_per_binder", label: "Cost", note: "Dollars per binder, extraction included. Terra is priced at the API list price.", format: (v) => `$${v.toFixed(2)}`, better: "lower" },
   { key: "seconds_per_binder", label: "Latency", note: "Wall-clock seconds per binder.", format: (v) => `${Math.round(v)}s`, better: "lower" },
 ];
-const METRIC = Object.fromEntries(EVAL_METRICS.map((m) => [m.key, m]));
+const METRIC = Object.fromEntries([...EVAL_METRICS,
+  { key: "severity_mean_error", label: "Mean tier error", format: (v) => `${v.toFixed(2)} tiers` },
+  { key: "top_blocker_first", label: "Top tier first", format: pct },
+].map((m) => [m.key, m]));
 const HARNESS_SHORT = { "claude -p": "claude -p", "Codex CLI": "Codex" };
 const HARNESS_CLASS = { Oracle: "oracle", "claude -p": "claude", "Codex CLI": "codex" };
 const harnessClass = (arm) => `h-${HARNESS_CLASS[arm.harness] ?? "other"}`;
 const armName = (arm) => (arm.version ? arm.version : arm.label.split(" (")[0]);
+const family = (arm) => armName(arm).replace(/ [\d.]+$/, "");
+const tickName = (arm, arms) => (arm.version || arms.filter((a) => !a.version && family(a) === family(arm)).length > 1 ? armName(arm) : family(arm));
 const armSub = (arm) => (arm.version ? arm.label.split(" · ")[1] ?? "" : HARNESS_SHORT[arm.harness] ?? arm.harness);
 
 const pointLabel = (arm) => (arm.version && armSub(arm) === "Haiku 5.5" ? arm.version : `${armName(arm)} ${armSub(arm)}`);
@@ -51,7 +56,7 @@ function metricChart(metric, arms, baseline) {
   const base = baseline?.metrics[metric.key];
   if (!rows.length) return metricCard(metric, h("div", { class: "ev-empty" }, "No graded runs on this dataset yet."), base);
   const top = metric.max ?? (Math.max(...rows.map((arm) => arm.metrics[metric.key]), base ?? 0) * 1.15 || 1);
-  const width = 520, height = 190, left = 8, bottom = 36, plot = height - bottom - 14;
+  const width = 420, height = 190, left = 8, bottom = 36, plot = height - bottom - 14;
   const slot = (width - left * 2) / rows.length;
   const bar = Math.min(34, slot * 0.6);
   const y = (v) => 14 + plot - (v / top) * plot;
@@ -61,11 +66,11 @@ function metricChart(metric, arms, baseline) {
       const value = arm.metrics[metric.key];
       const x = left + slot * i + (slot - bar) / 2;
       return svg("g", { class: `ev-bar ${harnessClass(arm)}` },
-        svg("title", {}, tooltip(arm, [metric.key])),
+        svg("title", {}, tooltip(arm, metric.key === "severity_accuracy" ? [metric.key, "severity_mean_error"] : [metric.key]) + (metric.key === "severity_accuracy" && arm.severity_matched ? `\nover ${arm.severity_matched} found issues` : "")),
         svg("rect", { x, y: y(value), width: bar, height: Math.max(1, y(0) - y(value)), rx: 4 }),
         svg("text", { x: x + bar / 2, y: y(value) - 5, class: "ev-value" }, metric.format(value)),
-        svg("text", { x: x + bar / 2, y: height - 20, class: "ev-tick" }, armName(arm)),
-        svg("text", { x: x + bar / 2, y: height - 7, class: "ev-tick ev-sub" }, armSub(arm)));
+        svg("text", { x: x + bar / 2, y: height - 20, class: "ev-tick" }, tickName(arm, rows)),
+        svg("text", { x: x + bar / 2, y: height - 7, class: "ev-tick ev-sub" }, arm.version && armSub(arm) === "Haiku 5.5" ? "" : armSub(arm)));
     }),
     base != null ? svg("g", { class: "ev-baseline" },
       svg("title", {}, `Haiku 5.5 baseline: ${metric.format(base)}`),
@@ -153,7 +158,7 @@ function delta(metric, value, parent) {
 
 function versionNode(v, parent) {
   return h("button", { type: "button", class: "card ev-node", onclick: () => openVersion(v.name) },
-    h("div", { class: "ev-node-top" }, h("span", { class: "ev-version-name mono" }, v.name), h("span", { class: "ev-node-open small" }, "Details")),
+    h("div", { class: "ev-node-top" }, h("span", { class: "ev-version-name mono" }, v.name), v.production ? h("span", { class: "badge badge-good" }, "production") : null, h("span", { class: "ev-node-open small" }, "Details")),
     h("div", { class: "ev-node-title" }, v.title || v.name),
     h("div", { class: "ev-node-metrics" }, v.metrics
       ? ["score", "precision", "usd_per_binder"].map((key) => {
@@ -176,14 +181,18 @@ function versionTree(versions) {
     if (y1 === y2) return svg("path", { d: `M${x1},${y1}H${x2}`, class: "ev-link" });
     return svg("path", { d: `M${x1},${y1}H${mid - 8}Q${mid},${y1} ${mid},${y1 + 8}V${y2 - 8}Q${mid},${y2} ${mid + 8},${y2}H${x2}`, class: "ev-link" });
   });
-  return h("div", { class: "ev-tree-scroll" },
+  const scroller = h("div", { class: "ev-tree-scroll" },
     h("div", { class: "ev-tree", style: `width:${width}px;height:${height}px` },
       svg("svg", { class: "ev-tree-links", width, height, viewBox: `0 0 ${width} ${height}` }, links),
       versions.map((v) => {
         const { x, y } = pos(v.name);
         return h("div", { class: "ev-tree-slot", style: `left:${x}px;top:${y}px;width:${W}px;height:${H}px` }, versionNode(v, byName.get(v.parent)));
       })));
+  requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
+  return scroller;
 }
+
+const unwrap = (text) => text.replace(/([^\n])\n(?!\n|\s*(?:[-*]|\d+\.)\s)/g, "$1 ");
 
 const VERSION_TABS = [["changes", "Changes"], ["prompt", "System prompt"], ["context", "Context"], ["tools", "Tools"], ["skills", "Skills"]];
 
@@ -191,8 +200,8 @@ function versionTab(tab, d) {
   if (tab === "changes") return h("ul", { class: "ev-changes" }, d.changes.map((c) => h("li", {}, c)));
   if (tab === "prompt") return h("div", { class: "ev-sections" },
     h("p", { class: "muted small" }, `From prompts/${d.prompt_file}. The world model and skills are part of the same prompt and have their own tabs.`),
-    d.prompt.map((s) => h("section", {}, h("h4", {}, s.title), h("pre", { class: "ev-pre" }, s.text))),
-    d.verifier_prompt ? h("section", {}, h("h4", {}, "Verifier prompt (separate call)"), h("pre", { class: "ev-pre" }, d.verifier_prompt)) : null);
+    d.prompt.map((s) => h("section", {}, h("h4", {}, s.title), h("pre", { class: "ev-pre" }, unwrap(s.text)))),
+    d.verifier_prompt ? h("section", {}, h("h4", {}, "Verifier prompt (separate call)"), h("pre", { class: "ev-pre" }, unwrap(d.verifier_prompt))) : null);
   if (tab === "context") return d.world_model
     ? h("div", { class: "ev-sections" }, h("p", { class: "muted small" }, `The rendered ontology, appended to the system prompt: ${d.world_model.length.toLocaleString()} characters.`), h("pre", { class: "ev-pre" }, d.world_model))
     : h("p", { class: "muted" }, "No world model. The agent sees only the prompt and what its tools return.");
@@ -221,7 +230,7 @@ async function openVersion(name) {
     h("header", { class: "ev-dialog-head" },
       h("div", {},
         h("div", { class: "ev-lineage small" }, d.lineage.map((n, i) => [i ? h("span", { class: "muted" }, " → ") : null, h("span", { class: n === d.name ? "mono ev-lineage-here" : "mono muted" }, n)])),
-        h("h2", {}, d.title)),
+        h("h2", {}, d.title, d.production ? h("span", { class: "badge badge-good ev-prod" }, "production") : null)),
       h("button", { type: "button", class: "btn", onclick: () => dialog.close() }, "Close")),
     h("div", { class: "ev-features" },
       h("span", { class: "badge" }, `${d.tools.length} tools`),
@@ -260,7 +269,7 @@ function runRows(runs) {
 function legend(bench) {
   const swatch = (cls, text) => h("span", {}, h("span", { class: `ev-swatch ${cls}` }), text);
   return h("div", { class: "ev-legend small muted" },
-    swatch("h-oracle", "Oracle agent"), swatch("h-claude", "Native claude -p"), swatch("h-codex", "Native Codex CLI"),
+    swatch("h-oracle", "Oracle agent (Haiku 5.5 unless labelled)"), swatch("h-claude", "Native claude -p"), swatch("h-codex", "Native Codex CLI"),
     swatch("baseline", bench.baseline ? "Haiku 5.5 baseline (claude -p)" : "Haiku baseline not run yet"));
 }
 
@@ -270,14 +279,14 @@ async function evalsIndex(runs) {
   const current = runs.filter((run) => !run.legacy);
   const archived = runs.filter((run) => run.legacy);
   const setSplit = (value) => { state.evalSplit = value; render(); };
-  return h("div", { class: "page-inner" },
+  return h("div", { class: "page-inner ev-page" },
     h("header", { class: "page-head ev-head" },
       h("div", {}, h("h1", {}, "Evaluations"), h("p", { class: "muted" }, "Each agent version and native baseline on the frozen benchmark. Several runs of one arm average into one point.")),
       h("div", { class: "segmented", role: "group", "aria-label": "Split" },
         [["holdout", "Holdout"], ["dev", "Dev"]].map(([value, label]) => h("button", { type: "button", class: split === value ? "active" : null, onclick: () => setSplit(value) }, label)))),
     datasetCard(bench),
     legend(bench),
-    h("div", { class: "ev-grid ev-grid-wide" }, EVAL_METRICS.map((m) => metricChart(m, bench.arms, bench.baseline))),
+    h("div", { class: "ev-grid ev-grid-metrics" }, EVAL_METRICS.map((m) => metricChart(m, bench.arms, bench.baseline))),
     h("h2", { class: "ev-section" }, "Performance against cost"),
     h("div", { class: "ev-grid ev-grid-wide" }, tradeoffChart("usd_per_binder", bench.arms), tradeoffChart("seconds_per_binder", bench.arms)),
     h("h2", { class: "ev-section" }, "Agent versions"),

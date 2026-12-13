@@ -263,3 +263,18 @@ def test_mcp_server_lists_and_rejects_unknown_tool(tmp_path):
     call = {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "other"}}
     assert handle(call, tmp_path)["result"]["isError"] is True
     assert handle({"jsonrpc": "2.0", "method": "notifications/initialized"}, tmp_path) is None
+
+
+def test_severity_pools_matched_issues_and_counts_under_and_over_calls():
+    from collections import Counter
+
+    from oracle.calibrate import severity_summary
+
+    assert severity_summary(Counter({(1, 1): 3, (1, 2): 1, (3, 1): 1})) == {
+        "severity_matched": 5,
+        "severity_accuracy": 0.6,
+        "severity_mean_error": 0.6,
+        "severity_under": 1,
+        "severity_over": 1,
+    }
+    assert severity_summary(Counter())["severity_accuracy"] is None

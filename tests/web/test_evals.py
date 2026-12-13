@@ -12,6 +12,7 @@ def graded_run(root: Path, name: str, model: str, binders: list[str], score: flo
     arm.mkdir(parents=True)
     (root / name / "manifest.json").write_text(json.dumps({"split": "holdout", "models": [model]}))
     head = {"score": score, "recall": 0.6, "precision": 0.8, "top_blocker_first": 0.5, "false_positives": 6}
+    head |= {"severity_accuracy": 0.9, "severity_mean_error": 0.1, "severity_matched": 10}
     (root / name / "summary.json").write_text(json.dumps({"models": {model: {"headline": head, "binders": binders}}}))
     for binder in binders:
         (arm / f"{binder}.session.json").write_text(json.dumps({"cost_usd": cost, "wall_seconds": 100}))
@@ -30,11 +31,13 @@ def test_runs_of_one_arm_average_into_one_point_and_retired_binders_are_left_out
         "recall": 0.6,
         "precision": 0.8,
         "top_blocker_first": 0.5,
+        "severity_accuracy": 0.9,
+        "severity_mean_error": 0.1,
         "false_positives_per_binder": 1.0,
         "usd_per_binder": 0.3,
         "seconds_per_binder": 100.0,
     }
-    assert bench["baseline"]["metrics"]["score"] == 0.6
+    assert bench["baseline"]["metrics"]["score"] == 0.6 and arm["severity_matched"] == 20
     assert [v["name"] for v in bench["versions"]] == ["v1", "v2", "v3", "v3.1", "v3.2"]
     assert [v["parent"] for v in bench["versions"]] == [None, "v1", "v2", "v3", "v3"]
 

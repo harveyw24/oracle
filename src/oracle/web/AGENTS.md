@@ -26,7 +26,7 @@ The API:
 | `GET /api/binders/{id}` | `BinderDetail`, the header plus the folder tree read from the PDFs on disk. |
 | `GET /api/binders/{id}/truth` | `GroundTruth`, with defects, traps, ranked expected findings with likely documents, and facts by path. |
 | `GET /api/binders/{id}/files/{path}` | The PDF. Paths that leave `binder/` or are not PDFs return 404. |
-| `GET /api/evals?split=dev` | Metrics (weighted score, recall, precision, top tier first, false positives, cost and seconds per binder) per arm, with its harness (Oracle, claude -p, Codex CLI), per agent version on the frozen dataset, the Haiku baseline, and the dataset fingerprint. |
+| `GET /api/evals?split=dev` | Metrics (weighted score, recall, precision, severity accuracy and mean tier error over found issues, top tier first, false positives, cost and seconds per binder) per arm, with its harness (Oracle, claude -p, Codex CLI), per agent version on the frozen dataset, the Haiku baseline, and the dataset fingerprint. |
 | `GET /api/agents/{name}` | One agent version for the details dialog: lineage, changes, prompt sections, world model, skills, tools as offered, and the verifier prompt. |
 | `GET /api/runs` | Saved calibration runs, auditor models, binder completion, and match counts. |
 | `GET /api/runs/{id}/models/{model}/binders/{binder}` | The ranked key, saved predictions, and grading decisions for a case. The key comes from the run snapshot when available. |
