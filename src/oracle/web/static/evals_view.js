@@ -104,6 +104,15 @@ function trendChart(metric, bench) {
   return metricCard(metric, chart);
 }
 
+function trendLegend(bench) {
+  const key = (...marks) => svg("svg", { width: 22, height: 10, viewBox: "0 0 22 10", "aria-hidden": "true" }, ...marks);
+  const natives = bench.arms.filter((a) => !a.version);
+  return h("div", { class: "ev-legend small muted" },
+    h("span", {}, key(svg("line", { x1: 0, x2: 22, y1: 5, y2: 5, class: "ev-trend-line" }), svg("g", { class: "ev-trend-point" }, svg("circle", { cx: 11, cy: 5, r: 4 }))), "Promoted version"),
+    h("span", {}, key(svg("g", { class: "ev-trend-point variant" }, svg("circle", { cx: 11, cy: 5, r: 3.5 }))), "Variant, not promoted"),
+    natives.map((arm) => h("span", {}, key(svg("g", { class: `ev-baseline ${harnessClass(arm)}` }, svg("line", { x1: 0, x2: 22, y1: 5, y2: 5 }))), `${modelOf(arm)} (${arm.harness})`)));
+}
+
 function niceStep(raw) {
   const power = 10 ** Math.floor(Math.log10(raw || 1));
   return [1, 2, 5, 10].map((m) => m * power).find((v) => v >= raw);
@@ -174,15 +183,14 @@ function delta(metric, value, parent) {
   return h("span", { class: `ev-delta ${good ? "good" : "bad"}` }, text);
 }
 
-function versionNode(v, parent, promoted) {
-  const shown = v.changes.slice(0, 2);
-  return h("button", { type: "button", class: `card ev-node${promoted ? "" : " variant"}`, onclick: () => openVersion(v.name) },
-    h("div", { class: "ev-node-top" }, h("span", { class: "ev-version-name mono" }, v.name),
-      v.production ? h("span", { class: "badge badge-good" }, "production") : promoted ? h("span", { class: "badge" }, "promoted") : h("span", { class: "badge badge-outline" }, "variant"),
-      h("span", { class: "ev-node-open small" }, "Details")),
+function versionNode(v, parent, role) {
+  const badge = v.production ? h("span", { class: "badge badge-good" }, "production")
+    : role === "promoted" ? h("span", { class: "badge" }, "promoted")
+    : role === "candidate" ? h("span", { class: "badge badge-warn" }, `candidate from ${v.parent}`)
+    : h("span", { class: "badge badge-outline" }, `variant of ${v.parent}`);
+  return h("button", { type: "button", class: `card ev-node${role === "promoted" ? "" : " variant"}`, onclick: () => openVersion(v.name), title: v.changes.join("\n\n") },
+    h("div", { class: "ev-node-top" }, h("span", { class: "ev-version-name mono" }, v.name), badge, h("span", { class: "ev-node-open small" }, "Details")),
     h("div", { class: "ev-node-title" }, v.title || v.name),
-    h("ul", { class: "ev-node-changes" }, shown.map((c) => h("li", { title: c }, c)),
-      v.changes.length > shown.length ? h("li", { class: "ev-node-more" }, `+${v.changes.length - shown.length} more`) : null),
     h("div", { class: "ev-node-metrics" }, v.metrics
       ? ["score", "precision", "usd_per_binder"].map((key) => {
         const m = METRIC[key];
@@ -197,13 +205,22 @@ function versionLanes(versions) {
   const chain = lineage(versions);
   const promoted = new Set(chain);
   const anchor = (v) => { while (v && !promoted.has(v.name)) v = byName.get(v.parent); return v?.name; };
-  const variants = new Map(chain.map((n) => [n, []]));
-  for (const v of versions) if (!promoted.has(v.name)) variants.get(anchor(v))?.push(v);
-  const columns = `grid-template-columns: repeat(${chain.length}, minmax(200px, 1fr))`;
-  return h("div", { class: "ev-lanes-scroll" },
-    h("div", { class: "ev-lanes", style: columns },
-      chain.map((n, i) => h("div", { class: `ev-lane-chain${i < chain.length - 1 ? " linked" : ""}` }, versionNode(byName.get(n), byName.get(byName.get(n).parent), true))),
-      chain.map((n) => h("div", { class: "ev-lane-variants" }, variants.get(n).map((v) => versionNode(v, byName.get(v.parent), false))))));
+  const beatenBy = (v) => chain[chain.indexOf(anchor(v)) + 1];
+  const columns = chain.map((n) => ({ head: byName.get(n), variants: [] }));
+  const candidates = { head: null, variants: [] };
+  for (const v of versions) {
+    if (promoted.has(v.name)) continue;
+    const winner = beatenBy(v);
+    (winner ? columns[chain.indexOf(winner)] : candidates).variants.push(v);
+  }
+  if (candidates.variants.length) columns.push(candidates);
+  const scroller = h("div", { class: "ev-lanes-scroll" },
+    h("div", { class: "ev-lanes" }, columns.map((col, i) => h("div", { class: "ev-lane" },
+      col.head ? h("div", { class: `ev-lane-head${i < chain.length - 1 ? " linked" : ""}` }, versionNode(col.head, byName.get(col.head.parent), "promoted"))
+        : h("div", { class: "ev-lane-head ev-lane-empty" }),
+      col.variants.map((v) => versionNode(v, byName.get(v.parent), col.head ? "variant" : "candidate"))))));
+  requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
+  return scroller;
 }
 
 const unwrap = (text) => text.replace(/([^\n])\n(?!\n|\s*(?:[-*]|\d+\.)\s)/g, "$1 ");
@@ -477,13 +494,14 @@ async function evalsIndex() {
       h("div", { class: "segmented", role: "group", "aria-label": "Split" },
         [["holdout", "Holdout"], ["dev", "Dev"]].map(([value, label]) => h("button", { type: "button", class: split === value ? "active" : null, onclick: () => setSplit(value) }, label)))),
     datasetCard(bench, history),
-    armsSection(bench, route),
     h("h2", { class: "ev-section" }, "Progress by agent version"),
-    h("p", { class: "muted small ev-section-note" }, "Oracle on Haiku 5.5, one point per agent version run on this dataset. The line joins promoted versions; hollow points are variants that were not promoted. Dashed lines are the native baselines."),
+    h("p", { class: "muted small ev-section-note" }, "Oracle on Haiku 5.5 for each agent version run on this dataset, against the native baselines."),
+    trendLegend(bench),
     h("div", { class: "ev-grid ev-grid-metrics" }, EVAL_METRICS.map((m) => trendChart(m, bench))),
     h("h2", { class: "ev-section" }, "Performance against cost"),
     h("div", { class: "ev-grid ev-grid-wide" }, tradeoffChart("usd_per_binder", bench.arms), tradeoffChart("seconds_per_binder", bench.arms)),
     h("h2", { class: "ev-section" }, "Agent versions"),
-    h("p", { class: "muted small ev-section-note" }, "Top row: the promoted versions, oldest to production. Below each: variants built from it that were not promoted. Numbers are Haiku 5.5 on this split, with the change from the parent. Open a version for its prompt, context, tools and skills."),
-    versionLanes(bench.versions));
+    h("p", { class: "muted small ev-section-note" }, "Top row: each promoted version, oldest to production. Below a promoted version: the variants it was chosen over. Numbers are Haiku 5.5 on this split, with the change from the version each one builds on. Open a version for what changed, its prompt, context, tools and skills."),
+    versionLanes(bench.versions),
+    armsSection(bench, route));
 }
