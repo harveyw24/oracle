@@ -8,12 +8,14 @@ from functools import cached_property
 
 from pydantic import BaseModel
 
+from oracle.context import months_before
 from oracle.documents import (
     INVESTIGATOR_ROLES,
     INVESTIGATOR_TASKS,
     START_UP_RECORDS,
     SYSTEM_TASKS,
     TASKS,
+    ActivityLog,
     Address,
     Advertisement,
     Agreement,
@@ -46,9 +48,11 @@ from oracle.documents import (
     Role,
     ShipmentRecord,
     Signature,
+    TaskCredential,
+    TrainingEntry,
     TrainingLog,
 )
-from oracle.sponsor import DeviationWindow
+from oracle.sponsor import CredentialRequirement, DeviationWindow
 
 _CREDENTIALS = {
     "dr",
@@ -383,6 +387,241 @@ def late_deviation_reports(
             elif not dated and not _ref(entry.irb_reference) and due < as_of:
                 late.append(LateDeviation(entry.reference or "", entry.description, starts, due, None, None))
     return late
+
+
+_NOT_A_TASK = {
+    "central", "laboratory", "lab", "certificate", "certification", "credential", "course", "training", "module",
+    "log", "record", "sheet", "study", "protocol", "site", "and", "the", "of", "for", "to", "in", "a", "by", "with",
+}  # fmt: skip
+
+
+def _stems(text: str | None) -> frozenset[str]:
+    """Words of a task or credential name that say what it is, with endings cut so processing meets process."""
+    words = (t for t in _tokens(text or "") if t not in _NOT_A_TASK)
+    return frozenset(re.sub(r"(?:ing|es|ed|s)$", "", t) if len(t) > 5 else t for t in words)
+
+
+def task_vocabulary(matrices: list[DelegationTaskMatrix]) -> dict[str, str]:
+    """Task code to its name: the legend the delegation logs print, and any name a sponsor matrix gives the code."""
+    names = dict(TASKS)
+    for matrix in matrices:
+        for task in matrix.tasks:
+            code = (task.code or "").strip().rstrip(".:)").upper()
+            if code in names and task.task:
+                names[code] = task.task
+    return names
+
+
+def codes_for_activity(phrase: str | None, vocabulary: dict[str, str]) -> frozenset[str]:
+    """The task codes whose names share the most words with the phrase; none when no word is shared. A phrase that is
+    itself a task code names it."""
+    code = (phrase or "").strip().rstrip(".:)").upper()
+    if code in vocabulary:
+        return frozenset({code})
+    words = _stems(phrase)
+    scores = {c: len(words & _stems(name)) for c, name in vocabulary.items()}
+    best = max(scores.values(), default=0)
+    return frozenset(c for c, n in scores.items() if best and n == best)
+
+
+def _given_names(name: str) -> list[str]:
+    if "," in name:
+        head, tail = name.split(",", 1)
+        extra = [t for t in _tokens(tail) if t not in _CREDENTIALS]
+        name = f"{tail} {head}" if extra and len(_tokens(head)) == 1 else head
+    return [t for t in _tokens(name) if t not in _CREDENTIALS]
+
+
+def _initials(name: str) -> set[str]:
+    tokens = _given_names(name)
+    if len(tokens) < 2:
+        return set()
+    first, *middle, last = tokens
+    return {(first[0] + last[0]).upper(), (first[0] + "".join(t[0] for t in middle) + last[0]).upper()}
+
+
+def known_people(documents: list[Document]) -> dict[str, str]:
+    """Person key to name for everyone the binder names: delegation rows, the PI, 1572 sub-investigators, and the person
+    on each staff record."""
+    found: dict[str, str] = {}
+    binder = Binder(documents)
+
+    def add(name: str | None) -> None:
+        if name and (key := person_key(name)) and "-" in key:
+            found.setdefault(key, name)
+
+    if binder.delegation_log:
+        for entry in binder.delegation_log[1].entries:
+            add(entry.name)
+    add(binder.pi_name)
+    if binder.form_1572:
+        for name in binder.form_1572[1].sub_investigators:
+            add(name)
+    for doc in documents:
+        add(getattr(doc.facts, "person_name", None))
+        for row in getattr(doc.facts, "entries", []):
+            if isinstance(row, TrainingEntry):
+                add(row.name)
+    return found
+
+
+def person_for(text: str | None, people: dict[str, str]) -> str | None:
+    """The one known person a printed name or set of initials points to; None when it matches nobody or several."""
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    letters = re.sub(r"[\s.\-]", "", raw)
+    if letters.isalpha() and letters.isupper() and 2 <= len(letters) <= 4:
+        matches = [key for key, name in people.items() if letters in _initials(name)]
+    else:
+        matches = [key for key in people if key == person_key(raw)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def tasks_held(log: DelegationLog, key: str, on: date) -> set[str]:
+    """Task codes the person holds on a date, across every row of the delegation log that covers it."""
+    held: set[str] = set()
+    for entry in log.entries:
+        if entry.name and person_key(entry.name) == key:
+            if (entry.start_date is None or entry.start_date <= on) and (
+                entry.end_date is None or entry.end_date >= on
+            ):
+                held |= {task_code(t) for t in entry.tasks}
+    return held
+
+
+@dataclass(frozen=True)
+class UndelegatedEntry:
+    key: str
+    name: str
+    log_path: str
+    log_kind: str
+    codes: tuple[str, ...]
+    count: int
+    first: date
+    activity: str | None
+
+    @property
+    def message(self) -> str:
+        times = "an entry" if self.count == 1 else f"{self.count} entries"
+        what = f" ({self.activity})" if self.activity else ""
+        return (
+            f"{self.name} made {times} in the {self.log_kind}, the first on {self.first}{what}, but is not delegated "
+            f"task {' or '.join(self.codes)} on that date"
+        )
+
+
+def undelegated_entries(
+    logs: list[tuple[Document, ActivityLog]],
+    delegation: DelegationLog,
+    matrices: list[DelegationTaskMatrix],
+    people: dict[str, str],
+) -> list[UndelegatedEntry]:
+    """Log entries made by someone the delegation log does not give the log's task on the entry's date. A log whose task
+    the legend does not name, and initials that fit nobody or several people, are not judged."""
+    vocabulary = task_vocabulary(matrices)
+    found: dict[str, list[tuple[date, str | None, Document, ActivityLog, frozenset[str]]]] = {}
+    for doc, log in logs:
+        codes = codes_for_activity(log.task or log.log_kind, vocabulary)
+        if not codes:
+            continue
+        for row in log.entries:
+            key = person_for(row.performed_by, people)
+            if key and row.entry_date and not codes & tasks_held(delegation, key, row.entry_date):
+                found.setdefault(key, []).append((row.entry_date, row.activity, doc, log, codes))
+    result = []
+    for key, rows in found.items():
+        day, activity, doc, log, codes = min(rows, key=lambda r: r[0])
+        result.append(
+            UndelegatedEntry(
+                key,
+                people[key],
+                doc.path,
+                log.log_kind or "activity log",
+                tuple(sorted(codes)),
+                len(rows),
+                day,
+                activity,
+            )
+        )
+    return result
+
+
+def credential_valid_until(credential: TaskCredential, months: int) -> date:
+    ends = [credential.expiration_date] if credential.expiration_date else []
+    if credential.issued_date:
+        ends.append(months_before(credential.issued_date, -months))
+    return min(ends)
+
+
+@dataclass(frozen=True)
+class CredentialGap:
+    key: str
+    name: str
+    credential: str
+    codes: tuple[str, ...]
+    months: int
+    issued: date | None
+    valid_until: date | None
+    path: str | None
+
+    @property
+    def message(self) -> str:
+        held = f"task {' or '.join(self.codes)}"
+        if self.issued is None:
+            return f"{self.name} is delegated {held} but has no {self.credential} on file"
+        return (
+            f"{self.name} is delegated {held}; the {self.credential} was issued {self.issued} and is valid through "
+            f"{self.valid_until}, before activation (the sponsor reissues it every {self.months} months)"
+        )
+
+
+def credential_gaps(
+    documents: list[Document], requirements: list[CredentialRequirement], activation: date
+) -> list[CredentialGap]:
+    """Delegated staff holding a task a sponsor ties to a credential, without one valid at activation. The credential
+    is valid for the sponsor's reissue period from issue, or to the expiry it prints if that is earlier."""
+    binder = Binder(documents)
+    if not binder.delegation_log or not requirements:
+        return []
+    vocabulary = task_vocabulary([m for _, m in binder.of(DelegationTaskMatrix)])
+    credentials = binder.of(TaskCredential)
+    gaps = []
+    for rule in requirements:
+        codes = codes_for_activity(rule.task or rule.credential, vocabulary)
+        wanted = _stems(rule.credential)
+        if not codes or not wanted:
+            continue
+        for entry in binder.delegated(activation):
+            held = sorted(codes & set(entry.tasks))
+            if not held:
+                continue
+            key = person_key(entry.name)
+            owned = [
+                f
+                for _, f in credentials
+                if f.person_name and person_key(f.person_name) == key and wanted <= _stems(f.credential or f.scope)
+            ]
+            dated = [f for f in owned if f.issued_date or f.expiration_date]
+            if owned and not dated:
+                continue
+
+            best = max(dated, key=lambda f: credential_valid_until(f, rule.months), default=None)
+            until = credential_valid_until(best, rule.months) if best else None
+            if best is None or until < activation:
+                gaps.append(
+                    CredentialGap(
+                        key,
+                        entry.name,
+                        rule.credential,
+                        tuple(held),
+                        rule.months,
+                        best.issued_date if best else None,
+                        until,
+                        next((d.path for d, f in credentials if f is best), None),
+                    )
+                )
+    return gaps
 
 
 def system_duties(tasks: list[str]) -> list[str]:

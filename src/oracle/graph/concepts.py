@@ -371,6 +371,8 @@ KIND_CONCEPTS = {
     "ledger_break": ["Study"],
     "receipt_gap": ["Study"],
     "late_deviation_report": ["Study"],
+    "task_credential_gap": ["delegated"],
+    "undelegated_log_entry": ["delegated"],
 }
 
 

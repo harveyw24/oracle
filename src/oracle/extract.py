@@ -203,6 +203,7 @@ class Variant:
     batch: int = 0
     first_page: bool = False
     deviation_window: bool = False
+    credential_rules: bool = False
 
     def described(self, doc_type: DocType) -> str:
         return {**DESCRIPTIONS, **self.descriptions, **self.refinements}[doc_type]
@@ -251,6 +252,19 @@ DEVIATION_WINDOW_FIELDS = frozenset(
         "deviation_report_from",
     )
 )
+V5_3_REFINEMENTS = {
+    **V5_2_REFINEMENTS,
+    DocType.TASK_CREDENTIAL: "Certificate, certification or training credential issued to one named person for a study "
+    "task or procedure (for example central laboratory processing, specimen shipping, device or system use), with its "
+    "issue date and, if printed, expiry. Not GCP certificates, CVs or licenses",
+    DocType.ACTIVITY_LOG: "Site log of dated activities done on a study task, one row each: date, what was done and "
+    "the initials or name of who did it (for example investigational product handling or specimen processing). Not "
+    "temperature logs, the delegation log, the training log or accountability ledgers",
+    DocType.SPONSOR_REQUIREMENTS: "Sponsor requirements, site activation checklist or site management plan that states "
+    "a documentation parameter: CV age, GCP certificate validity, the number of days within which the site must "
+    "report protocol deviations to the IRB, or a credential staff must hold for a task and the months after which "
+    "it is reissued",
+}
 BATCH_SIZE = 40
 BATCH_CHARS = 1500
 CLASSIFY_CHARS = 3000
@@ -267,6 +281,7 @@ VARIANTS = {
     "v5.1": replace(V5, batch=BATCH_SIZE, notes=False, system=SYSTEM_V5_1),
 }
 VARIANTS["v5.2"] = replace(VARIANTS["v5.1"], refinements=V5_2_REFINEMENTS, deviation_window=True)
+VARIANTS["v5.3"] = replace(VARIANTS["v5.2"], refinements=V5_3_REFINEMENTS, credential_rules=True)
 
 
 class Classification(BaseModel):
@@ -367,6 +382,11 @@ def fact_schema(doc_type: DocType, variant: Variant = VARIANTS["v1"]) -> dict:
             for name, field_name in DEVIATION_WINDOW_FIELDS:
                 if owner.get("title") == name:
                     owner["properties"].pop(field_name, None)
+    if not variant.credential_rules and doc_type == DocType.SPONSOR_REQUIREMENTS:
+        schema["properties"].pop("credential_rules", None)
+        schema.get("$defs", {}).pop("CredentialRule", None)
+        if not schema.get("$defs", True):
+            del schema["$defs"]
     for (name, field_name), note in variant.schema_notes.items():
         for owner in (schema, *schema.get("$defs", {}).values()):
             if owner.get("title") == name and field_name in owner.get("properties", {}):
@@ -390,7 +410,12 @@ def mark_core(schema: dict, paths: frozenset[str]) -> None:
         *parents, name = path.split(".")
         owner = schema
         for parent in parents:
+            if parent not in owner["properties"]:
+                owner = None
+                break
             owner = nested(schema, owner["properties"][parent])
+        if owner is None:
+            continue
         if name not in owner["properties"]:
             continue
         prop = owner["properties"][name]

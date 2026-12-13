@@ -574,4 +574,19 @@ RULES = (
         (path, related),
         message="{detail}",
     ),
+    Rule(
+        "training.task_credential_lapsed",
+        subject,
+        (match("task_credential_gap", subject=subject, message=detail, path=path, related=related),),
+        (path, related),
+        message="{detail}",
+    ),
+    Rule(
+        "delegation.log_entry_not_delegated",
+        subject,
+        (match("undelegated_log_entry", subject=subject, message=detail, on=on, path=path, related=related),),
+        (related, path),
+        message="{detail}",
+        blocks_on=on,
+    ),
 )

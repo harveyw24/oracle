@@ -378,7 +378,28 @@ V5_4 = replace(
     ),
 )
 
-AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2, V5_3, V5_4)}
+V5_5 = replace(
+    V5_4,
+    name="v5.5",
+    base="v5.4",
+    title="Catalog world model that joins staff credentials and task logs to the delegation log",
+    extraction="v5.3",
+    changes=(
+        "Extraction v5.3: the v5.2 variant plus two document types, a task credential (person, credential, scope,"
+        " issuer, issued, expires) and an activity log (log kind, task, dated entries with who did each), and sponsor"
+        " requirements credential rules (credential, task, months until reissue).",
+        "Check training.task_credential_lapsed (P1): staff delegated the task a sponsor ties to a credential have no"
+        " credential issued within the sponsor's reissue period at activation. No credential rule in the binder, no"
+        " check.",
+        "Check delegation.log_entry_not_delegated (P1): an activity-log entry made by a person (named, or initials"
+        " that fit exactly one known person) who does not hold the log's task on the delegation log on the entry's"
+        " date. Initials that fit nobody or several people are not judged.",
+    ),
+)
+
+AGENTS = {
+    version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2, V5_3, V5_4, V5_5)
+}
 RENAMED = {"v3-pass": "v3.2"}
 PRODUCTION = "v4.2"
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}

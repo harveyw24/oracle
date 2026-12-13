@@ -17,8 +17,12 @@ from oracle.graph.citations import (
     CLIA,
     CTMB_DARF,
     CV_POLICY,
+    DELEGATE_QUALIFIED,
     DELEGATION,
     E6_AGREEMENTS,
+    E6_DELEGATED_QUALIFIED,
+    E6_DELEGATION_RECORD,
+    E6_IP_MANAGEMENT,
     E6_IRB,
     E6_PROMPT_REPORT,
     E6_QUALIFIED,
@@ -45,7 +49,9 @@ from oracle.graph.citations import (
     RECRUITING,
     SECTION_4,
     SITE_ACTIVATION_POLICY,
+    SPONSOR_TRAINING_RECEIVED,
     SUB_I,
+    SUPERVISED_DRUG_USE,
     SYSTEM_ACCESS_PRACTICE,
     TRAINING,
     TRANSCELERATE,
@@ -1213,6 +1219,55 @@ REQUIREMENTS: tuple[Requirement, ...] = (
             "no window stated, no check",
             {"kind": "order", "earlier": "awareness", "later": "IRB submission"},
         ),
+    ),
+    Requirement(
+        "training.task_credential_lapsed",
+        "Training",
+        DELEGATED,
+        "Staff delegated a task the sponsor ties to a credential hold that credential, reissued within the sponsor's "
+        "period",
+        ("Task credential", "Delegation log", "Sponsor requirements"),
+        (SPONSOR_TRAINING_RECEIVED, DELEGATE_QUALIFIED, E6_DELEGATED_QUALIFIED),
+        Chip("record", "task credential current", "training"),
+        (
+            Check(
+                "training.task_credential_lapsed",
+                Tier.P1,
+                "Staff delegated a task have no sponsor-required credential current at activation",
+                "Obtain the reissued credential from the issuer and file it with the person's training records, or "
+                "remove the task from their delegation.",
+            ),
+        ),
+        Window(
+            "Credential issued within the sponsor's stated months of activation (or unexpired when it prints an "
+            "expiry); no credential rule stated, no check",
+            {"kind": "recency", "unless": "printed_expiry"},
+        ),
+        condition=ON_DELEGATION_LOG,
+    ),
+    Requirement(
+        "delegation.log_entry_not_delegated",
+        "Delegation",
+        DELEGATED,
+        "Entries in a task log are made by people delegated that task on the entry date",
+        ("Activity log", "Delegation log"),
+        (E6_DELEGATION_RECORD, E6_IP_MANAGEMENT, SUPERVISED_DRUG_USE),
+        Chip("record", "log entries made by delegated staff", "delegation"),
+        (
+            Check(
+                "delegation.log_entry_not_delegated",
+                Tier.P1,
+                "Task log entry made by someone not delegated the task",
+                "Have the PI delegate the task and train the person before further entries, or reassign the "
+                "activity, and file a note to file for the entries already made.",
+            ),
+        ),
+        Window(
+            "Each entry's author holds a task code the delegation log gives for the log's task on the entry date; "
+            "initials that fit nobody or several people are not judged",
+            {"kind": "task_scope"},
+        ),
+        condition=ON_DELEGATION_LOG,
     ),
     Requirement(
         "agreement.cta_missing",

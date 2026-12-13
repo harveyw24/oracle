@@ -39,3 +39,22 @@ def deviation_window(documents: list[Document]) -> DeviationWindow | None:
         if isinstance(f := d.facts, SponsorRequirements) and f.deviation_report_days
     }
     return next(iter(windows)) if len(windows) == 1 else None
+
+
+@dataclass(frozen=True)
+class CredentialRequirement:
+    credential: str
+    task: str | None
+    months: int
+
+
+def credential_requirements(documents: list[Document]) -> list[CredentialRequirement]:
+    """Credentials a sponsor requires of staff for a task, with their reissue period. A credential two documents give
+    different periods for is left out. No default: a credential the binder does not state is not required."""
+    periods: dict[tuple[str, str | None], set[int]] = {}
+    for d in documents:
+        if isinstance(f := d.facts, SponsorRequirements):
+            for rule in f.credential_rules:
+                if rule.credential and rule.reissue_months:
+                    periods.setdefault((rule.credential.strip(), rule.task), set()).add(rule.reissue_months)
+    return [CredentialRequirement(c, t, next(iter(m))) for (c, t), m in periods.items() if len(m) == 1]

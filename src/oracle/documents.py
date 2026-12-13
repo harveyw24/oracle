@@ -50,6 +50,8 @@ class DocType(StrEnum):
     IP_ACCOUNTABILITY_LOG = "ip_accountability_log"
     DEVIATION_LOG = "deviation_log"
     IRB_CORRESPONDENCE_LOG = "irb_correspondence_log"
+    TASK_CREDENTIAL = "task_credential"
+    ACTIVITY_LOG = "activity_log"
 
 
 class Role(StrEnum):
@@ -311,6 +313,18 @@ class EquipmentCalibration(BaseModel):
     passed: bool | None = None
 
 
+class CredentialRule(BaseModel):
+    credential: str | None = Field(
+        None,
+        description="Credential the sponsor requires for staff, as the document names it, e.g. central laboratory "
+        "processing certificate",
+    )
+    task: str | None = Field(
+        None, description="The delegated task or role the credential is required for, as worded; null when not stated"
+    )
+    reissue_months: int | None = Field(None, description="Months after which the credential is reissued; null if none")
+
+
 class SponsorRequirements(BaseModel):
     doc_type: Literal[DocType.SPONSOR_REQUIREMENTS] = DocType.SPONSOR_REQUIREMENTS
     sponsor: str | None = None
@@ -332,6 +346,11 @@ class SponsorRequirements(BaseModel):
     )
     deviation_report_from: Literal["awareness", "occurrence"] | None = Field(
         None, description="Whether the window runs from the site becoming aware of the deviation or from its occurrence"
+    )
+    credential_rules: list[CredentialRule] = Field(
+        default_factory=list,
+        description="Credentials the sponsor requires of staff who perform a task, each with the months after which it "
+        "is reissued",
     )
 
 
@@ -574,6 +593,32 @@ class IrbCorrespondenceLog(BaseModel):
     entries: list[IrbSubmission] = Field(default_factory=list)
 
 
+class TaskCredential(BaseModel):
+    doc_type: Literal[DocType.TASK_CREDENTIAL] = DocType.TASK_CREDENTIAL
+    person_name: str | None = None
+    credential: str | None = Field(None, description="Credential or certification title as printed")
+    scope: str | None = Field(None, description="Task, module or procedure the credential covers, as printed")
+    issuer: str | None = None
+    issued_date: date | None = None
+    expiration_date: date | None = Field(None, description="Date it expires, if one is printed; otherwise null")
+
+
+class ActivityEntry(BaseModel):
+    entry_date: date | None = None
+    performed_by: str | None = Field(
+        None, description="Who did it, as printed: initials or a name. Not the verifier or reviewer"
+    )
+    activity: str | None = None
+
+
+class ActivityLog(BaseModel):
+    doc_type: Literal[DocType.ACTIVITY_LOG] = DocType.ACTIVITY_LOG
+    log_kind: str | None = Field(None, description="What the log records, from its title, e.g. IP handling log")
+    task: str | None = Field(None, description="The study task the log records, when it names one")
+    protocol_number: str | None = None
+    entries: list[ActivityEntry] = Field(default_factory=list)
+
+
 class Other(BaseModel):
     doc_type: Literal[DocType.OTHER] = DocType.OTHER
     description: str | None = None
@@ -617,7 +662,9 @@ Facts = Annotated[
     | DelegationTaskMatrix
     | IpAccountabilityLog
     | DeviationLog
-    | IrbCorrespondenceLog,
+    | IrbCorrespondenceLog
+    | TaskCredential
+    | ActivityLog,
     Field(discriminator="doc_type"),
 ]
 

@@ -174,8 +174,9 @@ PINNED = {
     "v5-batch": "a3fa1df92b9a9674ff6f1e96836d7a1aff04a7e0088f27577b7f472de06c1f72",
     "v5-firstpage": "e1f8cba22cc6c1ac64027aa9f5b5cbb6f700d764c86c68ae37c58fb263238398",
     "v5.1": "b320fbd903c36edd7dc740eff060c0c0c624f86bf17e1fa06dbb4d127309df9e",
+    "v5.2": "a3c7ed4288fdf5bc7b175f801fed21d2463de81052b3cf02bfd024ee034065fc",
 }
-NEW_TYPES = {DocType.DEVIATION_LOG, DocType.IRB_CORRESPONDENCE_LOG}
+NEW_TYPES = {DocType.DEVIATION_LOG, DocType.IRB_CORRESPONDENCE_LOG, DocType.TASK_CREDENTIAL, DocType.ACTIVITY_LOG}
 
 
 def request_fingerprint(name):
@@ -202,7 +203,7 @@ def test_earlier_extraction_variants_keep_their_requests(name):
 
 def test_v5_2_adds_the_two_types_and_the_window_fields():
     variant = VARIANTS["v5.2"]
-    assert NEW_TYPES <= set(variant.refinements)
+    assert {DocType.DEVIATION_LOG, DocType.IRB_CORRESPONDENCE_LOG} <= set(variant.refinements)
     assert "deviation_report_days" in fact_schema(DocType.SPONSOR_REQUIREMENTS, variant)["properties"]
     assert "deviation_report_days" not in fact_schema(DocType.SPONSOR_REQUIREMENTS, VARIANTS["v5.1"])["properties"]
     assert (variant.system, variant.prompt, variant.batch) == (
