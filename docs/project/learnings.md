@@ -85,3 +85,11 @@
 - `--max-usd` reserves `--session-usd` (default $3) for every session in flight, so a small run cap with the default session cap stops after one or two sessions. Set `--session-usd` near the real per-session cost (0.75 for native Haiku, which runs $0.26 to $0.42).
 - A `--session-usd` below `Budget.MIN_SESSION_USD` (0.5) made every reservation fail, so the run stopped before its first session. The floor is now the smaller of 0.5 and the session cap.
 - Never `pkill -f` or `pgrep -f` a pattern that appears in your own shell command: it kills the shell. Match on a PID or use `ps -eo pid,args | grep "[p]attern"`.
+
+## Rescoring a run needs its binders in the current data (2026-12-13)
+
+`python -m oracle.calibrate rescore` recomputes summary.json from stored sessions and judgments against the current
+`data/`. The first version silently dropped binders that no longer exist, and a sweep over `runs/` emptied the
+summaries of 27 legacy runs (hard-*, gen-*, calibration-v2/v3, agent-v1..v3.1 on the old splits). Their sessions and
+judgments remain, and results.md keeps their headline numbers, but their summary.json is gone. Rescore now refuses a
+run whose binders are missing. Copy `runs/` before any sweep that rewrites it.

@@ -17,7 +17,7 @@ from oracle.calibrate import (
     summarize,
     write_json,
 )
-from oracle.calibration_grading import answer_key, check_matches, expected_rows, grade
+from oracle.calibration_grading import SEVERITIES, answer_key, check_matches, expected_rows, grade
 from oracle.isolation import REPO
 from oracle.llm import CodexCli, GenerationLimitExceeded, Ollama, strict_schema
 from oracle.synth.dataset import load_truth
@@ -189,10 +189,22 @@ def test_headline_weights_blockers_and_checks_the_first_finding():
     top = min(r["class"] for r in rows)
     first_top = next(i for i, r in enumerate(rows) if r["class"] == top)
     judgment = {"expected": [{"prediction": 0 if i == first_top else None} for i in range(len(rows))]}
-    score = headline(truth, [{}], judgment, ["false_positive", "valid_unlabeled", "duplicate"])
+    one_class_lower = {"severity": SEVERITIES[top]}
+    score = headline(truth, [one_class_lower], judgment, ["false_positive", "valid_unlabeled", "duplicate"])
     assert score["top1_hits"] == 1
     assert score["weight_found"] == {1: 8, 2: 4, 3: 2, 4: 1}[top]
+    assert score["weight_credit"] == {1: 8, 2: 4, 3: 2, 4: 1}[top] / 2
     assert (score["true_positives"], score["false_positives"]) == (1, 1)
+
+
+def test_score_counts_a_miss_four_times_a_false_alarm():
+    from oracle.calibrate import f_beta
+
+    assert f_beta(1.0, 1.0) == 1.0
+    assert f_beta(0.5, 1.0) == 0.833
+    assert f_beta(1.0, 0.5) == 0.556
+    assert f_beta(None, 0.0) == 0.0
+    assert f_beta(0.8, None) is None
 
 
 def test_claude_stream_pairs_tool_calls_with_results_and_returns_the_final_payload():
