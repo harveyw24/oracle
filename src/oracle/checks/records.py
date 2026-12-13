@@ -193,7 +193,7 @@ def _deviation_reports(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
     for late in late_deviation_reports([log for _, log in logs], [log for _, log in correspondence], window, ctx.as_of):
         yield Finding(
             check="deviation.irb_submission_overdue",
-            subject=STUDY,
+            subject=f"deviation:{late.reference}",
             message=late.message,
             evidence=[logs[0][0].path, (correspondence or logs)[0][0].path],
         )

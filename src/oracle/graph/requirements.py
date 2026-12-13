@@ -560,8 +560,17 @@ RULES = (
     ),
     Rule(
         "deviation.irb_submission_overdue",
-        STUDY,
-        (match("late_deviation_report", reference=reference, message=detail, path=path, related=related),),
+        subject,
+        (
+            match(
+                "late_deviation_report",
+                subject=subject,
+                reference=reference,
+                message=detail,
+                path=path,
+                related=related,
+            ),
+        ),
         (path, related),
         message="{detail}",
     ),

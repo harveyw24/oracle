@@ -439,6 +439,7 @@ def deviation_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
     for late in late_deviation_reports([log for _, log in logs], [log for _, log in correspondence], window, ctx.as_of):
         yield fact(
             "late_deviation_report",
+            subject=f"deviation:{late.reference}",
             reference=late.reference,
             message=late.message,
             path=logs[0][0].path,
