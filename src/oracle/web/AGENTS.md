@@ -7,6 +7,7 @@ A local dashboard for the synthetic eBinder benchmark. Binders lists every binde
 ```sh
 uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'))"
 uv run pytest tests/web -q
+node tests/ui/audit.mjs http://127.0.0.1:8000   # layout audit of every view; see .claude/skills/ui-audit
 ```
 
 Open http://127.0.0.1:8000. There is no build step. Edit files in `static/` and reload the page.

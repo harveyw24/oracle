@@ -218,7 +218,7 @@ function toolStep(step) {
   const args = step.input && Object.keys(step.input).length ? JSON.stringify(step.input, null, 2) : null;
   return h("details", { class: "tool-step" },
     h("summary", {}, h("span", { class: "tool-icon", "aria-hidden": "true" }), h("span", { class: "mono tool-name" }, step.tool.replace(/^mcp__\w+__/, "")),
-      h("span", { class: "tool-summary mono" }, step.summary), step.latency_s != null ? h("span", { class: "muted small" }, seconds(step.latency_s)) : null),
+      h("span", { class: "tool-summary mono", title: step.summary }, step.summary), step.latency_s != null ? h("span", { class: "muted small" }, seconds(step.latency_s)) : null),
     h("div", { class: "tool-step-body" }, args ? h("div", {}, h("div", { class: "field-label" }, "Input"), expandable(args)) : null,
       h("div", {}, h("div", { class: "field-label" }, "Result"), resultView(step))));
 }

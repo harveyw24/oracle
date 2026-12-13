@@ -137,7 +137,7 @@ async function chatPage() {
 
   syncHosted();
   const page = h("div", { class: "chat" },
-    h("div", { class: "chat-bar" }, binderSelect, modelSelect, h("a", { class: "btn btn-sm", href: "#/chat", onclick: () => setTimeout(render) }, "New chat")),
+    h("div", { class: "chat-bar" }, binderSelect, modelSelect, h("a", { class: "btn", href: "#/chat", onclick: () => setTimeout(render) }, "New chat")),
     thread,
     h("div", { class: "chat-composer" }, h("div", { class: "chat-box" }, input, sendButton), footnote));
   await refreshEstimate();

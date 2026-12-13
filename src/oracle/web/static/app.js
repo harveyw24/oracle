@@ -253,7 +253,7 @@ function overview(binders) {
           h("td", { class: "expect-cell" },
             h("div", { class: "expect-top" }, count ? h("strong", {}, `${count} issue${count === 1 ? "" : "s"}`) : h("span", { class: "badge badge-good" }, "✓ Clean")),
             count ? h("ul", { class: "expect-list" }, b.expected.map((e) => h("li", {}, h("span", { class: `dot dot-${e.tier}`, title: `${e.tier} ${TIER_INFO[e.tier].name}` }),
-              h("span", { class: "expect-title" }, e.title), h("span", { class: "expect-subject" }, e.subject))))
+              h("span", { class: "expect-title" }, e.title), h("span", { class: "expect-subject", title: e.subject }, e.subject))))
               : h("p", { class: "muted small" }, "A correct audit reports no issues.")));
       })),
     )),
@@ -353,7 +353,7 @@ function folderDocs(folder) {
 function folderNode(ctx, folder, path, initiallyOpen = false) {
   const docs = folderDocs(folder);
   const label = [h("span", { class: "file-icon file-icon-folder", "aria-hidden": "true" }),
-    h("span", { class: "file-name" }, folder.name), h("span", { class: "file-count", title: `${docs.length} PDFs` }, docs.length)];
+    h("span", { class: "file-name", title: folder.name }, folder.name), h("span", { class: "file-count", title: `${docs.length} PDFs` }, docs.length)];
   if (!docs.length) return h("li", {}, h("div", { class: "folder-row empty-folder", title: "No PDFs in this folder" }, label));
   const id = `${ctx.prefix}:${JSON.stringify(path)}`;
   return h("li", {}, h(
@@ -380,7 +380,7 @@ function docRow(ctx, path) {
     { href: binderHash(ctx.detail.summary.id, path), class: `file-row ${active ? "active" : ""}`,
       "aria-current": active ? "page" : null, title: path },
     h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }),
-    h("span", { class: "file-name" }, basename(path)), tier ? tierBadge(tier)
+    h("span", { class: "file-name", title: basename(path) }, basename(path)), tier ? tierBadge(tier)
       : ["expired", "expiring"].includes(row.status) ? statusChip(row, ctx.detail.summary) : null,
   ));
 }

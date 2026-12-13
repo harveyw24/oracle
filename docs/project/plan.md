@@ -62,6 +62,11 @@ Add pipeline and agent variants to the runner. Score the workflow and the conver
 
 Use the same base model and audit report to test what taxonomy and requirement lookups add to the conversation. Measure evidence selection, explanations, and handling of unknowns on a protocol-dependent requirement. [Agent eval design](agent-architecture.md#measure-what-the-ontology-adds-to-the-agent)
 
+Backlog for this stage:
+
+- A knowledge-cutoff note in the prompt (Haiku 5.5 was trained on data to June 2026) that points the agent at the world model and get_requirements for current rules. Candidate v3.3, prompt only.
+- Web search as an auditor tool, with its own cost and a reproducibility plan, since answers would depend on the live web.
+
 ## Policy questions
 
 - Does the initial profile need the Form 1572 coordinator nuance? Today's listing check uses delegated sub-investigators. See the [verified binder structure notes](../research/verified/ebinder-structure.md).
