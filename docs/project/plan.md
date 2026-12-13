@@ -81,15 +81,16 @@ Every requirement in `definitions.py` has a check. These were removed from the o
 - The lab director's CV is on file, and the director on the CLIA or CAP certificate matches the lab. Needs a generated lab director.
 - The normal ranges on file are the lab's current revision. No verified source says how to tell a newer sheet exists.
 
-## Next: agent v4 (from the 2026-12-13 hill-climb; see hc-proposals-2026-12-13.md)
+## Agent v4 is production (2026-12-13)
 
-Dev baseline (runs/hc-dev-baseline, Haiku @medium): v3 80/83 found, 22 FP; v3.2 79/83, 20 FP. Every FP is check-backed.
-Accepted for v4, with extraction changes gated by version so v3 stays reproducible:
-- Signature: a printed name with a date in a signature field counts as signed (schema description), plus a normalizer
-  that marks a signature with signer and date as signed. Targets the CTA "not executed" FP (d03, d06, d13, d14, d17).
-- Document types: sharpen the unblinding procedure and delegation log descriptions; a delegation log with no entries
-  counts as no log (d06, d10 blinding FP; d18 missed log).
-- Code keeps every check finding unless the agent rejects it with a verified quote (d03 cv.stale, d08/d09 blinding).
-- Prompt: drop "older CV is not a defect", which contradicts cv.stale.
-Rejected: a title keyword router for unblinding (overfit). Deferred: inspect_finding tool, repointing the verifier.
-Re-baseline v3 on dev first: the pregnancy-test protocol fix (84f6b99) changed every protocol PDF.
+v4 (extraction variant v2, reinstate-or-justify, issue cap 20, prompt v4) beat v3 on dev (score 0.985 vs 0.959) and
+holdout (0.988 vs 0.983, 0 FP vs 1, top blocker first 1.0 vs 0.8). Scores are now F2 of precision and severity-weighted
+recall. Dataset v1 is near the ceiling, so the next hill-climb rounds run on dataset v2 (branch dataset-v2), built to
+put native Haiku near 0.5-0.6 and v4 well below 0.9.
+
+Open for v4.1:
+- A rejection is accepted when its quote is on the cited page even if the quote does not refute the finding
+  (d08 blinding miss). Check that the rejection names the fact the finding rests on.
+- Residual extraction errors: a temperature log typed as equipment calibration (d06, d14); a calibration certificate
+  read as a lab certificate once (d10).
+- Remeasure latency on v2: the v4 runs extracted live while v3 read the cache.
