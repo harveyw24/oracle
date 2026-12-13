@@ -15,7 +15,7 @@ from pathlib import PurePosixPath
 
 from pydantic import BaseModel
 
-from oracle.binder import lab_key, person_key, version_key, version_text
+from oracle.binder import lab_key, person_key, same_lab_name, version_key, version_text
 from oracle.clia import NONWAIVED, key
 from oracle.documents import (
     Address,
@@ -227,6 +227,13 @@ def drop_protocol_sig(b: Bench, _: str) -> list[Expected]:
     version = b.world.current_protocol[0]
     b.drop(ProtocolSignaturePage, lambda f: f.protocol_version == version)
     return expect("protocol.signature_missing")
+
+
+@defect
+def drop_protocol(b: Bench, _: str) -> list[Expected]:
+    """Only the signature pages were filed; the protocol itself lives in the sponsor portal."""
+    b.drop(Protocol)
+    return expect("protocol.missing")
 
 
 @defect
@@ -847,9 +854,14 @@ def unsigned_1572_copy(b: Bench, _: str) -> None:
 def poc_lab(b: Bench, _: str) -> None:
     """Urine pregnancy and dipstick tests run in the clinic under their own Certificate of Waiver."""
     w, local = b.world, b.world.labs[0]
+    name = f"{w.site_name} Point-of-Care Testing"
+    if any(same_lab_name(name, lab.name) for lab in w.labs):
+        # A site named after its hospital shares the hospital lab's words, and the checker would read one lab as both.
+        name = f"{w.site_address.city} Outpatient Clinic Point-of-Care Testing"
+    assert not any(same_lab_name(name, lab.name) for lab in w.labs), name
     w.labs.append(
         Lab(
-            name=f"{w.site_name} Point-of-Care Testing",
+            name=name,
             address=w.site_address,
             clia_number=f"{local.clia_number[:-1]}{(int(local.clia_number[-1]) + 1) % 10}",
             clia_type="waiver",

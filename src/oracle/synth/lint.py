@@ -32,6 +32,7 @@ CLAIMS: dict[str, tuple[str, ...]] = {
         "training",
     ),
     "drop_protocol_sig": ("protocol.signature",),
+    "drop_protocol": ("protocol.current", "protocol.history"),
     "drop_version_date": ("version.{t}",),
     "drop_ib": ("ib", "version.ib"),
     "drop_1572": ("form1572",),
@@ -105,7 +106,7 @@ CLAIMS: dict[str, tuple[str, ...]] = {
     "cta_draft_copy": ("cta",),
     "drop_unblinding_procedure": ("unblinding",),
     "drop_system_training": ("systrain.{t}",),
-    "system_access_before_training": ("systrain.{t}",),
+    "system_access_before_training": ("systrain.{t}", "?name.{t}"),
     "label_without_caution": ("label",),
 }
 

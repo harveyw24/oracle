@@ -412,6 +412,7 @@ def records_plan(
     cta = max(welcome, ssv_report) + timedelta(days=rng.randint(2, 14))
     ind_received = ago(protocol_versions[0][1], 45, 90)
     ship = siv + timedelta(days=rng.randint(1, 3))
+    budget = ago(cta, 3, 12)
     seats = [
         ("Chair", "MD", True, True),
         ("Vice Chair", "PhD", True, True),
@@ -447,7 +448,7 @@ def records_plan(
         ind_may_proceed=ind_received + timedelta(days=30),
         service_agreement=ago(initial, 20, 50),
         cta_executed=cta,
-        budget_date=ago(cta, 3, 12) if ago(cta, 3, 12) > ssv_report else ssv_report + timedelta(days=1),
+        budget_date=budget if budget > ssv_report else ssv_report + timedelta(days=1),
         per_participant_usd=rng.choice([6200, 7800, 9400, 11500]),
         startup_fee_usd=rng.choice([4500, 6000, 7500]),
         insurer=rng.choice(INSURERS),
