@@ -27,7 +27,7 @@ def test_schema_has_a_chip_for_each_attachment_point():
 
 
 def test_binder_marks_violated_chips_on_their_edges():
-    board = dataset_concepts(DATA, "hard", "hard-03")["board"]
+    board = dataset_concepts(DATA, "dev", "d11")["board"]
     violated = {chip["req"] for chip in board["chips"] if chip["status"] == "violated"}
     assert violated == {
         "license.expired",
@@ -56,7 +56,7 @@ def test_every_chip_sits_on_the_node_its_scope_names():
 
 
 def test_binder_places_pi_requirements_on_records_and_lists_them_all_on_the_card():
-    board = dataset_concepts(DATA, "hard", "hard-03")["board"]
+    board = dataset_concepts(DATA, "dev", "d11")["board"]
     nodes = {n["id"]: n for n in board["nodes"]}
     pi = next(n for n in board["nodes"] if n["kind"] == "card" and n["sub"] == "Principal Investigator")
     concerning = [c for c in board["chips"] if pi["id"] in c["nodes"]]
@@ -83,8 +83,8 @@ def test_every_check_that_compares_two_things_sits_on_a_schema_edge():
                 assert [edges[e]["etype"] for e in chip["edges"]] == [BY_ID[chip["req"]].chip.home], chip["id"]
 
 
-def test_hard_06_shows_the_nurse_trained_before_irb_approval_on_the_training_edge():
-    board = dataset_concepts(DATA, "hard", "hard-06")["board"]
+def test_d14_shows_the_nurse_trained_before_irb_approval_on_the_training_edge():
+    board = dataset_concepts(DATA, "dev", "d14")["board"]
     edges = {e["id"]: e for e in board["edges"]}
     chip = next(c for c in board["chips"] if c["req"] == "training.before_irb_approval" and c["status"] == "violated")
     assert [edges[e]["etype"] for e in chip["edges"]] == ["training>pv"]

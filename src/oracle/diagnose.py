@@ -11,7 +11,7 @@ from oracle.extract import Cached, extract_binder
 from oracle.graph.profiles import PROFILES, ProfileId
 from oracle.graph.trace import build_trace, diff_traces
 from oracle.llm import Metered, connect
-from oracle.synth.dataset import binder_dirs, load_truth
+from oracle.synth.dataset import SPLITS, binder_dirs, load_truth
 
 
 def diagnose(binder: Path) -> dict:
@@ -85,7 +85,7 @@ def ingestion(binder: Path, model: str, cache: Path, workers: int) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--split", default="dev+hard", choices=["dev", "hard", "dev+hard"])
+    parser.add_argument("--split", default="dev", choices=SPLITS)
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--extract", metavar="MODEL", help="also diagnose ingestion with this extraction model")
@@ -94,7 +94,7 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--out", type=Path, help="write ingestion results to this JSON file")
     args = parser.parse_args()
-    splits = ["dev", "hard"] if args.split == "dev+hard" else [args.split]
+    splits = [args.split]
     if args.extract:
         keep = set(args.binders.split(",")) if args.binders else None
         binders = [b for split in splits for b in binder_dirs(args.data, split) if keep is None or b.name in keep]

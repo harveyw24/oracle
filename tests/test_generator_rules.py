@@ -31,14 +31,20 @@ def test_lint_allows_independent_defects_and_two_readers():
 
 def test_make_refuses_overlapping_defects():
     spec = BinderSpec(
-        id="x", split="dev", seed=101, layout="flat", defects=[("drop_irb_approval", ""), ("irb_ack_only", "")], note=""
+        id="x",
+        split="dev",
+        seed=101,
+        layout="flat",
+        difficulty="standard",
+        defects=[("drop_irb_approval", ""), ("irb_ack_only", "")],
+        note="",
     )
     with pytest.raises(ValueError, match="overlap"):
         make(spec)
 
 
 def test_amendment_training_skips_staff_who_already_left():
-    spec = next(s for s in SPECS if s.id == "hard-04")
+    spec = next(s for s in SPECS if s.id == "d12")
     truth, world = make(spec)
     assert violations(truth.documents, world.as_of) == []
     left = world.person(Role.PHARMACIST)
@@ -46,7 +52,7 @@ def test_amendment_training_skips_staff_who_already_left():
 
 
 def test_validator_rejects_training_after_the_person_left():
-    truth, world = make(next(s for s in SPECS if s.id == "hard-04"))
+    truth, world = make(next(s for s in SPECS if s.id == "d12"))
     pharmacist = world.person(Role.PHARMACIST)
     pharmacist.trainings.append(("3.0", world.as_of - timedelta(days=4)))
     from oracle.synth.build import build
@@ -56,7 +62,7 @@ def test_validator_rejects_training_after_the_person_left():
 
 
 def test_log_initials_belong_to_staff_delegated_that_day(tmp_path):
-    spec = next(s for s in SPECS if s.id == "dev-02")
+    spec = next(s for s in SPECS if s.id == "d02")
     truth = write(spec, tmp_path)
     _, world = make(spec)
     binder = tmp_path / spec.split / spec.id / "binder"
@@ -97,7 +103,7 @@ def test_validator_rejects_a_missing_implied_asset_and_a_printed_unheld_procedur
     from oracle.documents import EquipmentKind
     from oracle.synth.validate import clean_world_violations, equipment_violations
 
-    spec = next(s for s in SPECS if s.id == "dev-02")
+    spec = next(s for s in SPECS if s.id == "d02")
     truth = write(spec, tmp_path)
     _, world = make(spec)
     binder = tmp_path / spec.split / spec.id / "binder"
@@ -122,7 +128,7 @@ def test_the_same_binder_passes_the_default_and_fails_the_sponsor():
     from oracle.documents import SponsorRequirements
     from oracle.sponsor import apply_sponsor
 
-    spec = next(s for s in SPECS if s.id == "f01")
+    spec = next(s for s in SPECS if s.id == "d03")
     truth, _ = make(spec)
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
     stale = [f for f in audit(truth.documents, context) if f.check == "cv.stale"]
@@ -136,7 +142,7 @@ def test_the_same_binder_passes_the_default_and_fails_the_sponsor():
 def test_a_departed_sole_role_holder_is_replaced_so_no_task_is_orphaned():
     from oracle.synth.build import build
 
-    spec = next(s for s in SPECS if s.id == "dev-02")
+    spec = next(s for s in SPECS if s.id == "d02")
     truth, world = make(spec)
     assert violations(truth.documents, world.as_of) == []
     assert [p.role for p in world.people].count(Role.PHARMACIST) == 2

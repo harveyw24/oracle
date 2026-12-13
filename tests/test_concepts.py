@@ -5,7 +5,7 @@ from oracle.graph.concepts import CLASSES, RELATIONS, TEMPORAL, instance, schema
 from oracle.graph.profiles import PROFILES, ProfileId
 from oracle.synth.dataset import load_truth
 
-DATA = Path(__file__).parents[1] / "data" / "hard"
+DATA = Path(__file__).parents[1] / "data" / "dev"
 
 
 def graph(binder: str) -> dict:
@@ -23,8 +23,8 @@ def test_schema_has_a_requirement_per_rule_and_valid_endpoints():
     assert {t.id for t in TEMPORAL} >= {"trained_before_start", "authorized_before_start", "approval_valid"}
 
 
-def test_hard_03_late_authorization_is_a_violated_requirement_on_that_person():
-    view = graph("hard-03")
+def test_d11_late_authorization_is_a_violated_requirement_on_that_person():
+    view = graph("d11")
     nodes = {n["id"]: n for n in view["nodes"]}
     late = next(
         e
@@ -44,8 +44,8 @@ def test_hard_03_late_authorization_is_a_violated_requirement_on_that_person():
     assert nodes["req:cv.missing"]["attrs"]["status"] == "satisfied"
 
 
-def test_hard_04_has_no_1572_and_takes_its_central_lab_from_the_protocol():
-    view = graph("hard-04")
+def test_d12_has_no_1572_and_takes_its_central_lab_from_the_protocol():
+    view = graph("d12")
     nodes = {n["id"]: n for n in view["nodes"]}
     assert not any(n["class"] == "doc:form_1572" for n in view["nodes"])
     required = [e for e in view["edges"] if e["rel"] == "requires" and nodes[e["target"]]["class"] == "Lab"]

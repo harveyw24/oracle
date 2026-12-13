@@ -17,35 +17,37 @@ def client() -> TestClient:
 
 def test_binder_list_spans_both_splits(client):
     binders = {b["id"]: b["split"] for b in client.get("/api/binders").json()}
-    assert binders["dev-01"] == "dev"
-    assert binders["hold-01"] == "holdout"
+    assert binders["d01"] == "dev"
+    assert binders["h01"] == "holdout"
+    assert set(binders.values()) == {"dev", "holdout"}
 
 
 def test_document_is_served_as_pdf(client):
-    response = client.get("/api/binders/dev-04/files/03_IRB/Initial_Approval_2026-05-24.pdf")
+    response = client.get("/api/binders/d09/files/03_IRB/Initial_Approval_2026-04-17.pdf")
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/pdf"
     assert response.content.startswith(b"%PDF")
 
 
 def test_path_escaping_the_binder_is_refused(client):
-    inside = "01_Protocol/Protocol_ALP-370-05_v2.0.pdf"
-    escaping = "..%2F..%2Fdev-01%2Fbinder%2F01_Protocol%2FProtocol_ALP-370-05_v2.0.pdf"
-    assert client.get(f"/api/binders/dev-01/files/{inside}").status_code == 200
-    response = client.get(f"/api/binders/dev-04/files/{escaping}")
+    inside = "01_Protocol/Protocol_LMP-276-04_v2.0.pdf"
+    escaping = "..%2F..%2Fd01%2Fbinder%2F01_Protocol%2FProtocol_LMP-276-04_v2.0.pdf"
+    assert client.get(f"/api/binders/d01/files/{inside}").status_code == 200
+    response = client.get(f"/api/binders/d09/files/{escaping}")
     assert response.status_code == 404
     assert response.json() == {"detail": "No such document in this binder"}
 
 
 def test_ground_truth_links_findings_to_their_documents(client):
-    expected = client.get("/api/binders/dev-04/truth").json()["expected"]
+    expected = client.get("/api/binders/d09/truth").json()["expected"]
     assert [(f["tier"], f["check"]) for f in expected] == [
-        ("P0", "irb.consent_version_not_approved"),
-        ("P0", "irb.protocol_version_not_approved"),
-        ("P1", "protocol.signature_missing"),
+        ("P2", "advertisement.not_irb_approved"),
+        ("P2", "blinding.emergency_procedure_missing"),
+        ("P2", "ip_label.caution_statement_missing"),
+        ("P2", "training.system_after_access"),
         ("P3", "license.expiring_soon"),
     ]
-    assert expected[3]["documents"] == ["06_Staff/Wilson_Garrett/Medical_License_Wilson.pdf"]
+    assert expected[4]["documents"] == ["06_Staff/Ruiz_Shelia/Medical_License_Ruiz.pdf"]
 
 
 def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
@@ -53,15 +55,15 @@ def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
     model = "codex:auditor"
     out = run / model
     out.mkdir(parents=True)
-    (run / "manifest.json").write_text(json.dumps({"models": [model], "binders": {"dev-04": {}, "dev-05": {}}}))
-    (out / "dev-04.session.json").write_text(
+    (run / "manifest.json").write_text(json.dumps({"models": [model], "binders": {"d12": {}, "d18": {}}}))
+    (out / "d12.session.json").write_text(
         json.dumps(
             {
                 "findings": [{"description": "Unsigned Form FDA 1572", "severity": "blocker", "documents": []}],
             }
         )
     )
-    (out / "dev-04.judge.json").write_text(
+    (out / "d12.judge.json").write_text(
         json.dumps(
             {
                 "expected": [
@@ -75,7 +77,7 @@ def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
             }
         )
     )
-    (run / "reviewed-label-matches.json").write_text(json.dumps({"models": {model: {"dev-04": [0, None]}}}))
+    (run / "reviewed-label-matches.json").write_text(json.dumps({"models": {model: {"d12": [0, None]}}}))
     (run / "reviewed-summary.json").write_text(
         json.dumps(
             {
@@ -96,20 +98,22 @@ def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
                 "judge": "saved judge",
                 "models": {
                     model: {
-                        "binders": ["dev-04"],
+                        "binders": ["d12"],
                         "found": 1,
                         "expected": 2,
                         "recall_by_class": {"2": {"found": 1, "expected": 1}},
                         "severity_confusion": {"2->1": 1},
                         "headline": {"score": 0.8, "top_blocker_first": 1.0},
-                        "per_binder": {"dev-04": {"expected": 2, "found": 1, "top1_hit": True, "false_positives": 3}},
+                        "per_binder": {"d12": {"expected": 2, "found": 1, "top1_hit": True, "false_positives": 3}},
                     }
                 },
             }
         )
     )
     with TestClient(create_app(DATA, tmp_path)) as client:
-        overview = client.get("/api/runs").json()[0]["models"][0]
+        listed = client.get("/api/runs").json()[0]
+        assert listed["legacy"] is False
+        overview = listed["models"][0]
         assert (overview["requested"], overview["audited"], overview["graded"]) == (2, 1, 1)
         assert overview["cases"][1]["status"] == "Pending"
         reviewed, saved = overview["scores"]
@@ -117,7 +121,7 @@ def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
         assert (saved["source"], saved["severity_correct"]) == ("saved judge", 0)
         assert saved["headline"] == {"score": 0.8, "top_blocker_first": 1.0}
         assert (overview["cases"][0]["top1_hit"], overview["cases"][0]["false_positives"]) == (True, 3)
-        result = client.get("/api/runs/test-run/models/codex%3Aauditor/binders/dev-04").json()
+        result = client.get("/api/runs/test-run/models/codex%3Aauditor/binders/d12").json()
         assert result["key_source"] == "Rebuilt from benchmark fixture"
         assert result["key"]["expected_findings"][0]["check"] == "irb.consent_version_not_approved"
         assert result["predictions"][0]["description"] == "Unsigned Form FDA 1572"
@@ -125,7 +129,7 @@ def test_evaluation_view_keeps_saved_and_reviewed_scores_separate(tmp_path):
             ("Reviewed matches", 1, 1),
             ("saved judge", 1, 0),
         ]
-        assert client.get("/api/runs/test-run/models/codex%3Aauditor/binders/dev-08").status_code == 404
+        assert client.get("/api/runs/test-run/models/codex%3Aauditor/binders/d08").status_code == 404
 
 
 def test_evaluation_view_reads_the_answer_key_snapshot_during_an_incomplete_run(tmp_path):
@@ -193,6 +197,28 @@ def test_evaluation_case_exposes_allowlisted_model_trace_and_legacy_input(tmp_pa
     with TestClient(create_app(DATA, tmp_path)) as client:
         result = client.get("/api/runs/legacy-run/models/model/binders/dev-04").json()
         assert result["trace"]["turns"][0]["input_kind"] == "saved_brief"
+
+
+def test_runs_on_retired_binders_load_and_are_labelled_legacy(tmp_path):
+    run = tmp_path / "old-hard-run"
+    out, keys = run / "model", run / "answer-keys"
+    out.mkdir(parents=True)
+    keys.mkdir()
+    manifest = {"models": ["model"], "split": "hard", "binders": {"hard-03": {"truth.json": "0" * 64}}}
+    (run / "manifest.json").write_text(json.dumps(manifest))
+    key = {"expected_findings": [{"index": 0, "severity": "critical", "issue": "Saved answer key"}]}
+    (keys / "hard-03.json").write_text(json.dumps(key))
+    (out / "hard-03.session.json").write_text(json.dumps({"findings": [{"title": "x", "severity": "warning"}]}))
+    (out / "hard-03.judge.json").write_text(json.dumps({"expected": [{"index": 0, "prediction": 0}], "unmatched": []}))
+    with TestClient(create_app(DATA, tmp_path)) as client:
+        [listed] = client.get("/api/runs").json()
+        assert listed["legacy"] is True
+        result = client.get("/api/runs/old-hard-run/models/model/binders/hard-03").json()
+        assert result["legacy"] is True
+        assert result["key_source"] == "Saved with run"
+        assert result["available_paths"] == []
+        assert client.get("/api/trends").status_code == 200
+        assert client.get("/api/runs/old-hard-run/models/model/binders/hard-03/graph").status_code == 404
 
 
 def test_ontology_graph_links_rules_documents_and_entities():

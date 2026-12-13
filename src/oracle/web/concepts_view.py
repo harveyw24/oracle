@@ -8,12 +8,10 @@ from oracle.graph.catalog_requirements import assignment
 from oracle.graph.concepts import instance
 from oracle.graph.profiles import ProfileId
 from oracle.graph.trace import build_trace
-from oracle.synth.dataset import load_truth
+from oracle.synth.dataset import SPLITS, load_truth, truth_path
 from oracle.web.catalog import find_binder
 from oracle.web.runs import child, read_object
 from oracle.web.site_view import site_binder
-
-SPLITS = {"dev", "holdout", "hard"}
 
 
 def with_assignment(graph: dict) -> dict:
@@ -30,7 +28,7 @@ def truth_graph(binder_dir: Path) -> dict:
 
 def dataset_concepts(data_root: Path, split: str, binder_id: str) -> dict | None:
     folder = data_root / split / binder_id
-    if split not in SPLITS or not (folder / "truth.json").exists():
+    if split not in SPLITS or not truth_path(folder).exists():
         return None
     return truth_graph(folder)
 

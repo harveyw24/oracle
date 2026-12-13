@@ -642,8 +642,8 @@ function field(label, control) {
 }
 
 function binderPage(binders, runs, route, navigate) {
-  const options = binders.filter((b) => ["dev", "hard"].includes(b.split)).sort((a, b) => a.split.localeCompare(b.split) || a.id.localeCompare(b.id));
-  const chosen = options.find((b) => b.id === (route.binder ?? "hard-03")) ?? options[0];
+  const options = binders.filter((b) => b.split === "dev").sort((a, b) => a.split.localeCompare(b.split) || a.id.localeCompare(b.id));
+  const chosen = options.find((b) => b.id === (route.binder ?? "d11")) ?? options[0];
   const sources = [["truth", "Truth documents"], ...runs.flatMap((run) => run.models.filter((m) => m.name.includes("oracle") && m.cases.some((c) => c.id === chosen.id)).map((m) => [`run:${run.id}:${m.name}`, `${run.id} · ${m.name}`]))];
   const source = sources.some(([id]) => id === route.source) ? route.source : "truth";
   const ui = { ...defaultUi(), focus: route.focus || null, selected: route.focus || null };

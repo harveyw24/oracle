@@ -70,8 +70,8 @@ def collections_empty(value):
 
 def test_generated_models_parse_every_truth_log_like_documents():
     seen = 0
-    for split in ("dev", "hard"):
-        for truth_file in sorted((DATA / split).glob("*/truth.json")):
+    for split in ("dev", "holdout"):
+        for truth_file in sorted((DATA / "keys" / split).glob("*/truth.json")):
             for doc in json.loads(truth_file.read_text())["documents"]:
                 facts = doc["facts"]
                 kind = {"delegation_log": "DelegationLog", "training_log": "TrainingLog"}.get(facts["doc_type"])

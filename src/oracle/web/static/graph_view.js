@@ -38,7 +38,7 @@ function ontologyView(ontology, profileId, route, binders, runs) {
   const profile = ontology.profiles.find((row) => row.id === profileId) ?? ontology.profiles[0];
   const tabs = h("nav", { class: "run-controls", "aria-label": "Ontology view" },
     h("a", { href: `#/ontology/${profile.id}`, class: `run-button ${route ? "" : "selected"}` }, "Schema"),
-    h("a", { href: "#/ontology/binder/hard-03", class: `run-button ${route ? "selected" : ""}` }, "Binder"));
+    h("a", { href: "#/ontology/binder/d11", class: `run-button ${route ? "selected" : ""}` }, "Binder"));
   const head = h("header", { class: "page-head" }, h("h1", {}, "Ontology"),
     h("p", { class: "muted" }, "The domain as typed nodes and relations, with the temporal constraints that requirements enforce. Rules still run on flat records; this is the Concepts layer."));
   if (route) {

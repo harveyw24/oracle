@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from oracle.binder import person_key
 from oracle.context import AuditContext
 from oracle.documents import FACT_MODELS, DocType
 from oracle.findings import CHECKS
@@ -11,11 +12,16 @@ from oracle.llm import ClaudeCli, Metered
 from oracle.mcp_server import audit_binder
 from oracle.synth.dataset import load_truth
 
-DEV_04 = Path(__file__).parents[1] / "data" / "dev" / "dev-04"
-TRUTH = load_truth(DEV_04)
+BINDER = Path(__file__).parents[1] / "data" / "dev" / "d09"
+TRUTH = load_truth(BINDER)
 CONTEXT = AuditContext(as_of=TRUTH.as_of, activation_date=TRUTH.activation_date)
 EXPECTED = [(item.check, item.subject) for item in TRUTH.expected]
-WILSON_LICENSE = "06_Staff/Wilson_Garrett/Medical_License_Wilson.pdf"
+SUBI = next(item.subject for item in TRUTH.expected if item.check == "license.expiring_soon")
+LICENSE = next(
+    doc.path
+    for doc in TRUTH.documents
+    if doc.facts.doc_type == DocType.MEDICAL_LICENSE and f"person:{person_key(doc.facts.person_name)}" == SUBI
+)
 
 
 class TruthLLM:
@@ -45,7 +51,7 @@ def test_trace_records_documents_records_rules_and_findings(tmp_path, monkeypatc
     )
     arguments = {"as_of": TRUTH.as_of.isoformat(), "activation_date": TRUTH.activation_date.isoformat()}
 
-    response = audit_binder(DEV_04 / "binder", arguments)
+    response = audit_binder(BINDER / "binder", arguments)
     trace = json.loads(trace_file.read_text())
 
     assert set(response) == {"status", "issue", "extraction_errors", "findings"}
@@ -53,7 +59,7 @@ def test_trace_records_documents_records_rules_and_findings(tmp_path, monkeypatc
     assert trace["extraction_calls"] == 2 * len(TRUTH.documents)
     assert trace["extraction_cost_usd"] == round(0.01 * trace["extraction_calls"], 4)
     assert sorted(doc["path"] for doc in trace["documents"]) == sorted(doc.path for doc in TRUTH.documents)
-    assert {doc["path"]: doc["doc_type"] for doc in trace["documents"]}[WILSON_LICENSE] == "medical_license"
+    assert {doc["path"]: doc["doc_type"] for doc in trace["documents"]}[LICENSE] == "medical_license"
     assert trace["selection"]["profile"] == "us-ind"
     assert trace["coverage"]["deferred_checks"] == []
     assert {"study", "protocol", "license", "investigator"} <= {record["kind"] for record in trace["records"]}
@@ -63,7 +69,7 @@ def test_trace_records_documents_records_rules_and_findings(tmp_path, monkeypatc
         (f["check"], f["subject"]) for f in trace["findings"]
     ]
     expiring = next(rule for rule in trace["rules"] if rule["check"] == "license.expiring_soon")
-    assert expiring["fired"] and expiring["firings"][0]["evidence"] == [WILSON_LICENSE]
+    assert expiring["fired"] and expiring["firings"][0]["evidence"] == [LICENSE]
     assert not next(rule for rule in trace["rules"] if rule["check"] == "license.expired")["fired"]
 
 
@@ -103,22 +109,22 @@ def test_ontology_lists_kinds_rules_and_term_mapping():
 
 def test_diff_separates_extraction_loss_from_rule_gaps():
     truth = build_trace(TRUTH.documents, CONTEXT, ProfileId.US_IND)
-    extracted_documents = [doc for doc in TRUTH.documents if doc.path != WILSON_LICENSE]
+    extracted_documents = [doc for doc in TRUTH.documents if doc.path != LICENSE]
     extracted = build_trace(extracted_documents, CONTEXT)
     expected = [{"check": c, "subject": s} for c, s in EXPECTED] + [{"check": "equipment.id_mismatch", "subject": "x"}]
 
     diff = diff_traces(truth, extracted, expected)
 
-    assert diff["documents"]["missing"] == [WILSON_LICENSE]
-    assert diff["records"]["license"]["missing"][0]["fields"]["paths"] == [WILSON_LICENSE]
-    assert diff["records"]["local_license"]["missing"][0]["fields"]["path"] == WILSON_LICENSE
+    assert diff["documents"]["missing"] == [LICENSE]
+    assert diff["records"]["license"]["missing"][0]["fields"]["paths"] == [LICENSE]
+    assert diff["records"]["local_license"]["missing"][0]["fields"]["path"] == LICENSE
     assert diff["records"]["study"]["matched"] == 1 and not diff["records"]["study"]["changed"]
     causes = {(row["check"], row["subject"]): row["cause"] for row in diff["expected"]}
-    assert causes[("license.expiring_soon", "person:garrett-wilson")] == "extraction"
-    assert causes[("irb.protocol_version_not_approved", "study")] == "ok"
+    assert causes[("license.expiring_soon", SUBI)] == "extraction"
+    assert causes[("advertisement.not_irb_approved", "study")] == "ok"
     assert causes[("equipment.id_mismatch", "x")] == "rule_gap"
     spurious = [row for row in diff["rules"] if row["on_extracted"] and not row["on_truth"]]
-    assert [(row["check"], row["subject"]) for row in spurious] == [("license.missing", "person:garrett-wilson")]
+    assert [(row["check"], row["subject"]) for row in spurious] == [("license.missing", SUBI)]
 
 
 def test_diff_pairs_a_wrong_field_with_its_record():

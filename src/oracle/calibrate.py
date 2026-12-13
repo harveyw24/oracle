@@ -38,7 +38,7 @@ from oracle.checks import audit
 from oracle.context import AuditContext
 from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama, connect, strict_schema
 from oracle.naive import binder_text
-from oracle.synth.dataset import Truth, binder_dirs, load_truth
+from oracle.synth.dataset import SPLITS, Truth, binder_dirs, load_truth, truth_path
 
 MAX_SESSION_USD = 3.0
 TOOL_RESULT_CHARS = 2000
@@ -769,7 +769,7 @@ def main() -> None:
         default="codex:gpt-5.6-terra@medium",
         help="comma-separated auditor model specs; codex:<model>@<effort> sets reasoning effort",
     )
-    parser.add_argument("--split", default="dev", choices=["dev", "holdout", "hard"])
+    parser.add_argument("--split", default="dev", choices=SPLITS)
     parser.add_argument("--binders", default="", help="comma-separated binder ids; default all in the split")
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--run-dir", type=Path, help="resume a run; default a new runs/calibration-<timestamp>")
@@ -830,8 +830,11 @@ def main() -> None:
         "answer_key_sha256": sha256(json.dumps(keys).encode()).hexdigest(),
         "binders": {
             binder.name: {
-                file.relative_to(binder).as_posix(): sha256(file.read_bytes()).hexdigest()
-                for file in sorted([binder / "truth.json", *(binder / "binder").rglob("*.pdf")])
+                **{
+                    file.relative_to(binder).as_posix(): sha256(file.read_bytes()).hexdigest()
+                    for file in sorted((binder / "binder").rglob("*.pdf"))
+                },
+                "truth.json": sha256(truth_path(binder).read_bytes()).hexdigest(),
             }
             for binder in dirs
         },

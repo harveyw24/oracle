@@ -108,6 +108,7 @@ EVIDENCE_TYPES: dict[str, set[DocType]] = {
 class BinderSummary(BaseModel):
     id: str
     split: str
+    difficulty: str
     layout: str
     under_ind: bool
     note: str
@@ -188,6 +189,7 @@ def summarize(truth: Truth) -> BinderSummary:
     return BinderSummary(
         id=spec.id,
         split=spec.split,
+        difficulty=spec.difficulty,
         layout=spec.layout,
         under_ind=spec.under_ind,
         note=spec.note,
