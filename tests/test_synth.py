@@ -32,13 +32,11 @@ def test_manifest_catalog_derives_each_binders_declared_findings(spec):
 
 
 def test_catalog_catches_undeclared_world_and_record_changes():
-    truth, world = make(SPECS[0])
+    truth, world = make(next(s for s in SPECS if s.id == "d02"))
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
     sub = world.person(Role.SUB_INVESTIGATOR)
     sub.license_expires = world.activation_date - timedelta(days=1)
-    documents = [
-        d for d in truth.documents if not (d.facts.doc_type == "cv" and d.facts.person_name.endswith(world.pi.last))
-    ]
+    documents = [d for d in truth.documents if not (d.facts.doc_type == "cv" and world.pi.last in d.path)]
     key = lambda p: f"person:{person_key(p.name)}"
     assert expected_findings(world, documents, context) == {
         ("license.expired", key(sub)),
@@ -68,7 +66,7 @@ def test_manifest_round_trips_without_the_name_generator():
 
 
 def test_provenance_flags_a_printed_date_no_fact_supplies(tmp_path):
-    truth, world = make(SPECS[0])
+    truth, world = make(next(s for s in SPECS if s.id == "d02"))
     form = [d for d in truth.documents if d.facts.doc_type == "form_1572" and d.facts.signature.signed]
     render(world, form[0], tmp_path)
     assert provenance_violations(tmp_path, form, world) == []

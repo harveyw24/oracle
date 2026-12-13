@@ -34,6 +34,7 @@ from oracle.graph.catalog_requirements import SLOTS
 from oracle.graph.profiles import ProfileId
 from oracle.graph.projection import project
 from oracle.graph.workflow import verify_binder
+from oracle.isolation import REPO, auditor_workspace, outside
 from oracle.llm import Metered, connect
 from oracle.session_log import externalize_results, parse_stream, pydantic_calls, stamp_stream
 
@@ -548,9 +549,30 @@ def run_session(
 ) -> dict:  # fmt: skip
     """One agent session over a binder, in the shape calibrate saves for every auditor.
 
-    A follow-up turn sends `follow_up` instead of the audit task and continues from `resume`, the
-    claude_session_id or messages that the previous turn's session returned.
+    The session runs in a fresh PDF-only copy of the binder outside the repository, unless binder.root already is
+    one: live chat keeps one workspace per conversation because the Claude CLI resumes sessions by working directory.
+    A follow-up turn sends `follow_up` instead of the audit task and continues from `resume`, the claude_session_id or
+    messages that the previous turn's session returned.
     """
+    arguments = dict(
+        effort=effort, request_limit=request_limit, max_usd=max_usd, timeout=timeout, world_model=world_model,
+        version=version, follow_up=follow_up, resume=resume, persist=persist, retries=retries,
+    )  # fmt: skip
+    if outside(binder.root, REPO):
+        return _session(binder, model, task, **arguments)
+    original = binder.root
+    with auditor_workspace(original) as root:
+        binder.root = root
+        try:
+            return _session(binder, model, task, **arguments)
+        finally:
+            binder.root = original
+
+
+def _session(
+    binder: Binder, model, task: str, *, effort, request_limit, max_usd, timeout, world_model, version, follow_up,
+    resume, persist, retries,
+) -> dict:  # fmt: skip
     version = version or AGENTS["v2" if world_model else "v1"]
     binder.review_sources = version.review_sources
     resume = resume or {}

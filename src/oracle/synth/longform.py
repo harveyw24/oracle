@@ -104,7 +104,8 @@ SPECIFICS = re.compile(
     r"|blood pressure|\bmmhg\b|systolic|diastolic|hypertens|\bserum\b|\burine\b|\bhcg\b"
     r"|\b(?:\w+|\d+)[- ](?:months?|weeks?|days?|years?)\b|\b\d+ ?%"
     r"|diary|future (use|research)|primary (endpoint|analysis|efficacy)"
-    r"|\boral(ly)?\b|by mouth|tablet|capsule|intravenous|\binfus|inject|\bvein\b|subcutaneous",
+    r"|\boral(ly)?\b|by mouth|tablet|capsule|intravenous|\binfus|inject|\bvein\b|subcutaneous"
+    r"|special part of this form|causality assessments? will be performed by the sponsor|\bphase (?:i|1)\b",
     re.IGNORECASE,
 )
 
@@ -136,12 +137,10 @@ def fake(r: Renderer) -> Faker:
     return generator
 
 
-def protocol(r: Renderer, f: Protocol) -> list:
-    w = r.w
-    major = int(float(f.version)) if f.version else 1
-    amendment = f"Amendment {major - 1}" if major > 1 else "Original Protocol"
-    kinds = [k for k in f.required_equipment if k in EQUIPMENT_PROCEDURES]
-    rows = [
+def schedule(required_equipment) -> list[list[str]]:
+    """The protocol's schedule of assessments. The sample CRF and questionnaire are built from the same rows."""
+    kinds = [k for k in required_equipment if k in EQUIPMENT_PROCEDURES]
+    return [
         ["Informed consent", "X", "", "", "", "", "", "", "", ""],
         ["Eligibility review", "X", "X", "", "", "", "", "", "", ""],
         ["Medical history", "X", "", "", "", "", "", "", "", ""],
@@ -158,7 +157,24 @@ def protocol(r: Renderer, f: Protocol) -> list:
         ["Dispense study drug", "", "X", "", "X", "X", "X", "X", "", ""],
         ["Adverse events", "", "X", "X", "X", "X", "X", "X", "X", "X"],
         ["Concomitant medications", "X", "X", "X", "X", "X", "X", "X", "X", "X"],
+        ["Symptom questionnaire", "", "X", "", "X", "", "X", "", "X", "X"],
     ]
+
+
+def scheduled_visits(required_equipment) -> dict[str, str]:
+    """Visits at which each scheduled procedure is done, as the sample data collection tools print them."""
+    return {
+        row[0]: ", ".join(v for v, mark in zip(VISITS, row[1:], strict=True) if mark)
+        for row in schedule(required_equipment)
+    }
+
+
+def protocol(r: Renderer, f: Protocol) -> list:
+    w = r.w
+    major = int(float(f.version)) if f.version else 1
+    amendment = f"Amendment {major - 1}" if major > 1 else "Original Protocol"
+    kinds = [k for k in f.required_equipment if k in EQUIPMENT_PROCEDURES]
+    rows = schedule(f.required_equipment)
     changes = (
         [
             para("Summary of Changes", H2),
@@ -346,8 +362,9 @@ def consent(r: Renderer, f: ConsentForm) -> list:
             [
                 para("What is new in this version?", H2),
                 para(
-                    "This version updates the description of study visits and corrects minor wording. If you already "
-                    "signed an earlier version, the study team will review the changes with you."
+                    "This version corrects typographical and formatting errors. The study visits, risks and "
+                    "procedures are unchanged. If you already signed an earlier version, the study team will tell "
+                    "you about this version at your next visit."
                 ),
             ]
             if f.version and f.version != "1.0"
@@ -435,6 +452,10 @@ def irb_letter(r: Renderer, f: IrbLetter) -> list:
     ]
     if w.ind_number:
         items += [["Investigator's Brochure", f"Edition {w.ib_edition[0]} acknowledged"]]
+    if w.records and f.review == IrbReview.INITIAL:
+        items += [["Participant instructions: taking and storing the study drug", "1.0"]]
+        items += [["Symptom questionnaire", "1.0"]]
+        items += [[f"Recruitment {w.records.ad_medium}", "1.0"]] if w.records.ad_submitted else []
     title, opening = {
         IrbReview.INITIAL: ("NOTICE OF INITIAL APPROVAL", "The IRB conducted initial review of this research"),
         IrbReview.AMENDMENT: ("NOTICE OF APPROVAL: MODIFICATION", "The IRB reviewed the requested modification"),
@@ -467,9 +488,9 @@ def irb_letter(r: Renderer, f: IrbLetter) -> list:
 
 POSITIONS = {
     "Principal Investigator": ["Attending Physician", "Assistant Professor of Medicine", "Clinical Fellow", "Resident"],
-    "Sub Investigator": ["Attending Physician", "Clinical Fellow", "Resident", "Hospitalist"],
+    "Sub Investigator": ["Attending Physician", "Hospitalist", "Clinical Fellow", "Resident"],
     "Coordinator": ["Clinical Research Coordinator", "Research Assistant", "Data Coordinator"],
-    "Nurse": ["Research Nurse", "Staff Nurse", "Charge Nurse"],
+    "Nurse": ["Research Nurse", "Charge Nurse", "Staff Nurse"],
     "Pharmacist": ["Investigational Drug Pharmacist", "Clinical Pharmacist", "Pharmacy Resident"],
     "Lab Technician": ["Medical Laboratory Scientist", "Phlebotomist", "Laboratory Assistant"],
 }
@@ -498,7 +519,8 @@ def cv(r: Renderer, f: CurriculumVitae) -> list:
     position = f.current_position or "Staff"
     physician = "MD" in f.degrees
     tokens = (f.person_name or "").replace(".", "").replace(",", " ").split()
-    person = next((p for p in w.people if tokens and tokens[0] == p.first and tokens[-1] == p.last), None)
+    # A name variant may add a middle name or a credential ("Kevin Nina Franklin, MD"), so the last token can differ.
+    person = next((p for p in w.people if tokens and tokens[0] == p.first and p.last in tokens[1:]), None)
     signed = f.signature.signed_date.year if f.signature and f.signature.signed_date else year
     graduated = person.degree_year if person else signed - rng.randint(4, 12)
     start = person.site_start_year if person else signed
@@ -607,12 +629,14 @@ LOG_TASKS = {"pharmacy": "M", "freezer": "K"}
 def _temperature_log(r: Renderer, title: str, low: float, high: float, kind: EquipmentKind, task: str) -> list:
     """Daily readings, each initialled by someone delegated that day with the storage task."""
     asset = next(a for a in r.w.assets if a.kind == kind)
-    rows = []
+    rows, reading = [], None
     day = r.w.siv_date - timedelta(days=28)
     while day <= r.w.as_of:
         on_duty = r.w.on_duty(day, task)
         if day.weekday() < 5 and on_duty:
-            reading = round(r.rng.uniform(low, high), 1)
+            previous = reading
+            while reading == previous:
+                reading = round(r.rng.uniform(low, high), 1)
             rows.append(
                 [
                     r.d(day),

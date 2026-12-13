@@ -402,6 +402,10 @@ def running_header(facts) -> str:
     return ""
 
 
+# Neutral on purpose: marks the file as not a real record and says nothing about the case (synth/leaks.py).
+SYNTHETIC_NOTICE = "Synthetic record; not a real document"
+
+
 def render(world: World, doc: Document, root: Path) -> None:
     out = root / doc.path
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -414,7 +418,10 @@ def render(world: World, doc: Document, root: Path) -> None:
         topMargin=0.75 * inch,
         bottomMargin=0.75 * inch,
         title=out.stem,
-        subject="Synthetic document generated for evaluation; not a real record",
+        author="",
+        subject=SYNTHETIC_NOTICE,
+        creator="",
+        keywords="",
     )
     header = running_header(doc.facts)
     pdf.build(flowables, canvasmaker=lambda *a, **k: type("Canvas", (NumberedCanvas,), {"header": header})(*a, **k))

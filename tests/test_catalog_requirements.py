@@ -10,7 +10,7 @@ DATA = Path(__file__).parents[1] / "data"
 
 
 def lines(binder: str) -> dict:
-    return dataset_concepts(DATA, "hard", binder)["assignment"]
+    return dataset_concepts(DATA, "dev", binder)["assignment"]
 
 
 def test_every_profile_check_is_in_exactly_one_checked_entry():
@@ -24,8 +24,8 @@ def test_every_profile_check_is_in_exactly_one_checked_entry():
     assert [s.id for s in SLOTS if not s.generated] == ["lab_director", "regulatory_coordinator"]
 
 
-def test_hard_03_assigns_tara_sandoval_and_marks_her_late_authorization():
-    view = lines("hard-03")
+def test_d11_assigns_tara_sandoval_and_marks_her_late_authorization():
+    view = lines("d11")
     slots = {s["id"]: s for s in view["slots"]}
     assert slots["principal_investigator"]["state"] == "ok"
     tara = next(p for p in slots["sub_investigator"]["people"] if p["id"] == "person:tara-sandoval")
@@ -38,8 +38,8 @@ def test_hard_03_assigns_tara_sandoval_and_marks_her_late_authorization():
     assert any(v["verdict"] == "planned" for v in verdicts.values())
 
 
-def test_hard_04_is_non_ind_so_ind_documents_are_not_applicable():
-    view = lines("hard-04")
+def test_d12_is_non_ind_so_ind_documents_are_not_applicable():
+    view = lines("d12")
     study = {line["id"]: line["verdict"] for line in view["study"]}
     assert study["form1572.missing"] == study["ib.missing"] == "not_applicable"
     sub = next(s for s in view["slots"] if s["id"] == "sub_investigator")

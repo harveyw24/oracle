@@ -53,6 +53,7 @@ from oracle.documents import (
     UnblindingProcedure,
 )
 from oracle.synth.layouts import LAYOUTS, slug
+from oracle.synth.longform import schedule
 from oracle.synth.world import ROLE_CREDENTIAL, World
 
 DEGREES = {"MD": ["MD"], "CCRC": ["BS"], "RN": ["BSN", "RN"], "PharmD": ["PharmD"], "MLS(ASCP)": ["BS", "MLS(ASCP)"]}
@@ -385,12 +386,26 @@ def startup_documents(w: World, layout: str) -> list[Document]:
         "IRB_Membership_Roster",
         IrbRoster(irb_name=w.irb_name, effective_date=plan.roster_effective, members=plan.irb_members),
     )
-    crf_forms = ["Demographics", "Medical history", "Vital signs", "Hematology and chemistry", "Adverse events"]
-    crf_forms += ["12-lead ECG"] if "ecg" in w.procedures else []
-    crf_forms += ["Concomitant medications", "Study drug administration", "Randomization"]
-    for kind, name, forms in (
-        ("Case report form", "Sample_CRF", crf_forms),
-        ("Participant questionnaire", "Sample_Symptom_Questionnaire", ["Symptom questionnaire"]),
+    not_on_crf = {
+        "Informed consent",
+        "Dispense study drug",
+        "Symptom questionnaire",
+        "Sample storage",
+        "Study drug storage",
+    }
+    crf_forms = ["Demographics", *(row[0] for row in schedule(w.required_equipment) if row[0] not in not_on_crf)]
+    crf_forms.append("Study drug administration")
+    first_protocol = w.protocol_versions[0][0]
+    for kind, name, forms, matches, dated in (
+        ("Case report form", "Sample_CRF", crf_forms, plan.crf_protocol_version, plan.crf_date),
+        # The IRB approves participant-facing questionnaires with the first submission.
+        (
+            "Participant questionnaire",
+            "Sample_Symptom_Questionnaire",
+            ["Symptom questionnaire"],
+            first_protocol,
+            plan.material_date,
+        ),
     ):
         add(
             "tool",
@@ -398,9 +413,9 @@ def startup_documents(w: World, layout: str) -> list[Document]:
             DataToolSample(
                 protocol_number=number,
                 tool_kind=kind,
-                protocol_version=plan.crf_protocol_version,
+                protocol_version=matches,
                 version="1.0",
-                version_date=plan.crf_date,
+                version_date=dated,
                 forms=forms,
             ),
         )
@@ -423,7 +438,7 @@ def startup_documents(w: World, layout: str) -> list[Document]:
             medium=plan.ad_medium,
             version="1.0",
             version_date=plan.ad_version_date,
-            irb_approval_stamp_date=initial,
+            irb_approval_stamp_date=initial if plan.ad_submitted else None,
         ),
     )
     add(

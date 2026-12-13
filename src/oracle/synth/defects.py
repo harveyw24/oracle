@@ -15,7 +15,7 @@ from pathlib import PurePosixPath
 
 from pydantic import BaseModel
 
-from oracle.binder import lab_key, person_key, version_key, version_text
+from oracle.binder import lab_key, person_key, same_lab_name, version_key, version_text
 from oracle.clia import NONWAIVED, key
 from oracle.documents import (
     Address,
@@ -227,6 +227,13 @@ def drop_protocol_sig(b: Bench, _: str) -> list[Expected]:
     version = b.world.current_protocol[0]
     b.drop(ProtocolSignaturePage, lambda f: f.protocol_version == version)
     return expect("protocol.signature_missing")
+
+
+@defect
+def drop_protocol(b: Bench, _: str) -> list[Expected]:
+    """Only the signature pages were filed; the protocol itself lives in the sponsor portal."""
+    b.drop(Protocol)
+    return expect("protocol.missing")
 
 
 @defect
@@ -789,7 +796,8 @@ def unlisted_staff_documents(b: Bench, _: str) -> None:
 
 @world_trap
 def departed_staff(b: Bench, target: str) -> None:
-    """Someone leaves a day after starting. A role with no one else gets a replacement, so no task is orphaned."""
+    """Someone leaves a day after starting. A role with no one else gets a replacement, so no task is orphaned.
+    Their file stays complete: they performed delegated tasks, so a missing GCP certificate would be a true finding."""
     p = b.person(target)
     p.delegation_end = p.delegation_start + timedelta(days=1)
     if not [q for q in b.world.people if q.role == p.role and q is not p and q.delegation_end is None]:
@@ -813,11 +821,6 @@ def departed_staff(b: Bench, target: str) -> None:
                 }
             )
         )
-
-
-@registers(TRAPS, "departed_staff")
-def departed_staff_records(b: Bench, target: str) -> None:
-    b.drop(GcpCertificate, is_person(b.person(target)))
 
 
 @world_trap
@@ -847,9 +850,14 @@ def unsigned_1572_copy(b: Bench, _: str) -> None:
 def poc_lab(b: Bench, _: str) -> None:
     """Urine pregnancy and dipstick tests run in the clinic under their own Certificate of Waiver."""
     w, local = b.world, b.world.labs[0]
+    name = f"{w.site_name} Point-of-Care Testing"
+    if any(same_lab_name(name, lab.name) for lab in w.labs):
+        # A site named after its hospital shares the hospital lab's words, and the checker would read one lab as both.
+        name = f"{w.site_address.city} Outpatient Clinic Point-of-Care Testing"
+    assert not any(same_lab_name(name, lab.name) for lab in w.labs), name
     w.labs.append(
         Lab(
-            name=f"{w.site_name} Point-of-Care Testing",
+            name=name,
             address=w.site_address,
             clia_number=f"{local.clia_number[:-1]}{(int(local.clia_number[-1]) + 1) % 10}",
             clia_type="waiver",
@@ -994,9 +1002,10 @@ def roster_no_unaffiliated(b: Bench, _: str) -> list[Expected]:
     return expect("irb.composition_invalid")
 
 
-@defect
+@world_defect
 def advertisement_unapproved(b: Bench, _: str) -> list[Expected]:
-    b.one(Advertisement).irb_approval_stamp_date = None
+    """The advertisement never went to the IRB, so no letter lists it and the filed copy is an unstamped draft."""
+    b.world.records.ad_submitted = False
     return expect("advertisement.not_irb_approved")
 
 

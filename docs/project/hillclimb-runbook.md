@@ -26,7 +26,7 @@ Headline metrics, all from `summary.json`: F1, recall (found over expected), fal
 5. **Run on dev** with the previous version as a baseline arm in the same run directory, the same binders and the same judge:
 
    ```sh
-   uv run python -m oracle.calibrate --split hard --binders hard-02,hard-03,hard-04,hard-05,hard-06,hard-07 \
+   uv run python -m oracle.calibrate --split dev --binders d10,d11,d12,d13,d14,d15 \
      --models "agent-v3:claude:claude-haiku-5-5,agent-v4:claude:claude-haiku-5-5" \
      --judge claude:claude-sonnet-5-5 --run-dir runs/agent-v4-haiku --max-usd 1.5
    ```
@@ -147,7 +147,7 @@ uv run python - <<'PY'
 from pathlib import Path
 from oracle.extract import Cached, extract_document, read_pdf
 from oracle.harness import NoCalls
-for split in ("dev", "hard"):
+for split in ("dev",):
     for binder in sorted(Path("data", split).iterdir()):
         root, missing = binder / "binder", 0
         for pdf in sorted(root.rglob("*.pdf")):

@@ -60,7 +60,7 @@ def create_app(data_root: Path, runs_root: Path | None = None, chat: LiveChat | 
 
     @app.get("/api/runs")
     def evaluation_runs() -> list[dict]:
-        return runs.list_runs(run_dir)
+        return runs.list_runs(run_dir, data_root)
 
     @app.get("/api/trends")
     def evaluation_trends() -> dict:

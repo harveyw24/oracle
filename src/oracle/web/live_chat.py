@@ -7,6 +7,7 @@ Only the binder's PDFs, the dates and the profile reach the model. The answer ke
 """
 
 import statistics
+import tempfile
 import threading
 import uuid
 from collections.abc import Callable
@@ -18,6 +19,7 @@ from oracle.calibrate import EXTRACTION_CACHE, TASK, write_json
 from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
 from oracle.harness import Binder, run_session
+from oracle.isolation import copy_pdfs
 from oracle.session_log import SIDECAR_SUFFIX
 from oracle.synth.dataset import binder_dirs, load_truth
 from oracle.web.runs import arm_identity, child, paths_with_suffix, read_object
@@ -229,8 +231,12 @@ class LiveChat:
         if turn > 1:
             previous = read_object(arm, f"{case_id(state['binder'], turn - 1)}.session.json")
             resume = {"claude_session_id": previous.get("claude_session_id"), "messages": previous.get("messages")}
+        workspace = Path(tempfile.gettempdir()) / "oracle-live" / state["id"] / "binder"
+        if not workspace.exists():
+            workspace.parent.mkdir(parents=True, exist_ok=True)
+            copy_pdfs(folder / "binder", workspace)
         binder = Binder(
-            root=folder / "binder",
+            root=workspace,
             context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
             profile=ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND,
             extraction_model=state["model"],

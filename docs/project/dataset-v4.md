@@ -1,5 +1,7 @@
 # Dataset v4: generator v2 binders
 
+> Superseded by [dataset v5](dataset-v5.md). Binder ids in this note (dev-xx, hard-xx, hold-xx, f0x) are retired; v5 maps them to d01-d18 and h01-h06.
+
 Branch `generator-v2`. Five dev binders (f01-f05) built to exercise realism, equipment and lab scope, sponsor-specific requirements, a PI change cascade, non-IND studies and an amendment cascade. Truth diagnosis (`uv run python -m oracle.diagnose --split dev+hard`) reports every expected finding with 0 extras (92/92 with f01-f05).
 
 ## World rules (fail generation)

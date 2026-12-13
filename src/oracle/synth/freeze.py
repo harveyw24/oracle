@@ -1,0 +1,58 @@
+"""Freeze manifest: a sha256 for every holdout file and every answer key, so a frozen benchmark cannot drift.
+
+PYTHONPATH=src python -m oracle.synth.freeze write [data]   record data/freeze.json
+PYTHONPATH=src python -m oracle.synth.freeze check [data]   exit 1 if any file was added, removed or changed
+"""
+
+import json
+import sys
+from hashlib import sha256
+from pathlib import Path
+
+from oracle.synth.dataset import KEYS
+
+MANIFEST = "freeze.json"
+FROZEN = ("holdout", KEYS)
+
+
+def digests(data: Path) -> dict[str, str]:
+    return {
+        path.relative_to(data).as_posix(): sha256(path.read_bytes()).hexdigest()
+        for folder in FROZEN
+        for path in sorted((data / folder).rglob("*"))
+        if path.is_file()
+    }
+
+
+def write(data: Path) -> Path:
+    path = data / MANIFEST
+    path.write_text(json.dumps({"algorithm": "sha256", "files": digests(data)}, indent=1) + "\n")
+    return path
+
+
+def drift(data: Path) -> list[str]:
+    """Files added, removed or changed since the manifest was written."""
+    recorded = json.loads((data / MANIFEST).read_text())["files"]
+    current = digests(data)
+    return sorted(
+        [f"added {p}" for p in current.keys() - recorded.keys()]
+        + [f"removed {p}" for p in recorded.keys() - current.keys()]
+        + [f"changed {p}" for p in current.keys() & recorded.keys() if current[p] != recorded[p]]
+    )
+
+
+def main() -> None:
+    command = sys.argv[1] if len(sys.argv) > 1 else "check"
+    data = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("data")
+    if command == "write":
+        print(f"wrote {write(data)} ({len(digests(data))} files)")
+        return
+    if command != "check":
+        raise SystemExit("usage: python -m oracle.synth.freeze write|check [data]")
+    problems = drift(data)
+    print("\n".join(problems) or f"{len(digests(data))} files match {data / MANIFEST}")
+    raise SystemExit(1 if problems else 0)
+
+
+if __name__ == "__main__":
+    main()

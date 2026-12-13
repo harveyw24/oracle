@@ -23,9 +23,8 @@ NEW_CHECKS = {
 RECORD_SPECS = [s for s in SPECS if s.records]
 
 
-def test_only_the_new_dev_and_f_series_binders_carry_start_up_records():
-    assert {s.id for s in RECORD_SPECS} == {"f01", "f02", "f03", "f04", "f05", "dev-16", "dev-17", "dev-18", "dev-19"}
-    assert all(s.split == "dev" for s in RECORD_SPECS)
+def test_every_binder_carries_the_start_up_records():
+    assert RECORD_SPECS == SPECS
 
 
 def test_legacy_worlds_are_unchanged_by_the_records_option():
@@ -36,17 +35,13 @@ def test_legacy_worlds_are_unchanged_by_the_records_option():
     assert with_records.model_copy(update={"records": None}).model_dump_json() == legacy.model_dump_json()
 
 
-def test_every_new_check_is_declared_by_some_binder_and_no_legacy_binder_holds_a_record():
-    declared = {e.check for s in RECORD_SPECS for e in make(s)[0].expected}
+def test_every_new_check_is_declared_by_some_dev_binder():
+    declared = {e.check for s in RECORD_SPECS if s.split == "dev" for e in make(s)[0].expected}
     assert NEW_CHECKS <= declared
-    for spec in SPECS:
-        if not spec.records:
-            truth, _ = make(spec)
-            assert not any(isinstance(d.facts, START_UP_RECORDS) for d in truth.documents), spec.id
 
 
 def test_the_clean_binder_reports_nothing_and_holds_every_record_type():
-    spec = next(s for s in SPECS if s.id == "dev-16")
+    spec = next(s for s in SPECS if s.id == "d01")
     truth, world = make(spec)
     held = {type(d.facts) for d in truth.documents}
     assert set(START_UP_RECORDS) <= held
@@ -71,7 +66,7 @@ def test_validator_rejects_a_roster_that_cannot_qualify():
 
 
 def test_validator_rejects_a_shipment_received_by_someone_not_delegated():
-    spec = next(s for s in SPECS if s.id == "dev-16")
+    spec = next(s for s in SPECS if s.id == "d01")
     truth, world = make(spec)
     assert start_up_violations(truth.documents, world) == []
     shipment = next(d.facts for d in truth.documents if isinstance(d.facts, ShipmentRecord))
@@ -94,7 +89,7 @@ def test_roster_gaps_follow_21_cfr_56_107():
 
 
 def test_an_open_label_study_needs_no_unblinding_procedure():
-    spec = next(s for s in SPECS if s.id == "dev-18")
+    spec = next(s for s in SPECS if s.id == "d08")
     truth, _ = make(spec)
     for doc in truth.documents:
         if isinstance(doc.facts, Protocol):

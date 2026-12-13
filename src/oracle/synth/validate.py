@@ -8,6 +8,7 @@ documents tell a possible story, whatever defects they carry.
 import re
 from collections.abc import Iterator
 from datetime import date, datetime, timedelta
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -292,6 +293,11 @@ def start_up_world_violations(w: World) -> list[str]:
     return found
 
 
+def _same_name(a: str, b: str) -> bool:
+    """A misspelled training-log name (`staff_name_mismatch`) still names someone who attended."""
+    return SequenceMatcher(None, a, b).ratio() >= 0.85
+
+
 def start_up_violations(documents: list[Document], world: World) -> list[str]:
     """Staff-dependent facts of the start-up records, checked after the world's defects have been applied."""
     found = []
@@ -317,10 +323,9 @@ def start_up_violations(documents: list[Document], world: World) -> list[str]:
                 for row in d.facts.entries
                 if row.training_date == f.visit_date
             }
-            if trained - attended:
-                found.append(
-                    f"{doc.path}: trained at the SIV but absent from its attendee list: {sorted(trained - attended)}"
-                )
+            absent = sorted(t for t in trained if not any(_same_name(t, a) for a in attended))
+            if absent:
+                found.append(f"{doc.path}: trained at the SIV but absent from its attendee list: {absent}")
         if isinstance(f, SystemTrainingLog):
             manual = world.records.system_manual_date
             for row in f.entries:

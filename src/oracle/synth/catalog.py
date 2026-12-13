@@ -101,6 +101,8 @@ def expected_findings(world: World, documents: list[Document], ctx: AuditContext
             "irb.approval_expiring_soon",
             STUDY,
         )
+    if not of(Protocol):
+        flag("protocol.missing")
     signed_pages = {f.protocol_version for f in of(ProtocolSignaturePage) if f.signature.signed}
     if current_protocol not in w.protocol_signed or current_protocol not in signed_pages:
         flag("protocol.signature_missing")

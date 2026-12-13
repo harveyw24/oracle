@@ -50,7 +50,7 @@ def finish(http, started):
 
 
 def ask(http, **body):
-    response = http.post("/api/agent/chat/turns", json={"binder": "hard-03", "model": DEFAULT_MODEL, **body})
+    response = http.post("/api/agent/chat/turns", json={"binder": "d11", "model": DEFAULT_MODEL, **body})
     return response
 
 
@@ -64,7 +64,7 @@ def test_options_default_to_local_ollama_with_hosted_models_listed_as_opt_ins(tm
         ("claude:claude-haiku-5-5", True),
         ("codex:gpt-5.6-terra@medium", True),
     ]
-    assert any(b["id"] == "hard-03" and "findings_by_tier" not in b for b in options["binders"])
+    assert any(b["id"] == "d11" and "findings_by_tier" not in b for b in options["binders"])
 
 
 def test_hosted_models_need_an_explicit_opt_in_and_never_run_without_it(tmp_path):
@@ -84,10 +84,10 @@ def test_a_follow_up_continues_the_audit_session_and_every_turn_is_saved_as_a_ru
     assert first.status_code == 202
     done = finish(http, first.json())
     record = done["turn_record"]
-    assert (record["turn"], record["case"], record["actual_usd"]) == (1, "hard-03", 0.03)
+    assert (record["turn"], record["case"], record["actual_usd"]) == (1, "d11", 0.03)
     conversation = record["run"]
     second = finish(http, ask(http, model=HAIKU, allow_hosted=True, conversation=conversation, message="Why?").json())
-    assert second["turn_record"]["case"] == "hard-03.t2"
+    assert second["turn_record"]["case"] == "d11.t2"
     assert second["turn_record"]["reply"] == "Because the license ends first."
 
     audit, follow = runner.calls
@@ -98,21 +98,21 @@ def test_a_follow_up_continues_the_audit_session_and_every_turn_is_saved_as_a_ru
     arm = tmp_path / conversation / "agent-v3:claude:claude-haiku-5-5"
     names = sorted(p.name for p in arm.iterdir())
     assert names == [
-        "hard-03.session.json",
-        "hard-03.t2.session.json",
-        "hard-03.t2.tool-results.json",
-        "hard-03.tool-results.json",
+        "d11.session.json",
+        "d11.t2.session.json",
+        "d11.t2.tool-results.json",
+        "d11.tool-results.json",
     ]
-    saved = json.loads((arm / "hard-03.t2.session.json").read_text())
-    assert (saved["turn"], saved["binder"], "tool_results_full" in saved) == (2, "hard-03", False)
+    saved = json.loads((arm / "d11.t2.session.json").read_text())
+    assert (saved["turn"], saved["binder"], "tool_results_full" in saved) == (2, "d11", False)
 
     state = http.get(f"/api/agent/chat/conversations/{conversation}").json()
     assert [t["turn"] for t in state["turns"]] == [1, 2] and state["arm"] == "agent-v3:claude:claude-haiku-5-5"
     runs = http.get("/api/agent/runs").json()
     live = next(run for run in runs if run["id"] == conversation)
-    assert [c["binder"] for c in live["arms"][0]["cases"]] == ["hard-03", "hard-03.t2"]
-    trace = http.get(f"/api/agent/runs/{conversation}/models/{live['arms'][0]['name']}/binders/hard-03.t2/trace").json()
-    assert trace["binder"] == "hard-03" and trace["reply"] == "Because the license ends first."
+    assert [c["binder"] for c in live["arms"][0]["cases"]] == ["d11", "d11.t2"]
+    trace = http.get(f"/api/agent/runs/{conversation}/models/{live['arms'][0]['name']}/binders/d11.t2/trace").json()
+    assert trace["binder"] == "d11" and trace["reply"] == "Because the license ends first."
     assert trace["gradable"] is False
 
 
@@ -121,7 +121,7 @@ def test_a_conversation_keeps_its_binder_and_model_and_follow_ups_need_text(tmp_
     conversation = finish(http, ask(http).json())["turn_record"]["run"]
     assert ask(http, conversation=conversation, message="  ").status_code == 400
     assert ask(http, conversation=conversation, binder="hard-02", message="x").status_code == 400
-    assert http.get("/api/agent/chat/conversations/hard-03").status_code == 404
+    assert http.get("/api/agent/chat/conversations/d11").status_code == 404
     assert http.get("/api/agent/chat/conversations/..%2Fx").status_code == 404
 
 
@@ -132,7 +132,8 @@ def test_the_model_sees_only_the_binder_pdfs_dates_and_task_never_the_answer_key
     call = runner.calls[0]
     files = {p.name for p in call["binder"].root.rglob("*") if p.is_file()}
     assert files and {Path(f).suffix for f in files} == {".pdf"}
-    truth = (DATA / "hard" / "hard-03" / "truth.json").read_text()
+    assert not call["binder"].root.resolve().is_relative_to(DATA.resolve().parent)
+    truth = (DATA / "keys" / "dev" / "d11" / "truth.json").read_text()
     assert "expected" in truth and "expected" not in call["task"]
     assert call["binder"].extraction_model == DEFAULT_MODEL
 

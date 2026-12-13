@@ -208,7 +208,7 @@ function overview(binders) {
     h(
       "table",
       { class: "grid" },
-      h("thead", {}, h("tr", {}, ["Split", "Binder", "Scenario", "Layout", "IND", ...TIERS, "Total", "Defects"].map((c) => h("th", {}, c)))),
+      h("thead", {}, h("tr", {}, ["Split", "Binder", "Difficulty", "Scenario", "Layout", "IND", ...TIERS, "Total", "Defects"].map((c) => h("th", {}, c)))),
       h(
         "tbody",
         {},
@@ -218,6 +218,7 @@ function overview(binders) {
             { class: "clickable", onclick: () => (location.hash = binderHash(b.id)) },
             h("td", {}, h("span", { class: `split split-${b.split}` }, b.split)),
             h("td", { class: "mono" }, b.id),
+            h("td", {}, b.difficulty),
             h("td", {}, b.note),
             h("td", {}, LAYOUTS[b.layout] ?? b.layout),
             h("td", {}, b.under_ind ? "Yes" : "No"),
@@ -486,7 +487,7 @@ function runSidebar(runs) {
   return h("nav", { class: "binder-list", "aria-label": "Evaluation runs" },
     h("a", { href: runHash(), class: `overview-link ${state.runId ? "" : "active"}` }, "All evaluation runs"),
     runs.map((run) => h("a", { href: runHash(run.id), class: `binder-item ${run.id === state.runId ? "active" : ""}` },
-      h("span", { class: "mono run-id" }, run.id),
+      h("span", { class: "mono run-id" }, run.id, run.legacy ? h("span", { class: "split split-legacy" }, " legacy") : null),
       h("div", { class: "note" }, run.models.map((model) => model.name).join(" · ")),
     )),
   );
@@ -543,7 +544,7 @@ function runIndex(runs, trends) {
     const status = runStatus(run);
     return h("section", { class: "run-card run-index-card" },
       h("div", { class: "run-index-heading" },
-        h("h2", {}, h("a", { href: runHash(run.id) }, run.id)),
+        h("h2", {}, h("a", { href: runHash(run.id) }, run.id), run.legacy ? h("span", { class: "split split-legacy", title: "Graded on binders the benchmark no longer holds" }, " legacy") : null),
         h("span", { class: `run-status ${status === "Complete" ? "complete" : ""}` }, status),
       ),
       run.models.map((model) => {
@@ -619,7 +620,7 @@ function runPage(runs, run, model, result, trends) {
         result ? h("a", { href: modelLink, class: "eyebrow" }, "← Run results")
           : run ? h("a", { href: runHash(), class: "eyebrow" }, "← All evaluation runs") : null,
         h("h1", {}, result ? `Evaluation · ${result.binder}` : run?.id ?? "Evaluation Runs"),
-        run ? h("p", { class: "muted run-id" }, [result ? run.id : run.split, run.protocol].filter(Boolean).join(" · ")) : null,
+        run ? h("p", { class: "muted run-id" }, [result ? run.id : run.split, run.legacy ? "legacy binders" : null, run.protocol].filter(Boolean).join(" · ")) : null,
       ),
       h("button", { type: "button", class: "run-button", onclick: render }, "Refresh"),
     ),

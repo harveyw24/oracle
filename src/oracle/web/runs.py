@@ -8,7 +8,7 @@ from oracle.calibration_grading import answer_key
 from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
 from oracle.graph.trace import build_trace, diff_traces, subject_links
-from oracle.synth.dataset import Truth, load_truth
+from oracle.synth.dataset import SPLITS, Truth, binder_dirs, load_truth, truth_path
 from oracle.web.catalog import find_binder, pdf_paths
 
 TRACE_INPUT_KINDS = {"captured", "saved_brief", "unavailable"}
@@ -92,7 +92,7 @@ def scorecards(report: dict, review: dict, judge: str | None) -> list[dict]:
     return scores
 
 
-def run_overview(path: Path) -> dict | None:
+def run_overview(path: Path, current: set[str] | None = None) -> dict | None:
     summary = read_object(path, "summary.json")
     manifest = read_object(path, "manifest.json")
     reviewed = read_object(path, "reviewed-summary.json").get("models", {})
@@ -147,23 +147,35 @@ def run_overview(path: Path) -> dict | None:
         )
     if not any(model["audited"] for model in models) and not (manifest.get("protocol") and models):
         return None
+    cohort = {case["id"] for model in models for case in model["cases"]}
     return {
         "id": path.name,
         "protocol": manifest.get("protocol"),
         "split": manifest.get("split"),
+        "legacy": is_legacy(manifest.get("split"), cohort, current),
         "judge": judge,
         "models": models,
     }
 
 
-def list_runs(root: Path) -> list[dict]:
+def is_legacy(split: str | None, cohort: set[str], current: set[str] | None) -> bool:
+    """A run graded on binders the benchmark no longer holds, such as the retired hard split or renumbered ids."""
+    return (split is not None and split not in SPLITS) or (current is not None and not cohort <= current)
+
+
+def current_binders(data_root: Path | None) -> set[str] | None:
+    return {d.name for d in binder_dirs(data_root, "all")} if data_root is not None else None
+
+
+def list_runs(root: Path, data_root: Path | None = None) -> list[dict]:
     if not root.is_dir():
         return []
     folders = [path for path in root.iterdir() if path.is_dir() and not path.is_symlink()]
+    current = current_binders(data_root)
     return [
         run
         for path in sorted(folders, key=lambda item: (item.stat().st_mtime, item.name), reverse=True)
-        if (run := run_overview(path)) is not None
+        if (run := run_overview(path, current)) is not None
     ]
 
 
@@ -237,7 +249,7 @@ def get_key(run: Path, binder_id: str, binder: Path | None) -> tuple[dict, str |
     if key_dir is not None and (key := read_object(key_dir, f"{binder_id}.json")):
         return key, "Saved with run"
     if binder is not None:
-        truth = (binder / "truth.json").read_bytes()
+        truth = truth_path(binder).read_bytes()
         checksum = read_object(run, "manifest.json").get("binders", {}).get(binder_id, {}).get("truth.json")
         if checksum is None or sha256(truth).hexdigest() == checksum:
             return answer_key(Truth.model_validate_json(truth)), "Rebuilt from benchmark fixture"
@@ -425,7 +437,7 @@ def graph_view(root: Path, data_root: Path, run_id: str, model: str, binder_id: 
 
 def case_detail(root: Path, data_root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     run = child(root, run_id)
-    if run is None or (overview := run_overview(run)) is None:
+    if run is None or (overview := run_overview(run, current_binders(data_root))) is None:
         return None
     model_view = next((m for m in overview["models"] if m["name"] == model), None)
     if model_view is None or not any(row["id"] == binder_id for row in model_view["cases"]):
@@ -455,6 +467,7 @@ def case_detail(root: Path, data_root: Path, run_id: str, model: str, binder_id:
         grades.insert(0, grade_view(key, predictions, matches, [], "Reviewed matches"))
     return {
         "binder": binder_id,
+        "legacy": overview["legacy"],
         "key": key or None,
         "key_source": key_source,
         "predictions": predictions,

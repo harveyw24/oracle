@@ -12,6 +12,7 @@ from oracle.context import AuditContext
 from oracle.evaluate import TruthReplay, replay_truth
 from oracle.graph.profiles import PROFILES, TAXONOMY_SOURCE, TAXONOMY_VERSION, TMF_TERMS, ProfileId, requirement_source
 from oracle.llm import connect
+from oracle.synth.dataset import SPLITS
 
 app = typer.Typer(help="Clinical-trial site binder auditor.", add_completion=False, no_args_is_help=True)
 
@@ -81,8 +82,8 @@ def evaluate(
     """Compare the checker on ground-truth facts against the declared findings."""
     if system not in {"oracle", "graph"}:
         raise typer.BadParameter("choose oracle or graph", param_hint="--system")
-    if split not in ("dev", "holdout"):
-        raise typer.BadParameter("choose dev or holdout", param_hint="--split")
+    if split not in SPLITS:
+        raise typer.BadParameter(f"choose {' or '.join(SPLITS)}", param_hint="--split")
     root = data / split
     if not root.is_dir():
         raise typer.BadParameter(f"Dataset split directory does not exist: {root}", param_hint="--data")

@@ -10,10 +10,8 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from collections import Counter
@@ -36,10 +34,11 @@ from oracle.calibration_grading import (
 )
 from oracle.checks import audit
 from oracle.context import AuditContext
+from oracle.isolation import auditor_workspace
 from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama, connect, strict_schema
 from oracle.naive import binder_text
 from oracle.session_log import SIDECAR_SUFFIX
-from oracle.synth.dataset import Truth, binder_dirs, load_truth
+from oracle.synth.dataset import SPLITS, Truth, binder_dirs, load_truth, truth_path
 
 MAX_SESSION_USD = 3.0
 TOOL_RESULT_CHARS = 2000
@@ -267,22 +266,9 @@ def generate_local(
             return response, output_budget, context
 
 
-def copy_binder(source: Path, destination: Path) -> None:
-    destination.mkdir()
-    for pdf in sorted(source.rglob("*.pdf")):
-        if pdf.is_symlink() or not pdf.is_file():
-            raise ValueError(f"Expected a regular PDF file: {pdf.relative_to(source)}")
-        target = destination / pdf.relative_to(source)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(pdf, target)
-
-
 def run_codex_auditor(model: str, source: Path, prompt: str) -> tuple[dict, dict]:
-    with tempfile.TemporaryDirectory(prefix="oracle-binder-") as temporary:
-        workspace = Path(temporary)
-        binder = workspace / "binder"
-        copy_binder(source, binder)
-        reader = workspace / "read-binder-pdf"
+    with auditor_workspace(source) as binder:
+        reader = binder.parent / "read-binder-pdf"
         reader.write_text(
             f"#!{sys.executable}\n"
             "import sys\nfrom pathlib import Path\nfrom oracle.extract import read_pdf\n"
@@ -321,17 +307,14 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
     from oracle.harness import run_session as run_agent
 
     version, backend = parse_spec(model)
-    with tempfile.TemporaryDirectory(prefix="oracle-binder-") as temporary:
-        workdir = Path(temporary) / "binder"
-        copy_binder(binder_dir / "binder", workdir)
-        binder = Binder(
-            root=workdir,
-            context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
-            profile=ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND,
-            extraction_model=backend,
-            cache=EXTRACTION_CACHE,
-        )
-        session = run_agent(binder, backend, TASK, max_usd=max_usd, timeout=MAX_SESSION_SECONDS, version=version)
+    binder = Binder(
+        root=binder_dir / "binder",
+        context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
+        profile=ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND,
+        extraction_model=backend,
+        cache=EXTRACTION_CACHE,
+    )
+    session = run_agent(binder, backend, TASK, max_usd=max_usd, timeout=MAX_SESSION_SECONDS, version=version)
     if session["error"] and not session["findings"]:
         raise RuntimeError(f"{model} {binder_dir.name}: {session['error']}")
     return {"binder": binder_dir.name, "model": model, "input_mode": "agent_tools", **session}
@@ -402,9 +385,8 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
 
     prompt = f"{prompt}\n\n{DIRECTORY_INPUT}"
     claude_model, plugin = split_condition(model.removeprefix("claude:"))
-    with tempfile.TemporaryDirectory(prefix="eisf-") as temporary:
-        workdir = Path(temporary) / "binder"
-        trace_file = Path(temporary) / "graph.json"
+    with auditor_workspace(source, prefix="eisf-") as workdir:
+        trace_file = workdir.parent / "graph.json"
         extraction_model = f"claude:{claude_model}"
         command = session_command(
             claude_model,
@@ -413,7 +395,6 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
             extraction_model=extraction_model if plugin else None,
             trace_file=trace_file if plugin else None,
         )
-        copy_binder(source, workdir)
         try:
             result = subprocess.run(
                 command,
@@ -772,7 +753,7 @@ def main() -> None:
         default="codex:gpt-5.6-terra@medium",
         help="comma-separated auditor model specs; codex:<model>@<effort> sets reasoning effort",
     )
-    parser.add_argument("--split", default="dev", choices=["dev", "holdout", "hard"])
+    parser.add_argument("--split", default="dev", choices=SPLITS)
     parser.add_argument("--binders", default="", help="comma-separated binder ids; default all in the split")
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--run-dir", type=Path, help="resume a run; default a new runs/calibration-<timestamp>")
@@ -833,8 +814,11 @@ def main() -> None:
         "answer_key_sha256": sha256(json.dumps(keys).encode()).hexdigest(),
         "binders": {
             binder.name: {
-                file.relative_to(binder).as_posix(): sha256(file.read_bytes()).hexdigest()
-                for file in sorted([binder / "truth.json", *(binder / "binder").rglob("*.pdf")])
+                **{
+                    file.relative_to(binder).as_posix(): sha256(file.read_bytes()).hexdigest()
+                    for file in sorted((binder / "binder").rglob("*.pdf"))
+                },
+                "truth.json": sha256(truth_path(binder).read_bytes()).hexdigest(),
             }
             for binder in dirs
         },

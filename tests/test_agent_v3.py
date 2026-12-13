@@ -14,20 +14,20 @@ from oracle.graph.profiles import ProfileId
 from oracle.harness import Binder, run_session
 from oracle.synth.dataset import load_truth
 
-HARD_03 = Path("data/hard/hard-03")
+D11 = Path("data/dev/d11")
 LOG = "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
 LICENSE = "Tab 06 - Study Personnel/Licenses/William Morgan License.pdf"
 LATE = ("delegation.authorized_after_start", "person:tara-sandoval")
 
 
 def misread_binder() -> Binder:
-    """hard-03's true documents, except the PI authorization date for Tara Sandoval was misread as her start date."""
-    truth = load_truth(HARD_03)
+    """d11 true documents, except the PI authorization date for Tara Sandoval was misread as her start date."""
+    truth = load_truth(D11)
     documents = [Document.model_validate(d.model_dump()) for d in truth.documents]
     log = next(d for d in documents if d.path == LOG)
     log.facts.entries[1].pi_authorized_on = log.facts.entries[1].start_date
     return Binder(
-        root=HARD_03 / "binder",
+        root=D11 / "binder",
         context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
         profile=ProfileId.US_IND,
         extraction_model="unused",
@@ -111,16 +111,16 @@ def test_verifier_pass_drops_model_only_issues_and_keeps_checked_ones():
         {"title": "the only 1572 is a draft", "severity": "warning", "documents": [LOG], "check": None},
     ]
     verifier = Verifier()
-    kept, record = review.verify_pass(verifier, HARD_03 / "binder", issues, [])
+    kept, record = review.verify_pass(verifier, D11 / "binder", issues, [])
     assert kept == issues[:1]
     assert record["dropped"] == ["the only 1572 is a draft"]
     assert "SITE SIGNATURE AND DELEGATION OF AUTHORITY LOG" in verifier.prompts[0]
-    assert review.verify_pass(verifier, HARD_03 / "binder", issues[:1], [])[0] == issues[:1]
+    assert review.verify_pass(verifier, D11 / "binder", issues[:1], [])[0] == issues[:1]
     assert len(verifier.prompts) == 1
 
 
 def test_quotes_are_found_across_line_breaks_and_refused_elsewhere():
-    root = HARD_03 / "binder"
+    root = D11 / "binder"
     assert review.find_quote(root, LOG, "Michelle K.  Padilla WKM 2026-10-20") == 1
     assert review.find_quote(root, LOG, "Padilla was never authorized") is None
     assert review.find_quote(root, "../truth.json", "anything") is None
@@ -143,8 +143,8 @@ def test_review_sources_show_the_page_row_behind_a_check_issue():
     finding = {"check": LATE[0], "subject": LATE[1], "message": "starts on 2026-10-29, authorized on 2026-11-04",
                "documents": [LOG]}  # fmt: skip
     issue = {"title": "Tara D. Sandoval was authorized late", "check": LATE[0]}
-    [plain] = review.review(HARD_03 / "binder", [issue], [finding])
-    [sourced] = review.review(HARD_03 / "binder", [issue], [finding], sources=True)
+    [plain] = review.review(D11 / "binder", [issue], [finding])
+    [sourced] = review.review(D11 / "binder", [issue], [finding], sources=True)
     assert plain["notes"] == []
     assert "Sandoval" in sourced["notes"][0] and "2026-11-04" in sourced["notes"][0]
     assert AGENTS["v3.1"].review_sources and not V3.review_sources

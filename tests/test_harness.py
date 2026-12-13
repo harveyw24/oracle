@@ -11,7 +11,7 @@ from oracle.graph.profiles import ProfileId
 from oracle.harness import Binder, run_session
 from oracle.synth.dataset import load_truth
 
-HARD_03 = Path("data/hard/hard-03")
+D11 = Path("data/dev/d11")
 
 
 def scripted(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
@@ -29,9 +29,9 @@ def scripted(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
 
 
 def test_agent_runs_checks_and_code_settles_check_severities():
-    truth = load_truth(HARD_03)
+    truth = load_truth(D11)
     binder = Binder(
-        root=HARD_03 / "binder",
+        root=D11 / "binder",
         context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
         profile=ProfileId.US_IND,
         extraction_model="unused",
@@ -49,9 +49,9 @@ def test_agent_runs_checks_and_code_settles_check_severities():
 
 
 def test_pydantic_session_logs_every_model_call_and_the_inputs_sent():
-    truth = load_truth(HARD_03)
+    truth = load_truth(D11)
     binder = Binder(
-        root=HARD_03 / "binder",
+        root=D11 / "binder",
         context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
         profile=ProfileId.US_IND,
         extraction_model="unused",
@@ -68,9 +68,9 @@ def test_pydantic_session_logs_every_model_call_and_the_inputs_sent():
 
 
 def test_follow_up_turn_resumes_the_prior_messages_and_answers_with_a_reply():
-    truth = load_truth(HARD_03)
+    truth = load_truth(D11)
     binder = Binder(
-        root=HARD_03 / "binder",
+        root=D11 / "binder",
         context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
         profile=ProfileId.US_IND,
         extraction_model="unused",

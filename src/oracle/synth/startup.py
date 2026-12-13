@@ -20,6 +20,7 @@ from oracle.documents import (
     SystemTrainingLog,
     UnblindingProcedure,
 )
+from oracle.synth.longform import scheduled_visits
 from oracle.synth.pdf import BODY, H1, H2, SMALL, Renderer, grid, kv, para
 
 CAUTION = "Caution: New Drug--Limited by Federal (or United States) law to investigational use."
@@ -62,10 +63,10 @@ def irb_roster(r: Renderer, f: IrbRoster) -> list:
 
 
 def data_tool_sample(r: Renderer, f: DataToolSample) -> list:
-    rows = [
-        [form, "Visit 1 to Visit 9" if form != "Randomization" else "Visit 2", "Entered in the eCRF"]
-        for form in f.forms
-    ]
+    visits = scheduled_visits(r.w.required_equipment)
+    visits |= {"Demographics": "Screening", "Study drug administration": visits["Dispense study drug"]}
+    method = "Completed by the participant" if f.tool_kind == "Participant questionnaire" else "Entered in the eCRF"
+    rows = [[form, visits.get(form, ""), method] for form in f.forms]
     return [
         para(r.w.sponsor, H2),
         para(f"SAMPLE {f.tool_kind or ''}".upper(), H1),
@@ -256,7 +257,14 @@ def shipment_record(r: Renderer, f: ShipmentRecord) -> list:
         grid(["Item", "Lot", "Quantity", "Expiry"], rows),
         para(
             f"Temperature monitor: {'within range' if f.temperature_within_range else 'excursion reported'}. "
-            + ("Held in quarantine pending the site activation notice." if ip else "Stored in the clinic supply room.")
+            + (
+                f"Receipt confirmed in the IRT on {r.d(f.received_date)}. Held in quarantine pending the site "
+                "activation notice."
+                if ip and f.received_date
+                else "Held in quarantine pending the site activation notice."
+                if ip
+                else "Stored in the clinic supply room."
+            )
         ),
     ]
 
@@ -334,7 +342,8 @@ def monitoring_report(r: Renderer, f: MonitoringReport) -> list:
         grid(["Name"], [[a] for a in f.attendees]),
         para("Summary", H2),
         para(
-            "The monitor assessed the site's facilities, patient population, staffing and prior research experience. "
+            "The monitor assessed the site's facilities, patient population, staffing and prior research experience, "
+            f"and toured {w.labs[0].name}, which will run the protocol's local safety tests for the site. "
             "The site is considered suitable and is recommended for selection."
             if selection
             else "Protocol overview and amendment history; eligibility; informed consent process; investigational "

@@ -1,5 +1,7 @@
 # Dataset v3 design
 
+> Superseded by [dataset v5](dataset-v5.md). Binder ids in this note (dev-xx, hard-xx, hold-xx, f0x) are retired; v5 maps them to d01-d18 and h01-h06.
+
 Status: 2026-12-12. Steps 1 to 4 landed on the `harder-binders` branch; steps 5 and 6 are proposed. See [Next session](#next-session). Builds on [dataset v2](dataset-v2.md). Sonnet 5.5 found all 18 labelled issues in five v2 binders. It also reported 37 valid findings that no label covered, and most of those came from generator artifacts. v3 has two aims. First, make the ground truth complete enough that "no other issues" is a claim we can test. Second, make the hard part finding the main blocker, not spotting any single defect.
 
 ## 1. The world manifest is the ground truth
