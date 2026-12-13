@@ -27,9 +27,10 @@ def result_text(content: object) -> str:
 def parse_stream(events: Iterable[tuple[float, dict]], started: float) -> tuple[dict, list[dict], list[dict], dict]:
     """The result message, tool calls with their full results, one record per model call, and the init message.
 
-    Each event carries the time the harness received it. A model call's latency runs from the previous tool result
-    (or the start of the process) to the last event of that assistant message, so it includes no tool time. A tool's
-    latency runs from the end of the call that requested it to its result.
+    Each event carries the time the harness received it. A model call's latency runs from the tool result (or the
+    start of the process) that preceded its first event to its last event. A tool's latency runs from the event that
+    requested it to its result. The stream reports a message's output tokens as a partial count taken when the
+    message starts, so per-call output tokens undercount; the result message's modelUsage has the exact total.
     """
     payload, init, calls, model_calls, by_id, by_message = {}, {}, [], [], {}, {}
     boundary = started
@@ -50,13 +51,12 @@ def parse_stream(events: Iterable[tuple[float, dict]], started: float) -> tuple[
                     "message_id": body["id"],
                     "model": body.get("model"),
                     "tools": [],
-                    "ended": boundary,
+                    "since": boundary,
                 }
                 by_message[body["id"]] = record
                 model_calls.append(record)
             record.update(usage_row(body.get("usage") or {}), stop_reason=body.get("stop_reason"))
-            record["latency_s"] = round(received - boundary, 2)
-            record["ended"] = received
+            record["latency_s"] = round(received - record["since"], 2)
         for block in body.get("content", []) if isinstance(body.get("content"), list) else []:
             if not isinstance(block, dict):
                 continue
@@ -74,7 +74,7 @@ def parse_stream(events: Iterable[tuple[float, dict]], started: float) -> tuple[
     for call in calls:
         call.pop("asked")
     for record in model_calls:
-        record.pop("ended")
+        record.pop("since")
     return payload, calls, model_calls, init
 
 

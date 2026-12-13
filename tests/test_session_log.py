@@ -124,3 +124,31 @@ def test_session_carries_the_full_inputs_and_sidecar_texts(tmp_path, monkeypatch
         or len(session["tool_results_full"]["0"]) > RESULT_INLINE
     )
     assert session["tool_calls"][0]["in_sidecar"] is True
+
+
+def test_a_claude_session_whose_tool_server_did_not_connect_is_an_error(tmp_path, monkeypatch):
+    down = [(0.5, {"type": "system", "subtype": "init", "mcp_servers": [{"name": "oracle", "status": "failed"}]})]
+    monkeypatch.setattr(
+        harness,
+        "run_streaming",
+        lambda command, prompt, *, cwd, env, timeout: (
+            [(t, json.dumps(e) + "\n") for t, e in [*down, *EVENTS[1:]]],
+            "",
+            0.0,
+        ),
+    )
+    outcome = run_claude(binder(tmp_path), "claude-haiku-5-5", "audit", max_usd=0.1, timeout=5, version=V3)
+    assert outcome["error"] == "MCP server not connected: oracle"
+
+
+def test_parallel_tool_calls_do_not_reset_the_model_call_clock():
+    events = [
+        (2.0, assistant("m1", [{"type": "tool_use", "id": "a", "name": "t", "input": {}}], usage(5, 1))),
+        (2.1, assistant("m1", [{"type": "tool_use", "id": "b", "name": "t", "input": {}}], usage(5, 1))),
+        (2.5, tool_result("a", "x")),
+        (3.0, tool_result("b", "y")),
+        (5.0, assistant("m2", [{"type": "text", "text": "done"}], usage(9, 2))),
+    ]
+    _, calls, model_calls, _ = parse_stream(events, started=0.0)
+    assert [c["latency_s"] for c in model_calls] == [2.1, 2.0]
+    assert [c["latency_s"] for c in calls] == [0.5, 0.9]

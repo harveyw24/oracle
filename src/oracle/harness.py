@@ -370,7 +370,7 @@ def pydantic_model(spec: str, effort: str | None):
 
 def run_pydantic(
     binder: Binder, model, prompt: str, *, effort: str | None, request_limit: int, version: AgentVersion = V1,
-    history: list[dict] | None = None, follow_up: bool = False,
+    history: list[dict] | None = None, follow_up: bool = False, retries: int = 1,
 ) -> dict:  # fmt: skip
     from pydantic_ai import Agent, capture_run_messages
     from pydantic_ai.messages import ModelMessagesTypeAdapter, ToolCallPart, ToolReturnPart
@@ -380,10 +380,12 @@ def run_pydantic(
     from pydantic_ai.usage import UsageLimits
 
     llm, settings = (model, ModelSettings()) if isinstance(model, Model) else pydantic_model(model, effort)
+    output = answer_type(version, follow_up)
     agent = Agent(
         llm,
         deps_type=Binder,
-        output_type=answer_type(version, follow_up),
+        output_type=output,
+        retries=retries,
         instructions=version.instructions(),
         toolsets=[FunctionToolset(tools_for(version))],
     )
@@ -516,11 +518,16 @@ def run_claude(
         ]  # fmt: skip
         lines, stderr, started = run_streaming(command, prompt, cwd=binder.root, env=clean_env(), timeout=timeout)
         state = json.loads(meter_file.read_text()) if meter_file.exists() else {}
-    payload, calls, model_calls, _ = parse_stream(stamp_stream(lines), started)
+    payload, calls, model_calls, init = parse_stream(stamp_stream(lines), started)
     structured = payload.get("structured_output") or {}
     issue_type = CitedIssue if version.cite else Issue
+    down = [row["name"] for row in init.get("mcp_servers", []) if row.get("status") != "connected"]
+    if down:
+        error = f"MCP server not connected: {', '.join(down)}"
+    else:
+        error = None if structured else (payload.get("result") or stderr[-500:])
     return {
-        "error": None if structured else (payload.get("result") or stderr[-500:]),
+        "error": error,
         "issues": [issue_type.model_validate(issue) for issue in structured.get("issues", [])],
         "reply": structured.get("reply"),
         "tool_calls": [{**call, "tool": call["tool"].removeprefix("mcp__oracle__")} for call in calls],
@@ -537,7 +544,7 @@ def run_claude(
 def run_session(
     binder: Binder, model, task: str, *, effort: str | None = None, request_limit: int = 40, max_usd: float = 1.0,
     timeout: int = 1800, world_model: bool = False, version: AgentVersion | None = None,
-    follow_up: str | None = None, resume: dict | None = None, persist: bool = False,
+    follow_up: str | None = None, resume: dict | None = None, persist: bool = False, retries: int = 1,
 ) -> dict:  # fmt: skip
     """One agent session over a binder, in the shape calibrate saves for every auditor.
 
@@ -557,7 +564,7 @@ def run_session(
     else:
         outcome = run_pydantic(
             binder, model, prompt, effort=effort, request_limit=request_limit, version=version,
-            history=resume.get("messages"), follow_up=follow_up is not None,
+            history=resume.get("messages"), follow_up=follow_up is not None, retries=retries,
         )  # fmt: skip
     state = outcome.pop("state")
     tool_results = externalize_results(outcome["tool_calls"])
