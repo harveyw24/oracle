@@ -674,6 +674,7 @@ def make(spec: BinderSpec) -> tuple[Truth, World]:
     )
     if problems := clean_world_violations(world):
         raise ValueError(f"{spec.id}: clean world breaks invariants: {problems}")
+    world.pediatric = any(name == "configured" and ".ped" in target for name, target in spec.traps)
     bench = Bench(world=world, docs=[], layout=spec.layout)
     expected: dict[int, list[Expected]] = {i: [] for i in range(len(spec.defects))}
     for name, target in spec.traps:

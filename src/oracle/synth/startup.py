@@ -23,6 +23,7 @@ from oracle.documents import (
 from oracle.synth.longform import scheduled_visits
 from oracle.synth.pdf import BODY, H1, H2, SMALL, Renderer, grid, kv, para
 
+FLYER_AGES = {False: "18 or older", True: "8 to 17 years old, with a parent or guardian's permission,"}
 CAUTION = "Caution: New Drug--Limited by Federal (or United States) law to investigational use."
 
 
@@ -112,12 +113,12 @@ def advertisement(r: Renderer, f: Advertisement) -> list:
         para(stamp, SMALL),
         para(f"RESEARCH STUDY: {w.indication.upper()}", H1),
         para(
-            f"{w.site_name} is looking for adults with {w.indication} to take part in a research study of an "
+            f"{w.site_name} is looking for {w.population} with {w.indication} to take part in a research study of an "
             "investigational medicine."
         ),
         para(
-            "You may be able to take part if you are 18 or older and have this condition. Study visits and study "
-            "related tests are provided as described in the consent form."
+            f"You may be able to take part if you are {FLYER_AGES[w.pediatric]} and have this condition. "
+            "Study visits and study related tests are provided as described in the consent form."
         ),
         kv([("To learn more, call", w.study_phone), ("Site", f"{w.site_name}<br/>{r.address(w.site_address)}")]),
         para(f"{f.medium}, version {f.version}, dated {r.d(f.version_date)}. Protocol {f.protocol_number}.", SMALL),

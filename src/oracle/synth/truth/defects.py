@@ -333,7 +333,8 @@ def attach_v4(b: Bench, seed: int) -> None:
     noticed = random.Random(f"{seed}:occurred")
     for d in held.deviations:
         d.occurred = d.day - timedelta(days=noticed.choice([0, 0, 1, 2, 3]))
-    initial = w.activation_date - timedelta(days=rng.randint(200, 300))
+    rng.randint(200, 300)
+    initial = w.approvals[0].letter_date - timedelta(days=random.Random(f"{seed}:irb-initial").randint(14, 45))
     held.irb_log += [
         IrbSubmission(
             ref="IRB-S0001",
@@ -573,6 +574,13 @@ def _translation_name(t: TranslatedConsent) -> str:
     return f"{TRANSLATED}: {t.language} {t.consent_version}"
 
 
+def _stamped_on(w, version: str, days: int):
+    """A form of this consent version is stamped by the IRB after the letter that approves the version (or, when none
+    does, after the IRB's latest letter), and before the audit."""
+    anchor = w.consent_stamp(version) or max(a.letter_date for a in w.approvals)
+    return min(anchor + timedelta(days=days), max(anchor, w.as_of - timedelta(days=3)))
+
+
 @v4_trap
 def configured(b: Bench, target: str) -> None:
     """The trial's configuration, `<product>.<ped|adult>.<es|en>`, and the clean records it requires: a DEA
@@ -593,7 +601,6 @@ def configured(b: Bench, target: str) -> None:
         consent_version=w.consent_versions[-1][0],
     )
     _other(b, "other", "Protocol_Synopsis", SYNOPSIS)
-    consent_day = w.consent_versions[-1][1]
     if kind in ("opioid", "benzodiazepine"):
         held.dea = DeaRegistration(
             registrant=w.pi.name,
@@ -603,8 +610,9 @@ def configured(b: Bench, target: str) -> None:
         )
         _other(b, "pharmacy", "DEA_Registration_Certificate", DEA)
     if held.config.pediatric:
-        held.assent_approved_on = consent_day + timedelta(days=rng.randint(8, 20))
-        assert held.assent_approved_on < w.as_of
+        days = rng.randint(8, 20)
+        assert w.consent_versions[-1][1] + timedelta(days=days) < w.as_of  # keeps the seeds chosen before v4.1
+        held.assent_approved_on = _stamped_on(w, held.config.consent_version, days)
         _other(b, "icf", f"{held.config.consent_version}_Assent", ASSENT)
         held.permission_signers = 2 if held.config.risk_category in BOTH_PARENTS else 1
         _other(b, "icf", f"{held.config.consent_version}_Parental_Permission", PERMISSION)
@@ -614,7 +622,7 @@ def configured(b: Bench, target: str) -> None:
             language="Spanish",
             kind="short" if held.config.short_form else "full",
             consent_version=held.config.consent_version,
-            approved_on=min(w.as_of - timedelta(days=3), consent_day + timedelta(days=rng.randint(10, 40))),
+            approved_on=_stamped_on(w, held.config.consent_version, rng.randint(10, 40)),
         )
         held.translations.append(t)
         _other(b, "icf", f"{t.consent_version}_ES" if t.kind == "full" else "Short_Form_ES", _translation_name(t))
@@ -673,7 +681,7 @@ def translation_outdated(b: Bench, _: str) -> list[Expected]:
     assert held.config.spanish and not held.config.short_form and len(w.consent_versions) > 1
     t = held.translations[0]
     _drop_other(b, _translation_name(t))
-    t.consent_version, t.approved_on = w.consent_versions[0][0], w.consent_versions[0][1] + timedelta(days=16)
+    t.consent_version, t.approved_on = w.consent_versions[0][0], _stamped_on(w, w.consent_versions[0][0], 16)
     _other(b, "icf", f"{t.consent_version}_ES", _translation_name(t))
     return held_out("consent.translation_missing")
 

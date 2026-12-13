@@ -21,6 +21,26 @@ v4 records (`harder=True`) and a trial configuration (`configured:<product>.<pop
 no change. Replay: `uv run oracle eval --system oracle --split dev --data data/v4` (and `holdout`): 335 and 106
 declared findings, 0 missing, 0 unexpected. `tests/test_v4.py` checks every key.
 
+## v4.1 (2026-12-13): generator inconsistencies fixed
+
+An auditor run on dev reported findings that no key declares. All three were accidents of the generator, not
+defects; no expected finding changed (335 and 106 declared, 0 missing, 0 unexpected on both systems).
+
+- **Form stamps before the IRB letter.** Held-out forms (assent, Spanish consent, short-form summary) were stamped
+  8-40 days after the consent version's own date, not after the IRB letter that approves it (p05, p11, p17, and
+  the Spanish forms of p01, p07, q01). They are now stamped after the first IRB letter that approves that consent
+  version; when none approves it (current consent unapproved: p05, p15, q03) after the IRB's latest letter.
+- **Initial submission after the initial approval.** IRB-S0001 was dated 200-300 days before activation, independent
+  of the approval letter (p08, p17, and others). It is now 14-45 days before the first IRB letter.
+- **Adult wording in pediatric binders.** The study title, synopsis, inclusion criteria, welcome letter, recruitment
+  flyer and the corpus passages (protocol, consent) said adults and 18 or older. `World.pediatric` (set from the
+  `configured` trap, absent from adult manifests) turns them into children and adolescents aged 8 to 17;
+  sentences about older patients are dropped. Applies to p02, p05, p08, p11, p14, p17, q02, q05.
+
+Changed: PDFs of every binder with a Spanish form or an IRB log, and every pediatric binder (166 files); manifests of
+all 24 binders; `truth.json` of the 8 pediatric binders, the protocol `title` fact only. `freeze.json` was rewritten
+(887 files) because holdout PDFs and keys changed; no holdout result was read.
+
 ## What changed in the rebuild
 
 - **Rules out of the plan.** The Sponsor Site Management Plan no longer says who may perform IP handling, that an

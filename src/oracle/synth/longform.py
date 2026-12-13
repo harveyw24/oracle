@@ -222,9 +222,36 @@ SPECIFICS = re.compile(
 OBJECTIVE_CONFLICTS = re.compile(r"\bweeks? \d+|\d+[ -]weeks?|\bday \d+|diary|future (use|research)", re.IGNORECASE)
 
 
+AGES = {False: "18 years or older", True: "8 to 17 years"}
+NOT_PEDIATRIC = re.compile(r"older (age groups|populations)|pediatric|fifth decade|elderly", re.IGNORECASE)
+PEDIATRIC_WORDING = [
+    (
+        r"(?i)an adult male or female aged (eighteen|18) years or older",
+        "a male or female child or adolescent aged 8 to 17 years",
+    ),
+    (r"(?i)at least (eighteen|18) years of age", "between 8 and 17 years of age"),
+    (r"\bevery adult\b", "every child or adolescent"),
+    (r"\badult patients\b", "pediatric patients"),
+    (r"\bAdults\b", "Children and adolescents"),
+    (r"\badults\b", "children and adolescents"),
+    (r"\badult\b", "pediatric"),
+]
+
+
+def pediatric_text(paragraph: str) -> str:
+    """The corpus was written for adult trials; a pediatric trial drops the sentences about older patients."""
+    kept = [s for s in re.split(r"(?<=[.;])\s+", paragraph) if not NOT_PEDIATRIC.search(s)]
+    text = " ".join(kept)
+    for pattern, wording in PEDIATRIC_WORDING:
+        text = re.sub(pattern, wording, text)
+    return text
+
+
 def corpus(r: Renderer, section: str, fallback: str) -> list[str]:
     """Corpus passages were written section by section, so only `objectives` may state design specifics."""
     found = passages(r.w.product).get(section, [])
+    if r.w.pediatric:
+        found = [p for p in map(pediatric_text, found) if p]
     if section != "objectives":
         found = [p for p in found if not SPECIFICS.search(p)]
     else:
@@ -345,7 +372,7 @@ def protocol(r: Renderer, f: Protocol) -> list:
         para("Synopsis", H2),
         kv(
             [
-                ("Population", f"Adults with {w.indication}"),
+                ("Population", f"{w.population.capitalize()} with {w.indication}"),
                 ("Design", "Randomized, double-blind, placebo-controlled, parallel-group"),
                 ("Treatment period", "24 weeks, followed by a 4-week safety follow-up"),
                 ("Planned enrollment", f"{w.planned_enrollment} participants at about 40 sites"),
@@ -357,7 +384,7 @@ def protocol(r: Renderer, f: Protocol) -> list:
         *section(r, "4", "Study Design", "design", "Participants are randomized 2:1 to active or placebo."),
         para("5 Study Population", H2),
         para("5.1 Inclusion Criteria", H2),
-        *numbered(r, "inclusion", "Adults aged 18 years or older."),
+        *numbered(r, "inclusion", f"{w.population.capitalize()} aged {AGES[w.pediatric]}."),
         para("5.2 Exclusion Criteria", H2),
         *numbered(
             r,
@@ -856,7 +883,7 @@ def _welcome_letter(r: Renderer) -> list:
         "WELCOME TO THE STUDY",
         "Sincerely,",
         f"Thank you for agreeing to take part in the {w.product} program. Your site is one of about 40 selected "
-        f"to enroll adults with {w.indication} under protocol {w.protocol_number}.",
+        f"to enroll {w.population} with {w.indication} under protocol {w.protocol_number}.",
         f"{w.sponsor} will schedule a site initiation visit with your team. Before enrollment can begin, the "
         "sponsor reviews the regulatory binder and issues a written site activation notice. Study drug and "
         + (

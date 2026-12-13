@@ -335,14 +335,21 @@ class World(BaseModel):
     held_out: HeldOutRecords | None = Field(
         None, description="Records only held-out issue types read (dataset v3)", exclude_if=lambda value: value is None
     )
+    pediatric: bool = Field(
+        False, description="The trial enrolls ages 8 to 17 (dataset v4.1)", exclude_if=lambda value: not value
+    )
     faker: Faker | None = Field(None, exclude=True, repr=False)
 
     @property
     def title(self) -> str:
         return (
             f"A Phase {self.phase}, Randomized, Double-Blind, Placebo-Controlled Study of {self.product} "
-            f"in Adults with {self.indication.capitalize()}"
+            f"in {'Children and Adolescents' if self.pediatric else 'Adults'} with {self.indication.capitalize()}"
         )
+
+    @property
+    def population(self) -> str:
+        return "children and adolescents" if self.pediatric else "adults"
 
     @property
     def pi(self) -> Person:
