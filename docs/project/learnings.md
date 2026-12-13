@@ -83,3 +83,5 @@
 
 
 - `--max-usd` reserves `--session-usd` (default $3) for every session in flight, so a small run cap with the default session cap stops after one or two sessions. Set `--session-usd` near the real per-session cost (0.75 for native Haiku, which runs $0.26 to $0.42).
+- A `--session-usd` below `Budget.MIN_SESSION_USD` (0.5) made every reservation fail, so the run stopped before its first session. The floor is now the smaller of 0.5 and the session cap.
+- Never `pkill -f` or `pgrep -f` a pattern that appears in your own shell command: it kills the shell. Match on a PID or use `ps -eo pid,args | grep "[p]attern"`.

@@ -105,7 +105,7 @@ class Budget:
     def reserve(self) -> float | None:
         with self.lock:
             cap = min(self.session_cap, self.limit - self.spent - self.reserved)
-            if cap < self.MIN_SESSION_USD:
+            if cap < min(self.MIN_SESSION_USD, self.session_cap):
                 return None
             self.reserved += cap
             return round(cap, 2)

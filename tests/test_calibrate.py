@@ -289,3 +289,8 @@ def test_effort_is_passed_only_when_the_spec_names_one():
     medium = session_command("claude-haiku-5-5", effort="medium")
     assert medium[medium.index("--effort") + 1] == "medium"
     assert "--effort" not in session_command("claude-haiku-5-5")
+
+
+def test_a_session_cap_below_the_floor_still_reserves():
+    budget = Budget(limit=1.0, spent=0.0, session_cap=0.4)
+    assert [budget.reserve(), budget.reserve(), budget.reserve()] == [0.4, 0.4, None]
