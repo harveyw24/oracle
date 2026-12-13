@@ -1,8 +1,13 @@
 import hashlib
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import date
 from types import SimpleNamespace
+from unittest.mock import patch
+
+import pymupdf
 
 from oracle import harness
 from oracle.agents import AGENTS, PRODUCTION
@@ -18,11 +23,22 @@ from oracle.documents import (
     Role,
     Signature,
 )
-from oracle.extract import VARIANTS, Cached, cache_key, fact_schema, read_one
+from oracle.extract import (
+    VARIANTS,
+    Cached,
+    batch_types,
+    cache_key,
+    classify,
+    classify_batch,
+    extract_binder,
+    fact_schema,
+    read_one,
+)
 from oracle.generic_record import GenericRecord, LabelledDate, NamedParty
 from oracle.graph.profiles import ProfileId
 from oracle.graph.projection import project
-from oracle.llm import ClaudeCli
+from oracle.llm import ClaudeCli, strict_schema
+from oracle.notes import Note, with_notes
 from oracle.ontology import lookup
 from oracle.ontology.render import kind_checks
 
@@ -168,7 +184,7 @@ def test_other_documents_are_read_into_a_generic_record_kept_beside_other_facts(
     assert read.document == Document(path="cert.pdf", facts=Other(description=answer["title"]))
     assert read.record.dates[1] == LabelledDate(label="expires", date=date(2027, 3, 2))
     assert read.record.signatures == [Signature(signed=True, signer="Pat Kim", signed_date=date(2025, 3, 2))]
-    assert llm.calls[2]["schema"] == GenericRecord.model_json_schema()
+    assert llm.calls[2]["schema"] == with_notes(GenericRecord.model_json_schema())
     assert llm.calls[2]["prompt"].startswith("Document type: other\nWhat it is: A document with no dedicated type")
 
 
@@ -220,3 +236,176 @@ def test_v5_2_reads_with_extraction_v5_and_production_is_unchanged():
     assert (version.parent, version.extraction, version.toolset, version.prompt) == ("v5", "v5", 2, "auditor-v5.md")
     assert version.manifest()["extraction"] == "v5"
     assert PRODUCTION == "v4.2"
+
+
+def test_notes_are_in_the_v5_schema_and_leave_v4_alone():
+    schema = fact_schema(DocType.CV, VARIANTS["v5"])
+    assert schema["properties"]["notes"]["items"] == {"$ref": "#/$defs/Note"}
+    assert schema["$defs"]["Note"]["properties"]["kind"]["enum"] == [
+        "missing",
+        "illegible",
+        "ambiguous",
+        "unexpected_format",
+    ]
+    assert "notes" not in fact_schema(DocType.CV, VARIANTS["v4"])["properties"]
+    assert "Note" not in json.dumps(fact_schema(DocType.CV, VARIANTS["v4"]))
+    assert "notes" in strict_schema(schema)["required"]
+
+
+def test_notes_come_back_beside_the_facts_and_never_enter_the_document():
+    answer = {
+        "person_name": "Dana Lee",
+        "notes": [
+            {"field": "signature.signed_date", "kind": "illegible", "quote": "12/ /2025"},
+            {"field": "bogus", "kind": "unknown"},
+        ],
+    }
+    read = read_one(Scripted({"doc_type": "cv"}, answer), "cv.pdf", "TEXT", VARIANTS["v5"])
+    assert read.notes == [Note(field="signature.signed_date", kind="illegible", quote="12/ /2025")]
+    assert read.document.facts.person_name == "Dana Lee"
+    assert "notes" not in read.document.facts.model_dump()
+    assert (
+        read.document
+        == read_one(Scripted({"doc_type": "cv"}, {"person_name": "Dana Lee"}), "cv.pdf", "T", VARIANTS["v5"]).document
+    )
+
+    generic = Scripted(
+        {"doc_type": "other"},
+        {"doc_type": "other"},
+        {"title": "Memo", "notes": [{"field": "issuer", "kind": "missing"}]},
+    )
+    read = read_one(generic, "memo.pdf", "TEXT", VARIANTS["v5"])
+    assert read.notes == [Note(field="issuer", kind="missing", quote="")]
+    assert "Note" in generic.calls[2]["schema"]["$defs"]
+
+
+def test_notes_are_shown_in_get_facts_and_inspect_entity_rows_and_not_in_rule_inputs():
+    cv = Document(path="cv.pdf", facts=CurriculumVitae(person_name="Dana Lee", signature=Signature(signed=True)))
+    ctx = AuditContext(as_of=date(2026, 1, 1), activation_date=date(2026, 2, 1))
+    binder = harness.Binder(
+        root=None, context=ctx, profile=ProfileId.US_IND, extraction_model="x", cache=None, extraction="v5"
+    )
+    binder.documents = [cv]
+    binder.notes = {"cv.pdf": [Note(field="signature.signed_date", kind="missing")]}
+    shown = binder.gaps(cv)
+    assert shown["core_fields_null"]["fields"] == ["signature.signed_date"]
+    assert shown["extractor_notes"]["notes"] == [{"field": "signature.signed_date", "kind": "missing", "quote": ""}]
+    row = lookup.documents_of([cv], {"cv.pdf"}, binder.gaps)[0]
+    assert row["extractor_notes"] == shown["extractor_notes"]
+    without = harness.Binder(
+        root=None, context=ctx, profile=ProfileId.US_IND, extraction_model="x", cache=None, extraction="v5"
+    )
+    assert "extractor_notes" not in without.gaps(cv)
+    with_notes_facts = project([cv], ctx)
+    binder.notes = {}
+    assert with_notes_facts == project(binder.documents, ctx)
+    assert "notes" not in json.dumps(
+        [r.model_dump() if hasattr(r, "model_dump") else repr(r) for r in with_notes_facts]
+    )
+
+
+def test_notes_prompt_text_is_in_v5_only():
+    assert "Leave `notes` empty when you read everything cleanly" in VARIANTS["v5"].system
+    assert "notes" not in VARIANTS["v4"].system
+
+
+RULE = "Classify by what the document is, not what it is about."
+
+
+def test_classification_rule_is_in_the_v5_prompt_and_not_in_v4():
+    new, old = (
+        Scripted({"doc_type": "other"}, {"doc_type": "other"}),
+        Scripted({"doc_type": "other"}, {"doc_type": "other"}),
+    )
+    classify(new, "syn.pdf", "SYNOPSIS", VARIANTS["v5"])
+    classify(old, "syn.pdf", "SYNOPSIS", VARIANTS["v4"])
+    assert new.calls[0]["prompt"].startswith("Classify this document.\n\n" + RULE)
+    assert "is other, unless it is itself one of the listed types" in new.calls[0]["prompt"]
+    assert "- other: Any document that is not itself one of the other types" in new.calls[0]["prompt"]
+    assert RULE not in old.calls[0]["prompt"]
+    assert (
+        "- other: Anything else: correspondence, agendas, rosters, schedules, and monitoring logs"
+        in old.calls[0]["prompt"]
+    )
+    assert old.calls[0]["prompt"].startswith("Classify this document.\n\nTypes:\n- protocol:")
+    assert len(new.calls) == 2 and "narrower types" in new.calls[1]["prompt"]
+
+
+def test_first_page_variant_classifies_from_the_first_page_only():
+    text = "--- page 1 ---\nPAGE ONE\n--- page 2 ---\nPAGE TWO"
+    llm = Scripted({"doc_type": "protocol"})
+    assert classify(llm, "p.pdf", text, VARIANTS["v5-firstpage"]) == DocType.PROTOCOL
+    assert "PAGE ONE" in llm.calls[0]["prompt"] and "PAGE TWO" not in llm.calls[0]["prompt"]
+    llm = Scripted({"doc_type": "protocol"})
+    classify(llm, "p.pdf", text, VARIANTS["v5"])
+    assert "PAGE TWO" in llm.calls[0]["prompt"]
+
+
+def batch_answer(*pairs: tuple[str, str]) -> dict:
+    return {"classifications": [{"path": path, "doc_type": kind} for path, kind in pairs]}
+
+
+def test_batch_classification_asks_once_and_falls_back_for_an_omitted_path():
+    texts = {"a.pdf": "A" * 2000, "b.pdf": "B text", "c.pdf": "C text"}
+    llm = Scripted(
+        batch_answer(
+            ("a.pdf", "protocol"), ("c.pdf", "other"), ("ghost.pdf", "cv"), ("c.pdf", "cv"), ("a.pdf", "nonsense")
+        ),
+        {"doc_type": "cv"},
+    )
+    found = classify_batch(llm, texts, VARIANTS["v5-batch"])
+    assert found == {"a.pdf": DocType.PROTOCOL, "c.pdf": DocType.OTHER}
+    assert len(llm.calls) == 1
+    prompt = llm.calls[0]["prompt"]
+    assert prompt.count("Types:") == 1 and prompt.count("- protocol:") == 1
+    assert "=== a.pdf ===\n" + "A" * 1500 + "\n\n=== b.pdf ===" in prompt
+    assert "A" * 1501 not in prompt
+    assert llm.calls[0]["schema"]["$defs"]["DocType"]["enum"][0] == "protocol"
+
+    llm = Scripted(
+        batch_answer(("a.pdf", "protocol"), ("c.pdf", "other")),
+        {"doc_type": "cv"},
+        {"person_name": "B"},
+        {"title": "x"},
+    )
+    with ThreadPoolExecutor(1) as pool:
+        batched = batch_types(llm, texts, VARIANTS["v5-batch"], pool)
+    assert batched == {"a.pdf": DocType.PROTOCOL, "c.pdf": DocType.OTHER}
+    read = read_one(llm, "b.pdf", "B text", VARIANTS["v5-batch"], batched.get("b.pdf"))
+    assert read.document.facts.doc_type == DocType.CV
+    assert len(llm.calls) == 3
+
+
+def test_batch_extract_binder_classifies_per_binder_and_chunks(tmp_path):
+    binder = tmp_path / "binder"
+    binder.mkdir()
+    for name in ("a", "b", "c"):
+        pdf = pymupdf.open()
+        pdf.new_page().insert_text((72, 72), f"document {name}")
+        pdf.save(binder / f"{name}.pdf")
+    llm = Scripted(
+        batch_answer(("a.pdf", "cv"), ("b.pdf", "cv")),
+        batch_answer(("c.pdf", "cv")),
+        {"person_name": "A"},
+        {"person_name": "B"},
+        {"person_name": "C"},
+    )
+    variant = replace(VARIANTS["v5-batch"], batch=2)
+    with patch.dict(VARIANTS, {"t": variant}):
+        extraction = extract_binder(llm, binder, workers=1, variant="t")
+    assert [d.facts.person_name for d in extraction.documents] == ["A", "B", "C"]
+    assert [c["schema"].get("title") for c in llm.calls[:2]] == ["BatchAnswer"] * 2
+    assert len(llm.calls) == 5
+
+
+def test_batch_and_per_document_classification_never_share_a_cache_key():
+    single, batch = Scripted({"doc_type": "cv"}), Scripted(batch_answer(("a.pdf", "cv")))
+    classify(single, "a.pdf", "TEXT", VARIANTS["v5"])
+    classify_batch(batch, {"a.pdf": "TEXT"}, VARIANTS["v5-batch"])
+    keys = {cache_key("m", c["system"], c["prompt"], c["schema"], c["effort"]) for c in single.calls + batch.calls}
+    assert len(keys) == 2
+    v4 = Scripted({"doc_type": "cv"})
+    classify(v4, "a.pdf", "TEXT", VARIANTS["v4"])
+    assert cache_key("m", **{k: v4.calls[0][k] for k in ("system", "prompt", "schema")}) not in keys
+    assert [VARIANTS[n].batch for n in ("v5", "v5-batch", "v5-firstpage")] == [0, 40, 0]
+    assert VARIANTS["v5-firstpage"].first_page and not VARIANTS["v5-batch"].first_page

@@ -17,6 +17,7 @@ from oracle.core_fields import core_fields, core_gaps
 from oracle.documents import FACT_MODELS, DocType, Document
 from oracle.generic_record import GenericRecord
 from oracle.llm import LLM
+from oracle.notes import Note, take_notes, with_notes
 
 DESCRIPTIONS = {
     DocType.PROTOCOL: "Clinical study protocol body (title page, synopsis, procedures). Not a signature page.",
@@ -157,7 +158,23 @@ blank cell is null.
 
 Never infer. A value that is absent or illegible is null: do not compute it from other values or fill in what is \
 typical. Copy names, numbers and versions as printed. Split addresses into street line, city, two-letter state and \
-ZIP."""
+ZIP.
+
+Notes. Leave `notes` empty when you read everything cleanly. Add a note only when a value is absent, unreadable, open \
+to two readings, or printed in a form the schema does not fit. A note gives the field path (for example \
+signature.signed_date or entries.2.start_date), the kind (missing, illegible, ambiguous or unexpected_format) and a \
+short verbatim quote from the page, empty when the value is missing. Notes never replace a value: still fill the \
+field with your best reading or null."""
+
+CLASSIFY_RULE_V5 = """\
+Classify by what the document is, not what it is about. A synopsis, log, plan, summary or correspondence about a \
+protocol, an approval, training or a requirement is not that record: it is other, unless it is itself one of the \
+listed types. Choose a listed type only when the document is that kind of record."""
+V5_OTHER = (
+    "Any document that is not itself one of the other types, however closely it relates to one: a summary, synopsis, "
+    "plan, log or correspondence about a protocol, an approval, training or a requirement; correspondence, agendas, "
+    "rosters, schedules, and monitoring logs of temperature, humidity or usage"
+)
 
 PROMPT = "Extract the fields of this {described}.\n\nFile path: {path}\n\n{text}"
 PROMPT_V5 = "Document type: {doc_type}\nWhat it is: {described}\n\nFile path: {path}\n\n{text}"
@@ -178,6 +195,10 @@ class Variant:
     core: bool = False
     generic: bool = False
     effort: str | None = None
+    notes: bool = False
+    classify_rule: str = ""
+    batch: int = 0
+    first_page: bool = False
 
     def described(self, doc_type: DocType) -> str:
         return {**DESCRIPTIONS, **self.descriptions, **self.refinements}[doc_type]
@@ -196,7 +217,20 @@ V4 = Variant(
     refinements=V4_REFINEMENTS,
     refinable=V4_REFINABLE,
 )
-V5 = replace(V4, system=SYSTEM_V5, prompt=PROMPT_V5, core=True, generic=True, effort="low")
+V5 = replace(
+    V4,
+    descriptions={**V3_DESCRIPTIONS, DocType.OTHER: V5_OTHER},
+    system=SYSTEM_V5,
+    prompt=PROMPT_V5,
+    core=True,
+    generic=True,
+    effort="low",
+    notes=True,
+    classify_rule=CLASSIFY_RULE_V5,
+)
+BATCH_SIZE = 40
+BATCH_CHARS = 1500
+CLASSIFY_CHARS = 3000
 
 VARIANTS = {
     "v1": Variant({}, {}, False),
@@ -205,11 +239,22 @@ VARIANTS = {
     "v4": V4,
     "v5": V5,
     "v5-medium": replace(V5, effort="medium"),
+    "v5-batch": replace(V5, batch=BATCH_SIZE),
+    "v5-firstpage": replace(V5, first_page=True),
 }
 
 
 class Classification(BaseModel):
     doc_type: DocType
+
+
+class BatchItem(BaseModel):
+    path: str
+    doc_type: DocType
+
+
+class BatchAnswer(BaseModel):
+    classifications: list[BatchItem]
 
 
 def cache_key(name: str, system: str, prompt: str, schema: dict, effort: str | None = None) -> str:
@@ -263,6 +308,7 @@ class Extraction:
     errors: dict[str, str] = field(default_factory=dict)
     records: dict[str, GenericRecord] = field(default_factory=dict)
     gaps: dict[str, list[str]] = field(default_factory=dict)
+    notes: dict[str, list[Note]] = field(default_factory=dict)
 
 
 @dataclass
@@ -271,6 +317,7 @@ class Read:
     error: str | None = None
     record: GenericRecord | None = None
     gaps: list[str] = field(default_factory=list)
+    notes: list[Note] = field(default_factory=list)
 
 
 def read_pdf(path: Path) -> str:
@@ -296,7 +343,7 @@ def fact_schema(doc_type: DocType, variant: Variant = VARIANTS["v1"]) -> dict:
                 owner["properties"][field_name]["description"] = note
     if variant.core:
         mark_core(schema, core_fields()[doc_type])
-    return schema
+    return with_notes(schema) if variant.notes else schema
 
 
 def nested(schema: dict, prop: dict) -> dict | None:
@@ -320,16 +367,63 @@ def mark_core(schema: dict, paths: frozenset[str]) -> None:
             prop["description"] = f"{description.rstrip('.')}. {CORE_NOTE}" if description else CORE_NOTE
 
 
-def classify(llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1"]) -> DocType:
+def classify_text(text: str, variant: Variant, limit: int = CLASSIFY_CHARS) -> str:
+    if variant.first_page:
+        text = text.split("\n--- page 2 ---", 1)[0]
+    return text[:limit]
+
+
+def classify_head(variant: Variant) -> tuple[dict[DocType, str], str]:
     descriptions = {**DESCRIPTIONS, **variant.descriptions}
     kinds = "\n".join(f"- {t.value}: {d}" for t, d in descriptions.items())
-    prompt = f"Classify this document.\n\nTypes:\n{kinds}\n\nFile path: {rel_path}\n\n{text[:3000]}"
-    schema = Classification.model_json_schema()
-    schema["$defs"]["DocType"]["enum"] = [t.value for t in DocType if t in descriptions]
-    doc_type = Classification.model_validate(ask(llm, variant.system, prompt, schema, variant.effort)).doc_type
-    if doc_type not in variant.refinable:
-        return doc_type
-    return refine(llm, rel_path, text, doc_type, variant)
+    rule = f"{variant.classify_rule}\n\n" if variant.classify_rule else ""
+    return descriptions, f"{rule}Types:\n{kinds}"
+
+
+def classify(
+    llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1"], base: DocType | None = None
+) -> DocType:
+    """base is the type a batched call already gave; the refine step still runs on it."""
+    if base is None:
+        descriptions, head = classify_head(variant)
+        prompt = f"Classify this document.\n\n{head}\n\nFile path: {rel_path}\n\n{classify_text(text, variant)}"
+        schema = Classification.model_json_schema()
+        schema["$defs"]["DocType"]["enum"] = [t.value for t in DocType if t in descriptions]
+        base = Classification.model_validate(ask(llm, variant.system, prompt, schema, variant.effort)).doc_type
+    if base not in variant.refinable:
+        return base
+    return refine(llm, rel_path, text, base, variant)
+
+
+def classify_batch(llm: LLM, texts: dict[str, str], variant: Variant) -> dict[str, DocType]:
+    """One call per chunk of documents. A path the answer omits, repeats or types outside the list is left out, and
+    the caller classifies it alone."""
+    descriptions, head = classify_head(variant)
+    allowed = [t.value for t in DocType if t in descriptions]
+    schema = BatchAnswer.model_json_schema()
+    schema["$defs"]["DocType"]["enum"] = allowed
+    found: dict[str, DocType] = {}
+    paths = list(texts)
+    for start in range(0, len(paths), variant.batch):
+        chunk = paths[start : start + variant.batch]
+        pages = "\n\n".join(f"=== {path} ===\n{classify_text(texts[path], variant, BATCH_CHARS)}" for path in chunk)
+        prompt = (
+            "Classify each document below. Return one entry per document, with its file path exactly as given."
+            f"\n\n{head}\n\nDocuments:\n\n{pages}"
+        )
+        try:
+            answer = ask(llm, variant.system, prompt, schema, variant.effort)
+        except ValidationError, json.JSONDecodeError:
+            continue
+        items = answer.get("classifications") if isinstance(answer, dict) else None
+        for item in items if isinstance(items, list) else []:
+            try:
+                entry = BatchItem.model_validate(item)
+            except ValidationError:
+                continue
+            if entry.path in chunk and entry.path not in found and entry.doc_type.value in allowed:
+                found[entry.path] = entry.doc_type
+    return found
 
 
 def refine(llm: LLM, rel_path: str, text: str, base: DocType, variant: Variant) -> DocType:
@@ -338,7 +432,8 @@ def refine(llm: LLM, rel_path: str, text: str, base: DocType, variant: Variant) 
     kinds = "\n".join(f"- {t.value}: {d}" for t, d in options.items())
     prompt = (
         f"This document was classified as {base.value}. Is it instead one of the narrower types below? "
-        f"Answer {base.value} unless it clearly is.\n\nTypes:\n{kinds}\n\nFile path: {rel_path}\n\n{text[:3000]}"
+        f"Answer {base.value} unless it clearly is.\n\nTypes:\n{kinds}\n\nFile path: {rel_path}\n\n"
+        f"{classify_text(text, variant)}"
     )
     schema = Classification.model_json_schema()
     schema["$defs"]["DocType"]["enum"] = [t.value for t in options]
@@ -352,9 +447,11 @@ def extract_document(
     return read.document, read.error
 
 
-def read_one(llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1"]) -> Read:
+def read_one(
+    llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1"], base: DocType | None = None
+) -> Read:
     try:
-        doc_type = classify(llm, rel_path, text, variant)
+        doc_type = classify(llm, rel_path, text, variant, base)
     except (ValidationError, json.JSONDecodeError) as error:
         return Read(None, f"Classification failed: {error}".splitlines()[0])
     generic = variant.generic and doc_type == DocType.OTHER
@@ -363,16 +460,30 @@ def read_one(llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1
         doc_type=doc_type.value, described=described, path=rel_path, text=text[:MAX_EXTRACT_CHARS]
     )
     schema = GenericRecord.model_json_schema() if generic else fact_schema(doc_type, variant)
+    if generic and variant.notes:
+        schema = with_notes(schema)
     try:
         answer = ask(llm, variant.system, prompt, schema, variant.effort)
+        notes = take_notes(answer) if variant.notes else []
         if generic:
             record = GenericRecord.model_validate(answer).normalized()
-            return Read(Document(path=rel_path, facts=record.facts()), record=record)
+            return Read(Document(path=rel_path, facts=record.facts()), record=record, notes=notes)
         document = Document(path=rel_path, facts=FACT_MODELS[doc_type].model_validate({**answer, "doc_type": doc_type}))
     except (ValidationError, json.JSONDecodeError) as error:
         return Read(None, f"{doc_type} extraction failed: {error}".splitlines()[0])
     document = normalize_document(document) if variant.normalize else document
-    return Read(document, gaps=core_gaps(document) if variant.core else [])
+    return Read(document, gaps=core_gaps(document) if variant.core else [], notes=notes)
+
+
+def batch_types(llm: LLM, texts: dict[str, str], variant: Variant, pool: ThreadPoolExecutor) -> dict[str, DocType]:
+    if not variant.batch:
+        return {}
+    paths = list(texts)
+    chunks = [{p: texts[p] for p in paths[i : i + variant.batch]} for i in range(0, len(paths), variant.batch)]
+    found: dict[str, DocType] = {}
+    for part in pool.map(lambda chunk: classify_batch(llm, chunk, variant), chunks):
+        found.update(part)
+    return found
 
 
 def extract_binder(llm: LLM, binder: Path, workers: int = 4, variant: str = "v1") -> Extraction:
@@ -380,7 +491,7 @@ def extract_binder(llm: LLM, binder: Path, workers: int = 4, variant: str = "v1"
     pdfs = sorted(path for path in binder.rglob("*") if path.suffix.lower() == ".pdf" and path.is_file())
     result = Extraction(documents=[])
     with ThreadPoolExecutor(workers) as pool:
-        pending = {}
+        texts: dict[str, str] = {}
         for pdf in pdfs:
             rel_path = pdf.relative_to(binder).as_posix()
             try:
@@ -393,7 +504,12 @@ def extract_binder(llm: LLM, binder: Path, workers: int = 4, variant: str = "v1"
                 continue
             if chosen.rejoin_dates:
                 text = rejoin_wrapped_dates(text)
-            pending[rel_path] = pool.submit(read_one, llm, rel_path, text, chosen)
+            texts[rel_path] = text
+        batched = batch_types(llm, texts, chosen, pool)
+        pending = {
+            rel_path: pool.submit(read_one, llm, rel_path, text, chosen, batched.get(rel_path))
+            for rel_path, text in texts.items()
+        }
         for rel_path, future in pending.items():
             read = future.result()
             if read.document is not None:
@@ -404,4 +520,6 @@ def extract_binder(llm: LLM, binder: Path, workers: int = 4, variant: str = "v1"
                 result.records[rel_path] = read.record
             if read.gaps:
                 result.gaps[rel_path] = read.gaps
+            if read.notes:
+                result.notes[rel_path] = read.notes
     return result

@@ -34,6 +34,7 @@ from oracle.graph.profiles import ProfileId
 from oracle.graph.workflow import verify_binder
 from oracle.isolation import REPO, auditor_workspace, outside
 from oracle.llm import Metered, connect
+from oracle.notes import NOTES_NOTE, Note
 from oracle.ontology import lookup
 from oracle.session_log import externalize_results, parse_stream, pydantic_calls, stamp_stream
 
@@ -130,6 +131,7 @@ class Binder:
     cached: Cached | None = field(default=None, repr=False)
     max_corrections: int = MAX_CORRECTIONS
     records: dict[str, GenericRecord] = field(default_factory=dict, repr=False)
+    notes: dict[str, list[Note]] = field(default_factory=dict, repr=False)
 
     def path(self, relative: str) -> Path:
         resolved = (self.root / relative).resolve()
@@ -146,16 +148,20 @@ class Binder:
             self.cached = Cached(self.meter, cache)
             extraction = extract_binder(self.cached, self.root, workers=8, variant=self.extraction)
             self.documents, self.records = extraction.documents, extraction.records
+            self.notes = extraction.notes
             self.extraction_seconds = round(time.monotonic() - started, 1)
             for record in self.corrections:
                 edit_document(self.documents, record["path"], record["field"], record["new"])
         return self.documents
 
     def gaps(self, document: Document) -> dict:
-        """Core fields read as null, for a variant that flags them; empty otherwise."""
-        if not VARIANTS[self.extraction].core or not (fields := core_gaps(document)):
-            return {}
-        return {"core_fields_null": {"fields": fields, "note": GAP_NOTE}}
+        """Core fields read as null and the extractor's own notes on the page, for what the variant produces."""
+        fields = core_gaps(document) if VARIANTS[self.extraction].core else []
+        notes = self.notes.get(document.path, [])
+        return {
+            **({"core_fields_null": {"fields": fields, "note": GAP_NOTE}} if fields else {}),
+            **({"extractor_notes": {"notes": [n.model_dump() for n in notes], "note": NOTES_NOTE}} if notes else {}),
+        }
 
     def findings(self) -> list:
         return rank(verify_binder(self.extracted(), self.context, self.profile)[0])

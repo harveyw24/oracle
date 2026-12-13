@@ -339,6 +339,11 @@ V5_2 = AgentVersion(
         " organizations with roles, labelled dates, signatures, stated requirements); its facts stay Other with the"
         " title as description. get_facts shows the record, and inspect_entity lists the records that name the entity"
         " under named_in_other_documents.",
+        "The extractor may add notes (missing, illegible, ambiguous, unexpected_format, with a quote) where it could"
+        " not read a value cleanly; get_facts and inspect_entity's documents show them as extractor_notes beside"
+        " core_fields_null. No rule reads them.",
+        "The v5 classification prompt classifies by what a document is, not what it is about: a synopsis, log, plan,"
+        " summary or correspondence about a protocol, approval, training or requirement is other.",
         "Extraction effort is part of the variant and passed to the Claude CLI: low for v5 (v5-medium for comparison);"
         " cached answers are keyed by effort.",
     ),
