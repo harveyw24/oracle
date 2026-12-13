@@ -17,6 +17,8 @@ from oracle.binder import (
     version_key,
     version_text,
 )
+from oracle.clia import NONWAIVED
+from oracle.clia import key as clia_key
 from oracle.context import AuditContext, months_before
 from oracle.documents import (
     INVESTIGATOR_TASKS,
@@ -149,7 +151,10 @@ def expected_findings(world: World, documents: list[Document], ctx: AuditContext
             if p.delegation_end and p.delegation_end < ctx.activation_date:
                 continue
             if p.pi_authorized_on is None:
-                flag("delegation.pi_authorization_missing", who(p))
+                pending = ctx.authorization_pending(p.delegation_start)
+                flag(
+                    "delegation.pi_authorization_pending" if pending else "delegation.pi_authorization_missing", who(p)
+                )
             elif p.delegation_start < p.pi_authorized_on:
                 flag("delegation.authorized_after_start", who(p))
             if p.role not in (Role.PRINCIPAL_INVESTIGATOR, Role.SUB_INVESTIGATOR) and INVESTIGATOR_TASKS & set(p.tasks):
@@ -210,8 +215,22 @@ def expected_findings(world: World, documents: list[Document], ctx: AuditContext
             if w.ind_number and any(cert.laboratory.address != lab.address for cert in certs):
                 flag("lab.identity_mismatch", subject)
             lapse(lab.clia_expires, "lab.certificate_expired", "lab.certificate_expiring_soon", subject)
-        if not [f for f in of(LabNormalRanges) if lab_key(f.laboratory_name) == lab_key(lab.name)]:
+        sheets = [f for f in of(LabNormalRanges) if lab_key(f.laboratory_name) == lab_key(lab.name)]
+        if not sheets:
             flag("lab.normal_ranges_missing", subject)
+        else:
+            covered = {clia_key(a) for f in sheets for a in f.analytes}
+            central = lab is w.labs[1]
+            wanted = w.protocol_tests["central" if central else "local"] if lab in w.labs[:2] else []
+            if any(clia_key(t) not in covered for t in wanted):
+                flag("lab.normal_ranges_incomplete", subject)
+            if (
+                certs
+                and all(c.certificate_type == "waiver" for c in certs if c.certifier == "CLIA")
+                and any(c.certifier == "CLIA" for c in certs)
+                and covered & NONWAIVED & {clia_key(t) for t in sum(w.protocol_tests.values(), [])}
+            ):
+                flag("lab.certificate_type_insufficient", subject)
 
     inventoried = {a.asset_id for a in w.assets}
     calibrations = of(EquipmentCalibration)

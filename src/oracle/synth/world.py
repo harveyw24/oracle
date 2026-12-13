@@ -92,12 +92,35 @@ EQUIPMENT_DESCRIPTIONS = {
     EquipmentKind.BP_MONITOR: ("Welch Allyn Connex vital signs monitor", "BPM"),
     EquipmentKind.INFUSION_PUMP: ("Baxter Sigma Spectrum infusion pump", "INF"),
 }
+PROCEDURE_EQUIPMENT: dict[str, tuple[EquipmentKind, ...]] = {
+    "vital_signs": (EquipmentKind.BP_MONITOR,),
+    "ecg": (EquipmentKind.ECG,),
+    "pk_processing": (EquipmentKind.CENTRIFUGE,),
+    "plasma_storage": (EquipmentKind.CENTRIFUGE, EquipmentKind.FREEZER),
+    "ip_refrigerated": (EquipmentKind.REFRIGERATOR,),
+    "body_weight": (EquipmentKind.SCALE,),
+}
+OPTIONAL_PROCEDURES = {
+    EquipmentKind.ECG: "ecg",
+    EquipmentKind.CENTRIFUGE: "pk_processing",
+    EquipmentKind.FREEZER: "plasma_storage",
+    EquipmentKind.REFRIGERATOR: "ip_refrigerated",
+    EquipmentKind.SCALE: "body_weight",
+}
 GCP_PROVIDERS = [
     ("CITI Program", "Good Clinical Practice (ICH E6) - Basic", True),
     ("CITI Program", "GCP Refresher Course", True),
     ("NIDA Clinical Trials Network", "Good Clinical Practice", False),
     ("ACRP", "Introduction to ICH GCP E6(R3)", False),
 ]
+CLIA_STATE_CODES = {
+    s: i
+    for i, s in enumerate(
+        "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND "
+        "OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(),
+        start=1,
+    )
+}
 GCP_YEARS = 3
 TRAINING_YEARS = 3
 AREA_CODES = {
@@ -170,11 +193,19 @@ class Person(BaseModel):
     def is_investigator(self) -> bool:
         return self.role in (Role.PRINCIPAL_INVESTIGATOR, Role.SUB_INVESTIGATOR)
 
+    @property
+    def initials(self) -> str:
+        return f"{self.first[0]}{self.last[0]}".upper()
+
+    def delegated_on(self, day: date) -> bool:
+        return self.delegation_start <= day and (self.delegation_end is None or day <= self.delegation_end)
+
 
 class Lab(BaseModel):
     name: str
     address: Address
     clia_number: str
+    clia_type: str = "compliance"
     clia_effective: date
     clia_expires: date
     cap_number: str | None
@@ -234,6 +265,12 @@ class World(BaseModel):
     people: list[Person]
     labs: list[Lab]
     assets: list[Asset]
+    protocol_tests: dict[str, list[str]] = Field(
+        description="Tests the protocol requires for eligibility and safety, by lab role: local and central"
+    )
+    procedures: list[str] = Field(description="Protocol procedures; each implies the equipment in PROCEDURE_EQUIPMENT")
+    correspondence: dict[str, date] = Field(description="Dates of the sponsor and IRB letters filed as correspondence")
+    sponsor_contacts: dict[str, str] = Field(description="Sponsor staff named in correspondence, by role")
     date_style: str
     planned_enrollment: int
     study_phone: str
@@ -254,12 +291,20 @@ class World(BaseModel):
     def investigators(self) -> list[Person]:
         return [p for p in self.people if p.is_investigator]
 
+    def on_duty(self, day: date, roles: tuple[Role, ...]) -> list[Person]:
+        """People who may initial a record on `day`: delegated that day and in one of `roles`."""
+        return [p for p in self.people if p.role in roles and p.delegated_on(day)]
+
     def person(self, role: Role, index: int = 0) -> Person:
         return [p for p in self.people if p.role == role][index]
 
     @property
     def required_equipment(self) -> list[EquipmentKind]:
         return sorted({a.kind for a in self.assets})
+
+    @property
+    def implied_equipment(self) -> list[EquipmentKind]:
+        return sorted({kind for procedure in self.procedures for kind in PROCEDURE_EQUIPMENT[procedure]})
 
     @property
     def current_protocol(self) -> tuple[str, date]:
@@ -347,9 +392,10 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
     local_lab = Lab(
         name=f"{city} {rng.choice(['Medical Center', 'University Hospital', 'Regional'])} Clinical Laboratory",
         address=Address(line=f"{rng.randint(100, 1999)} {fake.street_name()}", city=city, state=state, zip=zip_code),
-        clia_number=f"{rng.randint(10, 52):02d}D{rng.randint(1000000, 9999999)}",
+        clia_number=f"{(rng.randint(10, 52), CLIA_STATE_CODES[state])[1]:02d}D{rng.randint(1000000, 9999999)}",
         clia_effective=(local_effective := as_of - timedelta(days=rng.randint(100, 500))),
         clia_expires=local_effective + timedelta(days=729),
+        clia_type="accreditation",
         cap_number=str(rng.randint(1000000, 9999999)),
         cap_effective=local_effective + timedelta(days=30),
         normals_effective=local_effective + timedelta(days=60),
@@ -371,7 +417,9 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
     central_lab = Lab(
         name=central_name,
         address=central_address,
-        clia_number=f"{rng.randint(10, 52):02d}D{rng.randint(1000000, 9999999)}",
+        clia_number=(
+            f"{(rng.randint(10, 52), CLIA_STATE_CODES[central_address.state])[1]:02d}D{rng.randint(1000000, 9999999)}"
+        ),
         clia_effective=(central_effective := as_of - timedelta(days=rng.randint(100, 500))),
         clia_expires=central_effective + timedelta(days=729),
         cap_number=None,
@@ -402,6 +450,43 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
                 next_due=calibrated + timedelta(days=365),
             )
         )
+    procedures = ["vital_signs", *(OPTIONAL_PROCEDURES[kind] for kind in kinds)]
+    implied = {kind for procedure in procedures for kind in PROCEDURE_EQUIPMENT[procedure]}
+    closure = random.Random(f"{seed}:implied-equipment")
+    for kind in sorted(implied - set(kinds)):
+        description, prefix = EQUIPMENT_DESCRIPTIONS[kind]
+        assets.append(
+            Asset(
+                asset_id=f"{prefix}-{closure.randint(100, 999)}",
+                kind=kind,
+                description=description,
+                serial=f"SN{closure.randint(10000000, 99999999)}",
+                calibrated=(calibrated := as_of - timedelta(days=closure.randint(20, 180))),
+                next_due=calibrated + timedelta(days=365),
+            )
+        )
+    picker = random.Random(f"{seed}:protocol-tests")
+    central_tests = picker.sample(central_lab.analytes[:3], k=picker.randint(1, 3))
+    if "pk_processing" in procedures or "plasma_storage" in procedures:
+        central_tests.append("PK plasma concentration")
+    local_tests = picker.sample(local_lab.analytes, k=8)
+    protocol_tests = {
+        "local": [a for a in local_lab.analytes if a in local_tests],
+        "central": [a for a in central_lab.analytes if a in central_tests],
+    }
+    letters = random.Random(f"{seed}:correspondence")
+    correspondence = {
+        "cda_signed": (cda := siv - timedelta(days=letters.randint(60, 120))),
+        "welcome_letter": cda + timedelta(days=letters.randint(14, 30)),
+        "siv_confirmation": siv - timedelta(days=letters.randint(14, 30)),
+        "ip_notice": as_of - timedelta(days=letters.randint(0, 4)),
+    }
+    staff = Faker("en_US")
+    staff.seed_instance(seed + 10_000)
+    sponsor_contacts = {
+        "clinical_operations_manager": f"{staff.first_name()} {staff.last_name()}",
+        "clinical_research_associate": f"{staff.first_name()} {staff.last_name()}",
+    }
     protocol_versions = [("1.0", v1), ("2.0", v2)]
     consent_versions = [("1.0", v1 + timedelta(days=10)), ("2.0", v2 + timedelta(days=7))]
 
@@ -448,6 +533,10 @@ def generate(seed: int, *, under_ind: bool = True, as_of: date | None = None) ->
         people=[person(role) for role in roles],
         labs=[local_lab, central_lab],
         assets=assets,
+        procedures=procedures,
+        protocol_tests=protocol_tests,
+        correspondence=correspondence,
+        sponsor_contacts=sponsor_contacts,
         date_style=rng.choice(["iso", "us", "long", "dmy"]),
         planned_enrollment=random.Random(f"{seed}:enrollment").choice([180, 240, 300, 360]),
         study_phone=f"({AREA_CODES[city]}) 555-{random.Random(f'{seed}:phone').randint(1000, 9999)}",

@@ -11,12 +11,17 @@ class AuditContext(BaseModel):
     warning_days: int = 90
     cv_max_age_months: int | None = 24
     gcp_validity_months: int | None = 36
+    authorization_grace_days: int = 30
 
     @model_validator(mode="after")
     def _activation_not_before_audit(self) -> AuditContext:
         if self.activation_date < self.as_of:
             raise ValueError("activation_date must be on or after as_of")
         return self
+
+    def authorization_pending(self, start: date | None) -> bool:
+        """An entry started within the grace window still waits for initials; an older one was neglected."""
+        return start is not None and 0 <= (self.as_of - start).days <= self.authorization_grace_days
 
     def lapse(
         self,

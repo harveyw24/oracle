@@ -1,5 +1,6 @@
 """Derive the clean set of binder documents (as ground-truth facts) from a world."""
 
+import random
 from datetime import timedelta
 
 from oracle.documents import (
@@ -35,17 +36,29 @@ from oracle.synth.layouts import LAYOUTS, slug
 from oracle.synth.world import ROLE_CREDENTIAL, World
 
 DEGREES = {"MD": ["MD"], "CCRC": ["BS"], "RN": ["BSN", "RN"], "PharmD": ["PharmD"], "MLS(ASCP)": ["BS", "MLS(ASCP)"]}
-DISTRACTORS = [
-    "SIV_Agenda",
-    "SIV_Report",
-    "Sponsor_Welcome_Letter",
-    "IRB_Registration_and_Roster",
-    "Monitoring_Visit_Schedule",
-    "Note_to_File_-_Electronic_Records",
-    "IP_Shipment_Notice",
-    "Screening_and_Enrollment_Log",
-    "Protocol_Deviation_Log",
-]
+NOISE: dict[str, list[str]] = {
+    "SIV Agenda": ["SIV_Agenda", "Site_Initiation_Visit_Agenda", "Agenda_SIV"],
+    "SIV Report": ["SIV_Report", "Site_Initiation_Visit_Report", "SIV_Monitoring_Report"],
+    "Sponsor Welcome Letter": ["Sponsor_Welcome_Letter", "Welcome_Letter", "Study_Welcome_Letter"],
+    "IRB Registration and Roster": ["IRB_Registration_and_Roster", "IRB_Roster", "IRB_Membership_Roster"],
+    "Monitoring Visit Schedule": ["Monitoring_Visit_Schedule", "Monitoring_Plan_Summary"],
+    "Note to File - Electronic Records": ["Note_to_File_-_Electronic_Records", "NTF_Electronic_Binder"],
+    "IP Shipment Notice": ["IP_Shipment_Notice", "Drug_Shipment_Notice"],
+    "Screening and Enrollment Log": ["Screening_and_Enrollment_Log", "Screening_Log"],
+    "Protocol Deviation Log": ["Protocol_Deviation_Log", "Deviation_Log"],
+    "Site Contact List": ["Site_Contact_List", "Study_Team_Contacts"],
+    "Confidentiality Agreement": ["Confidentiality_Agreement", "CDA_Signed"],
+    "SIV Confirmation Letter": ["SIV_Confirmation_Letter", "Visit_Confirmation"],
+}
+CORE_NOISE = ["SIV Report", "IRB Registration and Roster", "Sponsor Welcome Letter"]
+
+
+def noise_documents(w: World) -> list[tuple[str, str]]:
+    """Which correspondence a sponsor's start-up kit puts in this binder, and what each file is called."""
+    pick = random.Random(f"{w.seed}:noise")
+    optional = [name for name in NOISE if name not in CORE_NOISE]
+    chosen = CORE_NOISE + pick.sample(optional, k=pick.randint(3, 6))
+    return [(name, pick.choice(NOISE[name])) for name in NOISE if name in chosen]
 
 
 def signed(name: str, day) -> Signature:
@@ -114,6 +127,8 @@ def build(world: World, layout: str) -> list[Document]:
                 ind_number=w.ind_number,
                 phase=w.phase,
                 central_laboratory=w.labs[1].name,
+                local_lab_tests=w.protocol_tests["local"],
+                central_lab_tests=w.protocol_tests["central"],
                 required_equipment=w.required_equipment,
             ),
             protocol=w.protocol_number,
@@ -254,6 +269,7 @@ def build(world: World, layout: str) -> list[Document]:
             LabCertificate(
                 laboratory=site,
                 certifier="CLIA",
+                certificate_type=lab.clia_type,
                 certificate_number=lab.clia_number,
                 effective_date=lab.clia_effective,
                 expiration_date=lab.clia_expires,
@@ -287,7 +303,10 @@ def build(world: World, layout: str) -> list[Document]:
     add(
         "inventory",
         EquipmentInventory(
-            items=[InventoryItem(asset_id=a.asset_id, kind=a.kind, description=a.description) for a in w.assets]
+            items=[
+                InventoryItem(asset_id=a.asset_id, kind=a.kind, description=a.description, serial_number=a.serial)
+                for a in w.assets
+            ]
         ),
     )
     for a in w.assets:
@@ -304,6 +323,9 @@ def build(world: World, layout: str) -> list[Document]:
             asset=a.asset_id,
         )
     logs = {EquipmentKind.REFRIGERATOR: "Temperature_Log", EquipmentKind.FREEZER: "Freezer_Temperature_Log"}
-    for name in DISTRACTORS + [logs[a.kind] for a in w.assets if a.kind in logs]:
-        add("other", Other(description=name.replace("_", " ").replace(" - ", " - ")), name=name)
+    for description, name in noise_documents(w):
+        add("other", Other(description=description), name=name)
+    for kind in sorted(logs.keys() & {a.kind for a in w.assets}):
+        name = logs[kind]
+        add("other", Other(description=name.replace("_", " ")), name=name)
     return docs

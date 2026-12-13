@@ -175,7 +175,7 @@ class TaskCode(str, Enum):
     """
     J = "J"
     """
-    Vital signs, weight and ECG
+    Vital signs and bedside measurements
     """
     K = "K"
     """

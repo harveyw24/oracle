@@ -241,7 +241,7 @@ REQUIREMENTS: tuple[Entry, ...] = (
         DELEGATED,
         "The PI authorized the delegation entry",
         ("Delegation log",),
-        checks=("delegation.pi_authorization_missing",),
+        checks=("delegation.pi_authorization_missing", "delegation.pi_authorization_pending"),
         fm=(12,),
     ),
     Entry(
@@ -570,6 +570,24 @@ REQUIREMENTS: tuple[Entry, ...] = (
         "Normal ranges are on file for each lab",
         ("Normal ranges",),
         checks=("lab.normal_ranges_missing",),
+        fm=(17,),
+    ),
+    Entry(
+        "lab.normal_ranges_incomplete",
+        "Labs",
+        "Lab",
+        "Each lab's ranges cover the protocol tests it runs",
+        ("Protocol", "Normal ranges"),
+        checks=("lab.normal_ranges_incomplete",),
+        fm=(17,),
+    ),
+    Entry(
+        "lab.certificate_type_insufficient",
+        "Labs",
+        "Lab",
+        "A lab on a Certificate of Waiver runs only waived tests",
+        ("Protocol", "Lab certificate", "Normal ranges"),
+        checks=("lab.certificate_type_insufficient",),
         fm=(17,),
     ),
     Entry(

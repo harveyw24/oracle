@@ -36,6 +36,7 @@ role = Var("role")
 tasks = Var("tasks")
 form_path = Var("form_path")
 approved = Var("approved")
+tests = Var("tests")
 
 study = match("study")
 investigator = match("investigator", subject=subject, name=name)
@@ -271,9 +272,16 @@ RULES = (
     Rule(
         "delegation.pi_authorization_missing",
         subject,
-        (match("delegate", subject=subject, name=name, authorized=False, path=path),),
+        (match("delegate", subject=subject, name=name, authorized=False, pending=False, path=path),),
         (path,),
         message="Delegation of {name} has no PI authorization",
+    ),
+    Rule(
+        "delegation.pi_authorization_pending",
+        subject,
+        (match("delegate", subject=subject, name=name, authorized=False, pending=True, path=path),),
+        (path,),
+        message="Delegation of {name} has no PI authorization yet",
     ),
     Rule(
         "training.gcp_missing",
@@ -406,6 +414,20 @@ RULES = (
         (listed_lab, absent(match("lab_normal_ranges", lab=lab))),
         (path,),
         message="No normal ranges for {name}",
+    ),
+    Rule(
+        "lab.normal_ranges_incomplete",
+        subject,
+        (match("lab_ranges_gap", subject=subject, name=name, tests=tests, path=path),),
+        (path,),
+        message="Ranges for {name} omit protocol test(s) {tests}",
+    ),
+    Rule(
+        "lab.certificate_type_insufficient",
+        subject,
+        (match("lab_waiver_gap", subject=subject, name=name, tests=tests, path=path),),
+        (path,),
+        message="{name} holds a Certificate of Waiver but runs nonwaived test(s) {tests}",
     ),
     *lapse(
         "lab_certificate",

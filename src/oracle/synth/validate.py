@@ -12,20 +12,23 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from oracle.binder import same_version
+from oracle.binder import person_key, same_version
 from oracle.documents import (
     INVESTIGATOR_TASKS,
     ConsentForm,
+    DelegationLog,
     Document,
+    EquipmentKind,
     IrbDetermination,
     IrbLetter,
     Other,
     Protocol,
+    ProtocolSignaturePage,
     Role,
     TrainingLog,
 )
 from oracle.extract import read_pdf
-from oracle.synth.world import GCP_YEARS, World
+from oracle.synth.world import CLIA_STATE_CODES, GCP_YEARS, World
 
 CLEAN_MARGIN = timedelta(days=90)
 
@@ -86,6 +89,12 @@ def violations(documents: list[Document], as_of: date) -> list[str]:
         issue = next((d for (k, v), d in issued.items() if k == kind and same_version(v, version)), None)
         return issue if issue and day and day < issue else None
 
+    ended = {
+        person_key(e.name or ""): e.end_date
+        for log in _facts(documents, DelegationLog)
+        for e in log.entries
+        if e.end_date
+    }
     for doc in documents:
         f = doc.facts
         if isinstance(f, IrbLetter) and f.determination == IrbDetermination.APPROVED:
@@ -113,6 +122,11 @@ def violations(documents: list[Document], as_of: date) -> list[str]:
                         f"{doc.path}: {row.name} trained on protocol {row.protocol_version} "
                         f"on {row.training_date}, before it was issued {issue}"
                     )
+                if (end := ended.get(person_key(row.name or ""))) and row.training_date and row.training_date > end:
+                    found.append(f"{doc.path}: {row.name} trained on {row.training_date}, after leaving on {end}")
+        if isinstance(f, ProtocolSignaturePage) and f.signature and f.signature.signed_date:
+            if issue := before_issue("protocol", f.protocol_version, f.signature.signed_date):
+                found.append(f"{doc.path}: signed {f.signature.signed_date}, before protocol {issue} was issued")
     return found
 
 
@@ -163,8 +177,29 @@ def clean_world_violations(w: World) -> list[str]:
     for lab in w.labs:
         need(lab.clia_effective <= w.as_of and lab.clia_expires > horizon, f"{lab.name} CLIA validity")
     need(len({lab.clia_number for lab in w.labs}) == len(w.labs), "two labs share a CLIA number")
+    for lab in w.labs:
+        need(
+            lab.clia_number[:2] == f"{CLIA_STATE_CODES[lab.address.state]:02d}",
+            f"{lab.name} CLIA number does not carry its state code",
+        )
     for a in w.assets:
         need(a.calibrated <= w.as_of and a.next_due > horizon, f"{a.asset_id} calibration validity")
+    need(
+        not any("J" in p.tasks for p in w.people) or EquipmentKind.BP_MONITOR in w.required_equipment,
+        "vital signs are delegated but the site holds no blood pressure monitor",
+    )
+    mail = w.correspondence
+    need(
+        mail["cda_signed"] < mail["welcome_letter"] < w.siv_date and mail["siv_confirmation"] < w.siv_date,
+        "sponsor correspondence is out of order",
+    )
+    need(mail["ip_notice"] <= w.as_of, "shipment notice is dated after the audit")
+    need(w.required_equipment == w.implied_equipment, "assets differ from the equipment the procedures imply")
+    need(len({a.asset_id for a in w.assets}) == len(w.assets), "two assets share an id")
+    need(len({a.serial for a in w.assets}) == len(w.assets), "two assets share a serial number")
+    local_tests = set(w.protocol_tests["local"]), set(w.protocol_tests["central"])
+    for lab, tests in zip(w.labs, local_tests, strict=True):
+        need(tests <= set(lab.analytes), f"{lab.name} ranges omit {sorted(tests - set(lab.analytes))}")
     return found
 
 
@@ -215,4 +250,50 @@ def provenance_violations(binder: Path, documents: list[Document], world: World)
         found += [
             f"{doc.path}: identifier {i} comes from no fact" for i in PRINTED_IDS.findall(text) if i not in strings
         ]
+    return found
+
+
+def log_violations(binder: Path, documents: list[Document], world: World) -> list[str]:
+    """Every initialled log row must be signed by someone delegated on the row's date."""
+    found = []
+    for doc in documents:
+        if not (isinstance(doc.facts, Other) and "Log" in (doc.facts.description or "")):
+            continue
+        lines = read_pdf(binder / doc.path).splitlines()
+        for i, line in enumerate(lines):
+            for pattern, fmt in PRINTED_DATES.items():
+                if re.fullmatch(pattern, line.strip()) and i + 5 < len(lines) and lines[i + 5].strip().isupper():
+                    day, mark = datetime.strptime(line.strip(), fmt).date(), lines[i + 5].strip()
+                    if mark not in {p.initials for p in world.people if p.delegated_on(day)}:
+                        found.append(f"{doc.path}: {day} initialled {mark}, who was not delegated that day")
+    return found
+
+
+EQUIPMENT_PHRASES = {
+    EquipmentKind.BP_MONITOR: "automated monitor",
+    EquipmentKind.ECG: "12-lead ecg",
+    EquipmentKind.CENTRIFUGE: "centrifuge",
+    EquipmentKind.FREEZER: "ultra-low freezer",
+    EquipmentKind.REFRIGERATOR: "pharmacy refrigerator",
+    EquipmentKind.SCALE: "calibrated scale",
+}
+
+
+def equipment_violations(binder: Path, documents: list[Document], world: World) -> list[str]:
+    """The protocol prints a procedure for exactly the equipment the site holds (W-01).
+
+    An unprinted requirement is invisible to an auditor, and a printed procedure with no asset is a true
+    finding the labels do not carry.
+    """
+    found = []
+    held = set(world.required_equipment)
+    for doc in documents:
+        if not isinstance(doc.facts, Protocol):
+            continue
+        text = " ".join(read_pdf(binder / doc.path).lower().split())
+        for kind, phrase in EQUIPMENT_PHRASES.items():
+            if (phrase in text) != (kind in held):
+                found.append(f"{doc.path}: protocol {'prints' if phrase in text else 'omits'} {kind} procedures")
+        for kind in held - set(doc.facts.required_equipment):
+            found.append(f"{doc.path}: required_equipment omits {kind}")
     return found
