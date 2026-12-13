@@ -4,10 +4,12 @@ Runs on retired binders are archived, not deleted. Several runs of one arm avera
 has one number per metric.
 """
 
+import json
 from hashlib import sha256
 from pathlib import Path
 
-from oracle.agents import AGENTS, PRODUCTION
+from oracle.agents import AGENTS, PRODUCTION, parse_spec
+from oracle.calibrate import EXTRACTION_COSTS
 from oracle.llm import codex_usd
 from oracle.synth import freeze
 from oracle.synth.dataset import binder_dirs, load_truth
@@ -54,11 +56,21 @@ def arm_key(model: str, identity: dict) -> tuple[str, str, str]:
     return model.split("@")[0], f"{model_name(model)} ({harness})", harness
 
 
-def session_totals(arm: Path, model: str, binders: list[str]) -> tuple[float | None, float | None]:
+def session_totals(arm: Path, model: str, binders: list[str], split: str) -> tuple[float | None, float | None]:
+    """Agent cost counts a full extraction even when the session read it from the cache."""
     usd, seconds = 0.0, 0.0
+    parsed = parse_spec(model)
+    backend = parsed[1].partition("@")[0] if parsed else None
     for binder in binders:
         session = read_object(arm, f"{binder}.session.json")
         cost = session.get("cost_usd")
+        if backend and cost is not None:
+            full = session.get("extraction_full_usd")
+            if full is None:
+                record = EXTRACTION_COSTS / f"{split}-{binder}-{backend.replace(':', '_')}.json"
+                full = json.loads(record.read_text())["usd"] if record.exists() else None
+            if full is not None:
+                cost = cost - (session.get("tool_cost_usd") or 0.0) + full
         if cost is None and model.startswith("codex:"):
             cost = codex_usd(model, session.get("usage"))
         if cost is None:
@@ -82,7 +94,7 @@ def run_points(path: Path, split: str, current: set[str], size: int) -> list[dic
         identity = arm_identity(model, manifest)
         if identity["kind"] == "plugin":
             continue
-        usd, seconds = session_totals(arm, model, binders)
+        usd, seconds = session_totals(arm, model, binders, split)
         key, label, harness = arm_key(model, identity)
         found, expected, false_positives = head.get("found"), head.get("expected"), head.get("false_positives") or 0
         points.append(

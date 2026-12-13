@@ -299,6 +299,7 @@ def outside_workspace(commands: list[dict]) -> list[str]:
 
 
 EXTRACTION_CACHE = Path(".cache/extract")
+EXTRACTION_COSTS = Path(".cache/extract-cost")
 JUDGED_FIELDS = ("title", "severity", "documents", "check")
 
 
@@ -323,7 +324,23 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
     )
     if session["error"] and not session["findings"]:
         raise RuntimeError(f"{model} {binder_dir.name}: {session['error']}")
-    return {"binder": binder_dir.name, "model": model, "input_mode": "agent_tools", **session}
+    return {
+        "binder": binder_dir.name,
+        "model": model,
+        "input_mode": "agent_tools",
+        **session,
+        "extraction_full_usd": extraction_full_cost(binder_dir, backend, session.get("tool_cost_usd") or 0.0),
+    }
+
+
+def extraction_full_cost(binder_dir: Path, backend: str, paid: float) -> float | None:
+    """What extracting this binder costs without the cache. A session that hit the cache paid nothing, so cost per
+    binder would flatter every arm after the first; the first uncached extraction records the price for the rest."""
+    record = EXTRACTION_COSTS / f"{binder_dir.parent.name}-{binder_dir.name}-{backend.replace(':', '_')}.json"
+    if paid > 0 and not record.exists():
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(json.dumps({"usd": paid}))
+    return json.loads(record.read_text())["usd"] if record.exists() else None
 
 
 def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX_SESSION_USD) -> dict:
