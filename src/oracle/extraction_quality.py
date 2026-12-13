@@ -22,7 +22,7 @@ from oracle import ocr
 from oracle.binder import person_key, protocol_key, same_site_name
 from oracle.context import AuditContext
 from oracle.documents import Document
-from oracle.extract import VARIANTS, Cached, extract_document, read_pdf, rejoin_wrapped_dates
+from oracle.extract import VARIANTS, Cached, extract_binder, extract_document, read_pdf, rejoin_wrapped_dates
 from oracle.graph.profiles import ProfileId
 from oracle.graph.workflow import verify_binder
 from oracle.harness import NoCalls
@@ -214,7 +214,22 @@ def prepare_copy(binder: Path, target: Path, cache: Path) -> Path:
     return root
 
 
-def extract_paths(llm, root: Path, variant: str, workers: int) -> tuple[dict[str, Document], dict[str, str], list[str]]:
+def extract_paths(
+    llm, root: Path, variant: str, workers: int
+) -> tuple[dict[str, Document], dict[str, str], list[str], dict]:
+    """The harness's own extraction path. A cache-only run that meets an uncached call reads document by document so
+    the misses can be listed."""
+    try:
+        extraction = extract_binder(llm, root, workers=workers, variant=variant)
+    except RuntimeError as error:
+        if "not cached" not in str(error):
+            raise
+        return (*extract_each(llm, root, variant, workers), {})
+    documents = {d.path: d for d in extraction.documents}
+    return documents, dict(extraction.errors), [], dict(extraction.notes)
+
+
+def extract_each(llm, root: Path, variant: str, workers: int) -> tuple[dict[str, Document], dict[str, str], list[str]]:
     chosen = VARIANTS[variant]
     documents: dict[str, Document] = {}
     errors: dict[str, str] = {}
@@ -245,6 +260,41 @@ def extract_paths(llm, root: Path, variant: str, workers: int) -> tuple[dict[str
             if error:
                 errors[rel] = error
     return documents, errors, misses
+
+
+def note_path(field_path: str) -> str:
+    return re.sub(r"\.\d+(?=\.|$)", "[]", field_path)
+
+
+def overlaps(a: str, b: str) -> bool:
+    return a == b or a.startswith(f"{b}.") or b.startswith(f"{a}.") or a.startswith(f"{b}[]") or b.startswith(f"{a}[]")
+
+
+class NoteTally:
+    """Whether the extractor's notes point at the values it actually got wrong or missed."""
+
+    def __init__(self) -> None:
+        self.counts: Counter = Counter()
+        self.kinds: Counter = Counter()
+
+    def add(self, notes: list, errors: set[str], documents_read: int = 1) -> None:
+        paths = [note_path(n.field) for n in notes]
+        self.counts["documents"] += documents_read
+        self.counts["documents_with_notes"] += bool(notes)
+        self.counts["notes"] += len(notes)
+        self.counts["notes_on_errors"] += sum(any(overlaps(p, e) for e in errors) for p in paths)
+        self.counts["errors"] += len(errors)
+        self.counts["errors_noted"] += sum(any(overlaps(p, e) for p in paths) for e in errors)
+        self.kinds.update(n.kind for n in notes)
+
+    def summary(self) -> dict:
+        c = self.counts
+        return {
+            **dict(c),
+            "by_kind": dict(self.kinds),
+            "precision": ratio(c["notes_on_errors"], c["notes"]),
+            "error_recall": ratio(c["errors_noted"], c["errors"]),
+        }
 
 
 class Tally:
@@ -317,12 +367,15 @@ def measure(
     per_binder: dict[str, dict] = {}
     misses: dict[str, list[str]] = {}
     errors: dict[str, dict[str, str]] = {}
+    impacts: dict[str, dict] = {}
+    notes = NoteTally()
     for binder in selected:
         truth = load_truth(binder)
         with tempfile.TemporaryDirectory() as work:
             root = prepare_copy(binder, Path(work), cache)
-            extracted, binder_errors, binder_misses = extract_paths(llm, root, variant, workers)
+            extracted, binder_errors, binder_misses, binder_notes = extract_paths(llm, root, variant, workers)
         misses[binder.name], errors[binder.name] = binder_misses, binder_errors
+        impacts[binder.name] = findings_impact(truth, extracted, binder_misses)
         row: Counter = Counter()
         for doc in truth.documents:
             kind = doc.facts.doc_type.value
@@ -345,7 +398,11 @@ def measure(
             if not same_type:
                 continue
             owners = {**leaves(got.facts), **leaves(doc.facts)}
-            for path, outcomes in compare_documents(doc, got).items():
+            compared = compare_documents(doc, got)
+            if chosen.notes:
+                wrong = {p for p, outs in compared.items() if any(o in ("wrong", "missing") for o, _, _ in outs)}
+                notes.add(binder_notes.get(doc.path, []), wrong)
+            for path, outcomes in compared.items():
                 owner, name, _ = owners[path]
                 key = (kind, path)
                 required[key] = (owner, name) in reads.seen
@@ -366,6 +423,8 @@ def measure(
             "binders": [b.name for b in selected],
             "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "fresh": fresh,
+            "findings_impact": impact_summary(impacts),
+            "notes": notes.summary() if chosen.notes else None,
             "cache_misses": {k: v for k, v in misses.items() if v},
             "extraction_errors": {k: v for k, v in errors.items() if v},
             "cost": {"usd": round(meter.cost_usd, 4), "calls": meter.calls, "seconds": seconds} if meter else None,
@@ -373,6 +432,61 @@ def measure(
     )
     scratch.cleanup()
     return result
+
+
+def finding_keys(documents: list[Document], truth) -> set[tuple[str, str]]:
+    context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
+    profile = ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND
+    return {(f.check, f.subject) for f in verify_binder(documents, context, profile)[0]}
+
+
+def findings_impact(truth, extracted: dict[str, Document], misses: list[str]) -> dict:
+    """Findings each extraction error changes when swapped alone into the truth binder, and all errors together."""
+    baseline = finding_keys(truth.documents, truth)
+    changed = []
+    for index, doc in enumerate(truth.documents):
+        if doc.path in misses:
+            continue
+        got = extracted.get(doc.path)
+        if got is not None and got.facts == doc.facts:
+            continue
+        swapped = [*truth.documents[:index], *([got] if got else []), *truth.documents[index + 1 :]]
+        keys = finding_keys(swapped, truth)
+        added, removed = sorted(keys - baseline), sorted(baseline - keys)
+        if added or removed:
+            changed.append(
+                {
+                    "path": doc.path,
+                    "truth_type": doc.facts.doc_type.value,
+                    "extracted_type": got.facts.doc_type.value if got else "(error)",
+                    "cause": "classification" if got and got.facts.doc_type != doc.facts.doc_type else "fields",
+                    "added": [list(k) for k in added],
+                    "removed": [list(k) for k in removed],
+                }
+            )
+    whole = [d if d.path in misses else extracted.get(d.path) for d in truth.documents]
+    keys = finding_keys([d for d in whole if d], truth)
+    return {
+        "documents": changed,
+        "binder_added": [list(k) for k in sorted(keys - baseline)],
+        "binder_removed": [list(k) for k in sorted(baseline - keys)],
+    }
+
+
+def impact_summary(impacts: dict[str, dict]) -> dict:
+    rows = [row for impact in impacts.values() for row in impact["documents"]]
+    by_cause: dict[str, Counter] = defaultdict(Counter)
+    for row in rows:
+        by_cause[row["cause"]]["documents"] += 1
+        by_cause[row["cause"]]["added"] += len(row["added"])
+        by_cause[row["cause"]]["removed"] += len(row["removed"])
+    return {
+        "documents_changing_findings": len(rows),
+        "by_cause": {k: dict(v) for k, v in sorted(by_cause.items())},
+        "binder_added": sum(len(i["binder_added"]) for i in impacts.values()),
+        "binder_removed": sum(len(i["binder_removed"]) for i in impacts.values()),
+        "per_binder": impacts,
+    }
 
 
 def ratio(top: int, bottom: int) -> float | None:

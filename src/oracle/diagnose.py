@@ -50,8 +50,8 @@ def ingestion(binder: Path, model: str, cache: Path, workers: int, variant: str 
     truth = load_truth(binder)
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
     profile = ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND
-    llm = Metered(Cached(connect(model), cache))
-    extracted = extract_binder(llm, binder / "binder", workers=workers, variant=variant)
+    meter = Metered(connect(model))
+    extracted = extract_binder(Cached(meter, cache), binder / "binder", workers=workers, variant=variant)
     diff = diff_traces(
         build_trace(truth.documents, context, profile),
         build_trace(extracted.documents, context, profile, complete=not extracted.errors),
@@ -61,8 +61,8 @@ def ingestion(binder: Path, model: str, cache: Path, workers: int, variant: str 
     return {
         "binder": binder.name,
         "model": model,
-        "calls": llm.calls,
-        "cost_usd": round(llm.cost_usd, 4),
+        "calls": meter.calls,
+        "cost_usd": round(meter.cost_usd, 4),
         "errors": extracted.errors,
         "retyped": diff["documents"]["retyped"],
         "changed_documents": diff["documents"]["changed"],

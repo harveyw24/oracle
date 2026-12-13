@@ -93,3 +93,21 @@ def test_split_tag_names_where_a_type_is_present():
     assert split_tag({"dev": 3, "holdout": 1}) == "both"
     assert split_tag({"dev": 3, "holdout": 0}) == "dev-only"
     assert split_tag({"dev": 0, "holdout": 2}) == "holdout-only"
+
+
+def test_findings_impact_attributes_a_retyped_synopsis_to_classification():
+    from pathlib import Path
+
+    from oracle.documents import Other, Protocol
+    from oracle.extraction_quality import findings_impact
+    from oracle.synth.dataset import load_truth
+
+    truth = load_truth(Path("data/v4/dev/p03"))
+    synopsis = next(d for d in truth.documents if d.path.endswith("Protocol_Synopsis.pdf"))
+    assert isinstance(synopsis.facts, Other)
+    extracted = {d.path: d for d in truth.documents}
+    extracted[synopsis.path] = synopsis.model_copy(update={"facts": Protocol(doc_type="protocol")})
+    impact = findings_impact(truth, extracted, [])
+    assert [(r["path"], r["cause"]) for r in impact["documents"]] == [(synopsis.path, "classification")]
+    assert impact["documents"][0]["removed"] == []
+    assert impact["binder_added"] == impact["documents"][0]["added"]

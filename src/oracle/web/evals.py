@@ -5,11 +5,14 @@ has one number per metric.
 """
 
 import json
+from functools import cache
 from hashlib import sha256
 from pathlib import Path
 
 from oracle.agents import AGENTS, PRODUCTION, parse_spec
 from oracle.calibrate import extraction_record, f_beta, headline, load_adjudications
+from oracle.extract import VARIANTS
+from oracle.extraction_quality import CACHE as EXTRACT_CACHE
 from oracle.llm import codex_usd
 from oracle.synth import freeze
 from oracle.synth.dataset import binder_dirs, load_truth, truth_path
@@ -61,6 +64,22 @@ def arm_key(model: str, identity: dict) -> tuple[str, str, str]:
     return model.split("@")[0], f"{harness} · {model_name(model)}", harness
 
 
+@cache
+def mean_call_usd(namespace: Path) -> float | None:
+    prices = [float(p.read_text()) for p in namespace.glob("*.usd")]
+    return sum(prices) / len(prices) if prices else None
+
+
+def estimated_extraction_usd(session: dict, extraction: str) -> float | None:
+    """Calls cached by a run that recorded no price count at the mean price of the calls in the same cache."""
+    meter = session.get("extraction") or {}
+    if meter.get("full_usd") is None:
+        return None
+    unpriced = meter.get("unpriced_hits") or 0
+    mean = mean_call_usd(EXTRACT_CACHE / VARIANTS[extraction].cache_namespace) if unpriced else 0.0
+    return None if mean is None else meter["full_usd"] + unpriced * mean
+
+
 def binder_totals(arm: Path, model: str, binder: str, split: str) -> tuple[float | None, float]:
     """Agent cost and latency count a full extraction even when the session read it from the cache. With no known
     full price the cost is unknown, since a partly cached session paid only part of it."""
@@ -71,7 +90,12 @@ def binder_totals(arm: Path, model: str, binder: str, split: str) -> tuple[float
     if backend:
         path = extraction_record(split, binder, backend, parsed[0].extraction)
         record = json.loads(path.read_text()) if path.exists() else {}
-        full = session.get("tool_full_usd") or record.get("usd") or session.get("extraction_full_usd")
+        full = (
+            session.get("tool_full_usd")
+            or record.get("usd")
+            or session.get("extraction_full_usd")
+            or estimated_extraction_usd(session, parsed[0].extraction)
+        )
         if cost is not None:
             cost = None if full is None else cost - (session.get("tool_cost_usd") or 0.0) + full
         full_seconds = record.get("seconds") or session.get("extraction_full_seconds")

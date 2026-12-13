@@ -66,6 +66,23 @@ function confusionTable(run) {
     h("tbody", {}, rows.map((r) => h("tr", {}, h("td", {}, typeName(r.truth)), h("td", {}, typeName(r.extracted)), h("td", { class: "right" }, r.count))))));
 }
 
+const findingLabel = ([check, subject]) => `${check} · ${subject.replace(/^[a-z]+:/, "")}`;
+
+function impactTable(run) {
+  const impact = run.findings_impact;
+  if (!impact) return h("p", { class: "muted" }, "This run predates the findings measure. Rerun it to see which errors change findings.");
+  const rows = Object.entries(impact.per_binder).flatMap(([binder, b]) => b.documents.map((r) => ({ binder, ...r })));
+  if (!rows.length) return h("p", { class: "muted" }, "No extraction error changed a finding.");
+  return h("div", { class: "card table-card" }, h("table", { class: "table" },
+    headers(["Document", "Cause", "Truth → extracted", "Findings added", "Findings removed"], 5),
+    h("tbody", {}, rows.map((r) => h("tr", {},
+      h("td", {}, h("a", { href: `#/binders/${r.binder}/doc/${encodeURIComponent(r.path)}`, title: r.path }, `${r.binder} ${r.path.split("/").pop()}`)),
+      h("td", {}, h("span", { class: `badge ${r.cause === "classification" ? "badge-warn" : "badge-bad"}` }, r.cause)),
+      h("td", {}, `${typeName(r.truth_type)} → ${typeName(r.extracted_type)}`),
+      h("td", {}, r.added.map((k) => h("div", { class: "mono small" }, findingLabel(k)))),
+      h("td", {}, r.removed.map((k) => h("div", { class: "mono small" }, findingLabel(k)))))))));
+}
+
 function runSummary(run) {
   const misses = Object.values(run.cache_misses).reduce((n, paths) => n + paths.length, 0);
   const errors = Object.values(run.extraction_errors).reduce((n, paths) => n + Object.keys(paths).length, 0);
@@ -82,8 +99,12 @@ function runView(run) {
     h("div", { class: "xq-stats" },
       xStat("Documents compared", o.docs), xStat("Classification accuracy", xPct(o.classification_accuracy)),
       xStat("Field accuracy", xPct(o.field_accuracy), "of values present in truth"),
-      xStat("Null on required", o.null_on_required, "values a check reads that came back empty")),
+      xStat("Null on required", o.null_on_required, "values a check reads that came back empty"),
+      run.findings_impact ? xStat("Findings changed", `+${run.findings_impact.binder_added} −${run.findings_impact.binder_removed}`, "check results that differ from truth documents") : null),
     h("div", { class: "card card-pad" }, runSummary(run)),
+    h("h2", { class: "ev-section" }, "Errors that change findings"),
+    h("p", { class: "muted small ev-section-note" }, "Each document read wrongly, swapped alone into the truth binder, with the check results it adds or removes."),
+    impactTable(run),
     h("h2", { class: "ev-section" }, "Classification"),
     h("p", { class: "muted small ev-section-note" }, "Largest disagreements between the truth type and the type the model gave. Retyped documents are left out of the field tables."),
     confusionTable(run),
