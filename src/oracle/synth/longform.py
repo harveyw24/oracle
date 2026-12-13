@@ -101,7 +101,8 @@ VISITS = ["Screening", "Day 1", "Wk 2", "Wk 4", "Wk 8", "Wk 12", "Wk 16", "Wk 24
 
 SPECIFICS = re.compile(
     r"\b\d+\s*:\s*\d+\b|interactive (voice|web)|\bIVRS\b|\bIWRS\b|\bweeks? \d+|\d+[ -]weeks?|\bday \d+|\d+ hours"
-    r"|\bserum\b|\burine\b|\bhcg\b|\b(?:\w+|\d+)[- ](?:months?|weeks?|days?|years?)\b|\b\d+ ?%"
+    r"|blood pressure|\bmmhg\b|systolic|diastolic|hypertens|\bserum\b|\burine\b|\bhcg\b"
+    r"|\b(?:\w+|\d+)[- ](?:months?|weeks?|days?|years?)\b|\b\d+ ?%"
     r"|primary (endpoint|analysis|efficacy)"
     r"|\boral(ly)?\b|by mouth|tablet|capsule|intravenous|\binfus|inject|\bvein\b|subcutaneous",
     re.IGNORECASE,
@@ -120,8 +121,8 @@ def section(r: Renderer, number: str, title: str, name: str, fallback: str) -> l
     return [para(f"{number} {title}", H2), *(para(p) for p in corpus(r, name, fallback))]
 
 
-def numbered(r: Renderer, name: str, fallback: str) -> list:
-    return [para(f"{i}. {item}") for i, item in enumerate(corpus(r, name, fallback), 1)]
+def numbered(r: Renderer, name: str, fallback: str, *extra: str) -> list:
+    return [para(f"{i}. {item}") for i, item in enumerate([*corpus(r, name, fallback), *extra], 1)]
 
 
 def fake(r: Renderer) -> Faker:
@@ -160,8 +161,7 @@ def protocol(r: Renderer, f: Protocol) -> list:
                 ["Section", "Change", "Rationale"],
                 [
                     ["Throughout", "Corrected typographical and formatting errors", "Administrative"],
-                    ["5", "Clarified the wording of eligibility criteria", "Investigator feedback"],
-                    ["10", "Clarified adverse event follow-up language", "Sponsor safety review"],
+                    ["13", "Added the principal investigator's oversight of sub-investigators", "Sponsor request"],
                 ],
             ),
             PageBreak(),
@@ -217,7 +217,12 @@ def protocol(r: Renderer, f: Protocol) -> list:
         para("5.1 Inclusion Criteria", H2),
         *numbered(r, "inclusion", "Adults aged 18 years or older."),
         para("5.2 Exclusion Criteria", H2),
-        *numbered(r, "exclusion", "Any condition that would interfere with participation."),
+        *numbered(
+            r,
+            "exclusion",
+            "Any condition that would interfere with participation.",
+            "Blood pressure of 160/100 mmHg or higher on both screening readings.",
+        ),
         *section(r, "6", "Study Treatment", "treatment", f"{w.product} is supplied as tablets."),
         *section(r, "7", "Concomitant Therapy", "prohibited", "Prohibited medications are listed in the manual."),
         para("8 Study Procedures", H2),
@@ -250,6 +255,16 @@ def protocol(r: Renderer, f: Protocol) -> list:
             "The protocol, informed consent form and any amendments are reviewed and approved by the IRB before "
             "implementation. Continuing review occurs at least annually. No participant is enrolled until written "
             "IRB approval of the current protocol and consent form is on file. " + regulatory
+        ),
+        *(
+            [
+                para(
+                    "The principal investigator oversees the sub-investigators and confirms that each one has "
+                    "read the current protocol before performing study tasks."
+                )
+            ]
+            if major > 1
+            else []
         ),
         para(
             "Each person performing study tasks is trained on the current protocol before performing those tasks, "

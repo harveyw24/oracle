@@ -767,7 +767,7 @@ def unlisted_staff_documents(b: Bench, _: str) -> None:
     first, last = fake.first_name(), fake.last_name()
     signed = b.all(CurriculumVitae)[0].facts.signature.model_copy(update={"signer": f"{first} {last}"})
     cv = CurriculumVitae(
-        person_name=f"{first} {last}", degrees=["BS"], current_position="Research Assistant", signature=signed
+        person_name=f"{first} {last}", degrees=["BS"], current_position="Former Research Assistant", signature=signed
     )
     gcp = GcpCertificate(
         person_name=f"{first} {last}",

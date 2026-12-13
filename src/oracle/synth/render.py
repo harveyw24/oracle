@@ -181,7 +181,7 @@ def delegation_log(r: Renderer, f: DelegationLog) -> list:
             r.d(e.start_date),
             r.d(e.end_date) if e.end_date else "",
             e.name.split(",")[0] if e.staff_signed else "",
-            initials(f.principal_investigator) + " " + r.d(e.pi_authorized_on) if e.pi_authorized else "",
+            initials(r.w.pi_on(e.pi_authorized_on).formal) + " " + r.d(e.pi_authorized_on) if e.pi_authorized else "",
         ]
         for e in f.entries
     ]
@@ -212,8 +212,16 @@ def initials(name: str | None) -> str:
 
 
 def training_log(r: Renderer, f: TrainingLog) -> list:
+    def kind(e) -> str:
+        return "SIV" if e.training_date == r.w.siv_date else "site training"
+
     rows = [
-        [e.name or "", f"Protocol v{e.protocol_version} training (SIV)", r.d(e.training_date), e.name or ""]
+        [
+            e.name or "",
+            f"Protocol v{e.protocol_version} training ({kind(e)})",
+            r.d(e.training_date),
+            e.name or "",
+        ]
         for e in f.entries
     ]
     return [
