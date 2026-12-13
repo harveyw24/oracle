@@ -418,3 +418,18 @@ Runs: `runs/v3-spot-agent`, `runs/v3-spot-haiku`, `runs/v3-spot-2-agent`, `runs/
 - **Native Haiku found 6 of 7 held-out findings.** It quoted the sponsor task matrix against the delegation log ("Jody C. Cox, CCRC is delegated Task B (determine eligibility), which the sponsor matrix limits to investigators") and did the DARF arithmetic ("the balance still reads 24 (should be 23)"; "shipment SHP-246854 received 24 kits, but the DARF records 12 received"). The held-out types are resolvable from the pages; v4 misses them because it trusts its rule engine.
 - **Generator flaw found and fixed after the first round.** The DARF's second removal said kits were retained as reserve samples "per pharmacy manual", which the manual does not say; Haiku reported it on k14. It is now a second damaged-kit return. Hazmat certificate filenames were also changed to each layout's style after round 2. Both changes came before the freeze; k09 and k14 were judged on the pre-fix files.
 - **Remaining native false positives** include v2-era judgment calls (lab kits in the supply room against the welcome letter's quarantine sentence, sub-investigators without a protocol agreement page, temperature-log weekend gaps) and misreads of scanned GCP certificates.
+
+## Dataset v3 holdout baselines (2026-12-13)
+
+Run `runs/v3-holdout-baselines`, judge Sonnet, 6 holdout binders (m01-m06), 64 expected findings (11 of held-out types).
+
+| Arm | Score (F2) | Weighted recall | Precision | False positives | Severity accuracy | Cost / binder | Latency / binder |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Oracle v4.1 on Haiku 5.5 | 0.88 | 0.85 | 1.00 | 0 | 1.00 | n/a | 45s (cache partly warm) |
+| Native Claude, Haiku 5.5 | 0.652 | 0.92 | 0.47 | 60 | 0.53 | $0.48 | 216s |
+| Native Codex, Terra 6.1 | 0.57 | 0.69 | 0.70 | 12 | 0.58 | $0.13 | 78s |
+
+Terra finished 4 of 6 binders. On m01 and m03 it ran the repo Python to rasterize scans and the isolation guard
+stopped the session; a resume hit the same guard. Native Haiku finds more of the key than v4.1 but reports ten false
+positives a binder, which F2 still punishes. v4.1 misses mostly the held-out types (sponsor task matrix, hazmat
+training). v4.1's extraction cost is not priced: its cache entries predate per-entry pricing.

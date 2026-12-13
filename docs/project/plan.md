@@ -83,16 +83,23 @@ Every requirement in `definitions.py` has a check. These were removed from the o
 - The lab director's CV is on file, and the director on the CLIA or CAP certificate matches the lab. Needs a generated lab director.
 - The normal ranges on file are the lab's current revision. No verified source says how to tell a newer sheet exists.
 
-## Agent v4 is production (2026-12-13)
+## Agent v4.1 is production; dataset v3 is the benchmark (2026-12-13)
 
-v4 (extraction variant v2, reinstate-or-justify, issue cap 20, prompt v4) beat v3 on dev (score 0.985 vs 0.959) and
-holdout (0.988 vs 0.983, 0 FP vs 1, top blocker first 1.0 vs 0.8). Scores are now F2 of precision and severity-weighted
-recall. Dataset v1 is near the ceiling, so the next hill-climb rounds run on dataset v2 (branch dataset-v2), built to
-put native Haiku near 0.5-0.6 and v4 well below 0.9.
+v4.1 (extraction variant v3 with local OCR for image-only PDFs, stricter rejections, prompt v4.1) scored 1.000 on the
+v2 holdout against v4's 0.849, so dataset v2 is saturated. Dataset v3 ([benchmark-v3.md](benchmark-v3.md), `data/v3`,
+dev k01-k18, holdout m01-m06) adds three issue types written generator-side only (sponsor task matrix, IP
+accountability, hazmat training). The v3 holdout baselines (runs/v3-holdout-baselines):
 
-Open for v4.1:
-- A rejection is accepted when its quote is on the cited page even if the quote does not refute the finding
-  (d08 blinding miss). Check that the rejection names the fact the finding rests on.
-- Residual extraction errors: a temperature log typed as equipment calibration (d06, d14); a calibration certificate
-  read as a lab certificate once (d10).
-- Remeasure latency on v2: the v4 runs extracted live while v3 read the cache.
+| Arm | Score (F2) | Weighted recall | Precision | FP / binder | Cost / binder |
+| --- | --- | --- | --- | --- | --- |
+| Oracle v4.1 on Haiku 5.5 | 0.88 | 0.85 | 1.00 | 0.0 | not priced (cache partly warm) |
+| Native Claude, Haiku 5.5 | 0.652 | 0.92 | 0.47 | 10.0 | $0.48 |
+| Native Codex, Terra 6.1 (4 of 6 binders) | 0.57 | 0.69 | 0.70 | 3.0 | $0.13 |
+
+Terra failed m01 and m03: it ran the repo Python to rasterize scans and the binder isolation guard stopped it. The
+extraction cache now prices each entry, so later runs report a full extraction cost; entries written before
+2026-12-13 12:00 carry no price and the dashboard shows their cost as n/a.
+
+Next: v4.2 (a world-model pass on the v3 dev misses, mostly the new issue types). Promote it only if it beats v4.1 on
+the v3 holdout on score, precision, cost and latency.
+
