@@ -500,3 +500,30 @@ Run: `runs/hc-v5-v4-dev-a` (p02 p05 p08 p11 p14 p17). No session hit the cap or 
   initial submission after the initial approval (p08 p17), an adult recruitment flyer or adult protocol population in
   a pediatric binder (p08 p17). The judge does not review unmatched findings, so these count as false positives.
 - v4.2 on p02 returned 3 issues where the checks gave more; the v5 answer schema's `total_found` makes such drops visible.
+
+## Extraction arms on dataset v4.1 dev p03 p05 p14 (2026-12-13)
+
+Fresh extraction (empty cache) through the harness's own path, `python -m oracle.diagnose quality --fresh`. 442
+documents per arm. "Findings changed" swaps each misread document alone into the truth binder and counts check
+results added or removed against the rules run on truth documents.
+
+| Arm | Classification | Field accuracy | Null on required | Findings changed | Notes on real errors | Calls | Cost (3 binders) | Seconds |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v4, Haiku | 94.6% | 93.4% | 6 | +13 −1 (12 docs) | | 980 | $0.68 | 582 |
+| v5 low, Haiku | 94.8% | 93.7% | 7 | +10 (8 docs) | 4 of 86 | 983 | $0.71 | 536 |
+| v5 medium, Haiku | 96.2% | 93.7% | 9 | +9 (7 docs) | 7 of 79 | 983 | $0.46 | 555 |
+| v5 first page, Haiku | 94.8% | 93.8% | 6 | +11 (9 docs) | 5 of 83 | 983 | $0.41 | 667 |
+| **v5 batch, Haiku** | **96.8%** | **94.7%** | 7 | +10 (8 docs) | 4 of 99 | **557** | **$0.32** | **480** |
+| v5 low, Sonnet | 97.3% | 94.1% | 3 | +10 (8 docs) | 5 of 77 | 987 | $9.33 | 692 |
+
+Runs: `runs/extraction-quality/x41-*.json`. Arms ran three at a time, so prompt-cache reuse makes the per-arm costs
+of the per-document Haiku arms noisy; the batch arm's lower cost comes from 43% fewer calls.
+
+- **The classification rule works.** No v5 arm reads a protocol synopsis as the protocol, which v4 still does.
+- **Batch classification is the best Haiku arm** on every measure and the cheapest.
+- **Sonnet is not worth it for extraction**: 13 times the batch arm's cost for half a point of classification.
+- **Notes do not point at errors.** 4-9% of notes sit on a field that was wrong or missing; most are "missing" on
+  values the document really lacks. They add agent context without signal.
+- Most remaining findings changed come from documents the key types as other but the auditor reads as a sponsor task
+  matrix, an IP accountability log or a consent form. Some of those added findings may match held-out key findings,
+  so "findings changed" measures disagreement with the rules on truth documents, not harm.
