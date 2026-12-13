@@ -80,3 +80,16 @@ Every requirement in `definitions.py` has a check. These were removed from the o
 - Delegation log entries are re-signed on the sponsor's cycle. Needs a sponsor policy field.
 - The lab director's CV is on file, and the director on the CLIA or CAP certificate matches the lab. Needs a generated lab director.
 - The normal ranges on file are the lab's current revision. No verified source says how to tell a newer sheet exists.
+
+## Next: agent v4 (from the 2026-12-13 hill-climb; see hc-proposals-2026-12-13.md)
+
+Dev baseline (runs/hc-dev-baseline, Haiku @medium): v3 80/83 found, 22 FP; v3.2 79/83, 20 FP. Every FP is check-backed.
+Accepted for v4, with extraction changes gated by version so v3 stays reproducible:
+- Signature: a printed name with a date in a signature field counts as signed (schema description), plus a normalizer
+  that marks a signature with signer and date as signed. Targets the CTA "not executed" FP (d03, d06, d13, d14, d17).
+- Document types: sharpen the unblinding procedure and delegation log descriptions; a delegation log with no entries
+  counts as no log (d06, d10 blinding FP; d18 missed log).
+- Code keeps every check finding unless the agent rejects it with a verified quote (d03 cv.stale, d08/d09 blinding).
+- Prompt: drop "older CV is not a defect", which contradicts cv.stale.
+Rejected: a title keyword router for unblinding (overfit). Deferred: inspect_finding tool, repointing the verifier.
+Re-baseline v3 on dev first: the pregnancy-test protocol fix (84f6b99) changed every protocol PDF.
