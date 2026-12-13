@@ -59,12 +59,19 @@ function lineage(versions) {
   return chain;
 }
 
+function emptyText(bench) {
+  const hidden = bench.earlier_build_runs;
+  return hidden
+    ? `No graded runs on this build yet. ${hidden} ${hidden === 1 ? "run" : "runs"} graded on an earlier build of these binders ${hidden === 1 ? "is" : "are"} hidden.`
+    : `No graded runs on this dataset's ${bench.split} split yet.`;
+}
+
 function trendChart(metric, bench) {
   const promoted = new Set(lineage(bench.versions));
   const byVersion = new Map(bench.arms.filter((a) => a.version && armSub(a) === HAIKU).map((a) => [a.version, a]));
   const names = bench.versions.map((v) => v.name).filter((n) => byVersion.get(n)?.metrics[metric.key] != null);
   const natives = bench.arms.filter((a) => !a.version && a.metrics[metric.key] != null);
-  if (!names.length && !natives.length) return metricCard(metric, h("div", { class: "ev-empty" }, "No graded runs on this dataset yet."));
+  if (!names.length && !natives.length) return metricCard(metric, h("div", { class: "ev-empty" }, emptyText(bench)));
   const value = (arm) => arm.metrics[metric.key];
   const values = [...names.map((n) => value(byVersion.get(n))), ...natives.map(value)];
   const low = metric.max ? Math.max(0, Math.floor((Math.min(...values) - 0.05) * 10) / 10) : 0;
@@ -474,7 +481,7 @@ function armsSection(bench, route) {
     bench.arms.length ? h("div", { class: "card ev-arms" },
       h("div", { class: "ev-arm-columns", role: "row" }, h("span", {}, "Agent or baseline"), ARM_COLUMNS.map((c) => h("span", { class: "ev-cell" }, c))),
       bench.arms.map((arm) => armCard(arm, bench, route, arm === target)))
-      : h("p", { class: "muted" }, "No graded runs on this dataset yet."),
+      : h("p", { class: "muted" }, emptyText(bench)),
   ];
 }
 

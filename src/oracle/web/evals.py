@@ -287,8 +287,10 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
         key=lambda a: (a["kind"] != "agent", order.index(a["version"]) if a["version"] in order else 99, a["label"]),
     )
     baseline = arms.get(BASELINE)
+    manifests = [read_object(path, "manifest.json") for path in folders]
     return {
         "split": split,
+        "earlier_build_runs": sum(m.get("split") == split and graded_on_other_keys(m, named) for m in manifests),
         "binders": len(dirs),
         "expected": sum(len(load_truth(d).expected) for d in dirs),
         "dataset": freeze.dataset(data_root),
