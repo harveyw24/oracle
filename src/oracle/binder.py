@@ -9,6 +9,8 @@ from functools import cached_property
 from pydantic import BaseModel
 
 from oracle.documents import (
+    INVESTIGATOR_ROLES,
+    INVESTIGATOR_TASKS,
     START_UP_RECORDS,
     SYSTEM_TASKS,
     TASKS,
@@ -19,11 +21,13 @@ from oracle.documents import (
     CurriculumVitae,
     DelegationEntry,
     DelegationLog,
+    DelegationTaskMatrix,
     Document,
     FinancialDisclosure,
     Form1572,
     GcpCertificate,
     InvestigatorBrochure,
+    IpAccountabilityLog,
     IrbDetermination,
     IrbLetter,
     IrbMember,
@@ -36,6 +40,7 @@ from oracle.documents import (
     Protocol,
     ProtocolSignaturePage,
     Role,
+    ShipmentRecord,
     Signature,
     TrainingLog,
 )
@@ -220,12 +225,85 @@ def normalize_document(document: Document) -> Document:
     facts = document.facts
     if isinstance(facts, DelegationLog) and not facts.entries:
         return Document(path=document.path, facts=Other())
+    if isinstance(facts, DelegationTaskMatrix):
+        return Document(path=document.path, facts=_investigators_together(facts))
     updates = {
         name: normalize_signature(getattr(facts, name))
         for name, field in type(facts).model_fields.items()
         if field.annotation in (Signature | None, Signature)
     }
     return Document(path=document.path, facts=facts.model_copy(update=updates)) if updates else document
+
+
+def _investigators_together(matrix: DelegationTaskMatrix) -> DelegationTaskMatrix:
+    """A matrix that names investigators means the PI and sub-investigators alike; models often list one of them."""
+    tasks = [
+        t.model_copy(update={"roles": sorted({*t.roles, *INVESTIGATOR_ROLES})})
+        if INVESTIGATOR_ROLES & set(t.roles)
+        else t
+        for t in matrix.tasks
+    ]
+    return matrix.model_copy(update={"tasks": tasks})
+
+
+def sponsor_task_roles(matrices: list[DelegationTaskMatrix]) -> dict[str, frozenset[Role]]:
+    """Task code to the roles a sponsor matrix allows. Two matrices that differ allow the union, so neither is
+    stricter than what the binder shows."""
+    allowed: dict[str, set[Role]] = {}
+    for matrix in matrices:
+        for task in matrix.tasks:
+            code = (task.code or "").strip().rstrip(".:)").upper()
+            if code and task.roles and not task.any_role:
+                allowed.setdefault(code, set()).update(task.roles)
+    return {code: frozenset(roles) for code, roles in allowed.items()}
+
+
+def tasks_outside_sponsor_matrix(entry: DelegationEntry, allowed: dict[str, frozenset[Role]]) -> list[str]:
+    """Codes the entry holds that the sponsor matrix gives to other roles, leaving out the investigator-only tasks
+    that delegation.task_outside_role already reports."""
+    if entry.role in (None, Role.OTHER):
+        return []
+    reported = INVESTIGATOR_TASKS if entry.role not in INVESTIGATOR_ROLES else set()
+    held = {t.strip().upper() for t in entry.tasks}
+    return sorted(code for code in held - reported if code in allowed and entry.role not in allowed[code])
+
+
+@dataclass(frozen=True)
+class LedgerBreak:
+    on: date | None
+    recorded: int
+    expected: int
+
+
+def ledger_break(log: IpAccountabilityLog) -> LedgerBreak | None:
+    """The first row whose printed balance is not the previous balance plus units in minus units out."""
+    balance: int | None = None
+    for row in log.entries:
+        if row.quantity_in is None and row.quantity_out is None:
+            balance = row.balance if row.balance is not None else balance
+            continue
+        expected = (balance or 0) + (row.quantity_in or 0) - (row.quantity_out or 0)
+        if row.balance is not None and row.balance != expected:
+            return LedgerBreak(row.entry_date, row.balance, expected)
+        balance = expected if row.balance is None else row.balance
+    return None
+
+
+RECEIVED = re.compile(r"receiv", re.IGNORECASE)
+
+
+def receipt_gap(log: IpAccountabilityLog, shipments: list[ShipmentRecord]) -> tuple[int, int] | None:
+    """Units the ledger records as received against units on the investigational product shipment receipts, when
+    both are known and differ. Receipt lines count only for lots the ledger names, if it names any."""
+    rows = [r for r in log.entries if r.quantity_in]
+    received_rows = [r for r in rows if r.transaction and RECEIVED.search(r.transaction)] or rows
+    recorded = sum(r.quantity_in or 0 for r in received_rows)
+    lots = {r.lot.strip().upper() for r in log.entries if r.lot}
+    lines = [line for s in shipments if s.kind == "investigational_product" for line in s.lines if line.quantity]
+    if lots and any(line.lot and line.lot.strip().upper() in lots for line in lines):
+        lines = [line for line in lines if line.lot and line.lot.strip().upper() in lots]
+    shipped = sum(line.quantity or 0 for line in lines)
+    return (recorded, shipped) if recorded and shipped and recorded != shipped else None
 
 
 def system_duties(tasks: list[str]) -> list[str]:

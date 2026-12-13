@@ -4,13 +4,17 @@ from datetime import date, timedelta
 from oracle.binder import (
     Binder,
     lab_key,
+    ledger_break,
     person_key,
     protocol_key,
+    receipt_gap,
     roster_gaps,
     same_address,
     same_lab_name,
     same_site_name,
+    sponsor_task_roles,
     system_duties,
+    tasks_outside_sponsor_matrix,
     version_key,
 )
 from oracle.clia import ranges_gaps, waiver_gaps
@@ -20,12 +24,14 @@ from oracle.documents import (
     INVESTIGATOR_TASKS,
     ConsentForm,
     CurriculumVitae,
+    DelegationTaskMatrix,
     Document,
     EquipmentCalibration,
     EquipmentInventory,
     FinancialDisclosure,
     GcpCertificate,
     InvestigatorBrochure,
+    IpAccountabilityLog,
     IpLabel,
     IrbDetermination,
     IrbLetter,
@@ -35,6 +41,7 @@ from oracle.documents import (
     MedicalLicense,
     ProtocolSignaturePage,
     Role,
+    ShipmentRecord,
     SystemTrainingLog,
     TrainingLog,
     UnblindingProcedure,
@@ -393,6 +400,33 @@ def start_up_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
         yield fact("ip_label", path=doc.path, caution=bool(label.caution_statement))
 
 
+def sponsor_matrix_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
+    matrices = binder.of(DelegationTaskMatrix)
+    allowed = sponsor_task_roles([matrix for _, matrix in matrices])
+    if not allowed or not binder.delegation_log:
+        return
+    for entry in binder.delegated(ctx.activation_date):
+        if codes := tasks_outside_sponsor_matrix(entry, allowed):
+            yield fact(
+                "sponsor_task_violation",
+                subject=f"person:{person_key(entry.name)}",
+                name=entry.name,
+                role=entry.role,
+                tasks=", ".join(codes),
+                path=binder.delegation_log[0].path,
+                matrix=matrices[0][0].path,
+            )
+
+
+def accountability_records(binder: Binder) -> Iterator[Record]:
+    shipments = [shipment for _, shipment in binder.of(ShipmentRecord)]
+    for doc, log in binder.of(IpAccountabilityLog):
+        if broken := ledger_break(log):
+            yield fact("ledger_break", path=doc.path, on=broken.on, recorded=broken.recorded, expected=broken.expected)
+        if gap := receipt_gap(log, shipments):
+            yield fact("receipt_gap", path=doc.path, recorded=gap[0], shipped=gap[1])
+
+
 def project(documents: list[Document], ctx: AuditContext) -> list[Record]:
     ctx = apply_sponsor(documents, ctx)
     binder = Binder(documents)
@@ -412,4 +446,6 @@ def project(documents: list[Document], ctx: AuditContext) -> list[Record]:
         *laboratory_records(binder),
         *equipment_records(binder),
         *start_up_records(binder, ctx),
+        *sponsor_matrix_records(binder, ctx),
+        *accountability_records(binder),
     ]

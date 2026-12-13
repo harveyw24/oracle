@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -91,12 +92,51 @@ V3_DESCRIPTIONS = {
 }
 
 
+# Types a second question separates from the base type v3 gave, so every v3 classification stands unchanged.
+V4_REFINEMENTS = {
+    DocType.DELEGATION_TASK_MATRIX: "Sponsor or network table of delegation task codes and the roles each task may "
+    "be delegated to. Not the site's delegation log, which names staff",
+    DocType.IP_ACCOUNTABILITY_LOG: "Investigational product accountability record (DARF) or drug inventory log: dated "
+    "rows of quantities received, dispensed, returned or destroyed, with the balance on hand",
+}
+V4_REFINABLE = frozenset(
+    {DocType.OTHER, DocType.SPONSOR_REQUIREMENTS, DocType.IP_HANDLING_INSTRUCTIONS, DocType.SHIPMENT_RECORD}
+)
+
+V4_SCHEMA_NOTES = {
+    **V2_SCHEMA_NOTES,
+    ("DelegationEntry", "start_date"): "Date in the row's Start column: the first date printed after the task codes. "
+    "Distinct from the date beside the PI's initials, even when they differ",
+    ("DelegationEntry", "end_date"): "Date in the row's End column; null when that column is blank",
+    ("AccountabilityEntry", "quantity_out"): "Units removed from stock on this row (dispensed, returned, damaged, "
+    "destroyed, transferred); null if blank",
+}
+
+# A date in a narrow table column wraps its last year digit onto the next line ("30-Nov-202" then "6"). Extraction
+# reads such a cell as no date, which hides every check on delegation start.
+WRAPPED_DATE = re.compile(r"\b(\d{1,2}[- ][A-Za-z]{3}[- ])(\d{1,3})\n(\d{1,3})\b")
+
+
+def rejoin_wrapped_dates(text: str) -> str:
+    def join(match: re.Match) -> str:
+        year = match[2] + match[3]
+        return f"{match[1]}{year}" if len(year) == 4 else match[0]
+
+    return WRAPPED_DATE.sub(join, text)
+
+
 @dataclass(frozen=True)
 class Variant:
     descriptions: dict[DocType, str]
     schema_notes: dict[tuple[str, str], str]
     normalize: bool
     ocr: bool = False
+    rejoin_dates: bool = False
+    refinements: dict[DocType, str] = field(default_factory=dict)
+    refinable: frozenset[DocType] = frozenset()
+
+    def described(self, doc_type: DocType) -> str:
+        return {**DESCRIPTIONS, **self.descriptions, **self.refinements}[doc_type]
 
     @property
     def cache_namespace(self) -> str:
@@ -107,6 +147,15 @@ VARIANTS = {
     "v1": Variant({}, {}, False),
     "v2": Variant(V2_DESCRIPTIONS, V2_SCHEMA_NOTES, True),
     "v3": Variant(V3_DESCRIPTIONS, V2_SCHEMA_NOTES, True, ocr=True),
+    "v4": Variant(
+        V3_DESCRIPTIONS,
+        V4_SCHEMA_NOTES,
+        True,
+        ocr=True,
+        rejoin_dates=True,
+        refinements=V4_REFINEMENTS,
+        refinable=V4_REFINABLE,
+    ),
 }
 
 SYSTEM = (
@@ -190,7 +239,25 @@ def classify(llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1
     descriptions = {**DESCRIPTIONS, **variant.descriptions}
     kinds = "\n".join(f"- {t.value}: {d}" for t, d in descriptions.items())
     prompt = f"Classify this document.\n\nTypes:\n{kinds}\n\nFile path: {rel_path}\n\n{text[:3000]}"
-    return Classification.model_validate(llm.generate(SYSTEM, prompt, Classification.model_json_schema())).doc_type
+    schema = Classification.model_json_schema()
+    schema["$defs"]["DocType"]["enum"] = [t.value for t in DocType if t in descriptions]
+    doc_type = Classification.model_validate(llm.generate(SYSTEM, prompt, schema)).doc_type
+    if doc_type not in variant.refinable:
+        return doc_type
+    return refine(llm, rel_path, text, doc_type, variant)
+
+
+def refine(llm: LLM, rel_path: str, text: str, base: DocType, variant: Variant) -> DocType:
+    """Ask whether a document of a broad type is one of the narrower types the variant adds."""
+    options = {**variant.refinements, base: variant.described(base)}
+    kinds = "\n".join(f"- {t.value}: {d}" for t, d in options.items())
+    prompt = (
+        f"This document was classified as {base.value}. Is it instead one of the narrower types below? "
+        f"Answer {base.value} unless it clearly is.\n\nTypes:\n{kinds}\n\nFile path: {rel_path}\n\n{text[:3000]}"
+    )
+    schema = Classification.model_json_schema()
+    schema["$defs"]["DocType"]["enum"] = [t.value for t in options]
+    return Classification.model_validate(llm.generate(SYSTEM, prompt, schema)).doc_type
 
 
 def extract_document(
@@ -202,7 +269,7 @@ def extract_document(
         return None, f"Classification failed: {error}".splitlines()[0]
 
     model = FACT_MODELS[doc_type]
-    described = variant.descriptions.get(doc_type, DESCRIPTIONS[doc_type])
+    described = variant.described(doc_type)
     prompt = f"Extract the fields of this {described}.\n\nFile path: {rel_path}\n\n{text[:MAX_EXTRACT_CHARS]}"
     try:
         answer = llm.generate(SYSTEM, prompt, fact_schema(doc_type, variant))
@@ -228,6 +295,8 @@ def extract_binder(llm: LLM, binder: Path, workers: int = 4, variant: str = "v1"
             if not text:
                 result.errors[rel_path] = "PDF has no extractable text. Supply a searchable copy or run OCR."
                 continue
+            if chosen.rejoin_dates:
+                text = rejoin_wrapped_dates(text)
             pending[rel_path] = pool.submit(extract_document, llm, rel_path, text, chosen)
         for rel_path, future in pending.items():
             document, error = future.result()

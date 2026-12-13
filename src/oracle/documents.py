@@ -46,6 +46,8 @@ class DocType(StrEnum):
     IND_ACKNOWLEDGMENT = "ind_acknowledgment"
     CERTIFICATE_OF_ANALYSIS = "certificate_of_analysis"
     OTHER = "other"
+    DELEGATION_TASK_MATRIX = "delegation_task_matrix"
+    IP_ACCOUNTABILITY_LOG = "ip_accountability_log"
 
 
 class Role(StrEnum):
@@ -493,6 +495,41 @@ class CertificateOfAnalysis(BaseModel):
     expiry_date: date | None = None
 
 
+class TaskEligibility(BaseModel):
+    code: str | None = Field(None, description="Task code as printed, e.g. A")
+    task: str | None = None
+    roles: list[Role] = Field(
+        default_factory=list,
+        description="Every role the task may be delegated to. Investigators means principal_investigator and "
+        "sub_investigator; research coordinators means coordinator",
+    )
+    any_role: bool | None = Field(None, description="True if any delegated staff member may hold the task")
+
+
+class DelegationTaskMatrix(BaseModel):
+    doc_type: Literal[DocType.DELEGATION_TASK_MATRIX] = DocType.DELEGATION_TASK_MATRIX
+    sponsor: str | None = None
+    protocol_number: str | None = None
+    tasks: list[TaskEligibility] = Field(default_factory=list)
+
+
+class AccountabilityEntry(BaseModel):
+    entry_date: date | None = None
+    transaction: str | None = Field(None, description="Transaction as written, e.g. received, dispensed, returned")
+    lot: str | None = None
+    quantity_in: int | None = Field(None, description="Units added to stock on this row; null if blank")
+    quantity_out: int | None = Field(None, description="Units removed from stock on this row; null if blank")
+    balance: int | None = Field(None, description="Balance on hand printed on this row")
+    reference: str | None = Field(None, description="Shipment, return or other reference id on the row")
+
+
+class IpAccountabilityLog(BaseModel):
+    doc_type: Literal[DocType.IP_ACCOUNTABILITY_LOG] = DocType.IP_ACCOUNTABILITY_LOG
+    protocol_number: str | None = None
+    agent: str | None = None
+    entries: list[AccountabilityEntry] = Field(default_factory=list)
+
+
 class Other(BaseModel):
     doc_type: Literal[DocType.OTHER] = DocType.OTHER
     description: str | None = None
@@ -532,7 +569,9 @@ Facts = Annotated[
     | IpLabel
     | IndAcknowledgment
     | CertificateOfAnalysis
-    | Other,
+    | Other
+    | DelegationTaskMatrix
+    | IpAccountabilityLog,
     Field(discriminator="doc_type"),
 ]
 

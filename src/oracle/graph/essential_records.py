@@ -252,12 +252,13 @@ RECORDS = (
         True,
         SITE,
         C,
-        ("delegation_log",),
+        ("delegation_log", "delegation_task_matrix"),
         (
             "delegation.log_missing",
             "delegation.pi_authorization_missing",
             "delegation.authorized_after_start",
             "delegation.task_outside_role",
+            "delegation.task_not_permitted_by_sponsor",
         ),
         ("delegation", "task"),
     ),
@@ -341,7 +342,17 @@ RECORDS = (
         ("certificate_of_analysis",),
         note="Sponsor TMF record; sites often keep the copy that ships with the drug. Not checked.",
     ),
-    EssentialRecord("33", "Investigational product(s) accountability at investigator site", False, SITE, X, note=AFTER),
+    EssentialRecord(
+        "33",
+        "Investigational product(s) accountability at investigator site",
+        False,
+        SITE,
+        C,
+        ("ip_accountability_log",),
+        ("ip.accountability_unreconciled",),
+        note="Accrues after start, but a record filed with receipt entries is checked: each balance follows from the "
+        "quantities in and out, and units received match the shipment receipts.",
+    ),
     EssentialRecord(
         "34",
         "Documentation of investigational product storage conditions, including during shipment",

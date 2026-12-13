@@ -155,3 +155,21 @@ SYSTEM_ACCESS_PRACTICE = Citation(
     "a user is marked trained before account details are distributed",
     "https://docs.oracle.com/en/industries/life-sciences/user-management-tool/user-guide/regulatory-requirements-umt.html",
 )
+NCI_TASK_LOG = Citation(
+    "policy",
+    "NCI DCP CP-CTNet Delegation of Tasks Log (master task list)",
+    "task codes with the registration types each may be delegated to; tasks are held only by the roles listed",
+    "https://www.prevention.cancer.gov/sites/default/files/2023-02/CP-CTNet-Delegation-Tasks-Log.docx",
+)
+IP_DISPOSITION = cfr(
+    21,
+    "312.62(a)",
+    "investigator keeps adequate records of the disposition of the drug, including dates, quantity and use by subjects",
+)
+CTMB_DARF = Citation(
+    "policy",
+    "NCI CTMB, NCTN Auditing Guidelines, summary of changes (25 Aug 2025)",
+    "DARFs completely and correctly filled out, protocol- and agent-specific, kept as the primary transaction record",
+    "https://dctd.cancer.gov/research/ctep-trials/for-sites/quality-assurance/nctn-auditing-guidelines-changes.pdf",
+)
+IP_ACCOUNTABILITY = appendix_c("Investigational product(s) accountability at investigator site")

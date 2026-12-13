@@ -40,6 +40,10 @@ tests = Var("tests")
 system = Var("system")
 access = Var("access")
 gaps = Var("gaps")
+on = Var("on")
+recorded = Var("recorded")
+expected = Var("expected")
+shipped = Var("shipped")
 
 study = match("study")
 investigator = match("investigator", subject=subject, name=name)
@@ -525,5 +529,31 @@ RULES = (
         (match("ip_label", path=path, caution=False),),
         (path,),
         message="The sample investigational product label omits the federal caution statement",
+    ),
+    Rule(
+        "delegation.task_not_permitted_by_sponsor",
+        subject,
+        (
+            match(
+                "sponsor_task_violation", subject=subject, name=name, role=role, tasks=tasks, path=path, matrix=related
+            ),
+        ),
+        (path, related),
+        message="{name} ({role}) is delegated task(s) {tasks}, which the sponsor task matrix gives to other roles",
+    ),
+    Rule(
+        "ip.accountability_balance_mismatch",
+        STUDY,
+        (match("ledger_break", path=path, on=on, recorded=recorded, expected=expected),),
+        (path,),
+        message="IP accountability record does not reconcile: {on} balance {recorded}, expected {expected}",
+    ),
+    Rule(
+        "ip.accountability_receipt_mismatch",
+        STUDY,
+        (match("receipt_gap", path=path, recorded=recorded, shipped=shipped),),
+        (path,),
+        message="IP accountability record does not reconcile: received {recorded} on the record, {shipped} on the "
+        "shipment receipts",
     ),
 )

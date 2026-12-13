@@ -330,6 +330,9 @@ KIND_CONCEPTS = {
     "system_duty": ["delegated"],
     "system_training": ["trained_on"],
     "ip_label": ["Study"],
+    "sponsor_task_violation": ["delegated"],
+    "ledger_break": ["Study"],
+    "receipt_gap": ["Study"],
 }
 
 

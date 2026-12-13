@@ -1,10 +1,27 @@
-"""Start-up record checks: IRB roster, advertisements, agreements, unblinding, system training and the IP label."""
+"""Start-up record checks: IRB roster, advertisements, agreements, unblinding, system training, the IP label, the
+sponsor's delegation task matrix and the IP accountability ledger."""
 
 from collections.abc import Iterator
 
-from oracle.binder import Binder, person_key, roster_gaps, system_duties
+from oracle.binder import (
+    Binder,
+    ledger_break,
+    person_key,
+    receipt_gap,
+    roster_gaps,
+    sponsor_task_roles,
+    system_duties,
+    tasks_outside_sponsor_matrix,
+)
 from oracle.context import AuditContext
-from oracle.documents import IpLabel, SystemTrainingLog, UnblindingProcedure
+from oracle.documents import (
+    DelegationTaskMatrix,
+    IpAccountabilityLog,
+    IpLabel,
+    ShipmentRecord,
+    SystemTrainingLog,
+    UnblindingProcedure,
+)
 from oracle.findings import Finding
 
 STUDY = "study"
@@ -17,6 +34,8 @@ def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
     yield from _blinding(b)
     yield from _system_training(b, ctx)
     yield from _label(b)
+    yield from _sponsor_matrix(b, ctx)
+    yield from _accountability(b)
 
 
 def _irb_roster(b: Binder) -> Iterator[Finding]:
@@ -121,3 +140,40 @@ def _label(b: Binder) -> Iterator[Finding]:
             message="The sample investigational product label omits the federal caution statement",
             evidence=bad,
         )
+
+
+def _sponsor_matrix(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
+    matrices = b.of(DelegationTaskMatrix)
+    allowed = sponsor_task_roles([matrix for _, matrix in matrices])
+    if not allowed or not b.delegation_log:
+        return
+    for entry in b.delegated(ctx.activation_date):
+        if codes := tasks_outside_sponsor_matrix(entry, allowed):
+            yield Finding(
+                check="delegation.task_not_permitted_by_sponsor",
+                subject=f"person:{person_key(entry.name)}",
+                message=f"{entry.name} ({entry.role}) is delegated task(s) {', '.join(codes)}, which the sponsor task "
+                "matrix gives to other roles",
+                evidence=[b.delegation_log[0].path, matrices[0][0].path],
+            )
+
+
+def _accountability(b: Binder) -> Iterator[Finding]:
+    shipments = [shipment for _, shipment in b.of(ShipmentRecord)]
+    for doc, log in b.of(IpAccountabilityLog):
+        if broken := ledger_break(log):
+            yield Finding(
+                check="ip.accountability_balance_mismatch",
+                subject=STUDY,
+                message=f"IP accountability record does not reconcile: {broken.on} balance {broken.recorded}, "
+                f"expected {broken.expected}",
+                evidence=[doc.path],
+            )
+        if gap := receipt_gap(log, shipments):
+            yield Finding(
+                check="ip.accountability_receipt_mismatch",
+                subject=STUDY,
+                message=f"IP accountability record does not reconcile: received {gap[0]} on the record, {gap[1]} on "
+                "the shipment receipts",
+                evidence=[doc.path],
+            )

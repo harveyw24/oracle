@@ -184,7 +184,33 @@ V4_1 = AgentVersion(
     ),
 )
 
-AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1)}
+V4_2 = AgentVersion(
+    name="v4.2",
+    title="Reads sponsor rules and reconciles ledgers",
+    prompt="auditor-v4.2.md",
+    world_model=True,
+    tools=V3.tools,
+    skills=V3.skills,
+    verify="in-loop",
+    cite=True,
+    extraction="v4",
+    max_issues=20,
+    reinstate=True,
+    strict_rejections=True,
+    changes=(
+        "Extraction v4: a date whose year wraps onto the next line in a narrow table column is rejoined before"
+        " extraction, so delegation start dates are read. Two new document types: a sponsor delegation task matrix"
+        " (task code to allowed roles) and an IP accountability ledger (dated rows of quantities in, out and balance).",
+        "Check delegation.task_not_permitted_by_sponsor: a delegated task held by a role the sponsor task matrix filed"
+        " in the binder does not allow.",
+        "Checks ip.accountability_balance_mismatch and ip.accountability_receipt_mismatch: each ledger balance follows"
+        " from the previous balance and the quantities in and out, and units received match the IP shipment receipts.",
+        "Prompt v4.2: the guided review reads sponsor documents and other-typed documents as requirements to check the"
+        " binder against, and checks the arithmetic of logs with quantities.",
+    ),
+)
+
+AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2)}
 RENAMED = {"v3-pass": "v3.2"}
 PRODUCTION = "v4.1"
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}
