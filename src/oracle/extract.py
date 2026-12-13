@@ -9,6 +9,7 @@ from pathlib import Path
 import pymupdf
 from pydantic import BaseModel, ValidationError
 
+from oracle.binder import normalize_document
 from oracle.documents import FACT_MODELS, DocType, Document
 from oracle.llm import LLM
 
@@ -48,6 +49,46 @@ DESCRIPTIONS = {
     DocType.CERTIFICATE_OF_ANALYSIS: "Certificate of analysis of an investigational product lot",
     DocType.OTHER: "Anything else: correspondence, agendas, rosters, schedules",
 }
+
+V2_DESCRIPTIONS = {
+    DocType.IP_HANDLING_INSTRUCTIONS: "Pharmacy manual or investigational product handling instructions: storage, "
+    "dispensing, accountability, returns. Not a procedure for breaking the blind and not a shipment record",
+    DocType.UNBLINDING_PROCEDURE: "Emergency unblinding (decoding) procedure for a blinded study: how and by whom the "
+    "treatment assignment is revealed in an emergency. Judge by content, whatever folder it is filed in",
+    DocType.DELEGATION_LOG: "Site signature and delegation of authority log: a table of staff with delegated task "
+    "codes, signatures and PI authorization. Not a contact list, roster, deviation, temperature, screening, "
+    "enrollment or training log",
+    DocType.TRAINING_LOG: "Protocol training log listing trainees with training dates. "
+    "Not a screening, enrollment, deviation or delegation log",
+    DocType.EQUIPMENT_CALIBRATION: "Calibration or maintenance certificate for one piece of equipment, with its "
+    "calibration date, next due date and result. A log of periodic temperature readings or usage is other",
+    DocType.LAB_CERTIFICATE: "Laboratory CLIA certificate or CAP accreditation certificate. "
+    "Not a calibration certificate for equipment",
+    DocType.FINANCIAL_ARRANGEMENT: "Clinical trial budget and payment terms between sponsor and institution, "
+    "including a budget exhibit without signature blocks",
+    DocType.AGREEMENT: "Clinical trial agreement or service provider agreement with signature blocks. "
+    "A confidentiality or disclosure agreement is other",
+}
+
+V2_SCHEMA_NOTES = {
+    ("Signature", "signed"): "True if a signature is present: a handwritten mark, /s/ name, an electronic-signature "
+    "statement, or a printed or italic name with a date in the signature field. A blank signature line, with no "
+    "name, is False.",
+    ("Signature", "signer"): "Name shown in the signature field, if any",
+    ("Signature", "signed_date"): "Date beside the signature, as printed; null if blank",
+    ("LabCertificate", "expiration_date"): "Expiration date. For a CAP accreditation, the date by which reinspection "
+    "should occur or the end of the accreditation period",
+}
+
+
+@dataclass(frozen=True)
+class Variant:
+    descriptions: dict[DocType, str]
+    schema_notes: dict[tuple[str, str], str]
+    normalize: bool
+
+
+VARIANTS = {"v1": Variant({}, {}, False), "v2": Variant(V2_DESCRIPTIONS, V2_SCHEMA_NOTES, True)}
 
 SYSTEM = (
     "You read documents from a clinical-trial site regulatory binder and return JSON that matches the schema. "
@@ -103,36 +144,44 @@ def read_pdf(path: Path) -> str:
 MAX_EXTRACT_CHARS = 80_000
 
 
-def fact_schema(doc_type: DocType) -> dict:
+def fact_schema(doc_type: DocType, variant: Variant = VARIANTS["v1"]) -> dict:
     schema = FACT_MODELS[doc_type].model_json_schema()
     schema["properties"].pop("doc_type")
+    for (name, field_name), note in variant.schema_notes.items():
+        for owner in (schema, *schema.get("$defs", {}).values()):
+            if owner.get("title") == name and field_name in owner.get("properties", {}):
+                owner["properties"][field_name]["description"] = note
     return schema
 
 
-def classify(llm: LLM, rel_path: str, text: str) -> DocType:
-    kinds = "\n".join(f"- {t.value}: {d}" for t, d in DESCRIPTIONS.items())
+def classify(llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1"]) -> DocType:
+    descriptions = {**DESCRIPTIONS, **variant.descriptions}
+    kinds = "\n".join(f"- {t.value}: {d}" for t, d in descriptions.items())
     prompt = f"Classify this document.\n\nTypes:\n{kinds}\n\nFile path: {rel_path}\n\n{text[:3000]}"
     return Classification.model_validate(llm.generate(SYSTEM, prompt, Classification.model_json_schema())).doc_type
 
 
-def extract_document(llm: LLM, rel_path: str, text: str) -> tuple[Document | None, str | None]:
+def extract_document(
+    llm: LLM, rel_path: str, text: str, variant: Variant = VARIANTS["v1"]
+) -> tuple[Document | None, str | None]:
     try:
-        doc_type = classify(llm, rel_path, text)
+        doc_type = classify(llm, rel_path, text, variant)
     except (ValidationError, json.JSONDecodeError) as error:
         return None, f"Classification failed: {error}".splitlines()[0]
 
     model = FACT_MODELS[doc_type]
-    prompt = (
-        f"Extract the fields of this {DESCRIPTIONS[doc_type]}.\n\nFile path: {rel_path}\n\n{text[:MAX_EXTRACT_CHARS]}"
-    )
+    described = variant.descriptions.get(doc_type, DESCRIPTIONS[doc_type])
+    prompt = f"Extract the fields of this {described}.\n\nFile path: {rel_path}\n\n{text[:MAX_EXTRACT_CHARS]}"
     try:
-        facts = model.model_validate({**llm.generate(SYSTEM, prompt, fact_schema(doc_type)), "doc_type": doc_type})
-        return Document(path=rel_path, facts=facts), None
+        answer = llm.generate(SYSTEM, prompt, fact_schema(doc_type, variant))
+        document = Document(path=rel_path, facts=model.model_validate({**answer, "doc_type": doc_type}))
+        return (normalize_document(document) if variant.normalize else document), None
     except (ValidationError, json.JSONDecodeError) as error:
         return None, f"{doc_type} extraction failed: {error}".splitlines()[0]
 
 
-def extract_binder(llm: LLM, binder: Path, workers: int = 4) -> Extraction:
+def extract_binder(llm: LLM, binder: Path, workers: int = 4, variant: str = "v1") -> Extraction:
+    chosen = VARIANTS[variant]
     pdfs = sorted(path for path in binder.rglob("*") if path.suffix.lower() == ".pdf" and path.is_file())
     result = Extraction(documents=[])
     with ThreadPoolExecutor(workers) as pool:
@@ -147,7 +196,7 @@ def extract_binder(llm: LLM, binder: Path, workers: int = 4) -> Extraction:
             if not text:
                 result.errors[rel_path] = "PDF has no extractable text. Supply a searchable copy or run OCR."
                 continue
-            pending[rel_path] = pool.submit(extract_document, llm, rel_path, text)
+            pending[rel_path] = pool.submit(extract_document, llm, rel_path, text, chosen)
         for rel_path, future in pending.items():
             document, error = future.result()
             if document is not None:

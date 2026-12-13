@@ -43,12 +43,12 @@ def diagnose(binder: Path) -> dict:
     }
 
 
-def ingestion(binder: Path, model: str, cache: Path, workers: int) -> dict:
+def ingestion(binder: Path, model: str, cache: Path, workers: int, variant: str = "v1") -> dict:
     truth = load_truth(binder)
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
     profile = ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND
     llm = Metered(Cached(connect(model), cache))
-    extracted = extract_binder(llm, binder / "binder", workers=workers)
+    extracted = extract_binder(llm, binder / "binder", workers=workers, variant=variant)
     diff = diff_traces(
         build_trace(truth.documents, context, profile),
         build_trace(extracted.documents, context, profile, complete=not extracted.errors),
@@ -91,6 +91,7 @@ def main() -> None:
     parser.add_argument("--extract", metavar="MODEL", help="also diagnose ingestion with this extraction model")
     parser.add_argument("--binders", help="comma-separated binder ids to keep")
     parser.add_argument("--cache", type=Path, default=Path(".cache/extract"))
+    parser.add_argument("--variant", default="v1", help="extraction variant")
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--out", type=Path, help="write ingestion results to this JSON file")
     args = parser.parse_args()
@@ -98,7 +99,7 @@ def main() -> None:
     if args.extract:
         keep = set(args.binders.split(",")) if args.binders else None
         binders = [b for split in splits for b in binder_dirs(args.data, split) if keep is None or b.name in keep]
-        results = [ingestion(b, args.extract, args.cache, args.workers) for b in binders]
+        results = [ingestion(b, args.extract, args.cache, args.workers, args.variant) for b in binders]
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(json.dumps(results, indent=1, default=str))
