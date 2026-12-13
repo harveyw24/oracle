@@ -81,3 +81,5 @@
 - **An isolation copy belongs in the code that starts the auditor, not in each caller.** calibrate copied the binder for the agent arm, but `harness.run_claude` itself ran in whatever `binder.root` it was given, so any other caller ran Claude inside the repo. `harness.run_session` now copies, and `auditor_workspace` refuses a temp folder inside the checkout.
 - **The only metadata leak was the safety label.** The old subject "Synthetic document generated for evaluation" was on every PDF; nothing else (XMP, annotations, hidden text, defect or check names, notes) leaked. `oracle.synth.leaks` now runs as a test.
 
+
+- `--max-usd` reserves `--session-usd` (default $3) for every session in flight, so a small run cap with the default session cap stops after one or two sessions. Set `--session-usd` near the real per-session cost (0.75 for native Haiku, which runs $0.26 to $0.42).

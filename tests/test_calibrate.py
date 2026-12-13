@@ -278,3 +278,9 @@ def test_severity_pools_matched_issues_and_counts_under_and_over_calls():
         "severity_over": 1,
     }
     assert severity_summary(Counter())["severity_accuracy"] is None
+
+
+def test_effort_is_passed_only_when_the_spec_names_one():
+    medium = session_command("claude-haiku-5-5", effort="medium")
+    assert medium[medium.index("--effort") + 1] == "medium"
+    assert "--effort" not in session_command("claude-haiku-5-5")

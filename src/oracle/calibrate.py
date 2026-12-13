@@ -181,6 +181,7 @@ def session_command(
     *,
     extraction_model: str | None = None,
     trace_file: Path | None = None,
+    effort: str | None = None,
 ) -> list[str]:
     """--safe-mode would hide the plugin's skill and server, so the plugin condition omits it. Settings,
     other MCP servers and (outside the plugin) slash commands stay disabled."""
@@ -198,6 +199,7 @@ def session_command(
         "--no-session-persistence",
         "--model",
         model,
+        *(["--effort", effort] if effort else []),
         "--output-format",
         "stream-json",
         "--verbose",
@@ -388,6 +390,7 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
 
     prompt = f"{prompt}\n\n{DIRECTORY_INPUT}"
     claude_model, plugin = split_condition(model.removeprefix("claude:"))
+    claude_model, _, effort = claude_model.partition("@")
     with auditor_workspace(source, prefix="eisf-") as workdir:
         trace_file = workdir.parent / "graph.json"
         extraction_model = f"claude:{claude_model}"
@@ -397,6 +400,7 @@ def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX
             plugin,
             extraction_model=extraction_model if plugin else None,
             trace_file=trace_file if plugin else None,
+            effort=effort or None,
         )
         try:
             result = subprocess.run(
@@ -777,7 +781,7 @@ def main() -> None:
     parser.add_argument(
         "--models",
         default="codex:gpt-5.6-terra@medium",
-        help="comma-separated auditor model specs; codex:<model>@<effort> sets reasoning effort",
+        help="comma-separated auditor model specs; <model>@<effort> sets reasoning effort on claude: and codex: specs",
     )
     parser.add_argument("--split", default="dev", choices=SPLITS)
     parser.add_argument("--binders", default="", help="comma-separated binder ids; default all in the split")
