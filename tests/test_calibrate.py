@@ -306,3 +306,20 @@ def test_effort_is_passed_only_when_the_spec_names_one():
 def test_a_session_cap_below_the_floor_still_reserves():
     budget = Budget(limit=1.0, spent=0.0, session_cap=0.4)
     assert [budget.reserve(), budget.reserve(), budget.reserve()] == [0.4, 0.4, None]
+
+
+def test_codex_sees_an_image_of_each_page_with_no_text_layer(tmp_path):
+    import pymupdf
+
+    from oracle.calibrate import render_scans
+
+    binder = tmp_path / "binder"
+    (binder / "Staff").mkdir(parents=True)
+    pdf = pymupdf.open()
+    pdf.new_page().insert_text((72, 72), "Typed page")
+    pdf.new_page().draw_rect(pymupdf.Rect(72, 72, 200, 120), fill=(0, 0, 0))
+    pdf.save(binder / "Staff" / "log.pdf")
+    render_scans(binder, tmp_path / "pages")
+    assert [p.relative_to(tmp_path).as_posix() for p in (tmp_path / "pages").rglob("*.png")] == [
+        "pages/Staff/log.pdf/page-2.png"
+    ]

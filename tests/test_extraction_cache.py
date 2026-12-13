@@ -31,10 +31,19 @@ def test_an_unpriced_hit_is_counted_not_guessed(tmp_path):
     assert (cached.full_usd, cached.unpriced_hits) == (0.25, 1)
 
 
-def test_a_partly_cached_session_corrects_the_full_price_but_not_the_seconds(tmp_path):
+def test_a_partly_cached_session_records_the_full_price_but_not_its_seconds(tmp_path):
     record = tmp_path / "r.json"
-    assert extraction_full_cost(record, 0.02, 5.0) == {"extraction_full_usd": 0.02, "extraction_full_seconds": 5.0}
     assert extraction_full_cost(record, 0.02, 9.0, full=0.31) == {
         "extraction_full_usd": 0.31,
-        "extraction_full_seconds": 5.0,
+        "extraction_full_seconds": None,
     }
+    assert extraction_full_cost(record, 0.31, 80.0, full=0.31) == {
+        "extraction_full_usd": 0.31,
+        "extraction_full_seconds": 80.0,
+    }
+
+
+def test_a_session_with_unpriced_hits_records_nothing(tmp_path):
+    record = tmp_path / "r.json"
+    assert extraction_full_cost(record, 0.02, 9.0) == {"extraction_full_usd": None, "extraction_full_seconds": None}
+    assert not record.exists()

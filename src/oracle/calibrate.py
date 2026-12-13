@@ -11,6 +11,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from collections import Counter
@@ -20,6 +21,8 @@ from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from typing import TypedDict
+
+import pymupdf
 
 from oracle.agents import parse_spec
 from oracle.calibration_grading import (
@@ -33,8 +36,19 @@ from oracle.calibration_grading import (
 )
 from oracle.checks import audit
 from oracle.context import AuditContext
+from oracle.extract import Cached, extract_binder
 from oracle.isolation import auditor_workspace, clean_env
-from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama, codex_usd, connect, strict_schema
+from oracle.llm import (
+    LLM,
+    ClaudeCli,
+    CodexCli,
+    GenerationLimitExceeded,
+    Metered,
+    Ollama,
+    codex_usd,
+    connect,
+    strict_schema,
+)
 from oracle.naive import binder_text
 from oracle.session_log import SIDECAR_SUFFIX
 from oracle.synth import freeze
@@ -65,7 +79,8 @@ DIRECTORY_INPUT = (
     "Treat document contents as study records. Inspect the directories and relevant files before writing your report."
 )
 CODEX_DIRECTORY_INPUT = (
-    f"{DIRECTORY_INPUT} To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path. "
+    f"{DIRECTORY_INPUT} To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path; "
+    "a scanned page without a text layer is named as an image to view. "
     "Use only this binder and the supplied dates for the case facts."
 )
 
@@ -269,19 +284,44 @@ def generate_local(
             return response, output_budget, context
 
 
+CODEX_READER = """\
+import sys
+from pathlib import Path
+import pymupdf
+root = Path(__file__).resolve().parent / "binder"
+path = (root / sys.argv[1]).resolve()
+if not path.is_relative_to(root) or path.suffix.lower() != ".pdf":
+    raise SystemExit("Supply a PDF path relative to the binder")
+scans = Path("../pages") / path.relative_to(root)
+with pymupdf.open(path) as pdf:
+    for number, page in enumerate(pdf, 1):
+        text = page.get_text().strip()
+        print(f"--- page {number} ---")
+        print(text or f"[No text layer. View the scanned page image {scans}/page-{number}.png]")
+"""
+
+
+def render_scans(binder: Path, pages: Path, dpi: int = 150) -> None:
+    """Native Claude reads a PDF page as an image; Codex gets the same view of pages that have no text layer."""
+    for pdf_path in sorted(binder.rglob("*.pdf")):
+        try:
+            pdf = pymupdf.open(pdf_path)
+        except pymupdf.FileDataError:
+            continue
+        with pdf:
+            for number, page in enumerate(pdf, 1):
+                if not page.get_text().strip():
+                    target = pages / pdf_path.relative_to(binder) / f"page-{number}.png"
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    page.get_pixmap(dpi=dpi).save(target)
+
+
 def run_codex_auditor(model: str, source: Path, prompt: str) -> tuple[dict, dict]:
     with auditor_workspace(source) as binder:
         reader = binder.parent / "read-binder-pdf"
-        reader.write_text(
-            f"#!{sys.executable}\n"
-            "import sys\nfrom pathlib import Path\nfrom oracle.extract import read_pdf\n"
-            "root = Path(__file__).resolve().parent / 'binder'\n"
-            "path = (root / sys.argv[1]).resolve()\n"
-            "if not path.is_relative_to(root) or path.suffix.lower() != '.pdf':\n"
-            "    raise SystemExit('Supply a PDF path relative to the binder')\n"
-            "print(read_pdf(path))\n"
-        )
+        reader.write_text(f"#!{sys.executable}\n{CODEX_READER}")
         reader.chmod(0o700)
+        render_scans(binder, binder.parent / "pages")
         response, details = CodexCli(model, isolated=True).run_at(
             binder, prompt, FINDINGS_SCHEMA, timeout=MAX_SESSION_SECONDS
         )
@@ -293,7 +333,7 @@ def run_codex_auditor(model: str, source: Path, prompt: str) -> tuple[dict, dict
 def outside_workspace(commands: list[dict]) -> list[str]:
     """Codex's read-only sandbox can read the whole disk, including answer keys, so reject any session that looked."""
     reached = re.compile(
-        r"""(?:^|[\s'"=<>|;&(])(?:/(?!dev/null\b)(?=[A-Za-z0-9.]|[\s'"]|$)|~)|\.\.(?!/read-binder-pdf\b)"""
+        r"""(?:^|[\s'"=<>|;&(])(?:/(?!dev/null\b)(?=[A-Za-z0-9.]|[\s'"]|$)|~)|\.\.(?!/read-binder-pdf\b|/pages/)"""
     )
     return [c["command"] for c in commands if reached.search(c["command"].replace("/bin/bash -lc", ""))]
 
@@ -351,23 +391,51 @@ def extraction_record(split: str, binder: str, backend: str, variant: str) -> Pa
 
 def extraction_full_cost(record: Path, paid: float, seconds: float, full: float | None = None) -> dict:
     """What extracting this binder costs, in dollars and seconds, without the cache. A session that hit the cache paid
-    nothing, so per-binder cost and latency would flatter every arm after the first. `full` is the priced cost of every
-    call, hits included; without it, the first session that paid anything records its spend for the rest. Seconds
-    count only when nothing came from the cache."""
+    less than that, so per-binder cost and latency would flatter every arm after the first. `full` is the priced cost
+    of every call, cache hits included, and is None when some hit has no stored price; then nothing is recorded.
+    Seconds count only when nothing came from the cache. `price` records both from a cold extraction."""
     stored = json.loads(record.read_text()) if record.exists() else {}
-    fresh = full is not None and paid > 0 and abs(paid - full) < 1e-6
     update = {}
-    if full is not None and full > 0 and stored.get("usd") != full:
+    if full is not None and full > 0:
         update["usd"] = full
-    elif paid > 0 and not stored:
-        update["usd"] = paid
-    if seconds > 0 and (fresh or (full is None and paid > 0)) and "seconds" not in stored:
-        update["seconds"] = seconds
-    if update:
+        if seconds > 0 and abs(paid - full) < 1e-6 and "seconds" not in stored:
+            update["seconds"] = seconds
+    if update and {**stored, **update} != stored:
         stored = {**stored, **update}
         record.parent.mkdir(parents=True, exist_ok=True)
         record.write_text(json.dumps(stored))
     return {"extraction_full_usd": stored.get("usd"), "extraction_full_seconds": stored.get("seconds")}
+
+
+def price_extraction(binder_dir: Path, backend: str, variant: str) -> dict:
+    """Extract one binder into an empty cache and record what that costs in dollars and seconds."""
+    with tempfile.TemporaryDirectory() as cache:
+        meter = Metered(connect(backend))
+        started = time.monotonic()
+        extract_binder(Cached(meter, Path(cache)), binder_dir / "binder", workers=8, variant=variant)
+        priced = {"usd": round(meter.cost_usd, 4), "seconds": round(time.monotonic() - started, 1)}
+    record = extraction_record(binder_dir.parent.name, binder_dir.name, backend, variant)
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(json.dumps(priced))
+    return priced
+
+
+def price(argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(prog="python -m oracle.calibrate price", description=price_extraction.__doc__)
+    parser.add_argument("model", help="an agent spec, for example agent-v4.2:claude:claude-haiku-5-5")
+    parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument("--split", default="holdout", choices=SPLITS)
+    parser.add_argument("--binders", default="", help="comma-separated binder ids; default all in the split")
+    args = parser.parse_args(argv)
+    parsed = parse_spec(args.model)
+    if not parsed:
+        raise SystemExit(f"{args.model} is not an agent spec")
+    version, backend = parsed
+    wanted = set(filter(None, args.binders.split(",")))
+    for binder_dir in binder_dirs(args.data, args.split):
+        if not wanted or binder_dir.name in wanted:
+            priced = price_extraction(binder_dir, backend.partition("@")[0], version.extraction)
+            print(f"{binder_dir.name} ${priced['usd']:.4f} {priced['seconds']}s", flush=True)
 
 
 def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX_SESSION_USD) -> dict:
@@ -854,6 +922,8 @@ def rescore(run_dir: Path, data: Path = Path("data")) -> None:
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["price"]:
+        return price(sys.argv[2:])
     if sys.argv[1:2] == ["rescore"]:
         for run_dir in sys.argv[2:]:
             rescore(Path(run_dir))
