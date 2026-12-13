@@ -5,6 +5,7 @@ const agentApi = {
   runs: () => fetchJson("/api/agent/runs", true),
   trace: (run, model, binder) => fetchJson(
     `/api/agent/runs/${encodeURIComponent(run)}/models/${encodeURIComponent(model)}/binders/${encodeURIComponent(binder)}/trace`, true),
+  versions: () => fetchJson("/api/agent/versions", true),
   architecture: (version) => fetchJson(`/api/agent/architecture${version ? `?version=${encodeURIComponent(version)}` : ""}`),
 };
 
@@ -123,7 +124,23 @@ function picker(runs, selected) {
       `${run.id} · ${arm.cases.length} ${arm.cases.length === 1 ? "binder" : "binders"}`)))));
   const binderSelect = h("select", { class: "cg-select", "aria-label": "Binder", onchange: (e) => go(selected.run, selected.arm, e.target.value) },
     selected.arm.cases.map((row) => h("option", { value: row.binder, selected: row.binder === selected.binder }, `${row.binder} · ${row.issues} issues`)));
-  return h("div", { class: "cg-toolbar" }, agentField("Binder", binderSelect), agentField("Agent run", armSelect));
+  return h("div", { class: "cg-toolbar" }, agentField("Binder", binderSelect), agentField("Agent run", armSelect), armFacts(selected.arm));
+}
+
+const pct = (value) => `${Math.round(value * 100)}%`;
+const METRIC_COLUMNS = [
+  ["f1", "F1", (v) => v.toFixed(2)],
+  ["false_positives_per_binder", "False pos. / binder", (v) => v.toFixed(1)],
+  ["top_blocker_first", "Top blocker first", pct],
+  ["usd_per_binder", "Cost / binder", (v) => `$${v.toFixed(3)}`],
+  ["turns_per_binder", "Turns / binder", (v) => v.toFixed(1)],
+];
+const metricText = (metrics, [key, , format]) => (metrics?.[key] == null ? "n/a" : format(metrics[key]));
+
+function armFacts(arm) {
+  if (!arm.metrics) return h("div", { class: "cg-facts" }, h("span", { class: "small muted" }, "This run was not graded."));
+  return h("div", { class: "cg-facts" }, METRIC_COLUMNS.map((column) => h("span", { class: "cg-fact" },
+    h("span", { class: "cg-field-label" }, column[1]), h("strong", {}, metricText(arm.metrics, column)))));
 }
 
 function armLabel(arm) {
@@ -303,11 +320,16 @@ function pipeline(stages) {
     h("span", { class: "ag-stage-n" }, i + 1), h("strong", {}, stage.title), h("span", { class: "ag-tag" }, stage.actor), h("p", { class: "small" }, stage.text))));
 }
 
-function versionTable(view, onSelect) {
-  return h("table", { class: "fact-table ag-versions" }, h("thead", {}, h("tr", {}, ["Version", "Parent", "Tools", "Verification", "What changed"].map((t) => h("th", {}, t)))),
-    h("tbody", {}, view.versions.map((row) => h("tr", { class: row.name === view.selected.name ? "ag-selected" : "" },
-      h("td", {}, h("a", { href: agentHash("architecture", row.name), onclick: () => onSelect?.() }, row.name)), h("td", {}, row.parent ?? "none"), h("td", {}, row.tools.length),
-      h("td", {}, row.verify), h("td", { class: "ag-wrap" }, row.changes.join(" "))))));
+function versionTable(view, metrics) {
+  const cohort = metrics.cohort;
+  return h("div", {},
+    h("table", { class: "fact-table ag-versions" }, h("thead", {}, h("tr", {}, ["Version", "Parent", "Tools", "Verification", ...METRIC_COLUMNS.map((c) => c[1]), "What changed"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, view.versions.map((row) => h("tr", { class: row.name === view.selected.name ? "ag-selected" : "" },
+        h("td", {}, h("a", { href: agentHash("architecture", row.name) }, row.name)), h("td", {}, row.parent ?? "none"), h("td", {}, row.tools.length),
+        h("td", {}, row.verify), METRIC_COLUMNS.map((column) => h("td", {}, metricText(metrics.versions[row.name], column))), h("td", { class: "ag-wrap" }, h("details", {}, h("summary", {}, `${row.changes.length} ${row.changes.length === 1 ? "change" : "changes"}`), row.changes.join(" "))))))),
+    h("p", { class: "small muted" }, cohort
+      ? `Metrics are means over the ${cohort.split} binders ${cohort.binders[0]} to ${cohort.binders.at(-1)} (${cohort.binders.length}), the largest set graded for several versions. n/a means the version was not graded on that set. Cost is per binder including extraction. Recall is omitted because every version finds nearly all issues.`
+      : "No graded agent runs were found."));
 }
 
 function modelRoles(view) {
@@ -319,13 +341,13 @@ function modelRoles(view) {
 
 async function architectureView(route) {
   const [version, anchor] = route.rest;
-  const view = await agentApi.architecture(version || null);
+  const [view, metrics] = await Promise.all([agentApi.architecture(version || null), agentApi.versions()]);
   const name = view.selected.name;
   const sections = view.system_prompt.sections;
   const page = h("div", { class: "ag-arch" },
     h("p", { class: "muted" }, "Everything below is read from the code and prompts in this checkout. To see the same parts as one run used them, open a response from the Chat view."),
     section("pipeline", "How an audit runs", null, pipeline(view.stages)),
-    section("versions", "Agent versions", `showing ${name}`, versionTable(view)),
+    section("versions", "Agent versions", `showing ${name}`, versionTable(view, metrics)),
     section("system-prompt", "System prompt", "sent to the model", explainer("system_prompt", name), promptSections(sections, name)),
     section("world-model", "World model", "inside the system prompt", worldModel(sections, name)),
     section("tools", "Tool definitions", `${view.tools.length} tools`, toolList(view.tools, name)),

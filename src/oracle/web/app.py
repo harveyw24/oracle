@@ -88,6 +88,10 @@ def create_app(data_root: Path, runs_root: Path | None = None) -> FastAPI:
             raise HTTPException(404, f"No agent version {version}")
         return result
 
+    @app.get("/api/agent/versions")
+    def agent_versions() -> dict:
+        return agent_view.version_metrics(run_dir)
+
     @app.get("/api/agent/runs/{run_id}/models/{model}/binders/{binder_id}/trace")
     def agent_trace(run_id: str, model: str, binder_id: str) -> dict:
         result = agent_view.trace(run_dir, run_id, model, binder_id)

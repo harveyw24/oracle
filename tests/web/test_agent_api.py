@@ -142,3 +142,26 @@ def test_architecture_lays_out_one_version_statically():
     assert {"role", "skills", "world_model"} <= {s["id"] for s in view["system_prompt"]["sections"]}
     assert "review_issues" in [t["name"] for t in view["tools"]]
     assert [s["id"] for s in view["stages"]][:2] == ["extraction", "checks"]
+
+
+def test_version_metrics_show_f1_false_positives_blocker_first_cost_and_turns_without_recall(tmp_path):
+    write_session(tmp_path)
+    run = tmp_path / "agent-run"
+    (run / ARM / "dev-02.session.json").write_text(
+        json.dumps({**json.loads((run / ARM / "dev-02.session.json").read_text()), "cost_usd": 0.04, "num_turns": 12})
+    )
+    head = {"f1": 0.9, "found": 5, "expected": 5, "false_positives": 2, "top_blocker_first": 1.0, "auditor_usd": 0.04}
+    (run / "summary.json").write_text(json.dumps({"models": {ARM: {"headline": head, "binders": ["dev-02"]}}}))
+    with TestClient(create_app(DATA, tmp_path)) as client:
+        versions = client.get("/api/agent/versions").json()
+        arm = client.get("/api/agent/runs").json()[0]["arms"][0]
+    assert versions["cohort"]["binders"] == ["dev-02"]
+    assert versions["versions"]["v3"] == {
+        "trials": 1,
+        "f1": 0.9,
+        "false_positives_per_binder": 2.0,
+        "top_blocker_first": 1.0,
+        "usd_per_binder": 0.04,
+        "turns_per_binder": 12.0,
+    }
+    assert arm["metrics"]["f1"] == 0.9 and "recall" not in json.dumps(versions)

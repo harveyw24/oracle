@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 from oracle.agents import AGENTS, PROMPTS, parse_spec
-from oracle.web.runs import arm_identity, child, paths_with_suffix, read_object, trace_steps
+from oracle.web.runs import arm_identity, child, paths_with_suffix, read_object, trace_steps, trends
 
 SECTION = re.compile(r"<(\w+)>\n(.*?)\n</\1>", re.S)
 WORLD_MODEL = "WORLD MODEL."
@@ -143,6 +143,59 @@ def session_kind(session: dict, identity: dict) -> str | None:
     return None
 
 
+METRICS = ("f1", "false_positives_per_binder", "top_blocker_first", "usd_per_binder", "turns_per_binder")
+
+
+def session_mean(arm: Path, binders: list[str], key: str, digits: int) -> float | None:
+    values = [read_object(arm, f"{binder}.session.json").get(key) for binder in binders]
+    values = [value for value in values if isinstance(value, int | float)]
+    return round(sum(values) / len(values), digits) if values else None
+
+
+def arm_metrics(run: Path, model: str) -> dict | None:
+    """Headline numbers for one arm of a graded run. Recall is left out because every arm saturates it."""
+    report = read_object(run, "summary.json").get("models", {}).get(model, {})
+    head, binders = report.get("headline", {}), report.get("binders", [])
+    arm = child(run, model)
+    if not binders or head.get("f1") is None or arm is None:
+        return None
+    folder = sorted(binders)
+    return {
+        "binders": len(binders),
+        "f1": head["f1"],
+        "false_positives": head.get("false_positives"),
+        "false_positives_per_binder": round(head.get("false_positives", 0) / len(binders), 2),
+        "top_blocker_first": head.get("top_blocker_first"),
+        "usd_per_binder": session_mean(arm, folder, "cost_usd", 3),
+        "turns_per_binder": session_mean(arm, folder, "num_turns", 1),
+    }
+
+
+def version_metrics(root: Path) -> dict:
+    """Mean metrics per agent version over one binder cohort: the one with the most versions, then the most binders."""
+    cohorts: dict[tuple, list[dict]] = {}
+    for point in trends(root)["points"]:
+        if point["kind"] == "agent":
+            cohorts.setdefault((point["split"], tuple(point["cohort"])), []).append(point)
+    if not cohorts:
+        return {"cohort": None, "versions": {}}
+    (split, binders), points = max(
+        cohorts.items(), key=lambda item: (len({p["version"] for p in item[1]}), len(item[0][1]))
+    )
+    rows: dict[str, list[dict]] = {}
+    for point in points:
+        metrics = arm_metrics(root / point["run"], point["model"])
+        if metrics:
+            rows.setdefault(point["version"], []).append(metrics)
+    averaged = {}
+    for version, trials in rows.items():
+        averaged[version] = {"trials": len(trials)}
+        for key in METRICS:
+            values = [trial[key] for trial in trials if trial[key] is not None]
+            averaged[version][key] = round(sum(values) / len(values), 4) if values else None
+    return {"cohort": {"split": split, "binders": list(binders)}, "versions": averaged}
+
+
 def list_agent_runs(root: Path) -> list[dict]:
     if not root.is_dir():
         return []
@@ -176,6 +229,7 @@ def list_agent_runs(root: Path) -> list[dict]:
                         "label": identity["label"],
                         "version": identity["version"],
                         "backend": identity["backend"],
+                        "metrics": arm_metrics(run, arm.name),
                         "cases": cases,
                     }
                 )
