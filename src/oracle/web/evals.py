@@ -1,0 +1,145 @@
+"""The Evaluations page: headline metrics per agent version and native baseline on the frozen benchmark.
+
+Runs on retired binders are archived, not deleted. Several runs of one arm average into one point, so each version
+has one number per metric.
+"""
+
+from pathlib import Path
+
+from oracle.agents import AGENTS
+from oracle.llm import codex_usd
+from oracle.synth import freeze
+from oracle.synth.dataset import binder_dirs, load_truth
+from oracle.web.runs import arm_identity, child, current_binders, is_legacy, read_object
+
+METRICS = ("score", "top_blocker_first", "false_positives_per_binder", "usd_per_binder", "seconds_per_binder")
+BASELINE = "claude:claude-haiku-5-5"
+MODEL_NAMES = {
+    "claude-haiku-5-5": "Haiku 5.5",
+    "claude-sonnet-5-5": "Sonnet 5.5",
+    "claude-opus-5-5": "Opus 5.5",
+    "gpt-5.6-terra": "Terra",
+    "gpt-5.6-luna": "Luna",
+}
+
+
+def model_name(spec: str) -> str:
+    bare = spec.split(":", 1)[-1].split("@")[0]
+    return MODEL_NAMES.get(bare, bare)
+
+
+def arm_key(model: str, identity: dict) -> tuple[str, str]:
+    if identity["kind"] == "agent":
+        return (
+            f"{identity['version']}:{identity['backend']}",
+            f"{identity['version']} · {model_name(identity['backend'])}",
+        )
+    cli = "Codex CLI" if model.startswith("codex:") else "claude -p"
+    return model.split("@")[0], f"{model_name(model)} ({cli})"
+
+
+def session_totals(arm: Path, model: str, binders: list[str]) -> tuple[float | None, float | None]:
+    usd, seconds = 0.0, 0.0
+    for binder in binders:
+        session = read_object(arm, f"{binder}.session.json")
+        cost = session.get("cost_usd")
+        if cost is None and model.startswith("codex:"):
+            cost = codex_usd(model, session.get("usage"))
+        if cost is None:
+            usd = None
+        elif usd is not None:
+            usd += cost
+        seconds += session.get("wall_seconds") or 0
+    return usd, seconds
+
+
+def run_points(path: Path, split: str, current: set[str], size: int) -> list[dict]:
+    summary, manifest = read_object(path, "summary.json"), read_object(path, "manifest.json")
+    if manifest.get("split") != split:
+        return []
+    points = []
+    for model, report in summary.get("models", {}).items():
+        head, binders = report.get("headline", {}), report.get("binders", [])
+        arm = child(path, model)
+        if not binders or head.get("score") is None or arm is None or is_legacy(split, set(binders), current):
+            continue
+        identity = arm_identity(model, manifest)
+        if identity["kind"] == "plugin":
+            continue
+        usd, seconds = session_totals(arm, model, binders)
+        key, label = arm_key(model, identity)
+        points.append(
+            {
+                "run": path.name,
+                "model": model,
+                "key": key,
+                "label": label,
+                "kind": identity["kind"],
+                "version": identity["version"],
+                "binders": len(binders),
+                "complete": len(binders) >= size,
+                "dataset": manifest.get("dataset"),
+                "score": head["score"],
+                "top_blocker_first": head.get("top_blocker_first"),
+                "false_positives_per_binder": round((head.get("false_positives") or 0) / len(binders), 2),
+                "usd_per_binder": round(usd / len(binders), 4) if usd is not None else None,
+                "seconds_per_binder": round(seconds / len(binders), 1),
+            }
+        )
+    return points
+
+
+def mean(values: list) -> float | None:
+    present = [v for v in values if v is not None]
+    return round(sum(present) / len(present), 4) if present else None
+
+
+def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
+    dirs = binder_dirs(data_root, split)
+    current = current_binders(data_root) or set()
+    folders = sorted((p for p in root.iterdir() if p.is_dir() and not p.is_symlink()), key=lambda p: p.stat().st_mtime)
+    points = [point for path in folders for point in run_points(path, split, current, len(dirs))]
+    arms: dict[str, dict] = {}
+    for point in points:
+        arm = arms.setdefault(
+            point["key"],
+            {key: point[key] for key in ("key", "label", "kind", "version", "model")} | {"runs": []},
+        )
+        arm["runs"].append({key: point[key] for key in ("run", "binders", "complete", "dataset", *METRICS)})
+    for arm in arms.values():
+        arm["metrics"] = {metric: mean([run[metric] for run in arm["runs"]]) for metric in METRICS}
+        arm["complete"] = any(run["complete"] for run in arm["runs"])
+    order = list(AGENTS)
+    ranked = sorted(
+        arms.values(),
+        key=lambda a: (a["kind"] != "agent", order.index(a["version"]) if a["version"] in order else 99, a["label"]),
+    )
+    baseline = arms.get(BASELINE)
+    return {
+        "split": split,
+        "binders": len(dirs),
+        "expected": sum(len(load_truth(d).expected) for d in dirs),
+        "dataset": freeze.dataset(data_root),
+        "baseline": {"key": BASELINE, "label": baseline["label"], "metrics": baseline["metrics"]} if baseline else None,
+        "arms": ranked,
+        "versions": [version_card(name, arms) for name in AGENTS],
+    }
+
+
+def version_card(name: str, arms: dict) -> dict:
+    version = AGENTS[name]
+    measured = arms.get(f"{name}:{BASELINE}")
+    return {
+        "name": name,
+        "title": version.title,
+        "parent": version.parent,
+        "headline": version.changes[0],
+        "changes": list(version.changes),
+        "tools": len(version.tools),
+        "skills": list(version.skills),
+        "world_model": version.world_model,
+        "verify": version.verify,
+        "cite": version.cite,
+        "metrics": measured["metrics"] if measured else None,
+        "runs": len(measured["runs"]) if measured else 0,
+    }

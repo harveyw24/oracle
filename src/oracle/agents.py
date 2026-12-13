@@ -33,6 +33,7 @@ class AgentVersion:
     models: tuple[tuple[str, str], ...] = (("extraction", "arm"), ("auditor", "arm"))
     parent: str | None = None
     changes: tuple[str, ...] = ()
+    title: str = ""
 
     def instructions(self) -> str:
         text = (PROMPTS / self.prompt).read_text().strip()
@@ -59,6 +60,7 @@ class AgentVersion:
 
 V1 = AgentVersion(
     name="v1",
+    title="Baseline harness",
     prompt="auditor-v1.md",
     world_model=False,
     tools=BASE_TOOLS,
@@ -66,6 +68,7 @@ V1 = AgentVersion(
 )
 V2 = AgentVersion(
     name="v2",
+    title="Adds the world model",
     prompt="auditor-v1.md",
     world_model=True,
     tools=BASE_TOOLS,
@@ -74,6 +77,7 @@ V2 = AgentVersion(
 )
 V3 = AgentVersion(
     name="v3",
+    title="Skills, fact corrections and citations",
     prompt="auditor-v3.md",
     world_model=True,
     tools=(*BASE_TOOLS, "correct_fact", "review_issues"),
@@ -92,6 +96,7 @@ V3 = AgentVersion(
 )
 V3_PASS = AgentVersion(
     name="v3-pass",
+    title="Adds a separate verifier",
     prompt="auditor-v3.md",
     world_model=True,
     tools=V3.tools,
@@ -109,6 +114,7 @@ V3_PASS = AgentVersion(
 
 V3_1 = AgentVersion(
     name="v3.1",
+    title="Reviews the page behind each issue",
     prompt="auditor-v3.md",
     world_model=True,
     tools=V3.tools,

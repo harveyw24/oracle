@@ -147,10 +147,10 @@ async function render() {
       const run = runs.find((row) => row.id === state.runId);
       const model = run?.models.find((row) => row.name === state.runModel) ?? run?.models[0];
       const result = run && model && state.runBinder ? await api.runCase(run.id, model.name, state.runBinder) : null;
-      const trends = run ? null : await api.trends();
+      const page = run ? runPage(runs, run, model, result) : h("div", { class: "page" }, await evalsIndex(runs));
       if (version !== renderVersion) return;
-      side.replaceChildren(runSidebar(runs));
-      content.replaceChildren(runPage(runs, run, model, result, trends));
+      side.replaceChildren();
+      content.replaceChildren(page);
       delete content.dataset.binderId;
       return;
     }

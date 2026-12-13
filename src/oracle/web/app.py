@@ -6,8 +6,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from oracle.synth.dataset import load_truth
-from oracle.web import agent_view, catalog, concepts_view, runs
+from oracle.synth.dataset import SPLITS, load_truth
+from oracle.web import agent_view, catalog, concepts_view, evals, runs
 from oracle.web.catalog import BinderDetail, BinderSummary, GroundTruth
 from oracle.web.live_chat import ChatError, LiveChat
 
@@ -61,6 +61,12 @@ def create_app(data_root: Path, runs_root: Path | None = None, chat: LiveChat | 
     @app.get("/api/runs")
     def evaluation_runs() -> list[dict]:
         return runs.list_runs(run_dir, data_root)
+
+    @app.get("/api/evals")
+    def evaluation_benchmark(split: str = "holdout") -> dict:
+        if split not in SPLITS:
+            raise HTTPException(404)
+        return evals.benchmark(run_dir, data_root, split)
 
     @app.get("/api/trends")
     def evaluation_trends() -> dict:
