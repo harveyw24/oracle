@@ -250,8 +250,7 @@ def protocol(r: Renderer, f: Protocol) -> list:
         *(para(p) for p in corpus(r, "efficacy", "Efficacy is assessed at each visit.")),
         para(
             "Safety and eligibility tests are analyzed by the site's local laboratory, which must be certified for "
-            f"the tests performed: {', '.join(w.protocol_tests['local'])}, and a pregnancy test for women of "
-            "childbearing potential. Samples for "
+            f"the tests performed: {', '.join(w.protocol_tests['local'])}. Samples for "
             f"{', '.join(w.protocol_tests['central'])} are analyzed by the central laboratory, {f.central_laboratory}, "
             "according to the laboratory manual."
             + (
