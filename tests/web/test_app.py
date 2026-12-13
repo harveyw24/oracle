@@ -252,3 +252,12 @@ def test_trace_steps_summarize_tools_and_parse_truncated_results():
     assert steps[0]["result"]["kind"] == "pdf"
     assert steps[1]["result"]["kind"] in {"findings", "text"}
     assert runs.trace_steps({"commands": [{"command": "ls", "exit_code": 0}]})[0]["tool"] == "shell"
+
+
+def test_every_document_type_has_a_binder_section_so_every_binder_opens():
+    from oracle.documents import DocType
+    from oracle.web.catalog import SECTIONS
+
+    assert [t.value for t in DocType if t not in SECTIONS] == []
+    for binder in ("d03", "d07", "h01"):
+        assert TestClient(create_app(DATA)).get(f"/api/binders/{binder}").status_code == 200

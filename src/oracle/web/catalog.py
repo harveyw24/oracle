@@ -35,12 +35,17 @@ class Section(StrEnum):
     BROCHURE = "Investigator's Brochure"
     IRB = "IRB and ethics"
     CONSENT = "Informed consent"
+    PARTICIPANT_MATERIALS = "Participant materials and recruitment"
     FDA_FORMS = "FDA forms and investigator statement"
     FINANCIAL_DISCLOSURE = "Financial disclosure"
+    AGREEMENTS = "Agreements and insurance"
     PERSONNEL = "Study personnel"
     DELEGATION = "Delegation and training"
     LABORATORY = "Laboratory"
     EQUIPMENT = "Equipment"
+    INVESTIGATIONAL_PRODUCT = "Investigational product"
+    SYSTEMS = "Study systems"
+    MONITORING = "Sponsor and monitoring"
     CORRESPONDENCE = "Correspondence"
 
 
@@ -49,8 +54,15 @@ SECTIONS: dict[DocType, Section] = {
     D.PROTOCOL_SIGNATURE_PAGE: Section.PROTOCOL,
     D.INVESTIGATOR_BROCHURE: Section.BROCHURE,
     D.IRB_LETTER: Section.IRB,
+    D.IRB_ROSTER: Section.IRB,
     D.CONSENT_FORM: Section.CONSENT,
+    D.PARTICIPANT_MATERIAL: Section.PARTICIPANT_MATERIALS,
+    D.ADVERTISEMENT: Section.PARTICIPANT_MATERIALS,
     D.FORM_1572: Section.FDA_FORMS,
+    D.IND_ACKNOWLEDGMENT: Section.FDA_FORMS,
+    D.FINANCIAL_ARRANGEMENT: Section.AGREEMENTS,
+    D.INSURANCE_STATEMENT: Section.AGREEMENTS,
+    D.AGREEMENT: Section.AGREEMENTS,
     D.FINANCIAL_DISCLOSURE: Section.FINANCIAL_DISCLOSURE,
     D.CV: Section.PERSONNEL,
     D.MEDICAL_LICENSE: Section.PERSONNEL,
@@ -61,6 +73,16 @@ SECTIONS: dict[DocType, Section] = {
     D.LAB_NORMAL_RANGES: Section.LABORATORY,
     D.EQUIPMENT_INVENTORY: Section.EQUIPMENT,
     D.EQUIPMENT_CALIBRATION: Section.EQUIPMENT,
+    D.IP_HANDLING_INSTRUCTIONS: Section.INVESTIGATIONAL_PRODUCT,
+    D.SHIPMENT_RECORD: Section.INVESTIGATIONAL_PRODUCT,
+    D.IP_LABEL: Section.INVESTIGATIONAL_PRODUCT,
+    D.UNBLINDING_PROCEDURE: Section.INVESTIGATIONAL_PRODUCT,
+    D.CERTIFICATE_OF_ANALYSIS: Section.INVESTIGATIONAL_PRODUCT,
+    D.SYSTEM_MANUAL: Section.SYSTEMS,
+    D.SYSTEM_TRAINING_LOG: Section.SYSTEMS,
+    D.DATA_TOOL_SAMPLE: Section.SYSTEMS,
+    D.SPONSOR_REQUIREMENTS: Section.MONITORING,
+    D.MONITORING_REPORT: Section.MONITORING,
     D.OTHER: Section.CORRESPONDENCE,
 }
 UNCLASSIFIED = "Unclassified"
@@ -102,6 +124,14 @@ EVIDENCE_TYPES: dict[str, set[DocType]] = {
     "equipment": {D.EQUIPMENT_CALIBRATION, D.EQUIPMENT_INVENTORY},
     "equipment.calibration_missing": {D.EQUIPMENT_INVENTORY, D.PROTOCOL},
     "ib": {D.INVESTIGATOR_BROCHURE},
+    "irb.composition_invalid": {D.IRB_ROSTER},
+    "training.system_missing": {D.SYSTEM_TRAINING_LOG, D.DELEGATION_LOG},
+    "training.system_after_access": {D.SYSTEM_TRAINING_LOG, D.DELEGATION_LOG},
+    "identity": {D.CV, D.MEDICAL_LICENSE, D.TRAINING_LOG, D.DELEGATION_LOG},
+    "advertisement": {D.ADVERTISEMENT, D.IRB_LETTER},
+    "agreement": {D.AGREEMENT},
+    "ip_label": {D.IP_LABEL},
+    "blinding": {D.UNBLINDING_PROCEDURE},
 }
 
 
