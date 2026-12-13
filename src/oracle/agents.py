@@ -361,7 +361,24 @@ V5_3 = replace(
     ),
 )
 
-AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2, V5_3)}
+V5_4 = replace(
+    V5_3,
+    name="v5.4",
+    base="v5.3",
+    title="Catalog world model that joins deviation and IRB logs",
+    extraction="v5.2",
+    changes=(
+        "Extraction v5.2: the v5.1 variant plus two document types, a protocol deviation log and an IRB correspondence"
+        " log, and sponsor requirements fields for the window in which deviations are reported to the IRB (days,"
+        " working or calendar, category, counted from awareness or occurrence). Documents typed other may be reread as"
+        " sponsor requirements when they state such a window.",
+        "Check deviation.irb_submission_overdue (P1): a major deviation whose IRB submission is dated after the"
+        " window from awareness, or that has none once the window has passed. With no sponsor window in the binder"
+        " the check does not run.",
+    ),
+)
+
+AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2, V5_3, V5_4)}
 RENAMED = {"v3-pass": "v3.2"}
 PRODUCTION = "v4.2"
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}

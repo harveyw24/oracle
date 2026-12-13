@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from oracle.binder import (
     Binder,
     lab_key,
+    late_deviation_reports,
     ledger_break,
     person_key,
     protocol_key,
@@ -25,6 +26,7 @@ from oracle.documents import (
     ConsentForm,
     CurriculumVitae,
     DelegationTaskMatrix,
+    DeviationLog,
     Document,
     EquipmentCalibration,
     EquipmentInventory,
@@ -33,6 +35,7 @@ from oracle.documents import (
     InvestigatorBrochure,
     IpAccountabilityLog,
     IpLabel,
+    IrbCorrespondenceLog,
     IrbDetermination,
     IrbLetter,
     IrbReview,
@@ -47,7 +50,7 @@ from oracle.documents import (
     UnblindingProcedure,
 )
 from oracle.graph.contract import Record, fact
-from oracle.sponsor import apply_sponsor
+from oracle.sponsor import apply_sponsor, deviation_window
 
 
 def version(raw: str | None) -> str | None:
@@ -427,6 +430,22 @@ def accountability_records(binder: Binder) -> Iterator[Record]:
             yield fact("receipt_gap", path=doc.path, recorded=gap[0], shipped=gap[1])
 
 
+def deviation_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
+    window = deviation_window(binder.documents)
+    logs = binder.of(DeviationLog)
+    if not window or not logs:
+        return
+    correspondence = binder.of(IrbCorrespondenceLog)
+    for late in late_deviation_reports([log for _, log in logs], [log for _, log in correspondence], window, ctx.as_of):
+        yield fact(
+            "late_deviation_report",
+            reference=late.reference,
+            message=late.message,
+            path=logs[0][0].path,
+            related=(correspondence[0][0] if correspondence else logs[0][0]).path,
+        )
+
+
 def project(documents: list[Document], ctx: AuditContext) -> list[Record]:
     ctx = apply_sponsor(documents, ctx)
     binder = Binder(documents)
@@ -448,4 +467,5 @@ def project(documents: list[Document], ctx: AuditContext) -> list[Record]:
         *start_up_records(binder, ctx),
         *sponsor_matrix_records(binder, ctx),
         *accountability_records(binder),
+        *deviation_records(binder, ctx),
     ]

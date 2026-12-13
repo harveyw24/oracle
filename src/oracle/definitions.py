@@ -20,6 +20,7 @@ from oracle.graph.citations import (
     DELEGATION,
     E6_AGREEMENTS,
     E6_IRB,
+    E6_PROMPT_REPORT,
     E6_QUALIFIED,
     E6_SYSTEM_TRAINING,
     E6_UNBLINDING,
@@ -31,12 +32,14 @@ from oracle.graph.citations import (
     IP_DISPOSITION,
     IRB_APPROVAL,
     IRB_COMPOSITION,
+    IRB_NONCOMPLIANCE,
     LAB_CERT,
     LABEL_STATEMENT,
     LICENSE,
     NCI_AUDIT,
     NCI_TASK_LOG,
     NIH_GCP,
+    PROMPT_IRB_REPORT,
     QUALIFICATIONS,
     RANGES,
     RECRUITING,
@@ -1187,6 +1190,29 @@ REQUIREMENTS: tuple[Requirement, ...] = (
             ),
         ),
         Window("Balance = previous balance + units in - units out; units received = units on receipts"),
+    ),
+    Requirement(
+        "deviation.irb_submission_overdue",
+        "Start-up records",
+        "Study",
+        "Each major protocol deviation is reported to the IRB within the window the sponsor sets",
+        ("Protocol deviation log", "IRB correspondence log", "Sponsor requirements"),
+        (PROMPT_IRB_REPORT, IRB_NONCOMPLIANCE, E6_PROMPT_REPORT),
+        Chip("entity", "deviations reported to the IRB on time", "study"),
+        (
+            Check(
+                "deviation.irb_submission_overdue",
+                Tier.P1,
+                "Major protocol deviation reported to the IRB late or not at all",
+                "Report the deviation to the IRB now, enter it on the IRB correspondence log with its reference, and "
+                "record why it was late.",
+            ),
+        ),
+        Window(
+            "IRB submission dated within the sponsor's stated days of awareness (working days when it says so); "
+            "no window stated, no check",
+            {"kind": "order", "earlier": "awareness", "later": "IRB submission"},
+        ),
     ),
     Requirement(
         "agreement.cta_missing",

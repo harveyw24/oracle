@@ -422,8 +422,11 @@ RECORDS = (
         "Records and reports of noncompliance including protocol deviations and corrective and preventative actions",
         False,
         "site and sponsor",
-        X,
-        note=AFTER,
+        C,
+        ("deviation_log", "irb_correspondence_log"),
+        ("deviation.irb_submission_overdue",),
+        note="Accrues after the trial starts, but a deviation log filed with a sponsor reporting window is checked: each "
+        "major deviation is reported to the IRB within the window.",
     ),
     EssentialRecord(
         "46", "Documentation of relevant communications and meetings", False, "site and sponsor", X, note=AFTER

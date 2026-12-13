@@ -3,7 +3,7 @@
 import re
 from collections import Counter
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from functools import cached_property
 
 from pydantic import BaseModel
@@ -22,17 +22,21 @@ from oracle.documents import (
     DelegationEntry,
     DelegationLog,
     DelegationTaskMatrix,
+    DeviationEntry,
+    DeviationLog,
     Document,
     FinancialDisclosure,
     Form1572,
     GcpCertificate,
     InvestigatorBrochure,
     IpAccountabilityLog,
+    IrbCorrespondenceLog,
     IrbDetermination,
     IrbLetter,
     IrbMember,
     IrbReview,
     IrbRoster,
+    IrbSubmission,
     LabCertificate,
     MedicalLicense,
     NamedSite,
@@ -44,6 +48,7 @@ from oracle.documents import (
     Signature,
     TrainingLog,
 )
+from oracle.sponsor import DeviationWindow
 
 _CREDENTIALS = {
     "dr",
@@ -304,6 +309,80 @@ def receipt_gap(log: IpAccountabilityLog, shipments: list[ShipmentRecord]) -> tu
         lines = [line for line in lines if line.lot and line.lot.strip().upper() in lots]
     shipped = sum(line.quantity or 0 for line in lines)
     return (recorded, shipped) if recorded and shipped and recorded != shipped else None
+
+
+def add_working_days(start: date, days: int) -> date:
+    """The date `days` Monday-to-Friday days after start. Holidays are not modeled."""
+    day = start
+    while days > 0:
+        day += timedelta(days=1)
+        days -= day.weekday() < 5
+    return day
+
+
+@dataclass(frozen=True)
+class LateDeviation:
+    reference: str
+    description: str | None
+    starts: date
+    due: date
+    submission: str | None
+    submitted: date | None
+
+    @property
+    def message(self) -> str:
+        what = f"{self.reference}" + (f" ({self.description})" if self.description else "")
+        if self.submitted:
+            return (
+                f"Major deviation {what} was reported to the IRB as {self.submission} on {self.submitted}, after the "
+                f"sponsor's window ended on {self.due} (aware {self.starts})"
+            )
+        return (
+            f"Major deviation {what} has no IRB submission, and the sponsor's window ended on {self.due} "
+            f"(aware {self.starts})"
+        )
+
+
+def _ref(text: str | None) -> str:
+    return re.sub(r"[^A-Z0-9]", "", (text or "").upper())
+
+
+def _reports(entry: DeviationEntry, submission: IrbSubmission) -> bool:
+    """A submission reports a deviation when the log names its reference, or its summary names the deviation's."""
+    if _ref(entry.irb_reference) and _ref(entry.irb_reference) == _ref(submission.reference):
+        return True
+    if not (entry.reference and submission.summary):
+        return False
+    return bool(
+        re.search(rf"(?<![A-Za-z0-9]){re.escape(entry.reference.strip())}(?![A-Za-z0-9])", submission.summary, re.I)
+    )
+
+
+def late_deviation_reports(
+    logs: list[DeviationLog], correspondence: list[IrbCorrespondenceLog], window: DeviationWindow, as_of: date
+) -> list[LateDeviation]:
+    """Deviations of the window's category not reported to the IRB within the window. A report is late when its date is
+    after the due date; a missing one counts once the due date has passed. A reference the IRB log does not list is
+    not judged: the submission date is unknown."""
+    submissions = [s for log in correspondence for s in log.entries]
+    late = []
+    for log in logs:
+        for entry in log.entries:
+            starts = entry.aware if window.from_awareness else entry.occurred
+            if starts is None or window.category not in (entry.category or "").lower():
+                continue
+            due = add_working_days(starts, window.days) if window.working else starts + timedelta(days=window.days)
+            reports = [s for s in submissions if _reports(entry, s) and s.submitted]
+            dated = min(reports, key=lambda s: s.submitted) if reports else None
+            if dated and dated.submitted > due:
+                late.append(
+                    LateDeviation(
+                        entry.reference or "", entry.description, starts, due, dated.reference, dated.submitted
+                    )
+                )
+            elif not dated and not _ref(entry.irb_reference) and due < as_of:
+                late.append(LateDeviation(entry.reference or "", entry.description, starts, due, None, None))
+    return late
 
 
 def system_duties(tasks: list[str]) -> list[str]:

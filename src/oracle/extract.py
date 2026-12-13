@@ -202,6 +202,7 @@ class Variant:
     classify_rule: str = ""
     batch: int = 0
     first_page: bool = False
+    deviation_window: bool = False
 
     def described(self, doc_type: DocType) -> str:
         return {**DESCRIPTIONS, **self.descriptions, **self.refinements}[doc_type]
@@ -231,6 +232,25 @@ V5 = replace(
     notes=True,
     classify_rule=CLASSIFY_RULE_V5,
 )
+V5_2_REFINEMENTS = {
+    **V4_REFINEMENTS,
+    DocType.DEVIATION_LOG: "Site log of protocol deviations, one row each: reference, date occurred, date the site "
+    "became aware, description, category (major or minor) and the IRB submission that reported it",
+    DocType.IRB_CORRESPONDENCE_LOG: "Site log of submissions to and from the IRB, one row each: reference, date "
+    "submitted, type of submission and a summary that may name the deviation reported",
+    DocType.SPONSOR_REQUIREMENTS: "Sponsor requirements, site activation checklist or site management plan that states "
+    "a documentation parameter: CV age, GCP certificate validity, or the number of days within which the site must "
+    "report protocol deviations to the IRB",
+}
+DEVIATION_WINDOW_FIELDS = frozenset(
+    ("SponsorRequirements", name)
+    for name in (
+        "deviation_report_days",
+        "deviation_report_day_basis",
+        "deviation_report_category",
+        "deviation_report_from",
+    )
+)
 BATCH_SIZE = 40
 BATCH_CHARS = 1500
 CLASSIFY_CHARS = 3000
@@ -246,6 +266,7 @@ VARIANTS = {
     "v5-firstpage": replace(V5, first_page=True),
     "v5.1": replace(V5, batch=BATCH_SIZE, notes=False, system=SYSTEM_V5_1),
 }
+VARIANTS["v5.2"] = replace(VARIANTS["v5.1"], refinements=V5_2_REFINEMENTS, deviation_window=True)
 
 
 class Classification(BaseModel):
@@ -341,6 +362,11 @@ MAX_EXTRACT_CHARS = 80_000
 def fact_schema(doc_type: DocType, variant: Variant = VARIANTS["v1"]) -> dict:
     schema = FACT_MODELS[doc_type].model_json_schema()
     schema["properties"].pop("doc_type")
+    if not variant.deviation_window:
+        for owner in (schema, *schema.get("$defs", {}).values()):
+            for name, field_name in DEVIATION_WINDOW_FIELDS:
+                if owner.get("title") == name:
+                    owner["properties"].pop(field_name, None)
     for (name, field_name), note in variant.schema_notes.items():
         for owner in (schema, *schema.get("$defs", {}).values()):
             if owner.get("title") == name and field_name in owner.get("properties", {}):
@@ -365,6 +391,8 @@ def mark_core(schema: dict, paths: frozenset[str]) -> None:
         owner = schema
         for parent in parents:
             owner = nested(schema, owner["properties"][parent])
+        if name not in owner["properties"]:
+            continue
         prop = owner["properties"][name]
         description = prop.get("description", "")
         if CORE_NOTE not in description:

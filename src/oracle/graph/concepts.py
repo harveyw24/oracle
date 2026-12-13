@@ -114,9 +114,7 @@ CLASSES: dict[str, NodeClass] = {
         for kind, label in (DOC_LABELS | PARTY_DOC_LABELS).items()
     },
     "Sponsor": NodeClass("parties", "The company or institution that initiates the study and holds its IND", ("name",)),
-    "Cro": NodeClass(
-        "parties", "A contract research organization doing work the sponsor transferred", ("name",)
-    ),
+    "Cro": NodeClass("parties", "A contract research organization doing work the sponsor transferred", ("name",)),
     "Fda": NodeClass("parties", "The US Food and Drug Administration, which receives the IND", ()),
     "Requirement": NodeClass("requirements", "One rule check of the active profile", ("tier", "gate", "source")),
 }
@@ -372,6 +370,7 @@ KIND_CONCEPTS = {
     "sponsor_task_violation": ["delegated"],
     "ledger_break": ["Study"],
     "receipt_gap": ["Study"],
+    "late_deviation_report": ["Study"],
 }
 
 

@@ -173,3 +173,16 @@ CTMB_DARF = Citation(
     "https://dctd.cancer.gov/research/ctep-trials/for-sites/quality-assurance/nctn-auditing-guidelines-changes.pdf",
 )
 IP_ACCOUNTABILITY = appendix_c("Investigational product(s) accountability at investigator site")
+PROMPT_IRB_REPORT = cfr(
+    21,
+    "312.66",
+    "investigator promptly reports to the IRB all changes in the research activity and all unanticipated problems",
+)
+IRB_NONCOMPLIANCE = cfr(
+    21,
+    "56.108(b)",
+    "IRB procedures for prompt reporting of unanticipated problems and serious or continuing noncompliance",
+)
+E6_PROMPT_REPORT = e6(
+    "1.4.8 and 2.5.3: the investigator documents all protocol deviations and promptly reports those the IRB/IEC names"
+)

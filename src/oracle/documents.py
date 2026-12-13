@@ -48,6 +48,8 @@ class DocType(StrEnum):
     OTHER = "other"
     DELEGATION_TASK_MATRIX = "delegation_task_matrix"
     IP_ACCOUNTABILITY_LOG = "ip_accountability_log"
+    DEVIATION_LOG = "deviation_log"
+    IRB_CORRESPONDENCE_LOG = "irb_correspondence_log"
 
 
 class Role(StrEnum):
@@ -319,6 +321,18 @@ class SponsorRequirements(BaseModel):
     gcp_validity_months: int | None = Field(
         None, description="Months a GCP certificate with no printed expiration stays valid from completion"
     )
+    deviation_report_days: int | None = Field(
+        None, description="Days within which the site must report protocol deviations of the category below to the IRB"
+    )
+    deviation_report_day_basis: Literal["working", "calendar"] | None = Field(
+        None, description="working for working or business days, calendar for calendar days or when unstated"
+    )
+    deviation_report_category: str | None = Field(
+        None, description="Category of deviation the window covers, as the document words it, e.g. major, important"
+    )
+    deviation_report_from: Literal["awareness", "occurrence"] | None = Field(
+        None, description="Whether the window runs from the site becoming aware of the deviation or from its occurrence"
+    )
 
 
 class IrbMember(BaseModel):
@@ -530,6 +544,36 @@ class IpAccountabilityLog(BaseModel):
     entries: list[AccountabilityEntry] = Field(default_factory=list)
 
 
+class DeviationEntry(BaseModel):
+    reference: str | None = Field(None, description="Deviation reference as printed, e.g. DV-001")
+    occurred: date | None = None
+    aware: date | None = Field(None, description="Date the site became aware of the deviation")
+    description: str | None = None
+    category: str | None = Field(None, description="Classification as printed, e.g. Major or Minor")
+    irb_reference: str | None = Field(
+        None, description="Reference of the IRB submission that reported it; null when blank or a dash"
+    )
+
+
+class DeviationLog(BaseModel):
+    doc_type: Literal[DocType.DEVIATION_LOG] = DocType.DEVIATION_LOG
+    protocol_number: str | None = None
+    entries: list[DeviationEntry] = Field(default_factory=list)
+
+
+class IrbSubmission(BaseModel):
+    reference: str | None = Field(None, description="Submission reference as printed, e.g. IRB-S1140")
+    submitted: date | None = None
+    type: str | None = Field(None, description="Type of submission as printed, e.g. Protocol deviation report")
+    summary: str | None = Field(None, description="Summary as printed, including any deviation reference it names")
+
+
+class IrbCorrespondenceLog(BaseModel):
+    doc_type: Literal[DocType.IRB_CORRESPONDENCE_LOG] = DocType.IRB_CORRESPONDENCE_LOG
+    protocol_number: str | None = None
+    entries: list[IrbSubmission] = Field(default_factory=list)
+
+
 class Other(BaseModel):
     doc_type: Literal[DocType.OTHER] = DocType.OTHER
     description: str | None = None
@@ -571,7 +615,9 @@ Facts = Annotated[
     | CertificateOfAnalysis
     | Other
     | DelegationTaskMatrix
-    | IpAccountabilityLog,
+    | IpAccountabilityLog
+    | DeviationLog
+    | IrbCorrespondenceLog,
     Field(discriminator="doc_type"),
 ]
 

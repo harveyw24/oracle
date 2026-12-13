@@ -44,6 +44,8 @@ on = Var("on")
 recorded = Var("recorded")
 expected = Var("expected")
 shipped = Var("shipped")
+reference = Var("reference")
+detail = Var("detail")
 
 study = match("study")
 investigator = match("investigator", subject=subject, name=name)
@@ -555,5 +557,12 @@ RULES = (
         (path,),
         message="IP accountability record does not reconcile: received {recorded} on the record, {shipped} on the "
         "shipment receipts",
+    ),
+    Rule(
+        "deviation.irb_submission_overdue",
+        STUDY,
+        (match("late_deviation_report", reference=reference, message=detail, path=path, related=related),),
+        (path, related),
+        message="{detail}",
     ),
 )

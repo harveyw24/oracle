@@ -5,6 +5,7 @@ from collections.abc import Iterator
 
 from oracle.binder import (
     Binder,
+    late_deviation_reports,
     ledger_break,
     person_key,
     receipt_gap,
@@ -16,13 +17,16 @@ from oracle.binder import (
 from oracle.context import AuditContext
 from oracle.documents import (
     DelegationTaskMatrix,
+    DeviationLog,
     IpAccountabilityLog,
     IpLabel,
+    IrbCorrespondenceLog,
     ShipmentRecord,
     SystemTrainingLog,
     UnblindingProcedure,
 )
 from oracle.findings import Finding
+from oracle.sponsor import deviation_window
 
 STUDY = "study"
 
@@ -36,6 +40,7 @@ def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
     yield from _label(b)
     yield from _sponsor_matrix(b, ctx)
     yield from _accountability(b)
+    yield from _deviation_reports(b, ctx)
 
 
 def _irb_roster(b: Binder) -> Iterator[Finding]:
@@ -177,3 +182,18 @@ def _accountability(b: Binder) -> Iterator[Finding]:
                 "the shipment receipts",
                 evidence=[doc.path],
             )
+
+
+def _deviation_reports(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
+    window = deviation_window(b.documents)
+    logs = b.of(DeviationLog)
+    if not window or not logs:
+        return
+    correspondence = b.of(IrbCorrespondenceLog)
+    for late in late_deviation_reports([log for _, log in logs], [log for _, log in correspondence], window, ctx.as_of):
+        yield Finding(
+            check="deviation.irb_submission_overdue",
+            subject=STUDY,
+            message=late.message,
+            evidence=[logs[0][0].path, (correspondence or logs)[0][0].path],
+        )
