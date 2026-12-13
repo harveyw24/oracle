@@ -96,17 +96,32 @@ function liveChatNotice() {
       "Saved runs hold one audit answer per binder and no follow-up turns. Live chat needs a session that keeps the audit run and answers through the harness, with a local Ollama model by default and a hosted model only after an explicit setting."));
 }
 
+function armGroups(runs) {
+  const groups = new Map();
+  for (const run of runs) for (const arm of run.arms) {
+    if (!groups.has(arm.name)) groups.set(arm.name, { arm, options: [] });
+    groups.get(arm.name).options.push({ run, arm });
+  }
+  return [...groups.values()];
+}
+
 function picker(runs, selected) {
   const go = (run, arm, binder) => { location.hash = agentCaseHash("chat", run, arm, binder); };
-  const armOptions = runs.flatMap((run) => run.arms.map((arm) => ({ run, arm })));
-  const armSelect = h("select", { "aria-label": "Run and agent version", onchange: (e) => {
-    const { run, arm } = armOptions[e.target.value];
+  const groups = armGroups(runs);
+  const options = groups.flatMap((group) => group.options);
+  const armSelect = h("select", { class: "cg-select", "aria-label": "Agent run", onchange: (e) => {
+    const { run, arm } = options[e.target.value];
     go(run, arm, arm.cases.find((row) => row.binder === selected.binder)?.binder ?? arm.cases[0].binder);
-  } }, armOptions.map(({ run, arm }, i) => h("option", { value: i, selected: run === selected.run && arm === selected.arm },
-    `${arm.version ?? "agent"} · ${arm.backend} · ${run.id}`)));
-  const binderSelect = h("select", { "aria-label": "Binder", onchange: (e) => go(selected.run, selected.arm, e.target.value) },
+  } }, groups.map((group) => h("optgroup", { label: armLabel(group.arm) }, group.options.map(({ run, arm }) =>
+    h("option", { value: options.findIndex((row) => row.run === run && row.arm === arm), selected: run === selected.run && arm === selected.arm },
+      `${run.id} · ${arm.cases.length} ${arm.cases.length === 1 ? "binder" : "binders"}`)))));
+  const binderSelect = h("select", { class: "cg-select", "aria-label": "Binder", onchange: (e) => go(selected.run, selected.arm, e.target.value) },
     selected.arm.cases.map((row) => h("option", { value: row.binder, selected: row.binder === selected.binder }, `${row.binder} · ${row.issues} issues`)));
-  return h("div", { class: "ag-picker" }, h("label", {}, "Binder", binderSelect), h("label", {}, "Agent run", armSelect));
+  return h("div", { class: "cg-toolbar" }, field("Binder", binderSelect), field("Agent run", armSelect));
+}
+
+function armLabel(arm) {
+  return arm.version ? `Agent ${arm.version} · ${arm.backend}` : arm.label;
 }
 
 function responseBubble(trace, selected) {
