@@ -81,14 +81,32 @@ V2_SCHEMA_NOTES = {
 }
 
 
+V3_DESCRIPTIONS = {
+    **V2_DESCRIPTIONS,
+    DocType.EQUIPMENT_CALIBRATION: "Calibration or maintenance certificate for one piece of equipment, with its "
+    "calibration date, next due date and result. A table of periodic temperature or humidity readings, a "
+    "min/max log or a usage log has no calibration date and is other",
+    DocType.OTHER: DESCRIPTIONS[DocType.OTHER] + ", and monitoring logs of temperature, humidity or usage",
+}
+
+
 @dataclass(frozen=True)
 class Variant:
     descriptions: dict[DocType, str]
     schema_notes: dict[tuple[str, str], str]
     normalize: bool
+    ocr: bool = False
+
+    @property
+    def cache_namespace(self) -> str:
+        return "ocr" if self.ocr else ""
 
 
-VARIANTS = {"v1": Variant({}, {}, False), "v2": Variant(V2_DESCRIPTIONS, V2_SCHEMA_NOTES, True)}
+VARIANTS = {
+    "v1": Variant({}, {}, False),
+    "v2": Variant(V2_DESCRIPTIONS, V2_SCHEMA_NOTES, True),
+    "v3": Variant(V3_DESCRIPTIONS, V2_SCHEMA_NOTES, True, ocr=True),
+}
 
 SYSTEM = (
     "You read documents from a clinical-trial site regulatory binder and return JSON that matches the schema. "
