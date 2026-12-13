@@ -50,7 +50,8 @@ The API:
 ## Next sessions
 
 - **Evaluations binder rows.** Verdict first: what the answer key expected, what the agent reported with the judge's notes, then what it tried. Keep the saved grader and reviewed matches visible as distinct sources.
-- **Binders.** The organized layout is the default; as-filed shows the auditor's view of the same PDFs.
+- **Binders.** The organized layout is the default. As-filed shows the auditor's view of the same PDFs. Search matches filenames, paths, and document types without changing the selected PDF. A dev binder's audit action opens `#/chat/new/<binder>` with the binder selected and waits for the user to send a message.
+- **Chat context.** The composer uses the planned activation date from the selected fixture and shows the agent version returned by the server. Saved conversations use the recorded arm for trace links.
 - **Traces.** `agent_view.py` reads saved sessions from the runs root and `live_chat.py` runs live chat on a PDF-only copy of a dev binder. Native arms open in the same deep dive with the inputs they did not have marked. Sessions saved after the logging change carry per-call tokens and latency (`model_calls`), the tool definitions and system prompt sent, and full tool results in `<binder>.tool-results.json`; older sessions still open. Evidence links open documents through the existing `#/binders/<id>/doc/<path>` route.
 - Keep the frontend framework-free and build-free until a real need forces a change. Add a view as one render function that returns elements built with `h(...)`. Never use `innerHTML` with data, because document text is untrusted input.
 - Ground truth must never leak into the default view. Only the overview table and the sidebar finding counts show truth-derived numbers, because they describe dataset coverage.

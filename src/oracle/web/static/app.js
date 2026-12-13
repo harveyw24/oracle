@@ -22,6 +22,8 @@ const state = {
   keyOpen: localStorage.getItem("keyPane") !== "closed",
   view: localStorage.getItem("view") === "filed" ? "filed" : "organized",
   folders: new Map(),
+  documentSearchBinder: null,
+  documentSearch: "",
 };
 const cache = new Map();
 let renderVersion = 0;
@@ -97,6 +99,10 @@ function parseHash() {
     ? { binder: kind ? decodeURIComponent(kind) : null, source: rest[0] ? decodeURIComponent(rest[0]) : "truth", focus: rest[1] ? decodeURIComponent(rest[1]) : null }
     : null;
   state.binderId = state.section === "binders" ? id : null;
+  if (state.binderId && state.binderId !== state.documentSearchBinder) {
+    state.documentSearchBinder = state.binderId;
+    state.documentSearch = "";
+  }
   state.docPath = state.section === "binders" && kind === "doc" ? decodeURIComponent(rest.join("/")) : null;
   state.runId = state.section === "runs" && id ? decodeURIComponent(id) : null;
   state.runModel = state.section === "runs" && kind ? decodeURIComponent(kind) : null;
@@ -272,7 +278,10 @@ async function binderView(id) {
           h("span", { class: "badge badge-outline" }, s.under_ind ? "IND study" : "Non-IND study"),
           s.split === "holdout" ? h("span", { class: "badge badge-accent" }, "holdout") : null),
         h("p", { class: "binder-note" }, body.replace(/^./, (c) => c.toUpperCase())),
-        s.split === "dev" ? h("a", { href: `#/ontology/binder/${encodeURIComponent(s.id)}`, class: "binder-graph-link small" }, "See this binder on the ontology graph →") : null),
+        s.split === "dev" ? h("span", { class: "binder-links" },
+          h("a", { href: `#/chat/new/${encodeURIComponent(s.id)}`, class: "btn btn-primary btn-sm" }, "Audit this binder"),
+          h("a", { href: `#/ontology/binder/${encodeURIComponent(s.id)}`, class: "binder-graph-link small" }, "See this binder on the ontology graph →"),
+        ) : null),
       h("div", { class: "binder-side" },
         neighbours(id),
         h("dl", { class: "meta" },
@@ -310,10 +319,9 @@ function browser(detail, truth) {
       if (!tiersByDoc.has(path) || finding.tier < tiersByDoc.get(path)) tiersByDoc.set(path, finding.tier);
     }
   }
-  const root = detail[state.view];
-  const ctx = { detail, tiersByDoc, prefix: `${detail.summary.id}:${state.view}` };
-  const firstFolder = root.folders.find((folder) => folderDocs(folder).length);
+  const ctx = { detail, tiersByDoc, view: state.view, prefix: `${detail.summary.id}:${state.view}` };
   const count = Object.keys(detail.documents).length;
+  const results = h("div", { class: "explorer-scroll" }, explorerContents(ctx));
   return h(
     "section",
     { class: "browser", "aria-label": "Binder file explorer" },
@@ -329,16 +337,42 @@ function browser(detail, truth) {
         ),
       ),
       h("p", { class: "muted small explorer-note" }, VIEW_NOTES[state.view]),
+      h("input", {
+        class: "explorer-search",
+        type: "search",
+        placeholder: "Search documents",
+        "aria-label": "Search by file name or document type",
+        value: state.documentSearch,
+        oninput: (event) => {
+          state.documentSearch = event.currentTarget.value;
+          results.replaceChildren(explorerContents(ctx));
+          results.scrollTop = 0;
+        },
+      }),
     ),
-    h(
-      "div",
-      { class: "explorer-scroll" },
-      count ? h("ul", { class: "file-tree" },
-        root.folders.map((folder) => folderNode(ctx, folder, [folder.name], folder === firstFolder)),
-        root.documents.map((path) => docRow(ctx, path)),
-      ) : h("p", { class: "explorer-empty" }, "This binder has no PDFs."),
-    ),
+    results,
   );
+}
+
+function explorerContents(ctx) {
+  const { detail, view } = ctx;
+  const documents = Object.entries(detail.documents);
+  const query = state.documentSearch.trim().toLowerCase();
+  if (!query) {
+    const root = detail[view];
+    const firstFolder = root.folders.find((folder) => folderDocs(folder).length);
+    return documents.length ? h("ul", { class: "file-tree" },
+      root.folders.map((folder) => folderNode(ctx, folder, [folder.name], folder === firstFolder)),
+      root.documents.map((path) => docRow(ctx, path)),
+    ) : h("p", { class: "explorer-empty" }, "This binder has no PDFs.");
+  }
+
+  const matches = documents.filter(([path, row]) =>
+    `${path} ${row.doc_type ?? ""} ${row.doc_type ? humanize(row.doc_type) : ""}`.toLowerCase().includes(query));
+  const resultCtx = { ...ctx, search: true };
+  const summary = h("p", { class: "explorer-results muted small", role: "status" }, `${matches.length} matching PDF${matches.length === 1 ? "" : "s"}`);
+  if (!matches.length) return h("div", {}, summary, h("p", { class: "explorer-empty" }, "No files or document types match that search."));
+  return h("div", {}, summary, h("ul", { class: "file-tree search-results" }, matches.map(([path]) => docRow(resultCtx, path))));
 }
 
 function folderDocs(folder) {
@@ -375,7 +409,11 @@ function docRow(ctx, path) {
     { href: binderHash(ctx.detail.summary.id, path), class: `file-row ${active ? "active" : ""}`,
       "aria-current": active ? "page" : null, title: path },
     h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }),
-    h("span", { class: "file-name", title: basename(path) }, basename(path)), tier ? tierBadge(tier)
+    ctx.search ? h("span", { class: "file-label" },
+      h("span", { class: "file-name", title: basename(path) }, basename(path)),
+      h("span", { class: "file-meta", title: path }, [path.includes("/") ? path.split("/").slice(0, -1).join(" / ") : "Binder root", row.doc_type ? humanize(row.doc_type) : "Unknown type"].join(" · ")),
+    ) : h("span", { class: "file-name", title: basename(path) }, basename(path)),
+    tier ? tierBadge(tier)
       : ["expired", "expiring"].includes(row.status) ? statusChip(row, ctx.detail.summary) : null,
   ));
 }
@@ -473,7 +511,7 @@ function injectionRow(i) {
 
 function keyFinding(id, f) {
   return h("li", { class: `key-item key-${f.tier}` },
-    h("div", { class: "key-top" }, tierBadge(f.tier), h("span", { class: "key-tier" }, TIER_INFO[f.tier].name), h("span", { class: "key-subject" }, f.subject_label)),
+    h("div", { class: "key-top" }, tierBadge(f.tier), h("span", { class: "key-tier" }, TIER_INFO[f.tier].name), h("span", { class: "key-subject", title: f.subject_label }, f.subject_label)),
     h("div", { class: "key-title" }, f.title),
     h("div", { class: "key-action" }, f.action),
     f.documents.length
@@ -549,6 +587,7 @@ function runTable(columns, rows) {
 function chooseDataset(name) {
   document.cookie = `dataset=${encodeURIComponent(name)}; path=/; max-age=31536000; samesite=lax`;
   cache.clear();
+  state.documentSearchBinder = null;
   Object.assign(state, { binderId: null, docPath: null, runId: null, runModel: null, runBinder: null });
   location.hash = `#/${state.section === "runs" ? "runs" : state.section}`;
   render();
