@@ -122,7 +122,7 @@ function scatter(points, tip) {
   const priced = points.filter((p) => p.usd_per_binder != null);
   const unpriced = points.filter((p) => p.usd_per_binder == null);
   const costs = priced.map((p) => Math.max(p.usd_per_binder, 0.001));
-  const lo = Math.log10(Math.min(...costs, 0.005) / 1.5), hi = Math.log10(Math.max(...costs, 0.5) * 1.5);
+  const lo = Math.log10(Math.min(...costs, 0.01) / 2), hi = Math.log10(Math.max(...costs, 0.03) * 2);
   const plotLeft = left + (unpriced.length ? strip : 0);
   const x = (cost) => plotLeft + (Math.log10(Math.max(cost, 0.001)) - lo) / (hi - lo) * (width - plotLeft - right);
   const y = (f1) => top + (1 - f1) * (height - top - bottom);
@@ -132,6 +132,7 @@ function scatter(points, tip) {
   const stripX = (i) => left + 14 + (i % 3) * 18;
   const position = (p) => (p.usd_per_binder == null ? [stripX(unpriced.indexOf(p)), y(p.f1)] : [x(p.usd_per_binder), y(p.f1)]);
   const labelled = new Set([...edge, ...points.filter((p) => p.kind === "agent" || p.binders >= 2)]);
+  const placed = [];
   const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Cost per binder against F1" },
     [0, 0.25, 0.5, 0.75, 1].map((t) => svg("g", {},
       svg("line", { x1: left, x2: width - right, y1: y(t), y2: y(t), class: "viz-grid" }),
@@ -147,7 +148,7 @@ function scatter(points, tip) {
       const [cx, cy] = position(p);
       const mark = svg("g", { class: `scatter-point ${p.kind}${onEdge.has(p) ? " on-frontier" : ""}`, tabindex: 0 },
         svg("circle", { cx, cy, r: onEdge.has(p) ? 7 : 5.5 }),
-        labelled.has(p) ? svg("text", { x: cx + 9, y: cy - 7, class: "viz-label" }, p.kind === "agent" ? p.label : p.label.split(" (")[0]) : null,
+        labelled.has(p) ? placeLabel(placed, cx, cy, p.kind === "agent" ? p.label : p.label.split(" (")[0]) : null,
         svg("circle", { cx, cy, r: 14, class: "viz-hit" }),
       );
       const lines = () => [p.label, `F1 ${p.f1} · recall ${p.recall ?? "—"} · ${p.false_positives} false positives`,
@@ -161,6 +162,19 @@ function scatter(points, tip) {
     }),
   );
   return chart;
+}
+
+function placeLabel(placed, cx, cy, text) {
+  // Greedy: move a label down until its box clears every label already placed; draw a leader when it moved.
+  const width = text.length * 6.2, height = 13;
+  let y = cy - 7;
+  const clashes = (top) => placed.some((b) => cx + 9 < b.x + b.w && b.x < cx + 9 + width && top - height < b.y && b.y - height < top);
+  for (let tries = 0; tries < 12 && clashes(y); tries++) y += height;
+  placed.push({ x: cx + 9, y, w: width });
+  return svg("g", {},
+    Math.abs(y - (cy - 7)) > 1 ? svg("line", { x1: cx + 4, y1: cy + 2, x2: cx + 9, y2: y - 4, class: "viz-leader" }) : null,
+    svg("text", { x: cx + 9, y, class: "viz-label" }, text),
+  );
 }
 
 function pointsTable(points) {
