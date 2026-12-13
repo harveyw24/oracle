@@ -210,7 +210,8 @@ class CodexCli:
             return json.loads(out_file.read_text()), details
 
 
-CODEX_PRICES = {"gpt-5.6-terra": (2.00, 0.20, 12.00)}
+# Standard API list prices per million tokens (input, cached input, output); gpt-6.1-terra as listed 2026-11.
+CODEX_PRICES = {"gpt-5.6-terra": (2.00, 0.20, 12.00), "gpt-6.1-terra": (1.00, 0.05, 5.00)}
 LONG_CONTEXT_TOKENS = 272_000
 
 

@@ -25,7 +25,7 @@ def test_runs_of_one_arm_average_into_one_point_and_retired_binders_are_left_out
     bench = benchmark(tmp_path, DATA, "holdout")
     assert (bench["binders"], bench["expected"], bench["dataset"]["name"]) == (6, 39, "v1")
     [arm] = bench["arms"]
-    assert (arm["label"], len(arm["runs"]), arm["complete"]) == ("Haiku 5.5 (claude -p)", 2, True)
+    assert (arm["label"], len(arm["runs"]), arm["complete"]) == ("Native Claude · Haiku 5.5", 2, True)
     assert arm["metrics"] == {
         "score": 0.6,
         "recall": 0.6,
@@ -49,7 +49,7 @@ def test_a_summary_without_precision_derives_it_from_the_counts(tmp_path):
     data["models"]["codex:gpt-5.6-terra"]["headline"] = {"score": 0.5, "found": 6, "expected": 12, "false_positives": 2}
     summary.write_text(json.dumps(data))
     [arm] = benchmark(tmp_path, DATA, "holdout")["arms"]
-    assert (arm["harness"], arm["metrics"]["recall"], arm["metrics"]["precision"]) == ("Codex CLI", 0.5, 0.75)
+    assert (arm["harness"], arm["metrics"]["recall"], arm["metrics"]["precision"]) == ("Native Codex", 0.5, 0.75)
 
 
 def test_an_old_run_of_v3_pass_counts_as_v3_2():

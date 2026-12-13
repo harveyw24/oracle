@@ -15,8 +15,8 @@ const METRIC = Object.fromEntries([...EVAL_METRICS,
   { key: "severity_mean_error", label: "Mean tier error", format: (v) => `${v.toFixed(2)} tiers` },
   { key: "top_blocker_first", label: "Top tier first", format: pct },
 ].map((m) => [m.key, m]));
-const HARNESS_SHORT = { "claude -p": "claude -p", "Codex CLI": "Codex" };
-const HARNESS_CLASS = { Oracle: "oracle", "claude -p": "claude", "Codex CLI": "codex" };
+const HARNESS_SHORT = { "Native Claude": "Native Claude", "Native Codex": "Native Codex" };
+const HARNESS_CLASS = { Oracle: "oracle", "Native Claude": "claude", "Native Codex": "codex" };
 const harnessClass = (arm) => `h-${HARNESS_CLASS[arm.harness] ?? "other"}`;
 const armName = (arm) => (arm.version ? arm.version : arm.label.split(" (")[0]);
 const family = (arm) => armName(arm).replace(/ [\d.]+$/, "");
@@ -245,13 +245,25 @@ async function openVersion(name) {
   draw();
 }
 
-function datasetCard(bench) {
+function datasetCard(bench, info) {
   const d = bench.dataset;
+  const here = info?.versions.find((v) => v.name === info.current);
+  const pct = (v) => (v == null ? "not run" : `${Math.round(v * 100)}%`);
+  const tagBadge = (tag) => h("span", { class: `badge ${tag === "latest" ? "badge-good" : "badge-warn"}`,
+    title: tag === "saturated" ? `The best agent scores ${Math.round(SATURATED * 100)}% or more on this version's holdout` : "The newest benchmark" }, tag === "latest" ? "Latest" : "Saturated");
+  const picker = info && info.versions.length > 1
+    ? h("select", { class: "ev-dataset-select", "aria-label": "Dataset version", onchange: (e) => chooseDataset(e.target.value) },
+      info.versions.slice().reverse().map((v) => h("option", { value: v.name, selected: v.name === info.current },
+        [`Dataset ${v.name}`, ...versionTags(v, info)].join(" · "))))
+    : null;
   return h("div", { class: "card card-pad ev-dataset" },
     h("div", {}, h("span", { class: "stat-label" }, "Benchmark dataset"),
-      h("div", { class: "ev-dataset-name" }, d ? `Dataset ${d.name}` : "Not frozen",
+      h("div", { class: "ev-dataset-name" }, picker ?? (d ? `Dataset ${d.name}` : "Not frozen"),
+        !picker && here ? versionTags(here, info).map(tagBadge) : null,
         d && !d.matches ? h("span", { class: "badge badge-bad" }, "files changed since the freeze") : null)),
     h("dl", { class: "meta" },
+      here && bench.split === "holdout" ? meta("Best agent", here.best_agent ? `${here.best_agent.label} ${pct(here.best_agent.score)}` : "not run") : null,
+      here && bench.split === "holdout" ? meta("Haiku baseline", pct(here.baseline)) : null,
       meta("Split", bench.split === "holdout" ? "Holdout (benchmark)" : "Dev (tuning)"),
       meta("Binders", bench.binders), meta("Expected issues", bench.expected),
       d ? meta("Frozen", d.frozen) : null, d ? meta("Fingerprint", h("span", { class: "mono" }, d.fingerprint)) : null));
@@ -281,32 +293,15 @@ function runRows(runs) {
 function legend(bench) {
   const swatch = (cls, text) => h("span", {}, h("span", { class: `ev-swatch ${cls}` }), text);
   return h("div", { class: "ev-legend small muted" },
-    swatch("h-oracle", "Oracle agent (Haiku 5.5 unless labelled)"), swatch("h-claude", "Native claude -p"), swatch("h-codex", "Native Codex CLI"),
-    swatch("baseline", bench.baseline ? "Haiku 5.5 baseline (claude -p)" : "Haiku baseline not run yet"));
+    swatch("h-oracle", "Oracle on Haiku"), swatch("h-claude", "Native Claude"), swatch("h-codex", "Native Codex"),
+    swatch("baseline", bench.baseline ? "Baseline: Native Claude on Haiku 5.5" : "Haiku baseline not run yet"));
 }
 
 const SATURATED = 0.95;
 
-function benchmarkHistory(info) {
-  if (!info || info.versions.length < 2) return null;
-  const pct = (v) => (v == null ? "not run" : `${Math.round(v * 100)}%`);
-  return h("section", { class: "card card-pad ev-history" },
-    h("div", { class: "ev-history-head" }, h("h2", {}, "Benchmark versions"),
-      h("p", { class: "muted small" }, `When the best agent passes ${Math.round(SATURATED * 100)}% on a version's holdout, the next version adds harder binders. Pick one to see its runs.`)),
-    h("ol", { class: "ev-history-list" }, info.versions.map((v) => {
-      const saturated = v.best_agent && v.best_agent.score >= SATURATED;
-      return h("li", { class: `ev-history-item${v.name === info.current ? " current" : ""}` },
-        h("button", { type: "button", onclick: () => chooseDataset(v.name), disabled: v.name === info.current },
-          h("div", { class: "ev-history-name" }, `Dataset ${v.name}`,
-            saturated ? h("span", { class: "badge badge-warn", title: "The best agent is at or above the saturation line" }, "Saturated")
-              : v.name === info.latest ? h("span", { class: "badge badge-good" }, "Current benchmark") : null),
-          h("div", { class: "small muted" }, `${v.binders} holdout binders, ${v.expected} issues${v.frozen ? `, frozen ${v.frozen}` : ""}`),
-          h("dl", { class: "meta" },
-            meta("Best agent", v.best_agent ? `${v.best_agent.label} ${pct(v.best_agent.score)}` : "not run"),
-            meta("Haiku baseline", pct(v.baseline)))));
-    })));
+function versionTags(v, info) {
+  return [v.name === info.latest ? "latest" : null, v.best_agent && v.best_agent.score >= SATURATED ? "saturated" : null].filter(Boolean);
 }
-
 async function evalsIndex(runs) {
   const split = state.evalSplit ?? "holdout";
   const [bench, history] = await Promise.all([evalApi.benchmark(split), fetchJson("/api/datasets", true)]);
@@ -318,8 +313,7 @@ async function evalsIndex(runs) {
       h("div", {}, h("h1", {}, "Evaluations"), h("p", { class: "muted" }, "Each agent version and native baseline on the frozen benchmark. Several runs of one arm average into one point.")),
       h("div", { class: "segmented", role: "group", "aria-label": "Split" },
         [["holdout", "Holdout"], ["dev", "Dev"]].map(([value, label]) => h("button", { type: "button", class: split === value ? "active" : null, onclick: () => setSplit(value) }, label)))),
-    benchmarkHistory(history),
-    datasetCard(bench),
+    datasetCard(bench, history),
     legend(bench),
     h("div", { class: "ev-grid ev-grid-metrics" }, EVAL_METRICS.map((m) => metricChart(m, bench.arms, bench.baseline))),
     h("h2", { class: "ev-section" }, "Performance against cost"),

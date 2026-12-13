@@ -31,8 +31,10 @@ MODEL_NAMES = {
     "claude-haiku-5-5": "Haiku 5.5",
     "claude-sonnet-5-5": "Sonnet 5.5",
     "claude-opus-5-5": "Opus 5.5",
-    "gpt-5.6-terra": "Terra",
-    "gpt-5.6-luna": "Luna",
+    "gpt-5.6-terra": "Terra 5.6",
+    "gpt-5.6-luna": "Luna 5.6",
+    "gpt-6.1-terra": "Terra 6.1",
+    "gpt-6.2-sol": "Sol 6.2",
 }
 
 
@@ -41,7 +43,7 @@ def model_name(spec: str) -> str:
     return MODEL_NAMES.get(bare, bare)
 
 
-HARNESSES = {"claude": "claude -p", "codex": "Codex CLI"}
+HARNESSES = {"claude": "Native Claude", "codex": "Native Codex"}
 
 
 def arm_key(model: str, identity: dict) -> tuple[str, str, str]:
@@ -53,7 +55,7 @@ def arm_key(model: str, identity: dict) -> tuple[str, str, str]:
             "Oracle",
         )
     harness = HARNESSES.get(model.partition(":")[0], model.partition(":")[0])
-    return model.split("@")[0], f"{model_name(model)} ({harness})", harness
+    return model.split("@")[0], f"{harness} · {model_name(model)}", harness
 
 
 def session_totals(arm: Path, model: str, binders: list[str], split: str) -> tuple[float | None, float | None]:
