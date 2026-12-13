@@ -14,7 +14,7 @@ const VERIFY_MODES = {
   "in-loop": "In the loop. The model calls review_issues on its draft before answering.",
   "in-loop+pass": "In the loop, then a separate verifier call that keeps or drops each model-only issue.",
 };
-const AGENT_VIEWS = [["chat", "Chat", "#/agent"], ["architecture", "Architecture", "#/agent/architecture"]];
+const AGENT_VIEWS = [["chat", "Replay", "#/agent"], ["live", "Live chat", "#/agent/live"], ["architecture", "Architecture", "#/agent/architecture"]];
 
 function agentHash(view, ...parts) {
   return `#/agent/${view}${parts.map((part) => `/${encodeURIComponent(part)}`).join("")}`;
@@ -64,7 +64,8 @@ function chips(rows) {
 }
 
 function money(value) {
-  return value == null ? null : `$${value.toFixed(value < 0.1 ? 4 : 2)}`;
+  if (value == null) return null;
+  return value === 0 ? "$0" : `$${value.toFixed(value < 0.1 ? 4 : 2)}`;
 }
 
 function docLinks(binder, paths) {
@@ -91,11 +92,8 @@ function agentHeader(route, version) {
 }
 
 function liveChatNotice() {
-  return h("div", { class: "ag-composer" },
-    h("input", { type: "text", disabled: true, placeholder: "Ask a follow-up question", "aria-label": "Follow-up question" }),
-    h("button", { type: "button", class: "run-button", disabled: true }, "Send"),
-    h("p", { class: "small muted" }, h("strong", {}, "Live chat: not wired. "),
-      "Saved runs hold one audit answer per binder and no follow-up turns. Live chat needs a session that keeps the audit run and answers through the harness, with a local Ollama model by default and a hosted model only after an explicit setting."));
+  return h("p", { class: "small muted ag-live-note" }, "Saved runs hold one audit answer per binder. To ask follow-up questions, ",
+    h("a", { href: "#/agent/live" }, "start a live chat"), " with a local Ollama model by default.");
 }
 
 function agentField(label, control) {
@@ -153,7 +151,7 @@ function absentCard(title, note) {
   return h("section", { class: "run-card ag-section ag-absent" }, h("div", { class: "ag-section-head" }, h("h2", {}, title), h("span", { class: "ag-tag" }, "not given to this arm")), h("p", { class: "small" }, note));
 }
 
-function responseBubble(trace, selected) {
+function responseBubble(trace, selected, turn = null) {
   const open = () => { location.hash = agentCaseHash("trace", selected.run, selected.arm, selected.binder); };
   const issues = trace.output.findings ?? [];
   const usage = trace.usage;
@@ -161,10 +159,12 @@ function responseBubble(trace, selected) {
     onclick: (e) => { if (!e.target.closest("a, button")) open(); }, onkeydown: (e) => { if (e.key === "Enter") open(); } },
     h("div", { class: "ag-bubble-head" }, h("strong", {}, isNative(trace) ? "Native CLI" : "Oracle"), h("span", { class: "chip" }, isNative(trace) ? trace.identity.label : `agent ${trace.version.name ?? "?"}`), isNative(trace) ? null : h("span", { class: "chip mono" }, trace.auditor_model ?? trace.model)),
     trace.output.error ? h("p", { class: "bad" }, `The session ended with an error: ${trace.output.error}`) : null,
-    issues.length ? h("p", {}, `${issues.length} ${issues.length === 1 ? "issue" : "issues"} to fix before activation, most urgent first.`) : h("p", { class: "muted" }, "The agent returned no issues."),
+    trace.reply ? prose(trace.reply)
+      : issues.length ? h("p", {}, `${issues.length} ${issues.length === 1 ? "issue" : "issues"} to fix before activation, most urgent first.`) : h("p", { class: "muted" }, "The agent returned no issues."),
     h("div", { class: "mt-cards" }, issues.map((issue, i) => issueCard(issue, i, trace.binder))),
     h("div", { class: "ag-bubble-foot" },
-      chips([[isNative(trace) ? "steps" : "tool calls", trace.steps.length], ["cost", money(usage.session_cost_usd)], ["latency", usage.wall_seconds != null ? `${usage.wall_seconds.toFixed(0)}s` : null]]),
+      chips([[isNative(trace) ? "steps" : "tool calls", trace.steps.length], ...(turn ? turnCost(turn) : [["cost", money(usage.session_cost_usd)]]),
+        ["latency", usage.wall_seconds != null ? `${usage.wall_seconds.toFixed(0)}s` : null]]),
       h("button", { type: "button", class: "run-button small", onclick: open }, "How was this generated?")));
 }
 
@@ -225,7 +225,8 @@ function toolList(tools, version, source = "rebuilt") {
 const seconds = (value) => (value == null ? null : `${value.toFixed(1)}s`);
 
 function callChip(call) {
-  const parts = [call.input != null ? `${call.input.toLocaleString()} in` : null, call.output != null ? `${call.output.toLocaleString()} out` : null, seconds(call.latency_s)];
+  const context = (call.input ?? 0) + (call.cache_read ?? 0) + (call.cache_write ?? 0);
+  const parts = [context ? `${context.toLocaleString()} context` : null, call.output != null ? `${call.output.toLocaleString()} out` : null, seconds(call.latency_s)];
   return h("span", { class: "chip ag-call-chip", title: "Tokens and latency of the model call that requested this tool" }, parts.filter(Boolean).join(" · "));
 }
 
@@ -274,6 +275,7 @@ function verificationBody(trace) {
 }
 
 function gradingPanel(trace) {
+  if (!trace.gradable) return h("p", { class: "small muted" }, "This run has no answer key, so it is not graded.");
   const slot = h("div", {});
   const button = h("button", { type: "button", class: "run-button small", onclick: async () => {
     button.disabled = true;
@@ -294,13 +296,17 @@ function usageBody(trace) {
       h("tbody", {}, rows.map((row) => h("tr", {}, h("td", { class: "mono" }, row.model),
         [row.input, row.output, row.thinking, row.cache_read, row.cache_write].map((n) => h("td", {}, n?.toLocaleString() ?? "n/a")), h("td", {}, money(row.cost_usd) ?? "n/a")))))
       : h("p", { class: "muted" }, "No token counts were saved."),
-    callTable(usage.calls));
+    callTable(usage));
 }
 
-function callTable(calls) {
+function callTable(usage) {
+  const calls = usage.calls;
   if (!calls.length) return h("p", { class: "small muted" }, "This run saved totals only. Runs made after the logging change list every model call here.");
   const number = (n) => n?.toLocaleString() ?? "n/a";
+  const total = usage.models.reduce((sum, row) => sum + (row.output ?? 0), 0);
+  const streamed = calls.reduce((sum, row) => sum + (row.output ?? 0), 0);
   return h("div", {}, h("h3", {}, "Per model call"),
+    streamed < total ? h("p", { class: "small muted" }, `Output counts per call come from the model's stream, which reports a partial count (${streamed.toLocaleString()} of ${total.toLocaleString()} in total). The session totals above are exact; input and cache counts per call are exact.`) : null,
     h("table", { class: "fact-table" }, h("thead", {}, h("tr", {}, ["Call", "Asked for", "Input", "Output", "Cache read", "Cache write", "Latency"].map((t) => h("th", {}, t)))),
       h("tbody", {}, calls.map((call) => h("tr", {}, h("td", {}, call.index + 1), h("td", { class: "mono small" }, call.tools.length ? call.tools.join(", ") : "final answer"),
         [call.input, call.output, call.cache_read, call.cache_write].map((n) => h("td", {}, number(n))), h("td", {}, seconds(call.latency_s) ?? "n/a"))))));
@@ -389,6 +395,7 @@ async function agentPage() {
   const runs = await agentApi.runs();
   let body;
   if (route.view === "architecture") body = await architectureView(route);
+  else if (route.view === "live") body = await liveView(route);
   else if (route.view === "trace") {
     const selected = pickCase(runs, route.rest);
     body = selected ? traceView(await agentApi.trace(selected.run.id, selected.arm.name, selected.binder), selected) : h("p", { class: "muted" }, "No saved agent session matches this link.");

@@ -216,6 +216,7 @@ def list_agent_runs(root: Path) -> list[dict]:
                     cases.append(
                         {
                             "binder": binder,
+                            "turn": session.get("turn"),
                             "issues": len(session.get("findings") or []),
                             "cost_usd": session.get("session_cost_usd", session.get("cost_usd")),
                             "wall_seconds": session.get("wall_seconds"),
@@ -307,7 +308,7 @@ def model_call_rows(session: dict) -> list[dict]:
             "cache_write": call.get("cache_write_tokens"),
             "latency_s": call.get("latency_s"),
             "stop_reason": call.get("stop_reason"),
-            "tools": call.get("tools") or [],
+            "tools": [name.removeprefix("mcp__oracle__") for name in call.get("tools") or []],
         }
         for call in session.get("model_calls") or []
         if isinstance(call, dict)
@@ -344,7 +345,9 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     common = {
         "run": run_id,
         "model": model,
-        "binder": binder_id,
+        "binder": session.get("binder") or binder_id,
+        "case": binder_id,
+        "gradable": (keys := child(run, "answer-keys")) is not None and keys.is_dir(),
         "kind": kind,
         "identity": identity,
         "extraction_model": session.get("extraction_model"),
@@ -378,7 +381,7 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     version = recorded or (parsed[0].manifest() if parsed else {})
     system_text = session.get("system_prompt") or command_value(command or [], "--system-prompt") or ""
     saved_tools = session.get("tool_definitions")
-    if saved_tools:
+    if saved_tools is not None:
         tools = saved_tools
     else:
         allowed = [value.removeprefix("mcp__oracle__") for value in command[command.index("--allowedTools") + 1 :]]
@@ -394,7 +397,7 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
         "system_prompt": {"text": system_text, "sections": split_prompt(system_text)},
         "answer_schema": json.loads(schema) if isinstance(schema, str) else schema,
         "tools": tools,
-        "tools_source": "saved" if saved_tools else "rebuilt",
+        "tools_source": "rebuilt" if saved_tools is None else "saved",
         "reply": session.get("reply"),
         "turn": session.get("turn"),
         "verification": {

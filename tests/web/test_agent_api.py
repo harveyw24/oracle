@@ -91,7 +91,7 @@ def test_agent_runs_list_only_saved_agent_sessions(tmp_path):
     assert list(arms) == [ARM, "claude:claude-haiku-5-5", "codex:gpt-5.6-terra"]
     assert (arms[ARM]["version"], arms[ARM]["kind"]) == ("v3", "agent")
     assert arms[ARM]["cases"] == [
-        {"binder": "dev-02", "issues": 1, "cost_usd": 0.01, "wall_seconds": 3.5, "error": False}
+        {"binder": "dev-02", "turn": None, "issues": 1, "cost_usd": 0.01, "wall_seconds": 3.5, "error": False}
     ]
     assert [(arm["kind"], arm["version"]) for arm in runs[0]["arms"][1:]] == [("native", None), ("native", None)]
     assert arms["claude:claude-haiku-5-5"]["cases"][0]["cost_usd"] == 0.02

@@ -4,17 +4,34 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
 from oracle.synth.dataset import load_truth
 from oracle.web import agent_view, catalog, concepts_view, runs
 from oracle.web.catalog import BinderDetail, BinderSummary, GroundTruth
+from oracle.web.live_chat import ChatError, LiveChat
 
 STATIC = Path(__file__).parent / "static"
 
 
-def create_app(data_root: Path, runs_root: Path | None = None) -> FastAPI:
+class ChatTurn(BaseModel):
+    binder: str
+    model: str
+    conversation: str | None = None
+    message: str | None = None
+    allow_hosted: bool = False
+
+
+def create_app(data_root: Path, runs_root: Path | None = None, chat: LiveChat | None = None) -> FastAPI:
     app = FastAPI(title="oracle")
     run_dir = runs_root if runs_root is not None else data_root.parent / "runs"
+    live = chat or LiveChat(data_root, run_dir)
+
+    def chatting(action):
+        try:
+            return action()
+        except ChatError as error:
+            raise HTTPException(error.status, str(error)) from error
 
     def binder_dir(binder_id: str) -> Path:
         found = catalog.find_binder(data_root, binder_id)
@@ -98,6 +115,26 @@ def create_app(data_root: Path, runs_root: Path | None = None) -> FastAPI:
         if result is None:
             raise HTTPException(404, "No saved agent session for this case")
         return result
+
+    @app.get("/api/agent/chat/options")
+    def chat_options() -> dict:
+        return live.options()
+
+    @app.get("/api/agent/chat/estimate")
+    def chat_estimate(model: str, kind: str = "audit") -> dict:
+        return chatting(lambda: live.estimate(model, kind))
+
+    @app.post("/api/agent/chat/turns", status_code=202)
+    def chat_turn(turn: ChatTurn) -> dict:
+        return chatting(lambda: live.start(turn.conversation, turn.binder, turn.model, turn.message, turn.allow_hosted))
+
+    @app.get("/api/agent/chat/jobs/{job_id}")
+    def chat_job(job_id: str) -> dict:
+        return chatting(lambda: live.job(job_id))
+
+    @app.get("/api/agent/chat/conversations/{conversation_id}")
+    def chat_conversation(conversation_id: str) -> dict:
+        return chatting(lambda: live.conversation(conversation_id))
 
     @app.get("/api/ontology")
     def ontology() -> dict:

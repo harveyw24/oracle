@@ -1,0 +1,154 @@
+import json
+import time
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from oracle.web.app import create_app
+from oracle.web.live_chat import DEFAULT_MODEL, LiveChat
+
+DATA = Path(__file__).parents[2] / "data"
+HAIKU = "claude:claude-haiku-5-5"
+
+
+class FakeRunner:
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, binder, model, task, **kwargs):
+        self.calls.append({"binder": binder, "model": model, "task": task, **kwargs})
+        follow = kwargs.get("follow_up")
+        return {
+            "prompt": follow or f"audit {binder.context.as_of}\n\n{task}",
+            "findings": [] if follow else [{"title": "Expired license", "severity": "blocker", "documents": []}],
+            "reply": "Because the license ends first." if follow else None,
+            "corrections": [{"path": "a.pdf", "field": "f", "new": 1}],
+            "claude_session_id": "sess-1",
+            "messages": [{"kind": "request"}],
+            "cost_usd": 0.03 if model.startswith("claude:") else 0.0,
+            "wall_seconds": 2.0,
+            "model_calls": [{"input_tokens": 100, "output_tokens": 10, "tools": []}],
+            "tool_calls": [],
+            "system_prompt": "You audit.",
+            "tool_definitions": [],
+            "tool_results_full": {"0": "z" * 3000},
+        }
+
+
+def client(tmp_path, runner=None):
+    chat = LiveChat(DATA, tmp_path, cap_usd=0.1, runner=runner or FakeRunner())
+    return TestClient(create_app(DATA, tmp_path, chat)), chat
+
+
+def finish(http, started):
+    for _ in range(100):
+        job = http.get(f"/api/agent/chat/jobs/{started['job']}").json()
+        if job["status"] != "running":
+            return job
+        time.sleep(0.05)
+    raise AssertionError("job did not finish")
+
+
+def ask(http, **body):
+    response = http.post("/api/agent/chat/turns", json={"binder": "hard-03", "model": DEFAULT_MODEL, **body})
+    return response
+
+
+def test_options_default_to_local_ollama_with_hosted_models_listed_as_opt_ins(tmp_path):
+    http, _ = client(tmp_path)
+    options = http.get("/api/agent/chat/options").json()
+    assert options["default_model"] == "ollama:qwen3:8b"
+    assert [(m["id"], m["hosted"]) for m in options["models"]] == [
+        ("ollama:qwen3:8b", False),
+        ("ollama:qwen3.5:9b", False),
+        ("claude:claude-haiku-5-5", True),
+        ("codex:gpt-5.6-terra@medium", True),
+    ]
+    assert any(b["id"] == "hard-03" and "findings_by_tier" not in b for b in options["binders"])
+
+
+def test_hosted_models_need_an_explicit_opt_in_and_never_run_without_it(tmp_path):
+    runner = FakeRunner()
+    http, _ = client(tmp_path, runner)
+    for model in (HAIKU, "codex:gpt-5.6-terra@medium"):
+        assert ask(http, model=model).status_code == 403
+    assert ask(http, model="gpt-9").status_code == 400
+    assert ask(http, binder="nope").status_code == 404
+    assert runner.calls == [] and list(tmp_path.iterdir()) == []
+
+
+def test_a_follow_up_continues_the_audit_session_and_every_turn_is_saved_as_a_run(tmp_path):
+    runner = FakeRunner()
+    http, _ = client(tmp_path, runner)
+    first = ask(http, model=HAIKU, allow_hosted=True)
+    assert first.status_code == 202
+    done = finish(http, first.json())
+    record = done["turn_record"]
+    assert (record["turn"], record["case"], record["actual_usd"]) == (1, "hard-03", 0.03)
+    conversation = record["run"]
+    second = finish(http, ask(http, model=HAIKU, allow_hosted=True, conversation=conversation, message="Why?").json())
+    assert second["turn_record"]["case"] == "hard-03.t2"
+    assert second["turn_record"]["reply"] == "Because the license ends first."
+
+    audit, follow = runner.calls
+    assert audit["follow_up"] is None and audit["resume"] is None and audit["max_usd"] == 0.1
+    assert follow["follow_up"].endswith("Why?") and follow["resume"]["claude_session_id"] == "sess-1"
+    assert follow["binder"].corrections == [{"path": "a.pdf", "field": "f", "new": 1}]
+
+    arm = tmp_path / conversation / "agent-v3:claude:claude-haiku-5-5"
+    names = sorted(p.name for p in arm.iterdir())
+    assert names == [
+        "hard-03.session.json",
+        "hard-03.t2.session.json",
+        "hard-03.t2.tool-results.json",
+        "hard-03.tool-results.json",
+    ]
+    saved = json.loads((arm / "hard-03.t2.session.json").read_text())
+    assert (saved["turn"], saved["binder"], "tool_results_full" in saved) == (2, "hard-03", False)
+
+    state = http.get(f"/api/agent/chat/conversations/{conversation}").json()
+    assert [t["turn"] for t in state["turns"]] == [1, 2] and state["arm"] == "agent-v3:claude:claude-haiku-5-5"
+    runs = http.get("/api/agent/runs").json()
+    live = next(run for run in runs if run["id"] == conversation)
+    assert [c["binder"] for c in live["arms"][0]["cases"]] == ["hard-03", "hard-03.t2"]
+    trace = http.get(f"/api/agent/runs/{conversation}/models/{live['arms'][0]['name']}/binders/hard-03.t2/trace").json()
+    assert trace["binder"] == "hard-03" and trace["reply"] == "Because the license ends first."
+    assert trace["gradable"] is False
+
+
+def test_a_conversation_keeps_its_binder_and_model_and_follow_ups_need_text(tmp_path):
+    http, _ = client(tmp_path)
+    conversation = finish(http, ask(http).json())["turn_record"]["run"]
+    assert ask(http, conversation=conversation, message="  ").status_code == 400
+    assert ask(http, conversation=conversation, binder="hard-02", message="x").status_code == 400
+    assert http.get("/api/agent/chat/conversations/hard-03").status_code == 404
+    assert http.get("/api/agent/chat/conversations/..%2Fx").status_code == 404
+
+
+def test_the_model_sees_only_the_binder_pdfs_dates_and_task_never_the_answer_key(tmp_path):
+    runner = FakeRunner()
+    http, _ = client(tmp_path, runner)
+    finish(http, ask(http).json())
+    call = runner.calls[0]
+    files = {p.name for p in call["binder"].root.rglob("*") if p.is_file()}
+    assert files and {Path(f).suffix for f in files} == {".pdf"}
+    truth = (DATA / "hard" / "hard-03" / "truth.json").read_text()
+    assert "expected" in truth and "expected" not in call["task"]
+    assert call["binder"].extraction_model == DEFAULT_MODEL
+
+
+def test_estimates_are_free_for_ollama_unmetered_for_codex_and_from_saved_sessions_for_claude(tmp_path):
+    http, chat = client(tmp_path)
+    assert http.get("/api/agent/chat/estimate", params={"model": DEFAULT_MODEL}).json()["usd"] == 0.0
+    codex = http.get("/api/agent/chat/estimate", params={"model": "codex:gpt-5.6-terra@medium"}).json()
+    assert codex["usd"] is None and "credits" in codex["basis"]
+    assert http.get("/api/agent/chat/estimate", params={"model": HAIKU}).json()["usd"] is None
+    run = tmp_path / "agent-v3-haiku" / "agent-v3:claude:claude-haiku-5-5"
+    run.mkdir(parents=True)
+    (tmp_path / "agent-v3-haiku" / "manifest.json").write_text("{}")
+    for name, cost in (("a", 0.02), ("b", 0.06), ("c", 0.04)):
+        (run / f"{name}.session.json").write_text(json.dumps({"cost_usd": cost, "system_prompt": "x"}))
+    audit = http.get("/api/agent/chat/estimate", params={"model": HAIKU}).json()
+    follow = http.get("/api/agent/chat/estimate", params={"model": HAIKU, "kind": "follow_up"}).json()
+    assert (audit["usd"], audit["samples"]) == (0.04, 3)
+    assert follow["usd"] == 0.04 and "Rough" in follow["basis"]
