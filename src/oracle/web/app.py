@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from oracle.synth.dataset import load_truth
-from oracle.web import catalog, concepts_view, runs
+from oracle.web import agent_view, catalog, concepts_view, runs
 from oracle.web.catalog import BinderDetail, BinderSummary, GroundTruth
 
 STATIC = Path(__file__).parent / "static"
@@ -75,6 +75,24 @@ def create_app(data_root: Path, runs_root: Path | None = None) -> FastAPI:
         result = concepts_view.dataset_concepts(data_root, split, binder_id)
         if result is None:
             raise HTTPException(404, f"No binder {split}/{binder_id}")
+        return result
+
+    @app.get("/api/agent/runs")
+    def agent_runs() -> list[dict]:
+        return agent_view.list_agent_runs(run_dir)
+
+    @app.get("/api/agent/architecture")
+    def agent_architecture(version: str | None = None) -> dict:
+        result = agent_view.architecture(version)
+        if result is None:
+            raise HTTPException(404, f"No agent version {version}")
+        return result
+
+    @app.get("/api/agent/runs/{run_id}/models/{model}/binders/{binder_id}/trace")
+    def agent_trace(run_id: str, model: str, binder_id: str) -> dict:
+        result = agent_view.trace(run_dir, run_id, model, binder_id)
+        if result is None:
+            raise HTTPException(404, "No saved agent session for this case")
         return result
 
     @app.get("/api/ontology")
