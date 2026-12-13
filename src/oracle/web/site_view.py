@@ -70,6 +70,8 @@ CLASS_KEY = {
     "doc:equipment_calibration": "cal",
     "doc:equipment_inventory": "inv",
 }
+STUDY = "study"
+TIMED = {"valid_through", "recency", "order"}
 MANDATORY = ("study", "pv", "irba", "f1572", "ib", "task")
 SPINE_EDGES = (
     ("pv>study", "governs"),
@@ -82,6 +84,10 @@ SPINE_EDGES = (
     ("site>study", "conducts"),
     ("f1572>irb", "lists"),
     ("f1572>lab", "lists"),
+    ("f1572>pv", "lists"),
+    ("pv>lab", "requires"),
+    ("pv>asset", "requires"),
+    ("irba>site", "names"),
     ("labcert>lab", "certifies"),
     ("ranges>lab", "ranges_for"),
     ("cal>asset", "calibrates"),
@@ -89,8 +95,8 @@ SPINE_EDGES = (
 )
 
 PLACEMENT = (
-    "A chip sits directly below the one record or entity whose state it constrains; person cards carry only a summary "
-    "badge plus checks about the person, and a relation requirement sits below the document that makes the claim."
+    "A check about one thing sits below that node. A check that compares two things sits on the edge between them, "
+    "counted in the ⇄ marker at the edge's middle. Person cards carry checks about the person. ◔ marks a time window."
 )
 RELATION_HOME = {
     "sigpage>pv": "sigpage",
@@ -99,6 +105,11 @@ RELATION_HOME = {
     "f1572>irb": "f1572",
     "f1572>lab": "f1572",
     "f1572>card": "f1572",
+    "f1572>pv": "f1572",
+    "card>f1572": "f1572",
+    "irba>site": "irba",
+    "license>site": "license",
+    "training>pv": "training",
     "labcert>lab": "labcert",
     "ranges>lab": "ranges",
     "cal>asset": "cal",
@@ -181,19 +192,35 @@ class Board:
     def anchors(self, entry: dict, scope: str, target: str | None = None) -> list[dict]:
         roles = set(entry["applies_to"]) if isinstance(entry["applies_to"], list) else set()
         if scope == "person":
+            roles = {target} if target else roles
             return [
-                self.anchor(scope, [card], [card["id"]], concerns=[card["id"]])
+                self.anchor(scope, [card], [card["id"], STUDY], concerns=[card["id"]])
                 for card in self.nodes.values()
                 if card["kind"] == "card" and roles & set(card["roles"])
             ]
         if scope == "entity":
-            return [self.anchor(scope, [n], self.subjects([n["id"]]), n.get("paths", [])) for n in self.of(target)]
+            return [
+                self.anchor(
+                    scope,
+                    [n],
+                    self.subjects([n["id"], *(self.neighbors(n) if n.get("doc") else [])]),
+                    n.get("paths", []),
+                )
+                for n in self.of(target)
+            ]
         if scope == "record":
             return [a for pill in self.of(target) if (a := self.record_anchor(scope, pill, roles))]
         return [
             self.relation_anchor(e, target)
             for e in self.edges.values()
             if e["etype"] == target and self.fits_roles(e, roles)
+        ]
+
+    def neighbors(self, node: dict) -> list[str]:
+        return [
+            e["dst"] if e["src"] == node["id"] else e["src"]
+            for e in self.edges.values()
+            if node["id"] in (e["src"], e["dst"])
         ]
 
     def fits_roles(self, edge: dict, roles: set[str]) -> bool:
@@ -221,7 +248,7 @@ class Board:
         owners = [n["id"] for n in ends if n["kind"] == "card"] or [
             e["src"] for e in self.edges.values() if e.get("bus") and e["dst"] in (edge["src"], edge["dst"])
         ]
-        subjects = list(dict.fromkeys(owners)) or self.subjects([n["id"] for n in ends])
+        subjects = list(dict.fromkeys([*owners, *self.subjects([n["id"] for n in ends])]))
         anchor = self.anchor("relation", [home, other], subjects, edge.get("paths", []), concerns=owners)
         anchor["key"] = edge["id"]
         anchor["edges"] = [edge["id"]]
@@ -246,7 +273,7 @@ class Board:
 
     def subjects(self, ids: list[str]) -> list[str]:
         graph_ids = [i for i in ids if i.startswith(("lab:", "equipment:"))]
-        return graph_ids or ["study"]
+        return graph_ids or [STUDY]
 
     def chip(self, entry: dict, anchor: dict) -> dict:
         checks = entry["checks"]
@@ -255,6 +282,7 @@ class Board:
             "id": f"{entry['id']}@{anchor['key']}",
             "req": entry["id"],
             "label": BY_ID[entry["id"]].chip.label,
+            "timed": (BY_ID[entry["id"]].window.spec or {}).get("kind") in TIMED,
             "statement": entry["statement"],
             "window": entry["window_text"],
             "condition": entry["condition"],
@@ -390,8 +418,10 @@ def site_schema(profile: ProfileId) -> dict:
         board.node(key, "spine", key, col, label, doc=key in DOC_KEYS)
     board.nodes["task"]["label"] = "Delegable tasks"
     board.spine_edges()
-    for role in ("principal_investigator", "sub_investigator"):
-        board.edge("f1572", f"role:{role}", "lists", "f1572>card")
+    board.edge("f1572", f"role:{SUB}", "lists", "f1572>card")
+    board.edge(f"role:{PI}", "f1572", "signs", "card>f1572")
+    board.edge(f"role:{PI}", "sigpage", "signs", "card>sigpage")
+    board.edge("blk:investigators/license", "site", "issued_for", "license>site")
     for block in (f"blk:{g}" for g in ("investigators", "staff")):
         board.edge(f"{block}/training", "pv", "trained_on", "training>pv")
         board.edge(f"{block}/delegation", "task", "delegated", "delegation>task")
@@ -578,11 +608,20 @@ def spine(board: Board, graph: dict, nodes: dict, out: dict) -> None:
                 doc=False,
                 paths=[],
             )
+    assets_of: dict[str, list[str]] = {}
+    for asset, kind in kinds.items():
+        assets_of.setdefault(kind, []).append(asset)
     for e in graph["edges"]:
         s, t = e["source"], e["target"]
         ks, kt = (board.nodes[x]["key"] if x in board.nodes else None for x in (s, t))
         if e["rel"] == "asserted_by" and kt == "sigpage" and ks == "pv":
             board.edge(t, s, "signs", "sigpage>pv", paths=e["evidence"])
+        elif e["rel"] == "requires" and ks == "pv":
+            for target in assets_of.get(t, [t]):
+                if target in board.nodes and board.nodes[target]["key"] in ("lab", "asset"):
+                    board.edge(s, target, "requires", f"pv>{board.nodes[target]['key']}")
+        elif e["rel"] == "signs" and ks == "card" and kt in ("f1572", "sigpage"):
+            board.edge(s, t, "signs", f"card>{kt}", paths=sorted(set(e["evidence"])))
         elif (
             e["rel"]
             in {
@@ -603,7 +642,19 @@ def spine(board: Board, graph: dict, nodes: dict, out: dict) -> None:
     for e in graph["edges"]:
         if e["rel"] == "acknowledges":
             board.edge(e["source"], e["target"], "acknowledges", "irba>pv:ack", paths=e["evidence"])
+    superseded = {e["target"] for e in graph["edges"] if e["rel"] == "supersedes"}
+    current = [n for n in board.of("pv") if n["id"] not in superseded and n.get("state") != "missing"]
+    for site in board.of("site"):
+        for action in board.of("irba"):
+            if action.get("state") != "missing":
+                board.edge(action["id"], site["id"], "names", "irba>site")
+        for pill in board.of("license"):
+            if pill.get("state") not in ("missing", "planned"):
+                board.edge(pill["id"], site["id"], "issued_for", "license>site")
     for form in board.of("f1572"):
+        if form["state"] == "ok":
+            for version in current:
+                board.edge(form["id"], version["id"], "lists", "f1572>pv")
         investigators = [n for n in board.nodes.values() if n["kind"] == "card" and n.get("slot") == "sub_investigator"]
         for target in board.of("lab") + board.of("irb") + investigators:
             if f"{form['id']}>{target['id']}" not in board.edges and form["state"] == "ok":

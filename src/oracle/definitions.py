@@ -245,7 +245,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The license is for the site's state",
         LICENSE_DOCS,
         LICENSE,
-        Chip("record", "state = site state", "license"),
+        Chip("relation", "issued in the site's state", "license>site"),
         (
             Check(
                 "license.state_mismatch",
@@ -289,7 +289,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "A financial disclosure is on file for each investigator on the 1572",
         ("Financial disclosure",),
         (cfr(21, "54.4"), cfr(21, "312.53(c)(4)"), FINANCIAL),
-        Chip("record", "on file (1572 listed)", "fd"),
+        Chip("record", "on file for each 1572 investigator", "fd"),
         (
             Check(
                 "financial_disclosure.missing",
@@ -375,7 +375,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Protocol training is on the current version",
         ("Training log", "Protocol"),
         (TRAINING, ADVARRA),
-        Chip("record", "version in force", "training"),
+        Chip("relation", "covers the version in force", "training>pv"),
         (
             Check(
                 "training.protocol_version_outdated",
@@ -394,7 +394,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Training precedes delegated duties",
         ("Training log", "Delegation log"),
         (E6_QUALIFIED, NCI_AUDIT),
-        Chip("relation", "trained ≤ start", "training>delegation"),
+        Chip("relation", "dated on or before the delegation start", "training>delegation"),
         (
             Check(
                 "training.after_delegation_start",
@@ -438,7 +438,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The PI authorized before duties started",
         ("Delegation log",),
         (NCI_AUDIT, E6_QUALIFIED),
-        Chip("record", "PI authorized ≤ start", "delegation"),
+        Chip("record", "PI authorized before start", "delegation"),
         (
             Check(
                 "delegation.authorized_after_start",
@@ -457,7 +457,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         f"Investigator-only tasks ({', '.join(INVESTIGATOR_ONLY)}) are held only by investigators",
         ("Delegation log",),
         (SUB_I, E6_QUALIFIED),
-        Chip("record", "D/E: investigators only", "delegation"),
+        Chip("record", "gives D/E tasks only to investigators", "delegation"),
         (
             Check(
                 "delegation.task_outside_role",
@@ -476,7 +476,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "A sub-investigator is listed on the 1572",
         ("Form FDA 1572", "Delegation log"),
         (SECTION_6, FORM_1572),
-        Chip("relation", "listed on 1572 §6", "f1572>card"),
+        Chip("relation", "lists each sub-I (§6)", "f1572>card"),
         (
             Check(
                 "form1572.subinvestigator_not_listed",
@@ -487,21 +487,6 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         ),
         condition=IND_STUDIES,
         fm=(10,),
-    ),
-    Requirement(
-        "planned.investigator_tasks_on_1572",
-        "Signatures",
-        NON_INVESTIGATORS,
-        "Anyone doing investigator-level work is listed on 1572 Section 6",
-        ("Form FDA 1572", "Delegation log"),
-        (SECTION_6, FORM_1572),
-        Chip("person", "D/E tasks on the 1572"),
-        condition=IND_STUDIES,
-        fm=(10,),
-        cites="Held by delegation.task_outside_role and form1572.subinvestigator_not_listed. "
-        "R1, R17 (FAQ Q7, Q32-33). Any D or E delegate who is not a sub-investigator already fails "
-        "task_outside_role, and a sub-investigator fails subinvestigator_not_listed, so a third check would "
-        "only repeat one of them. Extending the task set to B and C needs a source.",
     ),
     Requirement(
         "planned.licensed_task_license",
@@ -535,7 +520,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The name matches across CV, license, training and log",
         ("CV", "Medical license", "Training log", "Delegation log"),
         (FULL_LEGAL_NAME, ACRP),
-        Chip("person", "same person across docs"),
+        Chip("person", "same name on CV, license, training and log"),
         (
             Check(
                 "identity.staff_name_mismatch",
@@ -567,7 +552,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The director named on the CLIA or CAP certificate matches the lab",
         ("Lab certificate",),
         (CLIA,),
-        Chip("person", "signs the lab certificate"),
+        Chip("person", "named on the lab certificate"),
         window=matching("Director on the certificate is the lab's director", "director"),
         planned_tier=Tier.P2,
         fm=(16, 21),
@@ -579,7 +564,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The protocol is in the binder",
         ("Protocol",),
         (SIGNED_PROTOCOL,),
-        Chip("entity", "protocol on file", "pv"),
+        Chip("entity", "on file", "pv"),
         (Check("protocol.missing", Tier.P1, "Protocol not in binder", "Obtain and file the current protocol."),),
     ),
     Requirement(
@@ -589,7 +574,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The PI signed the current protocol version",
         ("Protocol", "Protocol signature page"),
         (e6("Annex 1, section 2.5.1: the investigator signs the protocol"), SIGNED_PROTOCOL),
-        Chip("relation", "PI signed current version", "sigpage>pv"),
+        Chip("relation", "signed for the version in force", "sigpage>pv"),
         (
             Check(
                 "protocol.signature_missing",
@@ -608,7 +593,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Records agree on who the PI is",
         ("Protocol", "Form FDA 1572", "Delegation log"),
         (FULL_LEGAL_NAME, ACRP),
-        Chip("entity", "same PI on every record", "study"),
+        Chip("person", "same name on protocol, 1572 and IRB records", "principal_investigator"),
         (
             Check(
                 "pi.identity_mismatch",
@@ -626,7 +611,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "An IRB approval letter exists",
         ("IRB letter",),
         (IRB_APPROVAL, cfr(21, "56.103(a)"), E6_IRB, IRB_LETTER),
-        Chip("entity", "IRB letter exists", "irba"),
+        Chip("entity", "on file", "irba"),
         (
             Check(
                 "irb.approval_missing",
@@ -644,7 +629,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The IRB approved the current protocol version",
         ("IRB letter", "Protocol"),
         (IRB_APPROVAL, E6_IRB),
-        Chip("relation", "approves version in force", "irba>pv"),
+        Chip("relation", "approves the version in force", "irba>pv"),
         (
             Check(
                 "irb.protocol_version_not_approved",
@@ -663,7 +648,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The approval covers activation",
         ("IRB letter",),
         (cfr(21, "56.109(f)", "continuing review at least once per year"), IRB_APPROVAL),
-        Chip("relation", "covers activation +90d", "irba>pv"),
+        Chip("entity", "approval covers activation +90d", "irba"),
         (
             Check(
                 "irb.approval_expired",
@@ -697,7 +682,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The IRB approval is for this site",
         ("IRB letter", "Form FDA 1572"),
         (E6_IRB, IRB_APPROVAL),
-        Chip("entity", "names this site", "irba"),
+        Chip("relation", "names this site", "irba>site"),
         (
             Check(
                 "irb.site_mismatch",
@@ -721,7 +706,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Training on an amendment follows its IRB approval",
         ("IRB letter", "Training log"),
         (IRB_APPROVAL, ADVARRA),
-        Chip("relation", "training on or after approval", "irba>pv"),
+        Chip("relation", "dated on or after the version's IRB approval", "training>pv"),
         (
             Check(
                 "training.before_irb_approval",
@@ -743,7 +728,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Versioned documents carry a version and a date",
         ("Protocol", "Consent form", "Investigator's Brochure"),
         (EMA_FINDINGS,),
-        Chip("entity", "document control", "pv"),
+        Chip("entity", "has a version and date", "pv"),
         (
             Check(
                 "document.version_missing",
@@ -766,7 +751,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
             cfr(21, "50.27(a)", "consent documented on the IRB-approved written form"),
             appendix_c("Sample of information given to trial participants"),
         ),
-        Chip("relation", "approved consent version", "irba>consent"),
+        Chip("relation", "approves the consent in use", "irba>consent"),
         (
             Check(
                 "irb.consent_version_not_approved",
@@ -824,7 +809,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The 1572 names the approving IRB",
         ("Form FDA 1572", "IRB letter"),
         (faq_1572("Section 5, the IRB responsible for review"), FORM_1572),
-        Chip("relation", "names the approving IRB", "f1572>irb"),
+        Chip("relation", "names the approving IRB (§5)", "f1572>irb"),
         (
             Check(
                 "form1572.irb_mismatch",
@@ -843,7 +828,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Labs named in the protocol are listed on the 1572",
         ("Form FDA 1572", "Protocol"),
         (SECTION_4, FORM_1572),
-        Chip("relation", "lists protocol labs §4", "f1572>lab"),
+        Chip("relation", "lists each protocol lab (§4)", "f1572>lab"),
         (
             Check(
                 "form1572.lab_not_listed",
@@ -862,7 +847,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The signer is the Section 1 investigator",
         ("Form FDA 1572",),
         (faq_1572("Section 1 names the investigator who signs Section 10"), ACRP),
-        Chip("entity", "signed by the PI", "f1572"),
+        Chip("relation", "signed by the PI", "card>f1572"),
         (
             Check(
                 "form1572.signer_mismatch",
@@ -883,7 +868,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The 1572 covers this protocol",
         ("Form FDA 1572", "Protocol"),
         (faq_1572("a new 1572 for each protocol"), FORM_1572),
-        Chip("entity", "matches the protocol", "f1572"),
+        Chip("relation", "names this protocol (§7)", "f1572>pv"),
         (
             Check(
                 "form1572.protocol_mismatch",
@@ -910,7 +895,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
             cfr(21, "312.55", "sponsor gives each investigator the Investigator's Brochure"),
             appendix_c("Investigator's Brochure or basic product information brochure"),
         ),
-        Chip("entity", "IB on file", "ib"),
+        Chip("entity", "on file", "ib"),
         (
             Check(
                 "ib.missing",
@@ -929,7 +914,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "A delegation of authority log exists",
         ("Delegation log",),
         DELEGATION_LOG_SOURCES,
-        Chip("entity", "delegation log exists", "task"),
+        Chip("entity", "delegation log on file", "task"),
         (
             Check(
                 "delegation.log_missing",
@@ -947,7 +932,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Each lab holds a CLIA or CAP certificate",
         ("Lab certificate",),
         (LAB_CERT, CLIA),
-        Chip("entity", "CLIA/CAP certificate", "lab"),
+        Chip("entity", "has a CLIA/CAP certificate", "lab"),
         (
             Check(
                 "lab.certificate_missing",
@@ -965,7 +950,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The certificate covers activation",
         ("Lab certificate",),
         (CLIA, LAB_CERT),
-        Chip("relation", "valid thru activation +90d", "labcert>lab"),
+        Chip("entity", "valid through activation +90d", "labcert"),
         (
             Check(
                 "lab.certificate_expired",
@@ -990,7 +975,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Normal ranges are on file for each lab",
         ("Normal ranges",),
         (RANGES,),
-        Chip("entity", "normal ranges on file", "lab"),
+        Chip("entity", "has normal ranges on file", "lab"),
         (
             Check(
                 "lab.normal_ranges_missing",
@@ -1008,7 +993,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Each lab's ranges cover the protocol tests it runs",
         ("Protocol", "Normal ranges"),
         (RANGES,),
-        Chip("relation", "ranges cover protocol tests", "ranges>lab"),
+        Chip("relation", "cover the protocol's tests", "ranges>lab"),
         (
             Check(
                 "lab.normal_ranges_incomplete",
@@ -1026,7 +1011,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "A lab on a Certificate of Waiver runs only waived tests",
         ("Protocol", "Lab certificate", "Normal ranges"),
         (LAB_CERT, CLIA),
-        Chip("relation", "certificate covers its tests", "labcert>lab"),
+        Chip("relation", "certificate type covers the lab's tests", "labcert>lab"),
         (
             Check(
                 "lab.certificate_type_insufficient",
@@ -1044,7 +1029,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The 1572 lab and its certificate are the same lab",
         ("Form FDA 1572", "Lab certificate"),
         (faq_1572("Section 4, name and address of each clinical laboratory"),),
-        Chip("relation", "name matches certificate", "f1572>lab"),
+        Chip("relation", "names the lab as its certificate does", "f1572>lab"),
         (
             Check(
                 "lab.identity_mismatch",
@@ -1062,7 +1047,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Normal ranges belong to a lab the binder uses",
         ("Normal ranges",),
         (RANGES, faq_1572("Section 4, clinical laboratories")),
-        Chip("relation", "ranges for a lab in use", "ranges>lab"),
+        Chip("relation", "belong to a lab in use", "ranges>lab"),
         (
             Check(
                 "lab.normal_ranges_wrong_lab",
@@ -1082,7 +1067,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "The ranges on file are the lab's current revision",
         ("Normal ranges",),
         (ADVARRA,),
-        Chip("relation", "current revision", "ranges>lab"),
+        Chip("relation", "are the lab's current revision", "ranges>lab"),
         window=Window("Latest effective date on file"),
         planned_tier=Tier.P2,
         fm=(17,),
@@ -1096,7 +1081,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Required equipment has a calibration record",
         ("Equipment inventory", "Calibration record"),
         (EQUIPMENT,),
-        Chip("entity", "calibration per kind", "asset"),
+        Chip("entity", "has a calibration record", "asset"),
         (
             Check(
                 "equipment.calibration_missing",
@@ -1116,7 +1101,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Calibration is not overdue at activation",
         ("Calibration record",),
         (EQUIPMENT,),
-        Chip("relation", "due ≥ activation +90d", "cal>asset"),
+        Chip("entity", "due after activation +90d", "cal"),
         (
             Check(
                 "equipment.calibration_overdue",
@@ -1144,7 +1129,7 @@ REQUIREMENTS: tuple[Requirement, ...] = (
         "Each calibration record matches an inventoried asset",
         ("Equipment inventory", "Calibration record"),
         (EQUIPMENT,),
-        Chip("relation", "id matches inventory", "inv>asset"),
+        Chip("relation", "lists the calibrated asset id", "inv>asset"),
         (
             Check(
                 "equipment.id_mismatch",

@@ -19,6 +19,8 @@ Work we intend to do in the two weeks after the Monday milestone. Not in scope b
 - Severity policy for issues the model finds that no check covers.
 - Presentation skills: cite the requirement source and show a preview of the exact page and field in error.
 - Actions on behalf of the user: draft the email to the sponsor or IRB, prefill the missing form.
+- Ambiguity (stretch): prompt guidance to recognize when to ask the user instead of deciding (name variants such as Bob and Robert, sponsor and institution rules that conflict, partial dates, possibly superseded documents), and ambiguous binders in the eval that score asking, stating an assumption or deciding. Scenarios come from `docs/research/sponsor-and-practice-v1.md`.
+- Live chat follow-ups in the Agent tab, and web search and drafting tools.
 
 ## Ontology
 

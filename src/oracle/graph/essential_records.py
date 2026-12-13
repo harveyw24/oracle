@@ -419,7 +419,6 @@ RECORDS = (
             "form1572.protocol_mismatch",
             "form1572.irb_mismatch",
             "form1572.subinvestigator_not_listed",
-            "planned.investigator_tasks_on_1572",
         ),
         ("f1572",),
         "US IND requirement, not an Appendix C row.",

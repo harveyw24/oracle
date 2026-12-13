@@ -53,7 +53,7 @@ function chipStyle(item, mode) {
 
 function chipItems(chips, ui, mode) {
   const list = chips.filter((c) => (ui.planned || !c.planned) && (!ui.violationsOnly || c.status === "violated"));
-  const text = (c) => `${c.scope === "relation" ? "⇄ " : ""}${c.label}`;
+  const text = (c) => `${c.scope === "relation" ? "⇄ " : ""}${c.timed ? "◔ " : ""}${c.label}`;
   if (mode === "schema" || ui.expand) return list.map((c) => ({ id: c.id, text: text(c), status: c.status, tier: c.tier, chips: [c] }));
   const out = list.filter((c) => c.status === "violated").map((c) => ({ id: c.id, text: text(c), status: "violated", tier: c.tier, chips: [c] }));
   for (const [status, mark, word] of [["satisfied", "✓", "ok"], ["planned", "○", "planned"], ["na", "–", "n/a"]]) {
@@ -72,7 +72,14 @@ function boardLayout(board, ui) {
   const vedges = new Map(board.edges.filter((e) => vnodes.has(e.src) && vnodes.has(e.dst) && (!ui.violationsOnly || e.bus || keepEdges.has(e.id))).map((e) => [e.id, e]));
   const groups = new Map();
   const put = (key, chip) => { if (!groups.has(key)) groups.set(key, []); groups.get(key).push(chip); };
+  const marks = new Map();
   for (const chip of board.chips) {
+    const edge = chip.scope === "relation" && chip.edges.find((id) => vedges.has(id));
+    if (edge) {
+      if (!marks.has(edge)) marks.set(edge, []);
+      marks.get(edge).push(chip);
+      continue;
+    }
     const home = [chip.home, chip.fallback].find((id) => vnodes.has(id));
     if (home) put(home, chip);
   }
@@ -120,7 +127,7 @@ function boardLayout(board, ui) {
     }
     bottom = Math.max(bottom, cursor);
   }
-  return { nodes, vnodes, vedges, items, pos, sections, height: bottom + 10, width: COL_X[5] + COL_W[5] + 24 };
+  return { nodes, vnodes, vedges, items, marks, pos, sections, height: bottom + 10, width: COL_X[5] + COL_W[5] + 24 };
 }
 
 function edgeGeometry(e, pos) {
@@ -135,6 +142,8 @@ function edgeGeometry(e, pos) {
 function focusSet(layout, board, ui) {
   const chip = ui.selected && board.chips.find((c) => c.id === ui.selected);
   if (chip) return { nodes: new Set(chip.nodes), edges: new Set(chip.edges), chip };
+  const edge = ui.selected && layout.vedges.get(ui.selected);
+  if (edge) return { nodes: new Set([edge.src, edge.dst]), edges: new Set([edge.id]) };
   const seed = [ui.focus, ui.selected].find((id) => id && layout.nodes.has(id));
   if (!seed) return null;
   const nodes = new Set([seed]), edges = new Set();
@@ -183,11 +192,36 @@ function drawBoard(board, ui, hooks) {
     return { list, x: p.x, top: p.y + p.h + 4 };
   });
   for (const st of stacks) st.list.forEach((item, i) => chipLayer.append(drawChip(item, st.x, st.top + i * CHIP_STEP, board, ui, near, hooks)));
+  for (const [id, chips] of layout.marks) {
+    const e = vedges.get(id), g = edgeGeometry(e, pos);
+    chipLayer.append(drawMark(e, chips, g.mx, g.my + 8, board, ui, near, hooks));
+  }
   return { root, view, layout };
 }
 
+function markStyle(chips, mode) {
+  const live = chips.filter((c) => !c.planned && c.status !== "na");
+  if (!live.length) return { ...chipStyle({ status: "planned" }, mode), text_: `⇄ ${chips.length}` };
+  if (mode === "schema") {
+    const tier = live.map((c) => c.tier).sort()[0];
+    return { ...chipStyle({ tier }, mode), text_: `⇄ ${live.length}` };
+  }
+  const bad = live.filter((c) => c.status === "violated").length;
+  return { ...chipStyle({ status: bad ? "violated" : "satisfied" }, mode), text_: bad ? `⇄ ${bad} ✗` : `⇄ ${live.length} ✓` };
+}
+
+function drawMark(e, chips, cx, cy, board, ui, near, hooks) {
+  const style = markStyle(chips, board.mode), w = textWidth(style.text_, 9.5, 700) + 14;
+  const dim = near && !near.edges.has(e.id);
+  const title = chips.map((c) => `${c.timed ? "◔ " : ""}${c.label} [${c.tier}]\n${c.statement}`).join("\n\n");
+  return svg("g", { class: `cg-chip cg-mark${dim ? " dim" : ""}${ui.selected === e.id ? " selected" : ""}`, onclick: (ev) => { ev.stopPropagation(); hooks.pick(e.id); } },
+    svg("rect", { x: cx - w / 2, y: cy - CHIP_H / 2, width: w, height: CHIP_H, rx: 7.5, fill: style.fill, stroke: style.stroke, "stroke-dasharray": style.dash }),
+    svg("text", { x: cx, y: cy + 3.3, class: "cg-chip-text", fill: style.text, "font-weight": 700 }, style.text_),
+    svg("title", {}, title));
+}
+
 function nodeSummary(n, board) {
-  const mine = board.chips.filter((c) => (n.kind === "card" ? c.nodes.includes(n.id) : c.home === n.id) && !c.planned && c.status !== "na");
+  const mine = board.chips.filter((c) => (n.kind === "card" ? c.nodes.includes(n.id) : c.home === n.id && c.scope !== "relation") && !c.planned && c.status !== "na");
   if (!mine.length && n.kind !== "card") return null;
   if (board.mode === "schema") return { text_: `${mine.length} check${mine.length === 1 ? "" : "s"}`, fill: "#fff", stroke: "#a8b1be", text: "#3d4a5a" };
   const bad = mine.filter((c) => c.status === "violated").length, ok = mine.filter((c) => c.status === "satisfied").length;
@@ -233,7 +267,7 @@ const TIER_TEXT = { P0: "Blocks use", P1: "Blocks activation", P2: "Needs correc
 const REL = {
   governs: ["governs", "governed by"], approves: ["approves", "approved by"], issued_by: ["issued by", "issues"], conducts: ["conducts", "conducted by"],
   lists: ["lists", "listed on"], certifies: ["certifies", "certified by"], ranges_for: ["gives normal ranges for", "normal ranges from"], calibrates: ["calibrates", "calibrated by"],
-  inventories: ["inventories", "inventoried by"], signs: ["signs", "signed by"], acknowledges: ["acknowledges", "acknowledged by"], trained_on: ["trained on", "training recorded by"],
+  inventories: ["inventories", "inventoried by"], requires: ["requires", "required by"], names: ["names", "named by"], issued_for: ["is issued for", "licenses"], signs: ["signs", "signed by"], acknowledges: ["acknowledges", "acknowledged by"], trained_on: ["trained on", "training recorded by"],
   trained: ["has training record", "training record of"], delegated: ["delegated", "delegated to"], holds: ["holds", "held by"], before: ["must precede", "must follow"],
 };
 
@@ -282,7 +316,7 @@ function requirementCard(c, hooks, board, here) {
   return h("button", { type: "button", class: "cg-req", style: `border-left-color:${color}`, onclick: () => hooks.chip(c.id) },
     h("div", { class: "cg-req-head" }, tierTag(c.tier), statusTag(c.status), c.scope === "relation" ? h("span", { class: "cg-mini" }, "⇄ relation") : null, h("span", { class: "cg-mini" }, SCOPE_TEXT[c.scope])),
     h("div", { class: "cg-req-title" }, c.statement),
-    here && c.home !== here && home ? h("div", { class: "cg-req-home" }, `shown on ${home.label}`) : null,
+    here && c.home !== here && !c.edges.includes(here) && home ? h("div", { class: "cg-req-home" }, c.scope === "relation" ? `on the ${home.label} edge` : `shown on ${home.label}`) : null,
     h("div", { class: "cg-req-meta" }, [c.window, c.gate === "monitor" ? "monitored after activation" : "must hold at activation"].filter(Boolean).join(" · ")),
     (c.findings ?? []).map((f) => h("div", { class: "cg-req-finding" }, f.message)));
 }
@@ -318,6 +352,20 @@ function chipDetail(chip, board, nodes, hooks) {
     section("Constrains", h("div", { class: "cg-chips" }, chip.nodes.filter((id) => nodes.has(id)).map((id) => nodeButton(nodes.get(id), board, hooks)))),
     section(code.length ? "Rule" : "Rule (not codified yet)", code.length ? code.map((text) => h("pre", { class: "cg-code" }, text)) : h("p", { class: "small muted" }, "Planned: shown in the schema but no rule checks it yet.")),
     section("Sources", citationList(chip.source)),
+  ];
+}
+
+function edgeDetail(e, board, nodes, hooks) {
+  const [src, dst] = [nodes.get(e.src), nodes.get(e.dst)];
+  const mine = board.chips.filter((c) => c.edges.includes(e.id) && c.scope === "relation");
+  const [fwd] = REL[e.rel] ?? [humanKey(e.rel)];
+  return [
+    h("div", { class: "cg-head" }, h("span", { class: "cg-kind", style: "background:#5c6877" }, "Relation"), e.absent ? h("span", { class: "cg-status", style: `color:${RED};border-color:${RED}` }, "Missing") : null),
+    h("h3", { class: "cg-title" }, `${src.label} ${fwd} ${dst.label}`),
+    h("div", { class: "cg-chips" }, nodeButton(src, board, hooks), nodeButton(dst, board, hooks)),
+    mine.length ? tally(mine) : null,
+    section(`Checks on this relation (${mine.length})`, mine.length ? grouped(mine, hooks, board, e.id) : h("p", { class: "small muted" }, "No check compares these two yet.")),
+    e.paths?.length ? section("Documents", h("ul", { class: "cg-docs" }, e.paths.map((p) => h("li", { class: "mono small", title: p }, p.split("/").pop())))) : null,
   ];
 }
 
@@ -397,7 +445,7 @@ function legend(mode) {
   const sample = (text, s) => h("span", { class: "cg-key", style: `background:${s.fill};border-color:${s.stroke};color:${s.text};${s.dash ? "border-style:dashed" : ""}` }, text);
   const notes = { P0: "P0 blocks use", P1: "P1 blocks activation", P2: "P2 needs correction", P3: "P3 monitor" };
   const parts = mode === "schema" ? Object.entries(notes).map(([t, text]) => sample(text, chipStyle({ tier: t }, "schema"))) : [sample("violated", chipStyle({ status: "violated" }, "binder")), sample("satisfied", chipStyle({ status: "satisfied" }, "binder"))];
-  return h("span", { class: "cg-legend" }, ...parts, sample("planned, not checked", chipStyle({ status: "planned" }, mode)), sample("not applicable", chipStyle({ status: "na" }, mode)));
+  return h("span", { class: "cg-legend" }, ...parts, sample("planned, not checked", chipStyle({ status: "planned" }, mode)), sample("not applicable", chipStyle({ status: "na" }, mode)), h("span", { class: "cg-key-note" }, "⇄ N checks on an edge · ◔ time window"));
 }
 
 function codeView(board) {
@@ -494,7 +542,7 @@ function zoomer(canvas, ui) {
 function boardView(board, ui, options = {}) {
   const canvas = h("div", { class: "cg-zoom" }), panel = h("aside", { class: "cg-panel hidden" }), strip = h("div", { class: "tl-wrap" });
   const stage = h("div", { class: "cg-stage" }, canvas, panel), code = h("div", { class: "hidden" }, codeView(board));
-  const nodes = new Map(board.nodes.map((n) => [n.id, n])), chips = new Map(board.chips.map((c) => [c.id, c]));
+  const nodes = new Map(board.nodes.map((n) => [n.id, n])), chips = new Map(board.chips.map((c) => [c.id, c])), edges = new Map(board.edges.map((e) => [e.id, e]));
   const zoom = zoomer(canvas, ui);
   const hooks = {
     clear: () => { ui.selected = ui.focus = ui.pick = null; draw(); },
@@ -513,9 +561,9 @@ function boardView(board, ui, options = {}) {
     options.sync?.();
     zoom.mount(drawBoard(board, ui, hooks));
     if (board.mode === "binder") strip.replaceChildren(timelineStrip(board, ui, hooks));
-    const chip = ui.selected && chips.get(ui.selected), node = !chip && nodes.get(ui.focus ?? ui.selected);
-    panel.classList.toggle("hidden", !chip && !node);
-    panel.replaceChildren(h("button", { type: "button", class: "cg-close", onclick: hooks.clear, "aria-label": "Close" }, "×"), ...(chip ? chipDetail(chip, board, nodes, hooks) : node ? nodeDetail(node, board, nodes, hooks) : []).filter(Boolean));
+    const chip = ui.selected && chips.get(ui.selected), edge = !chip && edges.get(ui.selected), node = !chip && !edge && nodes.get(ui.focus ?? ui.selected);
+    panel.classList.toggle("hidden", !chip && !edge && !node);
+    panel.replaceChildren(h("button", { type: "button", class: "cg-close", onclick: hooks.clear, "aria-label": "Close" }, "×"), ...(chip ? chipDetail(chip, board, nodes, hooks) : edge ? edgeDetail(edge, board, nodes, hooks) : node ? nodeDetail(node, board, nodes, hooks) : []).filter(Boolean));
   }
   const names = [...new Set([...board.nodes.filter((n) => n.kind !== "pill").map((n) => n.label), ...board.chips.map((c) => c.req)])];
   const search = h("input", { type: "search", list: `cg-names-${board.mode}`, placeholder: "Jump to a person, document or requirement", class: "cg-search", onchange: (ev) => {
@@ -548,7 +596,7 @@ const defaultUi = () => ({ pillDocs: true, studyDocs: true, planned: true, viola
 function schemaView(profile) {
   const board = profile.board, d = board.defaults, graph = boardView(board, defaultUi());
   const view = h("div", {},
-    h("p", { class: "small muted" }, `${board.counts.checked} requirements are checked and ${board.counts.planned} are planned. ${board.placement} (⇄ marks a relation requirement). Each chip carries its time window (warning ${d.warning_days} days, CV ${d.cv_max_age_months} months, GCP ${d.gcp_validity_months} months). Chip colour is the tier. Scroll to zoom and drag to pan. Click a chip for its statement, rule and source, or a node for its relations and requirements. The Code tab shows the rules as written.`),
+    h("p", { class: "small muted" }, `${board.counts.checked} requirements are checked and ${board.counts.planned} are planned. ${board.placement} Each chip carries its time window (warning ${d.warning_days} days, CV ${d.cv_max_age_months} months, GCP ${d.gcp_validity_months} months). Chip colour is the tier. Scroll to zoom and drag to pan. Click a chip for its statement, rule and source, or a node for its relations and requirements. The Code tab shows the rules as written.`),
     graph);
   view.coverage = coverageTable(board, graph);
   return view;
