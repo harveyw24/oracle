@@ -125,17 +125,22 @@ Full rationale is in [decisions.md](docs/project/decisions.md), and the dated lo
 
 ## Quick start
 
+You need [uv](https://docs.astral.sh/uv/); it installs the Python version the project needs (3.14+). Everything else is optional: an `ANTHROPIC_API_KEY`, the `claude` or `codex` CLI, Ollama and Node (for the UI audit scripts). None of them are needed to sync, run the tests, replay the verifiers or browse the dashboard.
+
 ```bash
 uv sync
+tar xzf artifacts/extract-cache.tar.gz   # the extraction cache; see below
 uv run python -c "from pathlib import Path; from oracle.synth.dataset import SPECS, write; [write(s, Path('data')) for s in SPECS]"
 uv run pytest -q
 ```
 
-Browse binders and evaluation runs at http://127.0.0.1:8000:
+The tests should all pass in under a minute, and regenerating the data leaves `git status` clean. Browse binders and evaluation runs at http://127.0.0.1:8000:
 
 ```bash
 uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'))"
 ```
+
+For another port, pass it: `serve(Path('data'), port=8123)`.
 
 No model, key or CLI is needed to browse. Live chat offers Claude Haiku through the Anthropic API when `ANTHROPIC_API_KEY` is set, and the Claude or Codex CLI option when `claude` or `codex` is on `PATH`; restart the server after changing either. With none of them, chat still opens: the example conversations load read-only from the history menu and the composer says to set `ANTHROPIC_API_KEY`.
 
@@ -143,13 +148,7 @@ No model, key or CLI is needed to browse. Live chat offers Claude Haiku through 
 
 `runs/` is committed, so the dashboard opens with every eval run behind the results in [results.md](docs/project/results.md): scores, per-binder differences, cost and full agent traces. Absolute paths in those logs were rewritten to `<repo>` and `~`.
 
-To reuse the extraction cache, unpack it once from the repo root:
-
-```bash
-tar xzf artifacts/extract-cache.tar.gz
-```
-
-It restores `.cache/extract`, which holds the model's extraction for each document page keyed by content hash. Without it everything still works, but the first audit or chat on a binder pays for extraction again.
+The Quick start unpacks the extraction cache (`tar xzf artifacts/extract-cache.tar.gz`, from the repo root). It restores `.cache/extract`, which holds the model's extraction for each document page keyed by content hash. Without it everything still works, but the first audit or chat on a binder pays for extraction again.
 
 ### Local models with Ollama (optional)
 
@@ -165,7 +164,7 @@ ollama serve                  # skip if it already runs as a service
 - The agent loop runs on a derived tag such as `qwen3:8b-oracle-ctx32k` that Oracle creates on first use with `num_ctx` 32768 (no extra weights). Ollama's OpenAI-compatible endpoint otherwise cuts prompts to about 2,048 tokens. A 32k context needs a few GB of extra memory; raise or lower `AGENT_NUM_CTX` in `harness.py` to fit.
 - Extraction and agent-version eval arms take `ollama:<model>` specs (`uv run oracle audit ... --model ollama:qwen3:8b`; arm `agent-v7:ollama:qwen3:8b`). The old whole-binder native mode for Ollama is not restored, and `uv run python -m oracle.synth.corpus --model ollama:qwen3.5:9b` authors missing corpus passages. Dataset generation never calls a model; it reads the committed `corpus/*.json`.
 
-Audit a binder with Claude extraction (`--model`, default `claude:claude-haiku-5-5`, needs the Claude CLI), with the rules or with the graph verifier:
+Audit a binder with Claude extraction (`--model`, default `claude:claude-haiku-5-5`, needs the Claude CLI logged in), with the rules or with the graph verifier. These call a hosted model and cost money, apart from pages already in the extraction cache:
 
 ```sh
 uv run oracle audit data/dev/d09/binder --as-of 2026-11-23 --activation-date 2026-12-18
@@ -174,7 +173,7 @@ uv run oracle audit data/dev/d09/binder --profile auto --as-of 2026-11-29 --acti
 
 The report lists ranked findings, next actions and evidence paths. A PDF that cannot be read makes the report incomplete and its recommendations provisional.
 
-Replay the verifiers on truth documents, and calibrate an auditor model:
+Replay the verifiers on truth documents (free; each prints 0 missing and 0 unexpected), and calibrate an auditor model (hosted, costs money):
 
 ```sh
 uv run oracle eval --system oracle --split dev
