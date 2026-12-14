@@ -133,7 +133,7 @@ try {
   await waitFor("document.querySelector('.chat-context')?.textContent.includes(" + JSON.stringify(binder.activation_date) + ")", "Activation date missing");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-empty:not([hidden])'))"), true, "Handoff started a model call");
   assert.equal(await evaluate("document.querySelector('.chat-send[aria-label=Send]').disabled"), true, "Blank message can be sent");
-  assert.equal(await evaluate("Boolean(document.querySelector('.chat-tools .chat-menu + .chat-menu + .chat-send'))"),
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-tools .chat-menu + .chat-menu + .chat-send-wrap'))"),
     true, "Agent and model pickers are missing beside Send");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-empty .chat-avatar'))"), true, "Oracle icon missing from the empty chat");
   await click(".chat-menu-button[aria-label^=Agent]");
@@ -283,13 +283,30 @@ try {
   assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "Message without a binder can be sent");
   assert.match(await evaluate("document.querySelector('.chat-hint:not([hidden])')?.textContent ?? ''"), /Choose a binder to start the audit/,
     "No binder hint beside the composer");
+  const required = await evaluate(`(() => {
+    const pick = document.querySelector('.chat-binder-required');
+    const box = pick.getBoundingClientRect();
+    return { text: pick.textContent, shown: box.width > 0 && !pick.hidden, color: getComputedStyle(pick).color, border: getComputedStyle(pick).borderColor,
+      chip: Boolean(document.querySelector('.chat-binder-chip:not([hidden])')) };
+  })()`);
+  assert.match(required.text, /Choose a binder/, "Binder control is not labelled");
+  assert.match(required.text, /Required/, "Binder control is not marked required");
+  assert.equal(required.shown && !required.chip, true, "Required binder control is not shown before selection");
+  assert.equal(required.color, "rgb(220, 38, 38)", "Required binder control is not in the error colour: " + required.color);
+  assert.match(await evaluate("document.querySelector('.chat-send-wrap').title"), /Choose a binder to start/, "Disabled Send does not explain itself on hover");
+  assert.match(await evaluate("document.getElementById(document.querySelector('.chat-send').getAttribute('aria-describedby')).textContent"), /Choose a binder to start/,
+    "Disabled Send has no accessible reason");
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.chat-send')).pointerEvents"), "none", "Hover on disabled Send would not reach its wrapper");
   await capture("chat-no-binder");
-  await click(".chat-add-binder");
+  await click(".chat-binder-required");
   await waitFor("document.activeElement.matches('.chat-binder-picker input[type=search]')", "Binder picker did not focus its search input");
   await type(".chat-binder-picker input[type=search]", binder.id);
   await click(`.chat-binder-picker [data-binder="${binder.id}"]`);
   await waitFor(binderChosen + " && !document.querySelector('.chat-binder-picker[open]')", "Binder selection did not attach to Chat");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-hint:not([hidden])'))"), false, "Hint stays after choosing a binder");
+  assert.equal(await evaluate("(() => { const pick = document.querySelector('.chat-binder-required'); const chip = document.querySelector('.chat-binder-chip'); return pick.hidden && pick.getBoundingClientRect().width === 0 && chip.getBoundingClientRect().width > 0 && chip.closest('.chat-tools') !== null; })()"),
+    true, "The binder chip does not replace the required control");
+  assert.match(await evaluate("document.querySelector('.chat-send-wrap').title"), /Type a message|Send/, "Send reason did not update after choosing a binder");
   await capture("chat-binder-selected");
   await checkBinderBadge(false);
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
@@ -300,7 +317,7 @@ try {
   await click(".chat-binder-clear");
   await waitFor("!document.querySelector('.chat-binder-chip:not([hidden])') && document.querySelector('.chat-hint:not([hidden])')", "Remove binder did not clear the selection");
   assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "Send is enabled after removing the binder");
-  await click(".chat-add-binder");
+  await click(".chat-binder-required");
   await waitFor("document.activeElement.matches('.chat-binder-picker input[type=search]')", "Binder picker did not reopen");
   await type(".chat-binder-picker input[type=search]", binder.id);
   await click(`.chat-binder-picker [data-binder="${binder.id}"]`);
@@ -375,6 +392,47 @@ try {
   await waitFor("document.querySelector('.ev-dataset .chat-menu-list:not([hidden])')", "Dataset menu did not open");
   await evaluate("[...document.querySelectorAll('.ev-dataset .chat-menu-option')].find((o) => o.textContent.startsWith('Dataset v2')).click()");
   await waitFor("document.querySelector('.ev-dataset .select-menu .chat-menu-current')?.textContent === 'Dataset v2' && document.querySelector('.ev-page .notice')?.textContent.includes('No graded runs')", "Dataset switch did not show the new empty split");
+  await visit("#/ontology", "document.querySelector('.ontology .onto-profile .chat-menu-current') && document.querySelector('.ontology .cg-board')");
+  assert.equal(await evaluate("document.body.textContent.includes('How to read this graph') || Boolean(document.querySelector('.cg-howto'))"), false, "Ontology still has a How to read section");
+  assert.match(await evaluate("document.querySelector('.onto-head p').textContent"), /requirements a clinical trial site must meet/, "Ontology blurb is not the new one");
+  await click(".onto-profile .chat-menu-button");
+  await waitFor("document.querySelector('.onto-profile .chat-menu-list:not([hidden])')", "Profile menu did not open");
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.onto-profile .chat-menu-option-name')].map((n) => n.textContent)"),
+    ["US drug study under an FDA IND", "US drug study without an IND"], "Profile option labels");
+  const types = await evaluate(`(() => {
+    const cards = [...document.querySelectorAll('.ref-card')];
+    const docCards = cards.filter((card) => card.querySelector('summary')?.textContent.startsWith('Requirements that read') || card.querySelectorAll('summary').length === 3);
+    return { total: cards.length, mono: cards.filter((card) => card.querySelector('.ref-sub')).length,
+      noDesc: cards.filter((card) => !card.querySelector('.ref-desc')?.textContent.trim()).map((card) => card.querySelector('strong').textContent),
+      slug: cards.filter((card) => /\\b[a-z]+_[a-z_0-9]+\\b/.test(card.querySelector('.ref-title').textContent)).length,
+      docKinds: document.querySelectorAll('.ref-more summary').length && [...document.querySelectorAll('.ref-card')].filter((card) => [...card.querySelectorAll('summary')].some((summary) => /extracted fields/.test(summary.textContent) )).every((card) => [...card.querySelectorAll('summary')].some((summary) => /record kinds/.test(summary.textContent))) };
+  })()`);
+  assert.equal(types.mono, 0, "Document types still show their ids");
+  assert.equal(types.slug, 0, "A type title shows a slug");
+  assert.deepEqual(types.noDesc, [], "Types with no description: " + types.noDesc.join(", "));
+  assert.equal(types.docKinds, true, "Document cards lack the record kinds section");
+  for (const width of [1280, 1700]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    for (const hash of ["#/ontology", "#/ontology/binder/" + binder.id + "/truth/"]) {
+      await visit(hash, "document.querySelector('.cg-zoom') && document.querySelector('.cg-zoombar')");
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      await waitFor("document.querySelector('.cg-zoom') && document.querySelector('.cg-zoombar') && document.querySelector('.cg-filters')", "Graph did not render at " + hash);
+      const zoom = await evaluate(`(() => {
+        const rect = (query) => { const el = document.querySelector(query); return el && el.getBoundingClientRect(); };
+        const canvas = rect('.cg-zoom'), bar = rect('.cg-zoombar'), filters = rect('.cg-filters'), legend = rect('.cg-legends');
+        const hit = (a, b) => a && b && a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        const search = rect('.cg-filters .cg-search'), field = rect('.cg-filters .cg-zoombtn');
+        const lanes = [...document.querySelectorAll('.cg-lane-title')].map((node) => node.textContent);
+        const boxes = [...document.querySelectorAll('.cg-lane')].map((node) => node.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+        return { corner: Math.abs(canvas.right - bar.right - 10) <= 1 && Math.abs(bar.top - canvas.top - 10) <= 2, filters: hit(bar, filters), legend: hit(bar, legend),
+          toolbar: filters.bottom <= canvas.top && search.height === 32 && field.height === 32 && Math.abs(search.top - field.top) <= 1 && filters.left - canvas.left < 2,
+          howTo: document.body.textContent.includes('How to read this graph'), lanes: lanes.join('|'), staffWide: boxes[1] ? boxes[1].width >= 250 : false };
+      })()`);
+      assert.deepEqual(zoom, { corner: true, filters: false, legend: false, toolbar: true, howTo: false, lanes: zoom.lanes, staffWide: true }, `Graph controls at ${width} on ${hash}: ` + JSON.stringify(zoom));
+      assert.match(zoom.lanes, /Staff records/, "Staff records lane is missing");
+      assert.doesNotMatch(zoom.lanes, /Person documents/, "Old lane name remains");
+    }
+  }
   assert.deepEqual(errors, [], "Browser exceptions");
   console.log("Passed binder keyboard navigation, search, PDF, live activity, chat persistence, citations, follow-up, retry, trace, new chat, evaluation drill-down, dataset switching, and narrow layouts.");
 } finally {

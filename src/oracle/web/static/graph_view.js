@@ -49,11 +49,13 @@ function tierMatrix(requirements) {
     h("tbody", {}, groups.map((g) => h("tr", {}, h("th", { scope: "row" }, g), TIERS.map((t) => cell(g, t))))));
 }
 
+const PROFILE_LABELS = { ind: "US drug study under an FDA IND", non: "US drug study without an IND" };
+
 function ontologyView(ontology, profileId, route, binders, runs) {
   const profile = ontology.profiles.find((row) => row.id === profileId) ?? ontology.profiles[0];
   const binderTab = Boolean(route);
   const head = h("header", { class: "page-head onto-head" }, h("h1", {}, "Ontology"),
-    h("p", { class: "muted" }, "What a US drug site must hold before activation, with each requirement placed on the thing it constrains."));
+    h("p", { class: "muted" }, "The requirements a clinical trial site must meet under its protocol and procedures: who and what each applies to, and how they relate."));
   const bar = h("div", { class: "onto-bar" },
     h("div", { class: "segmented" },
       h("a", { href: `#/ontology/${profile.id}`, class: binderTab ? "" : "active" }, "Schema"),
@@ -62,7 +64,7 @@ function ontologyView(ontology, profileId, route, binders, runs) {
       ? "The same schema filled in from one binder: its real people, documents and facilities, with each check passed or failed."
       : "The template every binder is checked against: node and edge types, and the checks that sit on each."),
     binderTab ? null : selectMenu({ label: "Study profile", value: profile.id, className: "onto-profile", onChange: (value) => { location.hash = `#/ontology/${value}`; },
-      options: ontology.profiles.map((row) => ({ value: row.id, label: row.under_ind ? "IND study" : "Non-IND study", short: `${row.under_ind ? "IND study" : "Non-IND study"} · ${row.id}`, detail: `${row.id} v${row.version}` })) }));
+      options: ontology.profiles.map((row) => ({ value: row.id, label: PROFILE_LABELS[row.under_ind ? "ind" : "non"], detail: `${row.description} · ${row.id} v${row.version}` })) }));
   const page = (...children) => h("div", { class: "page ontology" }, h("div", { class: "page-inner" }, head, bar, ...children));
   if (binderTab) {
     const navigate = (next) => { location.hash = `#/ontology/binder/${encodeURIComponent(next.binder)}/${encodeURIComponent(next.source)}/${next.focus ? encodeURIComponent(next.focus) : ""}`; };

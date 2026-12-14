@@ -1,5 +1,5 @@
 const DOC_GROUPS = [
-  ["Person documents", "Held for each investigator or staff member.", ["cv", "medical_license", "gcp_certificate", "financial_disclosure", "training_log", "delegation_log"]],
+  ["Staff records", "Held for each investigator or staff member.", ["cv", "medical_license", "gcp_certificate", "financial_disclosure", "training_log", "delegation_log"]],
   ["Study documents", "Held once for the study.", ["protocol", "protocol_signature_page", "investigator_brochure", "irb_letter", "consent_form", "form_1572"]],
   ["Facility documents", "Held for the laboratory and the site's equipment.", ["lab_certificate", "lab_normal_ranges", "equipment_inventory", "equipment_calibration"]],
 ];
@@ -24,9 +24,11 @@ function referenceTables(profile, ontology) {
     return h("article", { class: "card ref-card" },
       h("div", { class: "ref-title" }, h("strong", {}, doc.label), doc.ind_only ? h("span", { class: "badge badge-accent" }, "IND only") : null,
         h("span", { class: "ref-count" }, `${reqs.length} requirement${reqs.length === 1 ? "" : "s"}`)),
-      h("div", { class: "ref-tags" }, doc.fields.map((f) => h("span", { class: `ref-tag mono${read.has(f.name) ? " read" : ""}`, title: [f.type, f.description, read.has(f.name) ? "Read by a check" : null].filter(Boolean).join("\n") }, f.name))),
+      doc.description ? h("p", { class: "ref-desc" }, doc.description) : null,
       reqs.length ? h("details", { class: "ref-more" }, h("summary", {}, "Requirements that read it"), requirementList(reqs)) : null,
-      h("div", { class: "ref-sub mono", title: "CDISC TMF terms" }, [doc.doc_type, ...doc.tmf_terms].join(" · ")));
+      h("details", { class: "ref-more" }, h("summary", {}, `${doc.kinds.length} record kinds the rules read`), h("div", { class: "ref-tags" }, doc.kinds.map((k) => h("span", { class: "ref-tag mono" }, k)))),
+      h("details", { class: "ref-more" }, h("summary", {}, `${doc.fields.length} extracted fields`),
+        h("div", { class: "ref-tags" }, doc.fields.map((f) => h("span", { class: `ref-tag mono${read.has(f.name) ? " read" : ""}`, title: [f.type, f.description, read.has(f.name) ? "Read by a check" : null].filter(Boolean).join("\n") }, f.name)))));
   };
   const entityCard = (entity) => {
     const reqs = requirementsOf(edgesTo(entity.id, "about"));
@@ -42,7 +44,7 @@ function referenceTables(profile, ontology) {
   const entities = nodes.filter((n) => n.type === "entity");
   return [
     h("div", { class: "card-head ref-head" }, h("h2", { class: "run-section-title" }, "Document types"),
-      h("p", {}, `${docs.size} types · highlighted fields are read by a check · `, h("a", { href: ontology.taxonomy.source, target: "_blank", rel: "noreferrer" }, "CDISC TMF terms"))),
+      h("p", {}, `${docs.size} types · highlighted fields are read by a check`)),
     docGroups.filter(([, , types]) => types.some((t) => docs.has(t))).map(([title, note, types]) => h("section", { class: "ref-group" },
       groupHead(title, note), h("div", { class: "ref-grid" }, types.filter((t) => docs.has(t)).map((t) => docCard(docs.get(t)))))),
     h("div", { class: "card-head ref-head" }, h("h2", { class: "run-section-title" }, "Entity types"), h("p", {}, "The people and things the rules reason about.")),

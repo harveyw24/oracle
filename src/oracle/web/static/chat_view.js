@@ -392,7 +392,8 @@ async function chatPage() {
   save();
 
   const binderPicker = h("button", {
-    type: "button", class: "chat-add-binder", "aria-label": "Choose binder", "aria-haspopup": "dialog",
+    type: "button", class: "chat-menu-button chat-binder-required", "aria-haspopup": "dialog", "aria-required": "true",
+    "aria-describedby": "chat-binder-need",
     onclick: () => openChatBinderPicker({
       binders: options.binders, selected: session.binder, opener: binderPicker,
       onSelect: (id) => {
@@ -404,7 +405,8 @@ async function chatPage() {
         warmBinder();
       },
     }),
-  }, h("span", { "aria-hidden": "true" }, "+"));
+  }, h("span", { class: "chat-menu-current" }, "Choose a binder"), h("span", { class: "chat-required-mark" }, "Required"),
+  h("span", { class: "chat-menu-caret", "aria-hidden": "true" }));
   const binderLabel = h("span", { class: "chat-binder-label" });
   const binderChip = h("button", {
     type: "button", class: "chat-binder-chip", "aria-haspopup": "dialog",
@@ -421,7 +423,7 @@ async function chatPage() {
       binderPicker.focus();
     },
   }, h("span", { "aria-hidden": "true" }, "×"));
-  const binderRow = h("div", { class: "chat-binder-row", "data-ui-allow": "control-heights" }, binderChip, binderClear);
+  const binderRow = h("div", { class: "chat-binder-row", hidden: true, "data-ui-allow": "control-heights" }, binderChip, binderClear);
   const versionMenu = chatMenu({
     label: "Agent versions", name: "Agent",
     rows: options.versions.map((row) => ({
@@ -437,7 +439,8 @@ async function chatPage() {
   const activationContext = h("span", { class: "chat-context" }, "Planned activation ", activation);
   const estimate = h("span", { class: "chat-estimate", hidden: true });
   const unavailable = h("span", { class: "chat-unavailable", role: "status", hidden: true });
-  const binderHint = h("span", { class: "chat-hint", role: "status", hidden: true }, "Choose a binder to start the audit");
+  const binderHint = h("span", { class: "chat-hint", id: "chat-binder-need", role: "status", hidden: true }, "Choose a binder to start the audit");
+  const sendWhy = h("span", { class: "chat-send-why", id: "chat-send-why" });
   const errorBox = h("div", { class: "chat-error-box", hidden: true });
   const errorText = h("span", { role: "status" });
   const retry = h("button", { type: "button", class: "btn btn-sm", onclick: () => retryTurn() });
@@ -451,8 +454,9 @@ async function chatPage() {
     },
   });
   input.value = session.draft;
-  const sendButton = h("button", { type: "submit", class: "btn-primary chat-send", "aria-label": "Send", title: "Send" },
+  const sendButton = h("button", { type: "submit", class: "btn-primary chat-send", "aria-label": "Send", "aria-describedby": "chat-send-why" },
     h("span", { "aria-hidden": "true" }, "↑"));
+  const sendWrap = h("span", { class: "chat-send-wrap" }, sendButton, sendWhy);
   const stateLine = h("p", { class: "chat-state", role: "status" });
   const followUp = chatPrompts(CHAT_PROMPTS.followUp, "Suggested follow-up questions");
   const empty = h("div", { class: "chat-empty" }, chatAvatar(),
@@ -488,8 +492,8 @@ async function chatPage() {
     thread,
     h("div", { class: "chat-composer" }, errorBox,
       h("form", { class: "chat-box", onsubmit: (event) => { event.preventDefault(); send(); } },
-        binderRow, input,
-        h("div", { class: "chat-tools" }, binderPicker, versionMenu.root, modelMenu.root, sendButton)),
+        input,
+        h("div", { class: "chat-tools" }, binderPicker, binderRow, versionMenu.root, modelMenu.root, sendWrap)),
       h("div", { class: "chat-foot" }, binderHint, activationContext, estimate, unavailable)));
   let lastAnswer = null;
   let renderedTurns = 0;
@@ -542,7 +546,8 @@ async function chatPage() {
       versionMenu.root.firstElementChild.title += " · choosing another starts a new chat";
     }
     binderPicker.disabled = locked || !options.binders.length;
-    binderPicker.title = locked ? "Start a new chat to change binders" : options.binders.length ? "Choose binder" : "No binders available";
+    binderPicker.title = options.binders.length ? "A binder is required to start" : "No binders available";
+    binderPicker.hidden = Boolean(binder);
     binderRow.hidden = !binder;
     binderChip.hidden = !binder;
     binderClear.hidden = locked;
@@ -566,6 +571,13 @@ async function chatPage() {
   function paintComposer() {
     const available = binders.has(session.binder) && models.get(session.model)?.available && versions.has(session.version);
     sendButton.disabled = !available || conversationUnavailable || Boolean(session.pending) || !session.draft.trim();
+    const why = !sendButton.disabled ? "Send"
+      : !binders.has(session.binder) ? "Choose a binder to start"
+      : session.pending ? "Waiting for the answer"
+      : !models.get(session.model)?.available ? "Chat is unavailable"
+      : !session.draft.trim() ? "Type a message to send" : "Send is unavailable";
+    sendWhy.textContent = why;
+    sendWrap.title = why;
   }
 
   function paintError() {
