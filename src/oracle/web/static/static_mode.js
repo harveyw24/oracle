@@ -33,7 +33,9 @@
   const NO_CHAT = "Chat needs the local server.";
 
   async function readGzip(url) {
-    const bytes = new Uint8Array(await (await realFetch(url)).arrayBuffer());
+    let bytes = new Uint8Array(await (await realFetch(url)).arrayBuffer());
+    // Hosts that refuse .gz files get the gzip bytes as a base64 JSON string.
+    if (bytes[0] === 0x22) bytes = Uint8Array.from(atob(JSON.parse(new TextDecoder().decode(bytes))), (c) => c.charCodeAt(0));
     if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes);
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
     return new Response(stream).text();
