@@ -194,7 +194,9 @@ def test_a_saved_arm_from_the_removed_ollama_provider_still_gets_an_identity_and
     assert arm_identity("ollama:qwen3.5:9b", {})["label"] == "qwen3.5:9b (ollama)"
 
 
-def build_with_run(tmp_path: Path, **change) -> dict:
+def build_with_run(
+    tmp_path: Path, model: str = "claude:claude-haiku-5-5", dataset: dict | None = None, **change
+) -> dict:
     from hashlib import sha256
 
     from oracle.calibration_grading import answer_key
@@ -211,10 +213,10 @@ def build_with_run(tmp_path: Path, **change) -> dict:
     saved = json.loads(json.dumps(answer_key(load_truth(data / "dev" / "d11"))))
     recorded_truth = json.dumps(truth | {"added_since": None})
     runs = tmp_path / "runs"
-    model = "claude:claude-haiku-5-5"
     graded_run(runs, "old", model, ["d11"], 0.5, 0.2, split="dev")
     files = {"binder/a.pdf": sha256(b"page").hexdigest(), "truth.json": sha256(recorded_truth.encode()).hexdigest()}
     manifest = {"split": "dev", "models": [model], "binders": {"d11": files | change.get("files", {})}}
+    manifest |= {"dataset": dataset} if dataset else {}
     (runs / "old" / "manifest.json").write_text(json.dumps(manifest))
     (runs / "old" / "answer-keys").mkdir()
     (runs / "old" / "answer-keys" / "d11.json").write_text(json.dumps(saved | change.get("key", {})))
@@ -230,3 +232,22 @@ def test_a_run_graded_on_other_expected_findings_or_documents_is_hidden(tmp_path
     other_key = build_with_run(tmp_path / "k", key={"expected_findings": [{"index": 0}]})
     other_pdf = build_with_run(tmp_path / "p", files={"binder/a.pdf": "0" * 64})
     assert [(len(b["arms"]), b["earlier_build_runs"]) for b in (other_key, other_pdf)] == [(0, 1), (0, 1)]
+
+
+def test_runs_on_an_earlier_build_are_a_separate_group_under_their_current_version_names(tmp_path):
+    bench = build_with_run(
+        tmp_path,
+        model="agent-v5.4:claude:claude-haiku-5-5",
+        dataset={"name": "v4", "fingerprint": "80d222d473a1"},
+        files={"binder/a.pdf": "0" * 64},
+    )
+    assert bench["arms"] == [] and bench["earlier_build_runs"] == 1
+    [group] = bench["earlier_builds"]
+    assert (group["build"], group["label"]) == ("v4.1", "Earlier build of dataset v4 (v4.1)")
+    assert [(arm["label"], len(arm["runs"])) for arm in group["arms"]] == [("v6.5 · Haiku 5.5", 1)]
+    assert [(v["name"], v["runs"], v["metrics"]["score"]) for v in group["versions"]] == [("v6.5", 1, 0.5)]
+    assert next(v for v in bench["versions"] if v["name"] == "v6.5")["runs"] == 0
+
+
+def test_a_current_run_has_no_earlier_group(tmp_path):
+    assert build_with_run(tmp_path)["earlier_builds"] == []

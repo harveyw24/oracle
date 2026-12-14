@@ -240,6 +240,7 @@ def run_points(
     truths: dict[str, Truth],
     reviewed: dict,
     manifest: dict,
+    rescore: bool = True,
 ) -> list[dict]:
     if manifest.get("split") != split:
         return []
@@ -275,7 +276,7 @@ def run_points(
                 "version": identity["version"],
                 "binders": len(binders),
                 "complete": len(binders) >= len(truths),
-                "cases": run_cases(arm, model, report, sessions, totals, truths, reviewed),
+                "cases": run_cases(arm, model, report, sessions, totals, truths if rescore else {}, reviewed),
                 "dataset": manifest.get("dataset"),
                 "score": head["score"],
                 "weighted_recall": head.get("weighted_recall"),
@@ -296,6 +297,7 @@ def run_points(
 
 
 JUDGE_RANK = ("opus", "sonnet")
+EARLIER_BUILDS = {"80d222d473a1": "v4.1"}
 
 
 def regrades_resolved(points: list[dict]) -> list[dict]:
@@ -359,6 +361,30 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
             for point in run_points(path, split, current, truths, reviewed, manifests[path])
         ]
     )
+    arms = group_arms(points)
+    ranked = rank_arms(arms)
+    baseline = arms.get(BASELINE)
+    earlier = earlier_builds(
+        [
+            (path, manifests[path], run_points(path, split, current, truths, reviewed, manifests[path], rescore=False))
+            for _, path in sorted(folders)
+            if path in stale
+        ]
+    )
+    return {
+        "split": split,
+        "earlier_build_runs": len(stale),
+        "binders": len(truths),
+        "expected": sum(len(truth.expected) for truth in truths.values()),
+        "dataset": freeze.dataset(data_root),
+        "baseline": {"key": BASELINE, "label": baseline["label"], "metrics": baseline["metrics"]} if baseline else None,
+        "arms": ranked,
+        "versions": [version_card(name, arms) for name in AGENTS],
+        "earlier_builds": earlier,
+    }
+
+
+def group_arms(points: list[dict]) -> dict[str, dict]:
     arms: dict[str, dict] = {}
     for point in points:
         arm = arms.setdefault(
@@ -386,30 +412,53 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
         arm["metrics"] = {metric: mean([run[metric] for run in arm["runs"]]) for metric in METRICS}
         arm["complete"] = any(run["complete"] for run in arm["runs"])
         arm["severity_matched"] = sum(run["severity_matched"] or 0 for run in arm["runs"])
+    return arms
+
+
+def rank_arms(arms: dict[str, dict]) -> list[dict]:
     order = list(AGENTS)
-    ranked = sorted(
+    return sorted(
         arms.values(),
         key=lambda a: (a["kind"] != "agent", order.index(a["version"]) if a["version"] in order else 99, a["label"]),
     )
-    baseline = arms.get(BASELINE)
-    return {
-        "split": split,
-        "earlier_build_runs": len(stale),
-        "binders": len(truths),
-        "expected": sum(len(truth.expected) for truth in truths.values()),
-        "dataset": freeze.dataset(data_root),
-        "baseline": {"key": BASELINE, "label": baseline["label"], "metrics": baseline["metrics"]} if baseline else None,
-        "arms": ranked,
-        "versions": [version_card(name, arms) for name in AGENTS],
-    }
+
+
+def earlier_builds(stale: list[tuple[Path, dict, list[dict]]]) -> list[dict]:
+    """Runs graded on an earlier build of the dataset, grouped by build and kept apart from the current arms."""
+    builds: dict[str, list[dict]] = {}
+    for _, manifest, points in stale:
+        if points:
+            builds.setdefault((manifest.get("dataset") or {}).get("fingerprint") or "unknown", []).extend(points)
+    groups = []
+    for fingerprint, points in sorted(builds.items(), key=lambda item: (item[0] not in EARLIER_BUILDS, item[0])):
+        dataset = (points[0].get("dataset") or {}).get("name")
+        alias = EARLIER_BUILDS.get(fingerprint, fingerprint[:12])
+        arms = group_arms(regrades_resolved(points))
+        if not any(arm["kind"] == "agent" for arm in arms.values()):
+            continue
+        groups.append(
+            {
+                "fingerprint": fingerprint,
+                "build": alias,
+                "label": f"Earlier build of dataset {dataset} ({alias})" if dataset else f"Earlier build ({alias})",
+                "arms": rank_arms(arms),
+                "versions": [
+                    {"name": name, "metrics": arm["metrics"], "runs": len(arm["runs"])}
+                    for name in AGENTS
+                    if (arm := max(version_arms(name, arms), key=lambda a: len(a["runs"]), default=None))
+                ],
+            }
+        )
+    return groups
+
+
+def version_arms(name: str, arms: dict) -> list[dict]:
+    return [arm for key, arm in arms.items() if arm["version"] == name and key.split("@")[0] == f"{name}:{BASELINE}"]
 
 
 def version_card(name: str, arms: dict) -> dict:
     version = AGENTS[name]
-    on_haiku = [
-        arm for key, arm in arms.items() if arm["version"] == name and key.split("@")[0] == f"{name}:{BASELINE}"
-    ]
-    measured = max(on_haiku, key=lambda arm: len(arm["runs"]), default=None)
+    measured = max(version_arms(name, arms), key=lambda arm: len(arm["runs"]), default=None)
     return {
         "name": name,
         "title": version.title,

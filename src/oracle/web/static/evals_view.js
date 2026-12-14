@@ -62,7 +62,7 @@ function lineage(versions) {
 function emptyText(bench) {
   const hidden = bench.earlier_build_runs;
   return hidden
-    ? `No graded runs on this build yet. ${hidden} ${hidden === 1 ? "run" : "runs"} graded on an earlier build of these binders ${hidden === 1 ? "is" : "are"} hidden.`
+    ? `No graded runs on this build yet. ${hidden} ${hidden === 1 ? "run" : "runs"} graded on an earlier build of these binders ${hidden === 1 ? "is" : "are"} listed separately below.`
     : `No graded runs on this dataset's ${bench.split} split yet.`;
 }
 
@@ -208,7 +208,13 @@ function delta(metric, value, parent) {
   return h("span", { class: `ev-delta ${good ? "good" : "bad"}` }, text);
 }
 
-function versionNode(v, parent, role) {
+function earlierMetrics(v, earlier) {
+  const found = earlier.map((g) => [g, g.versions.find((row) => row.name === v.name)]).find(([, row]) => row);
+  return found ? { build: found[0].build, label: found[0].label, ...found[1] } : null;
+}
+
+function versionNode(v, parent, role, earlier = []) {
+  const before = v.metrics ? null : earlierMetrics(v, earlier);
   const badge = v.production ? h("span", { class: "badge badge-good" }, "production")
     : role === "promoted" ? h("span", { class: "badge" }, "promoted")
     : role === "candidate" ? h("span", { class: "badge badge-warn" }, `candidate from ${v.parent}`)
@@ -216,16 +222,17 @@ function versionNode(v, parent, role) {
   return h("button", { type: "button", class: `card ev-node${role === "promoted" ? "" : " variant"}`, onclick: () => openVersion(v.name), title: v.changes.join("\n\n") },
     h("div", { class: "ev-node-top" }, h("span", { class: "ev-version-name mono" }, v.name), badge, h("span", { class: "ev-node-open small" }, "Details")),
     h("div", { class: "ev-node-title" }, v.title || v.name),
-    v.metrics
-      ? h("div", { class: "ev-node-metrics" }, ["score", "precision", "usd_per_binder"].map((key) => {
-        const m = METRIC[key];
-        return h("div", {}, h("span", { class: "stat-label" }, m.label),
-          h("span", { class: "ev-version-value" }, v.metrics[key] == null ? "n/a" : m.format(v.metrics[key]), delta(m, v.metrics[key], parent?.metrics?.[key])));
-      }))
+    v.metrics || before
+      ? [before ? h("span", { class: "badge badge-warn ev-earlier-badge", title: `${before.label}. Not comparable with the current build.` }, `${before.build} build`) : null,
+        h("div", { class: "ev-node-metrics" }, ["score", "precision", "usd_per_binder"].map((key) => {
+          const m = METRIC[key], metrics = v.metrics ?? before.metrics;
+          return h("div", {}, h("span", { class: "stat-label" }, m.label),
+            h("span", { class: "ev-version-value" }, metrics[key] == null ? "n/a" : m.format(metrics[key]), before ? null : delta(m, metrics[key], parent?.metrics?.[key])));
+        }))]
       : h("span", { class: "muted small ev-unrun" }, "Not run on this dataset"));
 }
 
-function versionLanes(versions) {
+function versionLanes(versions, earlier = []) {
   const byName = new Map(versions.map((v) => [v.name, v]));
   const chain = lineage(versions);
   const promoted = new Set(chain);
@@ -241,9 +248,9 @@ function versionLanes(versions) {
   if (candidates.variants.length) columns.push(candidates);
   const scroller = h("div", { class: "ev-lanes-scroll" },
     h("div", { class: "ev-lanes" }, columns.map((col, i) => h("div", { class: "ev-lane" },
-      col.head ? h("div", { class: `ev-lane-head${i < chain.length - 1 ? " linked" : ""}` }, versionNode(col.head, byName.get(col.head.parent), "promoted"))
+      col.head ? h("div", { class: `ev-lane-head${i < chain.length - 1 ? " linked" : ""}` }, versionNode(col.head, byName.get(col.head.parent), "promoted", earlier))
         : h("div", { class: "ev-lane-head ev-lane-empty" }),
-      col.variants.map((v) => versionNode(v, byName.get(v.parent), col.head ? "variant" : "candidate"))))));
+      col.variants.map((v) => versionNode(v, byName.get(v.parent), col.head ? "variant" : "candidate", earlier))))));
   requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
   return scroller;
 }
@@ -508,8 +515,9 @@ function armCard(arm, bench, route, startOpen, best) {
 
 function armsSection(bench, route) {
   const target = route.run ? bench.arms.find((a) => a.runs.some((r) => r.run === route.run && (!route.model || r.model === route.model))) : null;
-  const warning = route.run && !target ? h("p", { class: "notice notice-warn" }, `Run ${route.run} is not in this dataset's ${bench.split} results. Pick the other split or dataset.`) : null;
-  if (!bench.arms.length) return warning;
+  const earlierTarget = route.run && (bench.earlier_builds ?? []).some((g) => g.arms.some((a) => a.runs.some((r) => r.run === route.run)));
+  const warning = route.run && !target && !earlierTarget ? h("p", { class: "notice notice-warn" }, `Run ${route.run} is not in this dataset's ${bench.split} results. Pick the other split or dataset.`) : null;
+  if (!bench.arms.length) return [warning, earlierSection(bench, route)];
   const best = bestValues(bench.arms);
   return [
     h("h2", { class: "ev-section" }, "Evaluation runs"),
@@ -518,7 +526,22 @@ function armsSection(bench, route) {
     h("div", { class: "card ev-arms" },
       h("div", { class: "ev-arm-columns", role: "row" }, h("span", {}, "Agent"), ARM_COLUMNS.map((c) => h("span", { class: "ev-cell" }, c))),
       bench.arms.map((arm) => armCard(arm, bench, route, arm === target, best))),
+    earlierSection(bench, route),
   ];
+}
+
+function earlierSection(bench, route) {
+  return (bench.earlier_builds ?? []).map((group) => {
+    const here = group.arms.some((a) => a.runs.some((r) => r.run === route.run));
+    const view = { ...bench, arms: group.arms };
+    const best = bestValues(group.arms);
+    return h("details", { class: "ev-earlier", open: here || null },
+      h("summary", {}, h("h2", { class: "ev-section" }, group.label), h("span", { class: "badge badge-warn" }, `${group.build} build`)),
+      h("p", { class: "muted small ev-section-note" }, `Runs graded on an earlier build of this dataset, kept out of the arms above. Scores are not comparable with the current build, and per-binder scores are not recomputed.`),
+      h("div", { class: "card ev-arms" },
+        h("div", { class: "ev-arm-columns", role: "row" }, h("span", {}, "Agent"), ARM_COLUMNS.map((c) => h("span", { class: "ev-cell" }, c))),
+        group.arms.map((arm) => armCard(arm, view, route, here && arm.runs.some((r) => r.run === route.run), best))));
+  });
 }
 
 function skeleton(...lines) {
@@ -578,7 +601,7 @@ function evalsIndex() {
     await fill(slots.versions, () => [
       h("h2", { class: "ev-section" }, "Agent versions"),
       h("p", { class: "muted small ev-section-note" }, "Top row: each promoted version, oldest to production. Below a promoted version: the variants it was chosen over. Numbers are Haiku 5.5 on this split, with the change from the version each one builds on. Open a version for what changed, its prompt, context, tools and skills."),
-      versionLanes(bench.versions),
+      versionLanes(bench.versions, bench.earlier_builds ?? []),
     ]);
     await fill(slots.arms, () => armsSection(bench, route));
   })().catch((error) => {
