@@ -82,8 +82,22 @@ try {
   await waitFor("document.querySelector('.chat-context')?.textContent.includes(" + JSON.stringify(binder.activation_date) + ")", "Activation date missing");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-empty:not([hidden])'))"), true, "Handoff started a model call");
   assert.equal(await evaluate("document.querySelector('.chat-send[aria-label=Send]').disabled"), true, "Blank message can be sent");
-  assert.equal(await evaluate("Boolean(document.querySelector('.chat-tools select[aria-label=Model] + .chat-send'))"),
-    true, "Model picker is missing beside Send");
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-tools .chat-menu + .chat-menu + .chat-send'))"),
+    true, "Agent and model pickers are missing beside Send");
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-empty .chat-avatar'))"), true, "Oracle icon missing from the empty chat");
+  await click(".chat-menu-button[aria-label^=Agent]");
+  await waitFor("document.querySelector('.chat-menu-list[aria-label=\"Agent versions\"]:not([hidden])')", "Agent menu did not open");
+  assert.match(await evaluate("document.querySelector('.chat-menu-option[aria-selected=true]').textContent"), /Production/,
+    "Production agent is not the default");
+  await capture("chat-agent-menu");
+  await evaluate("[...document.querySelectorAll('.chat-menu-option')].find((item) => item.textContent.startsWith('v5.6')).click()");
+  await waitFor("document.querySelector('.chat-menu-button[aria-label^=Agent]').textContent === 'Agent v5.6'", "Agent version was not chosen");
+  await evaluate("document.querySelector('.chat-menu-button[aria-label^=Model]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))");
+  await waitFor("document.activeElement.matches('.chat-menu-list[aria-label=Models]')", "Model menu did not open from the keyboard");
+  await capture("chat-model-menu");
+  await evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+  await waitFor("document.activeElement.matches('.chat-menu-button[aria-label^=Model]') && document.querySelector('.chat-menu-list[aria-label=Models]').hidden",
+    "Escape did not close the model menu");
   await type(".chat-box textarea", "Which issue blocks activation?");
   await click(".chat-binder-chip");
   await waitFor("document.querySelector('.chat-binder-preview[open] .chat-binder-file')", "Binder documents did not open in Chat");
@@ -106,6 +120,8 @@ try {
   await click(".sections a[data-section=chat]");
   await waitFor("document.querySelector('.chat-thread')?.textContent.includes('Which issue blocks activation?')", "Pending turn was lost");
   await waitFor("document.querySelector('.chat-markdown h3')?.textContent.includes('Activation readiness')", "Answer was not restored");
+  assert.equal(await evaluate("(() => { const agent = document.querySelector('.chat-menu-button[aria-label^=Agent]'); return agent.disabled && agent.textContent; })()"),
+    "Agent v5.6", "The conversation did not keep its agent version");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-markdown ol'))"), true, "Ordered list missing");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-markdown img, .chat-markdown a[href^=\"javascript:\"]'))"), false, "Unsafe markup was rendered");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-answer a[href^=\"#/trace/\"]'))"), true, "Trace link missing");

@@ -46,12 +46,12 @@ function chatSession(dataset, route, binder, options) {
     id: route && route !== "new" ? route : restore?.id ?? null,
     binder: binder ?? restore?.binder ?? "",
     model: restore?.model ?? options.default_model,
+    version: restore?.version ?? options.agent_version,
     draft: restore?.draft ?? "",
     pending: restore?.pending ?? null,
     error: restore?.error ?? null,
     turns: [],
     arm: null,
-    version: options.agent_version,
   };
   chatSessions.set(dataset, session);
   return session;
@@ -59,16 +59,95 @@ function chatSession(dataset, route, binder, options) {
 
 function chatSave(dataset, session) {
   if (chatSessions.get(dataset) !== session) return;
-  const { id, binder, model, draft, pending, error } = session;
+  const { id, binder, model, version, draft, pending, error } = session;
   const job = pending && { turn: pending.turn, message: pending.message, id: pending.id };
-  chatStorage(dataset, { id, binder, model, draft, pending: job, error });
+  chatStorage(dataset, { id, binder, model, version, draft, pending: job, error });
 }
 
-function chatOptionList(rows, selected, missingLabel) {
-  return [
-    rows.some((row) => row.id === selected) ? null : h("option", { value: selected, selected: true, disabled: true }, missingLabel),
-    rows.map((row) => h("option", { value: row.id, selected: row.id === selected }, row.label)),
-  ];
+function chatMenu({ label, name, rows, onSelect }) {
+  const current = h("span", { class: "chat-menu-current" });
+  const button = h("button", {
+    type: "button", class: "chat-menu-button", "aria-haspopup": "listbox", "aria-expanded": "false",
+    onclick: () => (list.hidden ? open() : close()),
+    onkeydown: (event) => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      open();
+    },
+  }, current, h("span", { class: "chat-menu-caret", "aria-hidden": "true" }));
+  const list = h("ul", {
+    class: "chat-menu-list", role: "listbox", "aria-label": label, tabindex: -1, hidden: true,
+    onkeydown: (event) => {
+      const moves = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: rows.length - 1 };
+      if (event.key in moves) highlight(Math.max(0, Math.min(rows.length - 1, moves[event.key])));
+      else if (event.key === "Enter" || event.key === " ") choose(rows[active].id);
+      else if (event.key === "Escape") close();
+      else if (event.key === "Tab") close(false);
+      else return;
+      event.preventDefault();
+    },
+  });
+  const root = h("div", { class: "chat-menu", onfocusout: (event) => { if (!root.contains(event.relatedTarget)) close(false); } },
+    button, list);
+  const idPrefix = `chat-menu-${label.toLowerCase().replace(/\W+/g, "-")}`;
+  let selected = null;
+  let active = 0;
+
+  function draw() {
+    list.replaceChildren(...rows.map((row, index) => h("li", {
+      id: `${idPrefix}-${index}`, role: "option", class: "chat-menu-option", "aria-selected": String(row.id === selected),
+      onmousedown: (event) => event.preventDefault(),
+      onmousemove: () => highlight(index),
+      onclick: () => choose(row.id),
+    }, h("span", { class: "chat-menu-option-name" }, row.name,
+      row.badge ? h("span", { class: "chat-menu-badge" }, row.badge) : null),
+    row.detail ? h("span", { class: "chat-menu-option-detail" }, row.detail) : null)));
+  }
+
+  function highlight(index) {
+    active = index;
+    [...list.children].forEach((item, at) => item.classList.toggle("active", at === index));
+    list.setAttribute("aria-activedescendant", `${idPrefix}-${index}`);
+    list.children[index]?.scrollIntoView({ block: "nearest" });
+  }
+
+  function open() {
+    if (button.disabled) return;
+    draw();
+    list.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+    highlight(Math.max(0, rows.findIndex((row) => row.id === selected)));
+    list.focus();
+  }
+
+  function close(focusButton = true) {
+    if (list.hidden) return;
+    list.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+    if (focusButton) button.focus();
+  }
+
+  function choose(id) {
+    close();
+    if (id !== selected) onSelect(id);
+  }
+
+  return {
+    root,
+    set(id, disabled) {
+      selected = id;
+      const row = rows.find((candidate) => candidate.id === id);
+      current.textContent = row ? row.short ?? row.name : `${name} unavailable`;
+      button.disabled = disabled;
+      button.setAttribute("aria-label", row ? `${name}: ${row.name}` : `${name} unavailable`);
+      button.title = row ? [row.name, row.detail].filter(Boolean).join(" · ") : `${name} unavailable`;
+      if (disabled) close(false);
+    },
+  };
+}
+
+function chatAvatar() {
+  return h("span", { class: "chat-avatar", "aria-hidden": "true" }, "O");
 }
 
 function chatMessage(text) {
@@ -181,6 +260,7 @@ async function chatPage() {
   const session = chatSession(dataset, route, requestedBinder, options);
   const binders = new Map(options.binders.map((row) => [row.id, row]));
   const models = new Map(options.models.map((row) => [row.id, row]));
+  const versions = new Map(options.versions.map((row) => [row.id, row]));
   const request = (path, body) => chatRequest(path, dataset, body);
   const readConversation = () => request(`conversations/${encodeURIComponent(session.id)}`);
   const save = () => chatSave(dataset, session);
@@ -222,6 +302,7 @@ async function chatPage() {
     session.error ??= { text: "This binder is unavailable in the current dataset. Choose another binder to continue." };
   }
   if (!session.id && !models.has(session.model)) session.model = options.default_model;
+  if (!session.id && !versions.has(session.version)) session.version = options.agent_version;
   save();
 
   const binderPicker = h("button", {
@@ -242,18 +323,16 @@ async function chatPage() {
     type: "button", class: "chat-binder-chip", "aria-haspopup": "dialog",
     onclick: () => openChatBinderPreview({ binder: binders.get(session.binder), opener: binderChip }),
   }, h("span", { class: "file-icon file-icon-folder", "aria-hidden": "true" }), binderLabel);
-  const modelSelect = h("select", { class: "chat-model", "aria-label": "Model", onchange: () => {
-    session.model = modelSelect.value;
-    hosted.checked = false;
-    session.error = null;
-    save();
-    paintControls();
-    paintError();
-    refreshEstimate();
-  } }, chatOptionList(options.models, session.model, "Model unavailable"));
+  const versionMenu = chatMenu({
+    label: "Agent versions", name: "Agent",
+    rows: options.versions.map((row) => ({
+      id: row.id, short: `Agent ${row.id}`, name: row.id, detail: row.title, badge: row.production ? "Production" : null,
+    })),
+    onSelect: (id) => choose({ version: id }),
+  });
+  const modelMenu = chatMenu({ label: "Models", name: "Model", rows: options.models, onSelect: (id) => choose({ model: id }) });
   const activation = h("time");
   const activationContext = h("span", { class: "chat-context" }, "Planned activation ", activation);
-  const agent = h("span");
   const hosted = h("input", { type: "checkbox", id: "chat-hosted", onchange: () => paintComposer() });
   const consent = h("label", { class: "chat-hosted", for: "chat-hosted" }, hosted, h("span", {}));
   const estimate = h("span", { class: "chat-estimate", hidden: true });
@@ -274,7 +353,7 @@ async function chatPage() {
     h("span", { "aria-hidden": "true" }, "↑"));
   const stateLine = h("p", { class: "chat-state", role: "status" });
   const followUp = chatPrompts(CHAT_PROMPTS.followUp, "Suggested follow-up questions");
-  const empty = h("div", { class: "chat-empty" },
+  const empty = h("div", { class: "chat-empty" }, chatAvatar(),
     h("h2", {}, "Ask about a binder"),
     h("p", {}, "Choose a binder and ask about activation, expiring documents, or missing records."),
     chatPrompts(CHAT_PROMPTS.audit, "Suggested audit questions"));
@@ -291,8 +370,8 @@ async function chatPage() {
     h("div", { class: "chat-composer" }, errorBox,
       h("form", { class: "chat-box", onsubmit: (event) => { event.preventDefault(); send(); } },
         binderChip, input,
-        h("div", { class: "chat-tools" }, binderPicker, modelSelect, sendButton)),
-      h("div", { class: "chat-foot" }, activationContext, agent, consent, estimate)));
+        h("div", { class: "chat-tools" }, binderPicker, versionMenu.root, modelMenu.root, sendButton)),
+      h("div", { class: "chat-foot" }, activationContext, consent, estimate)));
   let lastAnswer = null;
   let renderedTurns = 0;
 
@@ -308,13 +387,22 @@ async function chatPage() {
     }
   }
 
+  function choose(change) {
+    Object.assign(session, change, { error: null });
+    hosted.checked = false;
+    save();
+    paintControls();
+    paintError();
+    refreshEstimate();
+  }
+
   function paintControls() {
     const binder = binders.get(session.binder);
     const model = models.get(session.model);
     const follow = Boolean(session.turns.length);
     const locked = Boolean(session.id || session.pending || conversationUnavailable);
-    modelSelect.disabled = locked;
-    modelSelect.title = model?.label ?? "Model unavailable";
+    versionMenu.set(session.version, locked);
+    modelMenu.set(session.model, locked);
     binderPicker.disabled = locked || !options.binders.length;
     binderPicker.title = locked ? "Start a new chat to change binders" : options.binders.length ? "Choose binder" : "No binders available";
     binderChip.hidden = !binder;
@@ -323,8 +411,6 @@ async function chatPage() {
     activationContext.hidden = !binder?.activation;
     activation.textContent = binder?.activation ?? "";
     activation.dateTime = binder?.activation ?? "";
-    agent.hidden = !session.version;
-    agent.textContent = session.version ? `Agent ${session.version}` : "";
     consent.hidden = !model?.hosted;
     hosted.disabled = !model?.hosted || Boolean(session.pending) || conversationUnavailable;
     consent.lastElementChild.textContent = session.model.startsWith("codex:")
@@ -336,7 +422,7 @@ async function chatPage() {
   }
 
   function paintComposer() {
-    const available = binders.has(session.binder) && models.has(session.model);
+    const available = binders.has(session.binder) && models.has(session.model) && versions.has(session.version);
     sendButton.disabled = !available || conversationUnavailable || Boolean(session.pending) ||
       !session.draft.trim() || (models.get(session.model)?.hosted && !hosted.checked);
   }
@@ -440,7 +526,9 @@ async function chatPage() {
     const version = ++estimateVersion;
     estimate.hidden = true;
     if (!models.get(session.model)?.hosted) return;
-    const params = new URLSearchParams({ model: session.model, kind: session.turns.length ? "follow_up" : "audit" });
+    const params = new URLSearchParams({
+      model: session.model, version: session.version, kind: session.turns.length ? "follow_up" : "audit",
+    });
     try {
       const data = await request(`estimate?${params}`);
       if (!mounted() || version !== estimateVersion) return;
@@ -579,7 +667,7 @@ async function chatPage() {
     input.focus();
     try {
       const job = await request("turns", {
-        binder: session.binder, model: session.model, conversation: session.id, message,
+        binder: session.binder, model: session.model, version: session.version, conversation: session.id, message,
         allow_hosted: Boolean(allowHosted),
       });
       session.id = job.conversation;

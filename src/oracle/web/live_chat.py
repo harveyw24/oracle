@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 
-from oracle.agents import AGENTS
+from oracle.agents import AGENTS, PRODUCTION
 from oracle.calibrate import EXTRACTION_CACHE, TASK, write_json
 from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
@@ -28,18 +28,37 @@ from oracle.session_log import SIDECAR_SUFFIX, ActivityCallback, ActivityKind
 from oracle.synth.dataset import binder_dirs, load_truth
 from oracle.web.runs import arm_identity, child, paths_with_suffix, read_object
 
-VERSION = "v3"
 DEFAULT_MODEL = "ollama:qwen3:8b"
 MODELS = [
-    {"id": DEFAULT_MODEL, "label": "Ollama qwen3:8b, local", "hosted": False},
+    {
+        "id": DEFAULT_MODEL,
+        "name": "Qwen3 8B",
+        "detail": "Local on Ollama · free",
+        "label": "Ollama qwen3:8b, local",
+        "hosted": False,
+    },
     {
         "id": "ollama:qwen3.5:9b",
+        "name": "Qwen3.5 9B",
+        "detail": "Local on Ollama · free · may not finish",
         "label": "Ollama qwen3.5:9b, local",
         "hosted": False,
         "note": "qwen3.5:9b reasons without a limit in the tool loop and can fail before answering. Prefer qwen3:8b.",
     },
-    {"id": "claude:claude-haiku-5-5", "label": "Claude Haiku 5.5, hosted and billed", "hosted": True},
-    {"id": "codex:gpt-5.6-terra@medium", "label": "Codex Terra, hosted on plan credits", "hosted": True},
+    {
+        "id": "claude:claude-haiku-5-5",
+        "name": "Claude Haiku 5.5",
+        "detail": "Hosted · billed per turn",
+        "label": "Claude Haiku 5.5, hosted and billed",
+        "hosted": True,
+    },
+    {
+        "id": "codex:gpt-5.6-terra@medium",
+        "name": "Codex Terra",
+        "detail": "Hosted · plan credits",
+        "label": "Codex Terra, hosted on plan credits",
+        "hosted": True,
+    },
 ]
 CITATION_PROMPT = (
     "Cite supporting PDFs with Markdown links to exact binder-relative file paths, for example "
@@ -110,12 +129,19 @@ def case_id(binder: str, turn: int) -> str:
     return binder if turn == 1 else f"{binder}.t{turn}"
 
 
-def arm_name(model: str) -> str:
-    return f"agent-{VERSION}:{model}"
+def agent_version(name: str | None) -> str:
+    version = name or PRODUCTION
+    if version not in AGENTS:
+        raise ChatError(400, f"Unknown agent version {version}")
+    return version
 
 
-def saved_costs(root: Path, model: str) -> tuple[list[float], list[float]]:
-    """Costs of saved sessions on this model: audits (agent runs and first live turns), then live follow-ups."""
+def arm_name(model: str, version: str) -> str:
+    return f"agent-{version}:{model}"
+
+
+def saved_costs(root: Path, model: str, version: str) -> tuple[list[float], list[float]]:
+    """Costs of saved sessions of this agent and model: audits (eval runs and first live turns), then follow-ups."""
     audits, follow_ups = [], []
     for run in root.iterdir() if root.is_dir() else []:
         if not run.is_dir() or run.is_symlink():
@@ -125,7 +151,7 @@ def saved_costs(root: Path, model: str) -> tuple[list[float], list[float]]:
             if not arm.is_dir() or arm.is_symlink() or arm.name == "answer-keys":
                 continue
             identity = arm_identity(arm.name, manifest)
-            if identity["kind"] != "agent" or identity["backend"] != model:
+            if identity["kind"] != "agent" or (identity["backend"], identity["version"]) != (model, version):
                 continue
             for case in paths_with_suffix(arm, ".session.json"):
                 session = read_object(arm, f"{case}.session.json")
@@ -171,22 +197,26 @@ class LiveChat:
         return {
             "models": MODELS,
             "default_model": DEFAULT_MODEL,
-            "agent_version": VERSION,
+            "versions": [
+                {"id": name, "title": AGENTS[name].title, "production": name == PRODUCTION} for name in reversed(AGENTS)
+            ],
+            "agent_version": PRODUCTION,
             "binders": binders,
             "cap_usd": self.cap_usd,
         }
 
-    def estimate(self, model: str, kind: str) -> dict:
+    def estimate(self, model: str, kind: str, version: str | None = None) -> dict:
         option = model_option(model)
+        version = agent_version(version)
         if not option["hosted"]:
             return {"usd": 0.0, "basis": "Runs locally on Ollama. No charge.", "samples": 0}
         if model.startswith("codex:"):
             return {"usd": None, "basis": "Codex turns are not metered here. They use plan credits.", "samples": 0}
-        audits, follow_ups = saved_costs(self.runs_root, model)
+        audits, follow_ups = saved_costs(self.runs_root, model, version)
         if kind == "follow_up" and follow_ups:
             return self.median(follow_ups, "saved live follow-up turns")
         if not audits:
-            return {"usd": None, "basis": f"No saved sessions on {model} to estimate from.", "samples": 0}
+            return {"usd": None, "basis": f"No saved {version} sessions on {model} to estimate from.", "samples": 0}
         found = self.median(audits, "saved audit sessions")
         if kind == "follow_up":
             found = {
@@ -221,15 +251,24 @@ class LiveChat:
         if not state:
             raise ChatError(404, f"No conversation {conversation}")
         manifest = read_object(folder, "manifest.json")
-        arm = next(iter(manifest.get("models", [])), arm_name(state["model"]))
+        arm = next(iter(manifest.get("models", [])), arm_name(state["model"], PRODUCTION))
         return {"id": conversation, **state, "arm": arm, "agent_version": arm_identity(arm, manifest)["version"]}
 
-    def start(self, conversation: str | None, binder: str, model: str, message: str | None, allow_hosted: bool) -> dict:
+    def start(
+        self,
+        conversation: str | None,
+        binder: str,
+        model: str,
+        message: str | None,
+        allow_hosted: bool,
+        version: str | None = None,
+    ) -> dict:
         option = model_option(model)
+        version = agent_version(version)
         if option["hosted"] and not allow_hosted:
             raise ChatError(403, f"{option['label']} spends money or credits. Tick the hosted spend box to use it.")
         if conversation is None:
-            conversation = self.create(binder, model)
+            conversation = self.create(binder, model, version)
         question = (message or "").strip() or None
         with self.lock:
             state = self._read_conversation(conversation)
@@ -243,7 +282,7 @@ class LiveChat:
             job = ChatJob(str(uuid.uuid4()), state["id"], turn, question)
             self.jobs[job.id] = self.active_jobs[job.conversation] = job
         try:
-            estimate = self.estimate(model, "audit" if turn == 1 else "follow_up")
+            estimate = self.estimate(model, "audit" if turn == 1 else "follow_up", state["agent_version"])
             with self.lock:
                 job.estimate = estimate
                 started = job.snapshot()
@@ -261,21 +300,21 @@ class LiveChat:
                 raise ChatError(404, f"No job {job}")
             return entry.snapshot()
 
-    def create(self, binder: str, model: str) -> str:
+    def create(self, binder: str, model: str, version: str) -> str:
         folder = next((d for d in binder_dirs(self.data_root, "dev") if d.name == binder), None)
         if folder is None:
             raise ChatError(404, f"No binder {binder}")
         name = f"live-{datetime.now().strftime('%Y%m%d-%H%M%S-%f')}-{binder}"
         run = self.runs_root / name
-        (run / arm_name(model)).mkdir(parents=True)
-        version = AGENTS[VERSION].manifest()
+        arm = arm_name(model, version)
+        (run / arm).mkdir(parents=True)
         write_json(
             run / "manifest.json",
             {
                 "protocol": "live-chat",
                 "split": "live",
-                "models": [arm_name(model)],
-                "agents": {arm_name(model): {**version, "backend": model}},
+                "models": [arm],
+                "agents": {arm: {**AGENTS[version].manifest(), "backend": model}},
                 "binders": {binder: {}},
             },
         )
@@ -349,7 +388,7 @@ class LiveChat:
             binder,
             state["model"],
             task,
-            version=AGENTS.get(state["agent_version"], AGENTS[VERSION]),
+            version=AGENTS.get(state["agent_version"], AGENTS[PRODUCTION]),
             max_usd=self.cap_usd,
             follow_up=FOLLOW_UP_PROMPT + message if turn > 1 and message else None,
             resume=resume,

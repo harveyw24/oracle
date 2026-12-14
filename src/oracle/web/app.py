@@ -34,6 +34,7 @@ class ChatTurn(BaseModel):
     conversation: str | None = None
     message: str | None = None
     allow_hosted: bool = False
+    version: str | None = None
 
 
 def create_app(
@@ -191,13 +192,17 @@ def create_app(
         return {**live().options(), "dataset": selected.get()}
 
     @app.get("/api/agent/chat/estimate")
-    def chat_estimate(model: str, kind: str = "audit") -> dict:
-        return chatting(lambda: live().estimate(model, kind))
+    def chat_estimate(model: str, kind: str = "audit", version: str | None = None) -> dict:
+        return chatting(lambda: live().estimate(model, kind, version))
 
     @app.post("/api/agent/chat/turns", status_code=202)
     def chat_turn(turn: ChatTurn) -> dict:
         chat = live()
-        return chatting(lambda: chat.start(turn.conversation, turn.binder, turn.model, turn.message, turn.allow_hosted))
+        return chatting(
+            lambda: chat.start(
+                turn.conversation, turn.binder, turn.model, turn.message, turn.allow_hosted, turn.version
+            )
+        )
 
     @app.get("/api/agent/chat/jobs/{job_id}")
     def chat_job(job_id: str) -> dict:

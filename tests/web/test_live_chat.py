@@ -65,7 +65,9 @@ def test_options_default_to_local_ollama_with_hosted_models_listed_as_opt_ins(tm
     http, _ = client(tmp_path)
     options = http.get("/api/agent/chat/options").json()
     assert options["default_model"] == "ollama:qwen3:8b"
-    assert options["agent_version"] == "v3"
+    assert options["agent_version"] == "v4.2"
+    versions = [(v["id"], v["production"]) for v in options["versions"]]
+    assert versions[0] == ("v5.6", False) and ("v4.2", True) in versions and versions[-1] == ("v1", False)
     assert [(m["id"], m["hosted"]) for m in options["models"]] == [
         ("ollama:qwen3:8b", False),
         ("ollama:qwen3.5:9b", False),
@@ -88,7 +90,7 @@ def test_hosted_models_need_an_explicit_opt_in_and_never_run_without_it(tmp_path
 def test_a_follow_up_continues_the_audit_session_and_every_turn_is_saved_as_a_run(tmp_path):
     runner = FakeRunner()
     http, _ = client(tmp_path, runner)
-    first = ask(http, model=HAIKU, allow_hosted=True)
+    first = ask(http, model=HAIKU, allow_hosted=True, version="v3")
     assert first.status_code == 202
     done = finish(http, first.json())
     record = done["turn_record"]
@@ -217,7 +219,9 @@ def test_estimates_are_free_for_ollama_unmetered_for_codex_and_from_saved_sessio
     (tmp_path / "agent-v3-haiku" / "manifest.json").write_text("{}")
     for name, cost in (("a", 0.02), ("b", 0.06), ("c", 0.04)):
         (run / f"{name}.session.json").write_text(json.dumps({"cost_usd": cost, "system_prompt": "x"}))
-    audit = http.get("/api/agent/chat/estimate", params={"model": HAIKU}).json()
-    follow = http.get("/api/agent/chat/estimate", params={"model": HAIKU, "kind": "follow_up"}).json()
+    assert http.get("/api/agent/chat/estimate", params={"model": HAIKU}).json()["samples"] == 0
+    audit = http.get("/api/agent/chat/estimate", params={"model": HAIKU, "version": "v3"}).json()
+    follow = http.get("/api/agent/chat/estimate", params={"model": HAIKU, "kind": "follow_up", "version": "v3"}).json()
     assert (audit["usd"], audit["samples"]) == (0.04, 3)
+    assert http.get("/api/agent/chat/estimate", params={"model": HAIKU, "version": "v9"}).status_code == 400
     assert follow["usd"] == 0.04 and "Rough" in follow["basis"]
