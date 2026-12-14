@@ -159,3 +159,5 @@ Extraction guidance is part of the agent version (`AgentVersion.extraction`, var
   truth.json hash, and the Evaluations page hides runs graded on a different truth.json, so all v1-v3 history would
   vanish. Those files are left as they were; before regenerating them, make the stale-run test compare expected
   findings instead of file bytes.
+- **Ollama's OpenAI-compatible endpoint truncates agent prompts to about 2,048 tokens.** `/v1/chat/completions` ignores `options.num_ctx`; the server log shows `truncating input prompt limit=2050`. Agent loops on `ollama:` models (chat and eval arms) therefore never see most of the system prompt, the dates or the tool list. Extraction is unaffected: it calls the native API with `num_ctx`. Fix by raising `OLLAMA_CONTEXT_LENGTH` on the server or by using a native Ollama model with `num_ctx`.
+- **A looping structured answer on Ollama holds the only slot.** With no output cap qwen3:8b generated 47k tokens on one extraction call and every later request queued behind it. Ollama calls now stop at 8,192 output tokens and a capped document becomes a read error.
