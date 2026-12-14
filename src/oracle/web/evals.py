@@ -13,11 +13,12 @@ from stat import S_ISDIR
 
 from oracle.agents import AGENTS, PRODUCTION, PROMOTED, parse_spec
 from oracle.calibrate import extraction_record, f_beta, headline, load_adjudications
+from oracle.calibration_grading import answer_key
 from oracle.extract import VARIANTS
 from oracle.extraction_quality import CACHE as EXTRACT_CACHE
 from oracle.llm import codex_usd
 from oracle.synth import freeze
-from oracle.synth.dataset import Truth, binder_dirs, load_truth, truth_path
+from oracle.synth.dataset import Truth, binder_dirs, load_truth, load_world, truth_path
 from oracle.web.runs import arm_identity, child, current_binders, is_legacy, read_object
 
 METRICS = (
@@ -186,12 +187,43 @@ def run_cases(
     return cases
 
 
-def graded_on_other_keys(manifest: dict, hashes: dict[str, str]) -> bool:
-    """A run graded against an earlier build of a binder that kept its name, such as a regenerated dataset."""
-    return any(
-        name in hashes and files.get("truth.json") != hashes[name]
-        for name, files in manifest.get("binders", {}).items()
+@cache
+def current_key(binder_dir: Path, truth_hash: str) -> dict:
+    return json.loads(json.dumps(answer_key(load_truth(binder_dir), load_world(binder_dir))))
+
+
+@cache
+def current_documents(binder_dir: Path, signature: tuple) -> dict[str, str]:
+    return {
+        file.relative_to(binder_dir).as_posix(): sha256(file.read_bytes()).hexdigest()
+        for file in sorted((binder_dir / "binder").rglob("*.pdf"))
+    }
+
+
+def document_signature(binder_dir: Path) -> tuple:
+    return tuple(
+        (f.name, s.st_size, s.st_mtime_ns) for f in sorted((binder_dir / "binder").rglob("*.pdf")) if (s := f.stat())
     )
+
+
+def graded_on_other_keys(manifest: dict, run: Path, dirs: dict[str, Path], hashes: dict[str, str]) -> bool:
+    """A run graded on documents or expected findings that differ from the current build of a binder that kept its name.
+
+    The answer key a run was graded on is saved with it, so a regenerated truth.json whose derived key and documents
+    are unchanged (a fact-model field added, say) still counts. Without a saved key the truth.json hash decides.
+    """
+    for name, files in manifest.get("binders", {}).items():
+        if name not in dirs:
+            continue
+        recorded = {k: v for k, v in files.items() if k != "truth.json"}
+        if recorded and recorded != current_documents(dirs[name], document_signature(dirs[name])):
+            return True
+        if files.get("truth.json") in (None, hashes[name]):
+            continue
+        saved = read_object(run / "answer-keys", f"{name}.json")
+        if not saved or saved != current_key(dirs[name], hashes[name]):
+            return True
+    return False
 
 
 def finished(arm: Path, binders: list[str]) -> str | None:
@@ -200,10 +232,16 @@ def finished(arm: Path, binders: list[str]) -> str | None:
 
 
 def run_points(
-    path: Path, split: str, current: set[str], truths: dict[str, Truth], hashes: dict[str, str], reviewed: dict
+    path: Path,
+    split: str,
+    current: set[str],
+    truths: dict[str, Truth],
+    dirs: dict[str, Path],
+    hashes: dict[str, str],
+    reviewed: dict,
 ) -> list[dict]:
     manifest = read_object(path, "manifest.json")
-    if manifest.get("split") != split or graded_on_other_keys(manifest, hashes):
+    if manifest.get("split") != split or graded_on_other_keys(manifest, path, dirs, hashes):
         return []
     summary = read_object(path, "summary.json")
     points = []
@@ -295,6 +333,7 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
     dirs = binder_dirs(data_root, split)
     truths = {path.name: load_truth(path) for path in dirs}
     hashes = {path.name: sha256(truth_path(path).read_bytes()).hexdigest() for path in dirs}
+    dirs = {path.name: path for path in dirs}
     current = current_binders(data_root) or set()
     folders = []
     for path in root.glob("*"):
@@ -306,7 +345,11 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
             folders.append((info.st_mtime, path))
     reviewed = load_adjudications()
     points = regrades_resolved(
-        [point for _, path in sorted(folders) for point in run_points(path, split, current, truths, hashes, reviewed)]
+        [
+            point
+            for _, path in sorted(folders)
+            for point in run_points(path, split, current, truths, dirs, hashes, reviewed)
+        ]
     )
     arms: dict[str, dict] = {}
     for point in points:
@@ -344,7 +387,10 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
     manifests = [read_object(path, "manifest.json") for _, path in folders]
     return {
         "split": split,
-        "earlier_build_runs": sum(m.get("split") == split and graded_on_other_keys(m, hashes) for m in manifests),
+        "earlier_build_runs": sum(
+            m.get("split") == split and graded_on_other_keys(m, path, dirs, hashes)
+            for m, (_, path) in zip(manifests, folders, strict=True)
+        ),
         "binders": len(truths),
         "expected": sum(len(truth.expected) for truth in truths.values()),
         "dataset": freeze.dataset(data_root),

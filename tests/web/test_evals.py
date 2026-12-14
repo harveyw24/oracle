@@ -192,3 +192,41 @@ def test_a_saved_arm_from_the_removed_ollama_provider_still_gets_an_identity_and
         key, label, harness = arm_key(model, identity)
         assert key and label and harness
     assert arm_identity("ollama:qwen3.5:9b", {})["label"] == "qwen3.5:9b (ollama)"
+
+
+def build_with_run(tmp_path: Path, **change) -> dict:
+    from hashlib import sha256
+
+    from oracle.calibration_grading import answer_key
+    from oracle.synth.dataset import load_truth
+
+    data = tmp_path / "data"
+    pdf = data / "dev" / "d11" / "binder" / "a.pdf"
+    pdf.parent.mkdir(parents=True)
+    pdf.write_bytes(b"page")
+    keys = data / "keys" / "dev" / "d11"
+    keys.mkdir(parents=True)
+    truth = json.loads((DATA / "keys" / "dev" / "d11" / "truth.json").read_text())
+    (keys / "truth.json").write_text(json.dumps(truth))
+    saved = json.loads(json.dumps(answer_key(load_truth(data / "dev" / "d11"))))
+    recorded_truth = json.dumps(truth | {"added_since": None})
+    runs = tmp_path / "runs"
+    model = "claude:claude-haiku-5-5"
+    graded_run(runs, "old", model, ["d11"], 0.5, 0.2, split="dev")
+    files = {"binder/a.pdf": sha256(b"page").hexdigest(), "truth.json": sha256(recorded_truth.encode()).hexdigest()}
+    manifest = {"split": "dev", "models": [model], "binders": {"d11": files | change.get("files", {})}}
+    (runs / "old" / "manifest.json").write_text(json.dumps(manifest))
+    (runs / "old" / "answer-keys").mkdir()
+    (runs / "old" / "answer-keys" / "d11.json").write_text(json.dumps(saved | change.get("key", {})))
+    return benchmark(runs, data, "dev")
+
+
+def test_a_run_graded_on_the_same_documents_and_findings_survives_a_rewritten_truth_file(tmp_path):
+    bench = build_with_run(tmp_path)
+    assert (len(bench["arms"]), bench["earlier_build_runs"]) == (1, 0)
+
+
+def test_a_run_graded_on_other_expected_findings_or_documents_is_hidden(tmp_path):
+    other_key = build_with_run(tmp_path / "k", key={"expected_findings": [{"index": 0}]})
+    other_pdf = build_with_run(tmp_path / "p", files={"binder/a.pdf": "0" * 64})
+    assert [(len(b["arms"]), b["earlier_build_runs"]) for b in (other_key, other_pdf)] == [(0, 1), (0, 1)]
