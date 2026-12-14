@@ -621,3 +621,16 @@ Set B (p03 p06 p09 p12 p15 p18) was not used to build v5.3-v5.5. Both arms extra
 
 Run: `runs/hc-v54-v41-dev-b`. v5.4 confirms on the held-back dev half: it beats v4.2 on score, precision, recall,
 false positives, cost and latency; it puts the top blocker first on 5 of 6 binders against 6 of 6.
+
+## Agent v5.4 on dataset v4.1 holdout (2026-12-13)
+
+Run once, headline only (no sessions or failures read). Cold extraction.
+
+| Arm | Score | Precision | Recall | Weighted recall | Found | FP | Top blocker first | $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Oracle v5.4** | **0.865** | **0.795** | 0.877 | **0.896** | 93/106 | 23 | **0.8** | 0.22 | 274 |
+| Native Haiku | 0.556 | 0.343 | 0.877 | 0.870 | 93/106 | 155 | 0.4 | 0.74 | 319 |
+| Native Terra | 0.550 | 0.582 | 0.660 | 0.667 | 70/106 | 46 | 0.4 | 0.16 | 86 |
+
+Run: `runs/hc-v54-v41-holdout`. Production v4.2 has no v4.1 holdout run, so promotion waits for the v4.2-dataset
+reruns, where v4.2, v5.4 and v5.6 run on the same documents.
