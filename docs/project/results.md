@@ -664,3 +664,28 @@ Runs: `runs/v42-dev-a`, `runs/v42-holdout-agents`, `runs/v42-holdout-baselines`.
 production v4.2 on holdout score, precision and recall, ties on top blocker first, and has one more false positive.
 v5.6 beats v5.4 on every dev A metric. Native Terra on the v4.2 holdout, v5.6 on dev set B and v5.6 on the holdout
 are still to run.
+
+## Agent v5.6 confirmation and cold-cache cost on dataset v4.2 (2026-12-13)
+
+v5.6 on dev set B and once on the holdout (headline only, no sessions or failures read):
+
+| Split | Arm | Score | Precision | Recall | Found | FP | Top blocker first | $/binder | s/binder |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| dev B | v5.6 | 0.932 | 0.924 | 0.940 | 109/116 | 9 | 0.833 | 0.08 | 241 |
+| holdout | v4.2 | 0.652 | 0.841 | 0.651 | 69/106 | 13 | 1.000 | — | — |
+| holdout | v5.4 | 0.810 | 0.857 | 0.792 | 84/106 | 14 | 1.000 | — | — |
+| holdout | **v5.6** | **0.898** | **0.904** | **0.887** | **94/106** | **10** | **1.000** | 0.06 | 222 |
+
+Cold cost and latency: v4.2 and v5.6 on dev A, each with its own empty extraction cache (no cache hits in either),
+running at the same time as two other evals, so both latencies are inflated by the same load:
+
+| Arm | Score | Found | FP | Extraction calls/binder | $/binder | Median s/binder | Median extraction s |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| v4.2 cold | 0.619 | 74/122 | 15 | ~317 | 0.248 | 421 | 383 |
+| **v5.6 cold** | **0.886** | **108/122** | **8** | ~181 | **0.151** | **386** | **291** |
+
+Runs: `runs/v42-dev-b-v56`, `runs/v42-holdout-v56`, `runs/v42-dev-a-cold-v42`, `runs/v42-dev-a-cold-v56`. From a cold
+start v5.6 costs 39% less than v4.2 and finishes sooner: batched classification makes ~43% fewer extraction calls,
+while its agent loop takes longer (median ~95 s against ~38 s after extraction). The earlier "v4.2 is cheaper"
+reading came from cached extraction. v4.2's cold dev A score (0.619) is higher than its warm one (0.535), which shows
+the run-to-run spread of one six-binder run.
