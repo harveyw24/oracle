@@ -175,7 +175,9 @@ function inputTabs(trace) {
   ];
   const prompt = trace.system_prompt;
   const world = prompt.world_model;
+  const history = trace.history ?? [];
   return [
+    ...(history.length ? [["history", `Earlier turns (${history.length})`, historyTab(history)]] : []),
     ["prompt", "Core prompt", prompt.prompt?.length ? corePrompt(prompt.prompt) : h("p", { class: "muted" }, "Not saved.")],
     ["context", world ? "World model" : "Context", world
       ? h("div", { class: "tr-tab-stack" }, h("p", { class: "muted small" }, `Inserted after the core prompt: the rendered ontology, ${world.length.toLocaleString()} characters.`), h("pre", { class: "code" }, world))
@@ -185,6 +187,14 @@ function inputTabs(trace) {
     ["user", "User message", user],
     ["schema", "Answer schema", schema],
   ];
+}
+
+function historyTab(history) {
+  return h("div", { class: "tr-tab-stack" }, h("p", { class: "muted small" }, "Earlier turns of this conversation, which the model sees before this turn's message."),
+    history.map((row) => h("section", { class: "tr-history-turn" },
+      h("h4", {}, `Turn ${row.turn}`),
+      h("div", { class: "bubble user" }, prose(row.message ?? "Not saved.")),
+      row.reply ? h("div", { class: "tr-history-reply" }, prose(row.reply)) : h("p", { class: "muted small" }, `${row.findings} finding${row.findings === 1 ? "" : "s"} returned, no written reply.`))));
 }
 
 function inputsCard(trace) {
@@ -200,12 +210,18 @@ function inputsCard(trace) {
   const total = trace.system_prompt?.text?.length;
   const note = [total ? `System prompt ${total.toLocaleString()} characters` : null, trace.tools?.length ? `${trace.tools.length} tools` : null,
     trace.turn > 1 ? `plus turns 1 to ${trace.turn - 1} of this conversation` : null].filter(Boolean).join(" · ");
-  return h("details", { class: "card card-pad tr-section tr-inputs" },
-    h("summary", { class: "card-head" }, h("h2", {}, "Model inputs"), h("p", {}, note || "What the model was given before its first step")),
-    h("p", { class: "muted small" }, trace.turn > 1
-      ? "The same agent version as turn 1. Each step also sees the earlier turns of the conversation and every tool result so far."
-      : "Given once at the start. Each later step also sees every tool result so far."),
-    bar, body);
+  return h("section", { class: "card card-pad tr-section tr-inputs" },
+    h("div", { class: "card-head" }, h("h2", {}, trace.turn ? `Model inputs, turn ${trace.turn}` : "Model inputs"),
+      h("p", {}, note || "What the model was given before its first step")),
+    h("div", { class: "tr-turn-input" },
+      h("span", { class: "tr-turn-label" }, trace.turn > 1 ? "This turn's message" : "This turn's input"),
+      h("div", { class: "bubble user" }, prose(trace.user_message ?? "Not saved."))),
+    h("details", { class: "tr-inputs-full" },
+      h("summary", {}, "Show full model inputs"),
+      h("p", { class: "muted small" }, trace.turn > 1
+        ? "The same agent version as turn 1. Each step also sees the earlier turns of the conversation and every tool result so far."
+        : "Given once at the start. Each later step also sees every tool result so far."),
+      bar, body));
 }
 
 function waterfall(trace) {
@@ -224,8 +240,8 @@ function waterfall(trace) {
   const wall = Math.max(trace.usage.wall_seconds ?? at, at);
   const model = calls.reduce((n, c) => n + (c.latency_s ?? 0), 0), tools = at - model, other = Math.max(0, wall - at);
   const pctOf = (v) => `${(v / wall) * 100}%`;
-  return h("details", { class: "card card-pad tr-section" },
-    h("summary", { class: "card-head" }, h("h2", {}, "Where the time went"),
+  return h("details", { class: "card card-pad tr-section tr-timeline", open: true },
+    h("summary", { class: "card-head" }, h("h2", {}, trace.turn ? `Turn ${trace.turn} timeline` : "Timeline"),
       h("p", {}, [`${seconds(model)} model`, `${seconds(tools)} tools`, other > 1 ? `${seconds(other)} other, such as reading PDFs` : null, `${seconds(wall)} total`].filter(Boolean).join(" · "))),
     h("div", { class: "tr-wf-legend small muted" }, h("span", {}, h("i", { class: "tr-wf-swatch model" }), "model turn"), h("span", {}, h("i", { class: "tr-wf-swatch tool" }), "tool call"),
       h("span", {}, "Tools a step asks for are drawn side by side from when the turn ends.")),
@@ -374,11 +390,11 @@ function traceView(trace) {
   return h("div", { class: "page-inner tr" },
     h("a", { href: back[0], class: "eyebrow" }, back[1]),
     h("header", { class: "tr-head" },
-      h("div", {}, h("h1", {}, armTitle(trace), h("span", { class: "muted tr-on" }, ` on ${trace.binder}`)),
+      h("div", {}, h("h1", {}, armTitle(trace), h("span", { class: "muted tr-on" }, ` on ${trace.binder}`), trace.turn ? h("span", { class: "badge badge-good tr-turn" }, `Turn ${trace.turn}`) : null),
         h("p", { class: "muted small mono" }, `${trace.run}${trace.turn > 1 ? ` · turn ${trace.turn}` : ""}`), factLine(trace)),
       h("div", { class: "tr-actions" }, h("a", { class: "btn btn-sm", href: binderHash(trace.binder) }, "Open binder"),
         graded ? h("a", { class: "btn btn-sm btn-primary", href: graded }, "Open in Evaluations") : null)),
-    answerCard(trace), waterfall(trace), inputsCard(trace), trajectory(trace), verificationCard(trace));
+    waterfall(trace), inputsCard(trace), trajectory(trace), verificationCard(trace), answerCard(trace));
 }
 
 async function tracePage() {

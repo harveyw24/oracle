@@ -14,14 +14,27 @@ const CHAT_PROMPTS = {
 
 const chatSessions = new Map();
 
-async function chatRequest(path, dataset, body) {
+function toast(text) {
+  document.querySelector(".toast")?.remove();
+  const close = h("button", { type: "button", class: "toast-close", "aria-label": "Dismiss", onclick: () => note.remove() }, "×");
+  const note = h("div", { class: "toast", role: "status" }, h("span", {}, text), close);
+  document.body.append(note);
+  setTimeout(() => note.remove(), 9000);
+}
+
+function hostedToast(model, cap) {
+  const spend = model.id.startsWith("codex:") ? "hosted plan credits" : `hosted API spend (cap ${money(cap)} per turn)`;
+  toast(`${model.name} uses ${spend}. Choosing it allows that for this conversation.`);
+}
+
+async function chatRequest(path, dataset, body, method = body ? "POST" : "GET") {
   const url = new URL(`/api/agent/chat/${path}`, location.origin);
   if (dataset) url.searchParams.set("dataset", dataset);
   const response = await fetch(url, body ? {
-    method: "POST",
+    method,
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
-  } : { cache: "no-store" }).catch(() => {
+  } : { method, cache: "no-store" }).catch(() => {
     throw new Error("The Oracle server could not be reached. It may be restarting. Try again in a moment.");
   });
   const data = await response.json().catch(() => null);
@@ -67,7 +80,7 @@ function chatSave(dataset, session) {
   chatStorage(dataset, { id, binder, model, version, draft, pending: job, error });
 }
 
-function chatMenu({ label, name, rows: source, onSelect, icon = null, placement = "above", empty = "Nothing to choose" }) {
+function chatMenu({ label, name, rows: source, onSelect, onDelete = null, icon = null, placement = "above", empty = "Nothing to choose" }) {
   const current = h("span", { class: "chat-menu-current" });
   const button = h("button", {
     type: "button", class: icon ? "chat-icon-button" : "chat-menu-button", "aria-haspopup": "listbox",
@@ -85,6 +98,9 @@ function chatMenu({ label, name, rows: source, onSelect, icon = null, placement 
       const moves = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: rows.length - 1 };
       if (!rows.length && event.key !== "Escape" && event.key !== "Tab") return event.preventDefault();
       if (event.key in moves) highlight(Math.max(0, Math.min(rows.length - 1, moves[event.key])));
+      else if (onDelete && event.key === "Delete" && rows[active]?.deletable) confirming(rows[active], true);
+      else if (event.key === "Escape" && rows[active]?.confirming) confirming(rows[active], false);
+      else if (event.key === "Enter" && rows[active]?.confirming) remove(rows[active]);
       else if (event.key === "Enter" || event.key === " ") choose(rows[active].id);
       else if (event.key === "Escape") close();
       else if (event.key === "Tab") close(false);
@@ -108,11 +124,41 @@ function chatMenu({ label, name, rows: source, onSelect, icon = null, placement 
       id: `${idPrefix}-${index}`, role: "option", class: "chat-menu-option", "aria-selected": String(row.id === selected),
       onmousedown: (event) => event.preventDefault(),
       onmousemove: () => highlight(index),
-      onclick: () => choose(row.id),
+      onclick: () => (row.confirming ? null : choose(row.id)),
       ...(row.disabled ? { "aria-disabled": "true", class: "chat-menu-option disabled" } : {}),
     }, h("span", { class: "chat-menu-option-name" }, row.name,
       row.badge ? h("span", { class: "chat-menu-badge" }, row.badge) : null),
-    row.detail ? h("span", { class: "chat-menu-option-detail" }, row.detail) : null)));
+    row.detail ? h("span", { class: "chat-menu-option-detail" }, row.detail) : null,
+    onDelete && row.deletable && !row.confirming ? h("button", {
+      type: "button", class: "chat-menu-delete", "aria-label": `Delete chat: ${row.name}`, title: "Delete this chat",
+      onclick: (event) => { event.stopPropagation(); confirming(row, true); },
+    }, "×") : null,
+    row.confirming ? h("span", { class: "chat-menu-confirm", role: "alert" },
+      h("span", {}, "Delete this chat for good?"),
+      h("button", { type: "button", class: "btn btn-sm chat-menu-confirm-yes", onclick: (event) => { event.stopPropagation(); remove(row); } }, "Delete"),
+      h("button", { type: "button", class: "btn btn-sm", onclick: (event) => { event.stopPropagation(); confirming(row, false); } }, "Cancel")) : null,
+    row.error ? h("span", { class: "chat-menu-error", role: "alert" }, row.error) : null)));
+  }
+
+  function confirming(row, on) {
+    row.confirming = on;
+    row.error = null;
+    draw();
+    highlight(rows.indexOf(row));
+  }
+
+  async function remove(row) {
+    row.confirming = false;
+    try {
+      await onDelete(row.id);
+      rows = rows.filter((candidate) => candidate !== row);
+      active = Math.min(active, Math.max(0, rows.length - 1));
+      draw();
+      if (rows.length) highlight(active);
+    } catch (error) {
+      row.error = error.message;
+      draw();
+    }
   }
 
   function highlight(index) {
@@ -272,10 +318,10 @@ function chatAnswer(session, turn, activity) {
     turn.model_calls ? `${turn.model_calls} model ${turn.model_calls === 1 ? "call" : "calls"}` : null,
   ].filter(Boolean).join(" · ");
   return h("article", { class: "chat-answer", "aria-label": "Assistant reply" },
+    activity,
     turn.error ? h("p", { class: "notice notice-warn" }, turn.error) : null,
     reply,
     findings,
-    activity,
     h("div", { class: "chat-meta" },
       facts ? h("span", { class: "muted small" }, facts) : null,
       session.arm ? h("a", { href: traceHash(session.id, session.arm, turn.case) }, "View trace ↗") : null));
@@ -301,7 +347,7 @@ async function chatPage() {
   const binders = new Map(options.binders.map((row) => [row.id, row]));
   const models = new Map(options.models.map((row) => [row.id, row]));
   const versions = new Map(options.versions.map((row) => [row.id, row]));
-  const request = (path, body) => chatRequest(path, dataset, body);
+  const request = (path, body, method) => chatRequest(path, dataset, body, method);
   const readConversation = () => request(`conversations/${encodeURIComponent(session.id)}`);
   const save = () => chatSave(dataset, session);
   let conversationUnavailable = false;
@@ -355,6 +401,7 @@ async function chatPage() {
         save();
         paintControls();
         paintError();
+        warmBinder();
       },
     }),
   }, h("span", { "aria-hidden": "true" }, "+"));
@@ -364,7 +411,7 @@ async function chatPage() {
     onclick: () => openChatBinderPreview({ binder: binders.get(session.binder), opener: binderChip }),
   }, h("span", { class: "file-icon file-icon-folder", "aria-hidden": "true" }), binderLabel);
   const binderClear = h("button", {
-    type: "button", class: "btn chat-binder-clear", "aria-label": "Remove binder", title: "Remove binder",
+    type: "button", class: "chat-binder-clear", "aria-label": "Remove binder", title: "Remove binder",
     onclick: () => {
       session.binder = "";
       session.error = null;
@@ -373,8 +420,8 @@ async function chatPage() {
       paintError();
       binderPicker.focus();
     },
-  }, "×");
-  const binderRow = h("div", { class: "chat-binder-row" }, binderChip, binderClear);
+  }, h("span", { "aria-hidden": "true" }, "×"));
+  const binderRow = h("div", { class: "chat-binder-row", "data-ui-allow": "control-heights" }, binderChip, binderClear);
   const versionMenu = chatMenu({
     label: "Agent versions", name: "Agent",
     rows: options.versions.map((row) => ({
@@ -388,8 +435,6 @@ async function chatPage() {
   });
   const activation = h("time");
   const activationContext = h("span", { class: "chat-context" }, "Planned activation ", activation);
-  const hosted = h("input", { type: "checkbox", id: "chat-hosted", onchange: () => paintComposer() });
-  const consent = h("label", { class: "chat-hosted", for: "chat-hosted" }, hosted, h("span", {}));
   const estimate = h("span", { class: "chat-estimate", hidden: true });
   const unavailable = h("span", { class: "chat-unavailable", role: "status", hidden: true });
   const binderHint = h("span", { class: "chat-hint", role: "status", hidden: true }, "Choose a binder to start the audit");
@@ -425,10 +470,15 @@ async function chatPage() {
       id: row.id,
       name: row.title,
       badge: row.example ? "Example" : null,
+      deletable: !row.example,
       detail: [`Binder ${row.binder}`, `Agent ${row.agent_version}`, models.get(row.model)?.name ?? row.model,
         `${row.turns} ${row.turns === 1 ? "turn" : "turns"}`, chatWhen(row.updated)].join(" · "),
     })),
     onSelect: (id) => { location.hash = `#/chat/${encodeURIComponent(id)}`; },
+    onDelete: async (id) => {
+      await request(`conversations/${encodeURIComponent(id)}`, null, "DELETE");
+      if (id === session.id) newChat();
+    },
   });
   const newButton = h("button", {
     type: "button", class: "chat-icon-button chat-new", "aria-label": "New chat", title: "New chat", onclick: () => newChat(),
@@ -440,7 +490,7 @@ async function chatPage() {
       h("form", { class: "chat-box", onsubmit: (event) => { event.preventDefault(); send(); } },
         binderRow, input,
         h("div", { class: "chat-tools" }, binderPicker, versionMenu.root, modelMenu.root, sendButton)),
-      h("div", { class: "chat-foot" }, binderHint, activationContext, consent, estimate, unavailable)));
+      h("div", { class: "chat-foot" }, binderHint, activationContext, estimate, unavailable)));
   let lastAnswer = null;
   let renderedTurns = 0;
 
@@ -456,7 +506,13 @@ async function chatPage() {
     }
   }
 
+  function warmBinder() {
+    if (session.binder && !session.id) request(`binders/${encodeURIComponent(session.binder)}/prepare`, {}).catch(() => {});
+  }
+
   function choose(change) {
+    const picked = models.get(change.model);
+    if (picked?.hosted && picked.available && change.model !== session.model) hostedToast(picked, options.cap_usd);
     if (session.id) {
       const next = chatSession(dataset, "new", session.binder, options);
       Object.assign(next, change, { draft: session.draft });
@@ -466,7 +522,6 @@ async function chatPage() {
       return;
     }
     Object.assign(session, change, { error: null });
-    hosted.checked = false;
     save();
     paintControls();
     paintError();
@@ -490,17 +545,12 @@ async function chatPage() {
     binderPicker.title = locked ? "Start a new chat to change binders" : options.binders.length ? "Choose binder" : "No binders available";
     binderRow.hidden = !binder;
     binderChip.hidden = !binder;
-    binderClear.disabled = locked;
+    binderClear.hidden = locked;
     binderLabel.textContent = binder ? `Binder ${binder.id}` : "";
-    binderChip.title = binder ? `Browse documents in ${binderLabel.textContent}` : "";
+    binderChip.title = binder ? `Browse documents in ${binderLabel.textContent}${locked ? ". Start a new chat to change binders" : ""}` : "";
     activationContext.hidden = !binder?.activation;
     activation.textContent = binder?.activation ?? "";
     activation.dateTime = binder?.activation ?? "";
-    consent.hidden = !model?.hosted || !model.available;
-    hosted.disabled = !model?.hosted || Boolean(session.pending) || conversationUnavailable;
-    consent.lastElementChild.textContent = session.model.startsWith("codex:")
-      ? "Allow use of hosted plan credits for this turn"
-      : `Allow hosted spend for this turn (cap ${money(options.cap_usd)})`;
     const ready = Boolean(model?.available);
     binderHint.hidden = Boolean(binder) || Boolean(session.id) || !ready;
     unavailable.hidden = ready;
@@ -515,8 +565,7 @@ async function chatPage() {
 
   function paintComposer() {
     const available = binders.has(session.binder) && models.get(session.model)?.available && versions.has(session.version);
-    sendButton.disabled = !available || conversationUnavailable || Boolean(session.pending) ||
-      !session.draft.trim() || (models.get(session.model)?.hosted && !hosted.checked);
+    sendButton.disabled = !available || conversationUnavailable || Boolean(session.pending) || !session.draft.trim();
   }
 
   function paintError() {
@@ -750,12 +799,11 @@ async function chatPage() {
     if (!mounted() || sendButton.disabled) return;
     const message = session.draft.trim();
     const pending = { turn: session.turns.length + 1, message, id: null };
-    const allowHosted = models.get(session.model)?.hosted && hosted.checked;
+    const allowHosted = models.get(session.model)?.hosted;
     session.sending = true;
     session.pending = pending;
     session.error = null;
     session.draft = "";
-    hosted.checked = false;
     save();
     paint();
     input.focus();
@@ -792,6 +840,7 @@ async function chatPage() {
   }
 
   session.repaint = paint;
+  warmBinder();
   paintControls();
   paintError();
   paintThread();
