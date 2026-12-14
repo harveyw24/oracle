@@ -694,6 +694,8 @@ const CATEGORY_NAMES = {
   advertisement: "Advertisements", agreement: "Agreements", blinding: "Blinding",
 };
 
+window.CATEGORY_NAMES = CATEGORY_NAMES;
+
 function binderPage(binders, runs, route, navigate) {
   const options = binders.slice().sort((a, b) => a.split.localeCompare(b.split) || a.id.localeCompare(b.id));
   const chosen = options.find((b) => b.id === (route.binder ?? "d11")) ?? options[0];

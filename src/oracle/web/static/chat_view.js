@@ -405,7 +405,7 @@ async function chatPage() {
         warmBinder();
       },
     }),
-  }, h("span", { class: "chat-menu-current" }, "Choose a binder"), h("span", { class: "chat-required-mark" }, "Required"),
+  }, h("span", { class: "chat-menu-current" }, "Choose a binder"),
   h("span", { class: "chat-menu-caret", "aria-hidden": "true" }));
   const binderLabel = h("span", { class: "chat-binder-label" });
   const binderChip = h("button", {

@@ -290,9 +290,10 @@ try {
       chip: Boolean(document.querySelector('.chat-binder-chip:not([hidden])')) };
   })()`);
   assert.match(required.text, /Choose a binder/, "Binder control is not labelled");
-  assert.match(required.text, /Required/, "Binder control is not marked required");
+  assert.doesNotMatch(required.text, /Required/i, "Required text is back on the binder control");
   assert.equal(required.shown && !required.chip, true, "Required binder control is not shown before selection");
-  assert.equal(required.color, "rgb(220, 38, 38)", "Required binder control is not in the error colour: " + required.color);
+  assert.equal(required.border, "rgb(220, 38, 38)", "Required binder control has no red outline: " + required.border);
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.chat-hint')).color !== getComputedStyle(document.querySelector('.chat-binder-required')).borderColor"), true, "The foot hint is red as well");
   assert.match(await evaluate("document.querySelector('.chat-send-wrap').title"), /Choose a binder to start/, "Disabled Send does not explain itself on hover");
   assert.match(await evaluate("document.getElementById(document.querySelector('.chat-send').getAttribute('aria-describedby')).textContent"), /Choose a binder to start/,
     "Disabled Send has no accessible reason");
@@ -300,6 +301,10 @@ try {
   await capture("chat-no-binder");
   await click(".chat-binder-required");
   await waitFor("document.activeElement.matches('.chat-binder-picker input[type=search]')", "Binder picker did not focus its search input");
+  await waitFor("document.querySelector('.chat-binder-picker .chat-binder-option-key strong, .chat-binder-picker .chat-binder-option-key .badge-good')", "Binder picker rows carry no issue counts");
+  const picker = await evaluate(`(() => { const row = document.querySelector('.chat-binder-picker .chat-binder-option');
+    return { type: /IND/.test(row.textContent), tiers: row.querySelectorAll('.chat-binder-tier .dot').length, weight: getComputedStyle(row.querySelector('.chat-binder-option-name')).fontWeight, rows: document.querySelectorAll('.chat-binder-picker .chat-binder-option').length }; })()`);
+  assert.ok(picker.type && picker.rows > 1 && Number(picker.weight) <= 500, "Picker row details: " + JSON.stringify(picker));
   await type(".chat-binder-picker input[type=search]", binder.id);
   await click(`.chat-binder-picker [data-binder="${binder.id}"]`);
   await waitFor(binderChosen + " && !document.querySelector('.chat-binder-picker[open]')", "Binder selection did not attach to Chat");
