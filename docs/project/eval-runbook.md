@@ -185,7 +185,7 @@ Codex (`codex:gpt-6.1-terra@medium`). They get the same brief and a copy of the 
   and the helper names the image for Codex to view, matching what Claude sees.
 - A Codex session is rejected if any command reaches outside its binder copy (`outside_workspace`), since its
   sandbox can read the whole disk. A usage limit fails every remaining session with a reset time; rerun later.
-- Arms are `claude:`, `codex:` or `anthropic:` (Anthropic API, needs `ANTHROPIC_API_KEY`, priced from list prices). There is no local-model provider; runs saved with `ollama:` arms still display.
+- Arms are `claude:`, `codex:`, `anthropic:` (Anthropic API, needs `ANTHROPIC_API_KEY`, priced from list prices) or the optional `ollama:` (local, free, one request at a time; see the README for setup). The Ollama agent loop uses a derived `<model>-oracle-ctx32k` tag so the whole prompt reaches the model; check `model_calls[].input_tokens` in a session to confirm it exceeds 2,048. Calibrate defaults to one worker when any model is `ollama:`.
 
 ### Dashboard
 

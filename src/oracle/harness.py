@@ -35,7 +35,7 @@ from oracle.generic_record import GenericRecord
 from oracle.graph.profiles import ProfileId
 from oracle.graph.workflow import verify_binder
 from oracle.isolation import REPO, auditor_workspace, outside
-from oracle.llm import Metered, api_usd, connect
+from oracle.llm import Metered, api_usd, connect, ollama_host, ollama_models
 from oracle.notes import NOTES_NOTE, Note
 from oracle.ontology import lookup
 from oracle.session_log import (
@@ -58,6 +58,7 @@ MAX_CORRECTIONS = 12
 REQUEST_LIMIT = 40
 MAX_USD = 1.0
 TIMEOUT_SECONDS = 1800
+AGENT_NUM_CTX = 32768
 TIER_SEVERITY = {"P0": "blocker", "P1": "critical", "P2": "important", "P3": "warning"}
 TIERS = list(TIER_SEVERITY)
 
@@ -590,6 +591,26 @@ def prompt_for(context: AuditContext, task: str) -> str:
     )
 
 
+def ollama_model(name: str, num_ctx: int = AGENT_NUM_CTX):
+    """The OpenAI-compatible endpoint ignores request options and cuts the prompt to about 2,048 tokens, but it honours
+    a context size baked into the model. A derived tag carrying num_ctx costs no extra weights and gives the loop the
+    whole prompt."""
+    import httpx
+    from pydantic_ai.models.ollama import OllamaModel
+    from pydantic_ai.providers.ollama import OllamaProvider
+
+    host = ollama_host()
+    tag = f"{name}-oracle-ctx{num_ctx // 1024}k"
+    if not {tag, f"{tag}:latest"} & set(ollama_models(host, timeout=10) or []):
+        created = httpx.post(
+            f"{host}/api/create",
+            json={"model": tag, "from": name, "parameters": {"num_ctx": num_ctx}, "stream": False},
+            timeout=120,
+        )
+        created.raise_for_status()
+    return OllamaModel(tag, provider=OllamaProvider(base_url=f"{host}/v1"))
+
+
 def pydantic_model(spec: str, effort: str | None):
     from pydantic_ai.settings import ModelSettings
 
@@ -599,13 +620,15 @@ def pydantic_model(spec: str, effort: str | None):
         from pydantic_ai.models.anthropic import AnthropicModel
 
         return AnthropicModel(name), settings
+    if provider == "ollama":
+        return ollama_model(name), settings
     if provider == "codex":
         from pydantic_ai.models.openai_codex import OpenAICodexModel
 
         name, _, suffix = name.partition("@")
         effort = effort or suffix or None
         return OpenAICodexModel(name), ModelSettings(thinking=effort) if effort else ModelSettings()
-    raise ValueError(f"the PydanticAI loop takes anthropic: or codex: models, got {spec!r}")
+    raise ValueError(f"the PydanticAI loop takes ollama:, anthropic: or codex: models, got {spec!r}")
 
 
 def run_pydantic(

@@ -46,8 +46,8 @@ uv run python -c "from pathlib import Path; from oracle.synth.dataset import SPE
 uv run python -m oracle.synth.v2   # dataset v2 under data/v2; eval and calibrate take --data data/v2
 ```
 
-Generation is deterministic. Regenerating with no code change leaves `git status` clean.
+Ollama is an optional provider (`ollama:<model>`, setup in the README); nothing required to start the server or run tests depends on it, and dataset generation reads the committed `synth/corpus/*.json` without a model (`python -m oracle.synth.corpus --model ...` authors missing passages). Generation is deterministic. Regenerating with no code change leaves `git status` clean.
 
 ## Gotchas
 
-See `docs/project/learnings.md`. The ones that bite most often: some providers skip optional schema keys unless every key is required (use `strict_schema`), and combining some defects makes one of them unobservable.
+See `docs/project/learnings.md`. The ones that bite most often: Ollama skips optional schema keys unless every key is required (use `strict_schema`), its `/v1` endpoint truncates prompts to about 2,048 tokens (the agent loop uses a derived `num_ctx` tag), and combining some defects makes one of them unobservable.

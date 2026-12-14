@@ -890,7 +890,7 @@ def main() -> None:
         action="store_true",
         help="judge unmatched findings against the full binder; otherwise they count as false positives",
     )
-    parser.add_argument("--workers", type=int, help="concurrent calls")
+    parser.add_argument("--workers", type=int, help="concurrent calls; defaults to one when using local Ollama")
     parser.add_argument("--keys-only", action="store_true", help="write the selected answer keys without model calls")
     parser.add_argument(
         "--max-usd",
@@ -926,7 +926,8 @@ def main() -> None:
         judge.isolated = True
     if args.workers is not None and args.workers < 1:
         parser.error("--workers must be positive")
-    workers = args.workers or CONCURRENCY
+    local = any(model.startswith("ollama:") for model in [*models, args.judge])
+    workers = args.workers or (1 if local else CONCURRENCY)
     run_dir = args.run_dir or Path("runs") / f"calibration-{args.split}-{datetime.now():%Y%m%d-%H%M%S}"
     if args.split == "holdout" and "holdout" not in run_dir.name:
         raise SystemExit("A holdout run directory's name must contain 'holdout', so the dev-only roles cannot open it.")

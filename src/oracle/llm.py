@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
+import httpx
+
 
 class LLM(Protocol):
     name: str
@@ -40,6 +42,66 @@ def strict_schema(schema: dict) -> dict:
 
 class GenerationLimitExceeded(ValueError):
     pass
+
+
+def ollama_host() -> str:
+    host = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+    return host if "://" in host else f"http://{host}"
+
+
+@dataclass
+class Ollama:
+    """A local model on the native /api/chat endpoint, which honours num_ctx; the OpenAI-compatible one does not."""
+
+    model: str
+    url: str = field(default_factory=ollama_host)
+    num_ctx: int = 16384
+    # Without a cap a looping structured answer keeps generating past the context window and holds Ollama's only slot.
+    num_predict: int | None = 8192
+    temperature: float = 0
+
+    @property
+    def name(self) -> str:
+        return f"ollama:{self.model}"
+
+    def generate(self, system: str, prompt: str, schema: dict, effort: str | None = None) -> dict:
+        options = {"temperature": self.temperature, "num_ctx": self.num_ctx}
+        if self.num_predict is not None:
+            options["num_predict"] = self.num_predict
+        response = httpx.post(
+            f"{self.url}/api/chat",
+            json={
+                "model": self.model,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+                "format": strict_schema(schema),
+                "stream": False,
+                "think": False,
+                "options": options,
+            },
+            timeout=600,
+        )
+        response.raise_for_status()
+        payload = response.json()
+        if self.num_predict is not None and payload.get("done_reason") == "length":
+            raise GenerationLimitExceeded(f"{self.name} reached its generation limit")
+        try:
+            return json.loads(payload["message"]["content"])
+        except json.JSONDecodeError as error:
+            if payload.get("done_reason") == "length":
+                raise GenerationLimitExceeded(
+                    f"{self.name} reached its generation limit before returning JSON"
+                ) from error
+            raise
+
+
+def ollama_models(url: str | None = None, timeout: float = 0.5) -> list[str] | None:
+    """Names of the models the Ollama server has pulled, or None when no server answers within the timeout."""
+    try:
+        reply = httpx.get(f"{url or ollama_host()}/api/tags", timeout=timeout)
+        reply.raise_for_status()
+        return [row["name"] for row in reply.json()["models"]]
+    except httpx.HTTPError, ValueError, KeyError:
+        return None
 
 
 @dataclass
@@ -237,7 +299,7 @@ def codex_usd(model: str, usage: dict | None) -> float | None:
 
 @dataclass
 class Metered:
-    """Sums the cost of the calls the wrapped model reports. Codex reports none."""
+    """Sums the cost of the calls the wrapped model reports. Codex and local models report none."""
 
     llm: LLM
     cost_usd: float = 0.0
@@ -269,7 +331,7 @@ class Metered:
         return answer
 
 
-PROVIDERS = {"anthropic": AnthropicApi, "claude": ClaudeCli, "codex": CodexCli}
+PROVIDERS = {"ollama": Ollama, "anthropic": AnthropicApi, "claude": ClaudeCli, "codex": CodexCli}
 
 
 def connect(spec: str) -> LLM:

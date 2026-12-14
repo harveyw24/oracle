@@ -28,10 +28,12 @@ from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
 from oracle.harness import TIMEOUT_SECONDS, Binder, run_session
 from oracle.isolation import copy_pdfs
+from oracle.llm import ollama_models
 from oracle.session_log import SIDECAR_SUFFIX, ActivityCallback, ActivityKind
 from oracle.synth.dataset import binder_dirs, load_truth
 from oracle.web.runs import arm_identity, child, paths_with_suffix, read_object
 
+OLLAMA_ENABLE = "Install Ollama, run `ollama pull {model}`, start `ollama serve` and reload."
 MODELS = [
     {
         "id": "anthropic:claude-haiku-5-5",
@@ -59,6 +61,24 @@ MODELS = [
         "hosted": True,
         "needs": "codex",
         "enable": "Install the Codex CLI and restart.",
+    },
+    {
+        "id": "ollama:qwen3:8b",
+        "name": "Qwen3 8B",
+        "detail": "Ollama · local, free, one request at a time",
+        "label": "Qwen3 8B on local Ollama, free but slow",
+        "hosted": False,
+        "needs": "ollama:qwen3:8b",
+        "enable": OLLAMA_ENABLE.format(model="qwen3:8b"),
+    },
+    {
+        "id": "ollama:qwen3.5:9b",
+        "name": "Qwen3.5 9B",
+        "detail": "Ollama · local, free, one request at a time",
+        "label": "Qwen3.5 9B on local Ollama, free but slow",
+        "hosted": False,
+        "needs": "ollama:qwen3.5:9b",
+        "enable": OLLAMA_ENABLE.format(model="qwen3.5:9b"),
     },
 ]
 CITATION_PROMPT = (
@@ -132,8 +152,14 @@ class ChatJob:
         }
 
 
-def usable(option: dict) -> bool:
+def usable(option: dict, local: list[str] | None = None) -> bool:
+    """An environment variable, a CLI on PATH, or an Ollama model the server has pulled. `local` is one probe of the
+    Ollama server, shared by every Ollama model in a call; it never blocks for more than the probe timeout."""
     need = option["needs"]
+    if need.startswith("ollama:"):
+        pulled = ollama_models() if local is None else local
+        wanted = need.removeprefix("ollama:")
+        return bool(pulled) and wanted in {name.removesuffix(":latest") for name in pulled}
     return bool(os.environ.get(need)) if need.isupper() else shutil.which(need) is not None
 
 
@@ -225,7 +251,8 @@ class LiveChat:
                     "activation": truth.activation_date.isoformat(),
                 }
             )
-        models = [{**option, "available": usable(option)} for option in MODELS]
+        local = ollama_models() or []
+        models = [{**option, "available": usable(option, local)} for option in MODELS]
         return {
             "models": models,
             "default_model": next((row["id"] for row in models if row["available"]), models[0]["id"]),

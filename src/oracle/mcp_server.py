@@ -47,7 +47,8 @@ def audit_binder(root: Path, arguments: dict) -> dict:
     profile = ProfileId(arguments.get("profile", ProfileId.AUTO))
     model = os.environ.get("ORACLE_EXTRACTION_MODEL", DEFAULT_EXTRACTION_MODEL)
     llm = Metered(connect(model))
-    report = run_audit(root, context, llm, workers=HOSTED_WORKERS, profile=profile)
+    workers = 4 if model.startswith("ollama:") else HOSTED_WORKERS
+    report = run_audit(root, context, llm, workers=workers, profile=profile)
     if trace_file := os.environ.get("ORACLE_TRACE_FILE"):
         write_trace(Path(trace_file), report, profile, llm)
     return {
