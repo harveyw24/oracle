@@ -95,3 +95,13 @@ def test_corpus_authoring_screens_passages_with_any_connected_model_and_the_comm
     assert write_passage(Writer(), "asthma", "Background.") == ["A clean paragraph.", "Another clean one."]
     for code, _ in INDICATIONS:
         assert set(passages(code)) >= set(SECTIONS), code
+
+
+def test_haiku_api_prices_match_the_published_list_with_the_long_prompt_tier():
+    from oracle.llm import api_usd
+
+    model = "claude-haiku-5-5"
+    assert api_usd(model, 100_000, 0) == 0.01 and api_usd(model, 0, 1_000_000) == 0.5
+    assert api_usd(model, 100_000, 0, cache_read=100_000) == 0.001
+    assert api_usd(model, 100_000, 0, cache_write=100_000) == 0.0125
+    assert api_usd(model, 200_000, 0) == 0.1 and api_usd(model, 200_000, 1_000_000) == 2.6
