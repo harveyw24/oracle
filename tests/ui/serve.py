@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,7 +11,7 @@ import uvicorn
 
 from oracle.synth.dataset import load_truth
 from oracle.web.app import create_app
-from oracle.web.live_chat import LiveChat
+from oracle.web.live_chat import LiveChat, seed_examples
 
 
 def fixture_runner(binder, model, task, *, activity, follow_up, **kwargs):
@@ -86,10 +87,20 @@ def seed_evaluation(data: Path, runs: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8769)
+    parser.add_argument("--no-models", action="store_true", help="serve the real chat with no API key or CLI")
     args = parser.parse_args()
     data = Path("data")
+    if args.no_models:
+        os.environ.pop("ANTHROPIC_API_KEY", None)
+        os.environ["PATH"] = ""
+    else:
+        os.environ["ANTHROPIC_API_KEY"] = "fixture"
     with TemporaryDirectory(prefix="oracle-ui-tests-") as runs:
         root = Path(runs)
+        if args.no_models:
+            seed_examples(root)
+            uvicorn.run(create_app(data, root), host="127.0.0.1", port=args.port)
+            raise SystemExit
         seed_evaluation(data, root)
         chat = LiveChat(data / "v3", root, runner=fixture_runner)
         uvicorn.run(create_app(data, root, chat, dataset="v3"), host="127.0.0.1", port=args.port)

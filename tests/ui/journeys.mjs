@@ -55,7 +55,41 @@ async function capture(name) {
   writeFileSync(join(process.env.ORACLE_UI_SHOTS, name + ".png"), Buffer.from(data, "base64"));
 }
 
+async function sendHosted() {
+  await evaluate("(() => { const box = document.querySelector('#chat-hosted'); if (!box.checked) box.click(); })()");
+  await click(".chat-send");
+}
+
+async function noModelJourney() {
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await send("Page.navigate", { url: base + "/#/chat" });
+  await waitFor("document.querySelector('.chat-box textarea')", "Chat did not open without a model");
+  assert.equal(await evaluate("document.querySelector('.chat-box textarea').disabled"), true, "Composer is enabled without a model");
+  assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "Send is enabled without a model");
+  assert.match(await evaluate("document.querySelector('.chat-unavailable:not([hidden])')?.textContent"), /Set ANTHROPIC_API_KEY and restart/);
+  await click(".chat-menu-button[aria-label^=Model]");
+  assert.equal(await evaluate("[...document.querySelectorAll('.chat-menu-list[aria-label=Models] .chat-menu-option')].every((item) => item.getAttribute('aria-disabled') === 'true')"),
+    true, "A model is selectable without a key or CLI");
+  await capture("chat-no-models-menu");
+  await evaluate("document.querySelector('.chat-menu-button[aria-label^=Model]').click()");
+  await click(".chat-actions .chat-icon-button[aria-label='Chat history']");
+  await waitFor("document.querySelectorAll('.chat-menu-list[aria-label=\"Chat history\"] .chat-menu-option').length >= 2", "Example conversations missing from history");
+  await evaluate("document.querySelector('.chat-menu-list[aria-label=\"Chat history\"] .chat-menu-option').click()");
+  await waitFor("document.querySelector('.chat-markdown')", "Example conversation did not display");
+  assert.equal(await evaluate("document.querySelector('.chat-box textarea').disabled"), true, "Example conversation accepts input without a model");
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-error-box:not([hidden])'))"), false, "Example conversation showed an error");
+  await capture("chat-no-models-example");
+  await checkViewport("Chat without models");
+  assert.deepEqual(errors, [], "Browser exceptions");
+  console.log("Passed chat without a model: examples read-only, composer disabled with the enable line.");
+}
+
 try {
+  if (process.argv[3] === "no-models") {
+    await noModelJourney();
+    await close();
+    process.exit(0);
+  }
   const binders = await (await fetch(base + "/api/binders")).json();
   const binder = binders.filter((row) => row.split === "dev")[2];
   assert.ok(binder, "Use the synthetic UI test server.");
@@ -123,7 +157,7 @@ try {
   await waitFor("!document.querySelector('.chat-binder-preview[open]') && document.activeElement.matches('.chat-binder-chip')", "Escape did not restore focus to the binder chip");
   assert.equal(await evaluate("location.hash"), "#/chat", "Binder preview navigated away from Chat");
   assert.equal(await evaluate("document.querySelector('.chat-box textarea').value"), "Which issue blocks activation?", "Binder preview lost the draft");
-  await click(".chat-send");
+  await sendHosted();
   await waitFor("document.querySelector('.chat-thread')?.textContent.includes('Reading the protocol')", "Tool activity never appeared");
   await waitFor("/^Reading the protocol · [12]s$/.test(document.querySelector('.chat-state')?.textContent)",
     "Elapsed time stopped counting while a step was running");
@@ -152,18 +186,18 @@ try {
   await click("[aria-label='Suggested follow-up questions'] button");
   assert.ok(await evaluate("document.querySelector('.chat-box textarea').value"), "Follow-up suggestion did not fill the composer");
   await type(".chat-box textarea", "simulate failure");
-  await click(".chat-send");
+  await sendHosted();
   await waitFor("document.querySelector('main')?.textContent.includes('Synthetic audit failure')", "Failed turn error missing");
   assert.equal(await evaluate("document.querySelector('.chat-box textarea').value"), "simulate failure");
   await evaluate("window.realFetch = window.fetch; window.fetch = (url, init) => init?.method === 'POST' ? Promise.reject(new TypeError('Failed to fetch')) : window.realFetch(url, init)");
   await type(".chat-box textarea", "Is the server up?");
-  await click(".chat-send");
+  await sendHosted();
   await waitFor("document.querySelector('.chat-error-box:not([hidden])')?.textContent.includes('server could not be reached')", "Unreachable server error is not plain");
   assert.equal(await evaluate("document.querySelector('main').textContent.includes('Failed to fetch')"), false, "Raw fetch error shown");
   assert.equal(await evaluate("document.querySelector('.chat-box textarea').value"), "Is the server up?", "Unreachable server lost the draft");
   await evaluate("window.fetch = window.realFetch");
   await type(".chat-box textarea", "Why does this matter?");
-  await click(".chat-send");
+  await sendHosted();
   await waitFor("document.querySelectorAll('.chat-markdown h3').length === 2", "Follow-up answer missing");
   await click(".chat-answer a[href^='#/trace/']");
   await waitFor("document.querySelector('.tr-head h1')", "Saved trace did not open");
@@ -194,6 +228,8 @@ try {
   await type(".chat-binder-picker input[type=search]", binder.id);
   await click(`.chat-binder-picker [data-binder="${binder.id}"]`);
   await waitFor(binderChosen + " && !document.querySelector('.chat-binder-picker[open]')", "Binder selection did not attach to Chat");
+  assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "Send ignored the hosted spend box");
+  await click("#chat-hosted");
   assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), false, "A binder and message did not enable Send");
   await visit("#/chat/new/unavailable-fixture", "document.querySelector('.chat-error-box:not([hidden])')?.textContent.includes('unavailable')");
   assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "An unknown binder can be sent to the runner");

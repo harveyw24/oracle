@@ -109,6 +109,7 @@ function chatMenu({ label, name, rows: source, onSelect, icon = null, placement 
       onmousedown: (event) => event.preventDefault(),
       onmousemove: () => highlight(index),
       onclick: () => choose(row.id),
+      ...(row.disabled ? { "aria-disabled": "true", class: "chat-menu-option disabled" } : {}),
     }, h("span", { class: "chat-menu-option-name" }, row.name,
       row.badge ? h("span", { class: "chat-menu-badge" }, row.badge) : null),
     row.detail ? h("span", { class: "chat-menu-option-detail" }, row.detail) : null)));
@@ -145,6 +146,7 @@ function chatMenu({ label, name, rows: source, onSelect, icon = null, placement 
   }
 
   function choose(id) {
+    if (rows.find((row) => row.id === id)?.disabled) return;
     close();
     if (id !== selected) onSelect(id);
   }
@@ -339,7 +341,7 @@ async function chatPage() {
     session.binder = "";
     session.error ??= { text: "This binder is unavailable in the current dataset. Choose another binder to continue." };
   }
-  if (!session.id && !models.has(session.model)) session.model = options.default_model;
+  if (!session.id && !models.get(session.model)?.available) session.model = options.default_model;
   if (!session.id && !versions.has(session.version)) session.version = options.agent_version;
   save();
 
@@ -368,12 +370,16 @@ async function chatPage() {
     })),
     onSelect: (id) => choose({ version: id }),
   });
-  const modelMenu = chatMenu({ label: "Models", name: "Model", rows: options.models, onSelect: (id) => choose({ model: id }) });
+  const modelMenu = chatMenu({
+    label: "Models", name: "Model", onSelect: (id) => choose({ model: id }),
+    rows: options.models.map((row) => (row.available ? row : { ...row, detail: row.enable, disabled: true })),
+  });
   const activation = h("time");
   const activationContext = h("span", { class: "chat-context" }, "Planned activation ", activation);
   const hosted = h("input", { type: "checkbox", id: "chat-hosted", onchange: () => paintComposer() });
   const consent = h("label", { class: "chat-hosted", for: "chat-hosted" }, hosted, h("span", {}));
   const estimate = h("span", { class: "chat-estimate", hidden: true });
+  const unavailable = h("span", { class: "chat-unavailable", role: "status", hidden: true });
   const errorBox = h("div", { class: "chat-error-box", hidden: true });
   const errorText = h("span", { role: "status" });
   const retry = h("button", { type: "button", class: "btn btn-sm", onclick: () => retryTurn() });
@@ -421,7 +427,7 @@ async function chatPage() {
       h("form", { class: "chat-box", onsubmit: (event) => { event.preventDefault(); send(); } },
         binderChip, input,
         h("div", { class: "chat-tools" }, binderPicker, versionMenu.root, modelMenu.root, sendButton)),
-      h("div", { class: "chat-foot" }, activationContext, consent, estimate)));
+      h("div", { class: "chat-foot" }, activationContext, consent, estimate, unavailable)));
   let lastAnswer = null;
   let renderedTurns = 0;
 
@@ -462,18 +468,24 @@ async function chatPage() {
     activationContext.hidden = !binder?.activation;
     activation.textContent = binder?.activation ?? "";
     activation.dateTime = binder?.activation ?? "";
-    consent.hidden = !model?.hosted;
+    consent.hidden = !model?.hosted || !model.available;
     hosted.disabled = !model?.hosted || Boolean(session.pending) || conversationUnavailable;
     consent.lastElementChild.textContent = session.model.startsWith("codex:")
       ? "Allow use of hosted plan credits for this turn"
       : `Allow hosted spend for this turn (cap ${money(options.cap_usd)})`;
-    input.disabled = conversationUnavailable;
-    input.placeholder = follow ? "Ask a follow-up" : "Ask about activation readiness";
+    const ready = Boolean(model?.available);
+    unavailable.hidden = ready;
+    unavailable.textContent = ready ? "" : options.models.some((row) => row.available)
+      ? `${model?.name ?? "This model"} is unavailable. ${model?.enable ?? "Choose another model."}`
+      : "No chat model is available. Set ANTHROPIC_API_KEY and restart to chat. Saved examples are read-only.";
+    page.querySelectorAll(".chat-suggestions button").forEach((button) => { button.disabled = !ready; });
+    input.disabled = conversationUnavailable || !ready;
+    input.placeholder = ready ? (follow ? "Ask a follow-up" : "Ask about activation readiness") : "Chat is unavailable";
     paintComposer();
   }
 
   function paintComposer() {
-    const available = binders.has(session.binder) && models.has(session.model) && versions.has(session.version);
+    const available = binders.has(session.binder) && models.get(session.model)?.available && versions.has(session.version);
     sendButton.disabled = !available || conversationUnavailable || Boolean(session.pending) ||
       !session.draft.trim() || (models.get(session.model)?.hosted && !hosted.checked);
   }
@@ -577,7 +589,7 @@ async function chatPage() {
   async function refreshEstimate() {
     const version = ++estimateVersion;
     estimate.hidden = true;
-    if (!models.get(session.model)?.hosted) return;
+    if (!models.get(session.model)?.hosted || !models.get(session.model).available) return;
     const params = new URLSearchParams({
       model: session.model, version: session.version, kind: session.turns.length ? "follow_up" : "audit",
     });
