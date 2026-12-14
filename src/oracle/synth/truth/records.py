@@ -121,4 +121,5 @@ class HeldOutRecords(BaseModel):
     assent_approved_on: date | None = Field(None, exclude_if=lambda v: v is None)
     translations: list[TranslatedConsent] = Field([], exclude_if=lambda v: not v)
     short_form_summary_on: date | None = Field(None, exclude_if=lambda v: v is None)
+    permission_approved_on: date | None = Field(None, exclude_if=lambda v: v is None)
     permission_signers: int | None = Field(None, exclude_if=lambda v: v is None)

@@ -41,6 +41,40 @@ Changed: PDFs of every binder with a Spanish form or an IRB log, and every pedia
 all 24 binders; `truth.json` of the 8 pediatric binders, the protocol `title` fact only. `freeze.json` was rewritten
 (887 files) because holdout PDFs and keys changed; no holdout result was read.
 
+## v4.2 (2026-12-14): six more generator inconsistencies fixed
+
+A second auditor run on dev (agent v5.4) reported findings no key declares. Review found no undeclared defect: six
+were accidents of the generator (fixed below) and two were deliberate look-alikes (the affiliate-site IRB letter in
+p07 and p14, and `hazmat_near_limit` in p01, p05, p08, p15 and q01). No expected finding changed (335 and 106
+declared, 0 missing, 0 unexpected on both systems). All changes are in `synth/truth/` and apply to v4 only; `data/`,
+`data/v2` and `data/v3` are untouched.
+
+- **Plan sentence with no record.** The Sponsor Site Management Plan said each delegate's reading of the plan is
+  recorded on the training log; no log has such entries. The sentence is removed (all 24 binders).
+- **Kits staged during quarantine.** The IP handling log sampled "Kits staged for the first enrollment visit" while the
+  receipt and pharmacy manual hold the kits in quarantine until the activation notice. The activity is now "Kits
+  shelved in the quarantine area" (all 24).
+- **Deviations before the study existed.** All 20 deviations in every binder predate the SIV, and the major texts
+  described IP relabelling, specimen shipping, screening and consent discussions. Seven major texts now describe
+  start-up events (a wrong shipping address, an uncontrolled requisition template, equipment staged for visits, an
+  unfiled interpreter record, a database account before its training record). Dates are unchanged (all 24).
+- **Synopsis duration.** The synopsis said 52 or 12 weeks; the protocol and consent say 24 weeks plus a 4-week
+  follow-up. The synopsis keeps dose and schedule and drops the duration (antibody, benzodiazepine and small-molecule
+  binders: 12 dev, 5 holdout).
+- **Storage condition.** The pharmacy manual said 15-25 C in 15 binders (9 dev, 6 holdout) while the plan, the monitor
+  and the verifier use 2-8 C. Every v4 manual now says "2-8 C, refrigerated". The required equipment is unchanged.
+- **Unstamped parental permission.** The permission signature page now prints "IRB approved <date>" with the same
+  stamp rule as the assent form (p02, p05, p08, p11, p14, p17, q02, q05).
+
+Left as is: the sponsor activation line "complete for the activation review before IP is shipped" is shared with
+v1-v3 and IP shipping before the activation notice is by design.
+
+Changed: PDFs of the plan, handling log, deviation log, IRB log and, where affected, the synopsis, manual and permission
+form; manifests and `truth.json` of the v4 binders (`expected` identical in all 24; the documents list also gained the
+auditor-side `SponsorRequirements` fields added in agent v5.4, which shows in `truth.json` of binders that have the
+sponsor requirements). Holdout PDFs changed, so `freeze.json` was rewritten (887 files); no holdout auditor result was
+read.
+
 ## What changed in the rebuild
 
 - **Rules out of the plan.** The Sponsor Site Management Plan no longer says who may perform IP handling, that an
