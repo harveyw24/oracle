@@ -117,6 +117,10 @@ try {
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await waitFor("document.querySelector('.explorer-search')", "Binder search missing");
+  if (binder.expected.length) {
+    const panel = await evaluate("({ groups: document.querySelectorAll('.truth .key-group').length, open: document.querySelectorAll('.truth .key-group[open]').length, items: document.querySelectorAll('.truth .key-item').length, tiers: document.querySelector('.truth .key-tier-counts')?.textContent ?? '' })");
+    assert.ok(panel.groups > 0 && panel.open === 0 && panel.items === binder.expected.length && /P\d|\d/.test(panel.tiers), "Truth panel groups: " + JSON.stringify(panel));
+  }
   assert.equal(await type(".explorer-search", "not-in-this-binder-zzzzz"), true);
   await waitFor("document.querySelector('.explorer-scroll')?.textContent.includes('No files')", "Search empty state missing");
   await type(".explorer-search", "PROTOCOL");
@@ -170,6 +174,9 @@ try {
   await waitFor("document.querySelector('.chat-binder-preview .chat-binder-key h3')", "Answer key is not the binder preview's first view");
   assert.equal(await evaluate("document.querySelectorAll('.chat-binder-key-list > li').length"), binder.expected.length,
     "Binder preview answer key does not list every expected issue");
+  assert.equal(await evaluate("document.querySelectorAll('.chat-binder-key .key-group[open]').length"), 0, "Answer key groups are not collapsed by default");
+  assert.ok(await evaluate("document.querySelectorAll('.chat-binder-key .key-group').length") > 0 || binder.expected.length === 0, "Answer key has no category groups");
+  assert.match(await evaluate("document.querySelector('.chat-binder-key .key-tier-counts')?.textContent ?? ''"), binder.expected.length ? /P\d/ : /^$|categor/, "Answer key lacks tier counts");
   await capture("chat-binder-key");
   if (await evaluate("Boolean(document.querySelector('.chat-binder-key-docs .doc-chip'))")) {
     await click(".chat-binder-key-docs .doc-chip");
@@ -360,6 +367,11 @@ try {
   await checkViewport("Mobile binder preview");
   await click(".chat-binder-preview header button");
   await visit("#/ontology/binder/" + binder.id + "/truth/", "document.querySelector('.ontology h1')");
+  await waitFor("document.querySelector('.cg-truth-note:not([hidden])')", "Truth view has no held-out note");
+  assert.match(await evaluate("document.querySelector('.cg-truth-note').textContent"), /held-out types have no typed facts/, "Truth note wording");
+  await visit("#/ontology/binder/" + binder.id, "document.querySelector('.cg-binder .cg-source, .cg-binder .cg-binder-select')");
+  const source = await evaluate("document.querySelector('.cg-binder-select ~ .cg-source, .cg-source')?.textContent ?? 'none'");
+  assert.ok(/Generator truth|extracted/.test(source) || source === "none", "Default source label: " + source);
   await evaluate("window.slowFetch = window.fetch; window.fetch = (url, init) => String(url).includes('/api/evals') ? new Promise((resolve) => setTimeout(() => resolve(window.slowFetch(url, init)), 1500)) : window.slowFetch(url, init)");
   await visit("#/runs", "document.querySelector('.ev-page h1')");
   assert.ok(await evaluate("document.querySelectorAll('.ev-page .skel').length") > 0, "Evaluations showed no placeholders while loading");
@@ -381,6 +393,29 @@ try {
   await send("Page.reload", { ignoreCache: true });
   await waitFor("document.querySelector('.ev-case .case')", "Evaluation case deep link did not restore");
   assert.equal(await evaluate("location.hash"), caseLink);
+  for (const width of [1280, 1700]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    await visit("#/runs", "document.querySelector('.ev-grid-metrics .ev-metric')");
+    await waitFor("document.querySelector('.ev-grid-wide .ev-metric')", "Efficiency charts did not render");
+    const layout = await evaluate(`(() => {
+      const columns = (query) => new Set([...document.querySelectorAll(query + ' > .ev-metric')].map((card) => Math.round(card.getBoundingClientRect().left))).size;
+      const rows = (query) => new Set([...document.querySelectorAll(query + ' > .ev-metric')].map((card) => Math.round(card.getBoundingClientRect().top))).size;
+      const scale = (query) => { const chart = document.querySelector(query + ' .ev-chart'); return chart.getBoundingClientRect().width / chart.viewBox.baseVal.width; };
+      const px = (query, selector) => parseFloat(getComputedStyle(document.querySelector(query + ' ' + selector)).fontSize) * scale(query);
+      return { metricCount: document.querySelectorAll('.ev-grid-metrics > .ev-metric').length, metricColumns: columns('.ev-grid-metrics'), metricRows: rows('.ev-grid-metrics'), effColumns: columns('.ev-grid-wide'), effCount: document.querySelectorAll('.ev-grid-wide > .ev-metric').length,
+        heading: [...document.querySelectorAll('h2.ev-section')].map((n) => n.textContent),
+        scales: [scale('.ev-grid-metrics'), scale('.ev-grid-wide')], tick: [px('.ev-grid-metrics', '.ev-axis-label'), px('.ev-grid-wide', '.ev-axis-label')],
+        label: [px('.ev-grid-metrics', '.ev-baseline-label, .ev-value'), px('.ev-grid-wide', '.ev-point-label')] };
+    })()`);
+    assert.equal(layout.metricColumns, Math.min(3, layout.metricCount), `Metric charts are not three across at ${width}: ` + JSON.stringify(layout));
+    assert.equal(layout.metricRows, Math.ceil(layout.metricCount / 3), `Metric charts are not two rows at ${width}: ` + JSON.stringify(layout));
+    assert.ok(layout.heading.includes("Efficiency") && !layout.heading.includes("Cost and latency"), "Efficiency section is not labelled: " + layout.heading);
+    assert.equal(layout.effColumns, layout.effCount, `Efficiency charts are not one row at ${width}: ` + JSON.stringify(layout));
+    assert.ok(Math.abs(layout.scales[0] - layout.scales[1]) < 0.01, "Efficiency charts are scaled differently from the metric charts: " + JSON.stringify(layout.scales));
+    assert.ok(Math.abs(layout.tick[0] - layout.tick[1]) < 0.1 && layout.tick[1] >= 10, "Efficiency tick font differs or is too small: " + JSON.stringify(layout.tick));
+    assert.equal(await evaluate("[...document.querySelectorAll('.ev-grid-wide h3')].some((n) => n.textContent.includes('tokens')) || document.querySelectorAll('.ev-grid-wide .ev-metric').length < 3"), true, "No tokens chart");
+  }
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   const heights = await evaluate("['.ev-dataset .select-menu .chat-menu-button', '.ev-dataset .segmented'].map((q) => document.querySelector(q).getBoundingClientRect().height)");
   assert.equal(heights[0], heights[1], "Dataset menu matches the split toggle height");
   await evaluate("document.querySelector('.ev-dataset .select-menu .chat-menu-button').focus()");

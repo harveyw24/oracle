@@ -690,9 +690,15 @@ function field(label, control) {
 function binderPage(binders, runs, route, navigate) {
   const options = binders.slice().sort((a, b) => a.split.localeCompare(b.split) || a.id.localeCompare(b.id));
   const chosen = options.find((b) => b.id === (route.binder ?? "d11")) ?? options[0];
-  const sources = [["truth", "Truth documents"], ...runs.flatMap((run) => run.models.filter((m) => m.name.includes("oracle") && m.cases.some((c) => c.id === chosen.id)).map((m) => [`run:${run.id}:${m.name}`, `${run.id} · ${m.name}`]))];
-  const source = sources.some(([id]) => id === route.source) ? route.source : "truth";
+  const extracted = runs.flatMap((run) => run.models.filter((m) => (m.agent_version || m.name.includes("oracle")) && m.cases.some((c) => c.id === chosen.id && c.has_graph !== false))
+    .map((m) => ({ id: `run:${run.id}:${m.name}`, label: `${m.agent_version ? `Oracle ${m.agent_version}` : m.name} · ${run.id}`, name: m.agent_version ? `Oracle ${m.agent_version}` : m.name, production: Boolean(m.production) })));
+  const sources = [["truth", "Generator truth"], ...extracted.map((e) => [e.id, e.label])];
+  const preferred = extracted.find((e) => e.production)?.id ?? "truth";
+  const source = sources.some(([id]) => id === route.source) ? route.source : preferred;
+  const made = extracted.find((e) => e.id === source);
   const ui = { ...defaultUi(), focus: route.focus || null, selected: route.focus || null };
+  const truthNote = h("p", { class: "cg-scenario muted cg-truth-note", hidden: true },
+    "Generator truth: records of held-out types have no typed facts here. They are untyped Other documents, so checks that read them show as not applicable or satisfied. Switch to what Oracle extracted to see those checks fire.");
   const body = h("div", {}), seg = h("div", { class: "segmented hidden" }), facts = h("div", { class: "cg-facts" });
   const url = source === "truth" ? `/api/data/${chosen.split}/${chosen.id}/concepts` : (() => { const [, run, ...model] = source.split(":"); return `/api/runs/${encodeURIComponent(run)}/models/${encodeURIComponent(model.join(":"))}/binders/${encodeURIComponent(chosen.id)}/concepts`; })();
   const sync = () => history.replaceState(null, "", `#/ontology/binder/${encodeURIComponent(chosen.id)}/${encodeURIComponent(source)}/${ui.focus?.startsWith("person:") ? encodeURIComponent(ui.focus) : ""}`);
@@ -725,22 +731,27 @@ function binderPage(binders, runs, route, navigate) {
       seg.replaceChildren(...["extracted", "truth"].map((side) => h("button", { type: "button", class: side === "extracted" ? "active" : "", onclick: (ev) => {
         ui.focus = ui.selected = null;
         show(result[side] ?? result.extracted);
+        truthNote.hidden = side !== "truth";
         seg.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === ev.currentTarget));
-      } }, `${side[0].toUpperCase()}${side.slice(1)} documents`)));
+      } }, side === "extracted" ? `What ${made?.name ?? "the agent"} extracted` : "Generator truth")));
       show(result.extracted);
-    } else show(result);
+    } else {
+      truthNote.hidden = false;
+      show(result);
+    }
   }).catch((error) => body.replaceChildren(h("p", { class: "muted" }, `No concept graph for this case: ${error.message}`)));
   const go = (patch) => navigate({ binder: chosen.id, source, focus: null, ...patch });
-  const binderSelect = selectMenu({ label: "Binder", value: chosen.id, className: "cg-binder-select", onChange: (value) => go({ binder: value, source: "truth" }),
+  const binderSelect = selectMenu({ label: "Binder", value: chosen.id, className: "cg-binder-select", onChange: (value) => go({ binder: value, source: "" }),
     options: options.map((b) => ({ value: b.id, label: `${b.id} · ${b.title}`, badge: b.split === "holdout" ? "holdout" : null })) });
   const sourceControl = sources.length > 1
     ? selectMenu({ label: "Built from", value: source, className: "cg-source", onChange: (value) => go({ source: value }),
-      options: sources.map(([id, label]) => ({ value: id, label: label === "Truth documents" ? "Built from answer-key documents" : `Built from ${label}` })) })
+      options: sources.map(([id, label]) => ({ value: id, label: id === "truth" ? "Generator truth (answer-key documents)" : `What ${label.replace(" · ", " extracted · ")}` })) })
     : null;
   return h("div", { class: "cg-binder" },
     h("div", { class: "cg-toolbar" }, binderSelect, sourceControl, seg, facts,
       h("a", { href: `#/binders/${encodeURIComponent(chosen.id)}`, class: "btn" }, "Open binder →")),
     chosen.blurb ? h("p", { class: "cg-scenario muted" }, chosen.blurb) : null,
+    truthNote,
     issues,
     body);
 }

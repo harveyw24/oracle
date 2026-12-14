@@ -14,7 +14,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
@@ -33,6 +33,7 @@ from oracle.extract import VARIANTS, Cached, extract_binder
 from oracle.findings import CHECKS, rank
 from oracle.generic_record import GenericRecord
 from oracle.graph.profiles import ProfileId
+from oracle.graph.trace import build_trace
 from oracle.graph.workflow import verify_binder
 from oracle.isolation import REPO, auditor_workspace, outside
 from oracle.llm import Metered, api_usd, connect, ollama_host, ollama_models
@@ -195,6 +196,43 @@ class Binder:
         )
         findings = [finding_row(i, f) for i, f in enumerate(self.findings(), 1)] if self.documents else []
         return {**meter, "corrections": self.corrections, "findings": findings}
+
+
+def graph_trace(binder: Binder, session: dict) -> dict | None:
+    """The documents the session read and the rules run on them, rebuilt from the extraction cache with no model call.
+    None when any extraction is not cached, so a trace never rests on a partial read."""
+    with auditor_workspace(binder.root) as root:
+        if VARIANTS[binder.extraction].ocr:
+            ocr.add_text_layers(root, binder.cache / "scan-text")
+        documents = read_cached(replace(binder, root=root), session.get("corrections") or [])
+    if documents is None:
+        return None
+    extraction = session.get("extraction") or {}
+    return {
+        "extraction_model": binder.extraction_model,
+        "extraction_calls": extraction.get("calls", 0),
+        "extraction_cost_usd": extraction.get("cost_usd", 0.0),
+        "requested_profile": binder.profile.value,
+        "extraction_errors": {},
+        **build_trace(documents, binder.context, binder.profile),
+    }
+
+
+def read_cached(binder: Binder, corrections: list[dict]) -> list[Document] | None:
+    probe = replace(
+        binder,
+        live_extraction=False,
+        documents=None,
+        meter=None,
+        cached=None,
+        records={},
+        notes={},
+        corrections=corrections,
+    )
+    try:
+        return probe.extracted()
+    except RuntimeError:
+        return None
 
 
 def list_documents(ctx: RunContext[Binder]) -> list[str]:

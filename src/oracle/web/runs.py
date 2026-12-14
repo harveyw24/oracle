@@ -4,7 +4,7 @@ import time
 from hashlib import sha256
 from pathlib import Path
 
-from oracle.agents import current_name, parse_spec
+from oracle.agents import PRODUCTION, current_name, parse_spec
 from oracle.calibration_grading import answer_key
 from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
@@ -107,6 +107,8 @@ def run_overview(path: Path, current: set[str] | None = None) -> dict | None:
         report = summary.get("models", {}).get(name, {})
         sessions = paths_with_suffix(folder, ".session.json")
         judged = paths_with_suffix(folder, ".judge.json") & sessions
+        graphs = paths_with_suffix(folder, ".graph.json")
+        identity = arm_identity(name, manifest)
         requested = set(report.get("requested_binders", manifest.get("binders", {}))) | sessions
         per_binder = report.get("per_binder", {})
         cases = []
@@ -129,11 +131,14 @@ def run_overview(path: Path, current: set[str] | None = None) -> dict | None:
                     "predictions": row.get("predictions"),
                     "top1_hit": row.get("top1_hit"),
                     "false_positives": row.get("false_positives"),
+                    "has_graph": binder in graphs,
                 }
             )
         models.append(
             {
                 "name": name,
+                "agent_version": identity["version"],
+                "production": identity["version"] == PRODUCTION,
                 "requested": len(requested),
                 "audited": len(sessions),
                 "graded": len(judged),

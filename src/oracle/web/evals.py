@@ -34,6 +34,8 @@ METRICS = (
     "false_positives_per_binder",
     "usd_per_binder",
     "seconds_per_binder",
+    "tokens_per_binder",
+    "cache_read_tokens_per_binder",
 )
 BASELINE = "claude:claude-haiku-5-5"
 MODEL_NAMES = {
@@ -106,6 +108,31 @@ def binder_totals(model: str, manifest: dict, binder: str, split: str, session: 
     if cost is None and model.startswith("codex:"):
         cost = codex_usd(model, session.get("usage"))
     return cost, wall
+
+
+def session_tokens(session: dict) -> tuple[int, int] | None:
+    """(input plus output tokens, cache-read tokens) of what the session itself read and wrote, or None when the session
+    recorded no usage. Cache reads are counted apart. An Oracle agent session omits its extraction calls, whose
+    tokens are not recorded."""
+    usage = session.get("usage")
+    if isinstance(usage, dict) and "input_tokens" in usage:
+        cached = usage.get("cached_input_tokens") or 0
+        return usage["input_tokens"] - cached + (usage.get("output_tokens") or 0), cached
+    per_model = session.get("model_usage")
+    if isinstance(per_model, dict) and per_model:
+        rows = [row for row in per_model.values() if isinstance(row, dict)]
+        fresh = sum((row.get("inputTokens") or 0) + (row.get("cacheCreationInputTokens") or 0) for row in rows)
+        return fresh + sum(row.get("outputTokens") or 0 for row in rows), sum(
+            row.get("cacheReadInputTokens") or 0 for row in rows
+        )
+    return None
+
+
+def mean_tokens(sessions: dict[str, dict], binders: list[str]) -> tuple[float | None, float | None]:
+    counted = [session_tokens(sessions[b]) for b in binders]
+    if not counted or None in counted:
+        return None, None
+    return round(sum(c[0] for c in counted) / len(counted)), round(sum(c[1] for c in counted) / len(counted))
 
 
 def sum_totals(rows: list[tuple[float | None, float]]) -> tuple[float | None, float]:
@@ -240,6 +267,7 @@ def run_points(
     truths: dict[str, Truth],
     reviewed: dict,
     manifest: dict,
+    rescore: bool = True,
 ) -> list[dict]:
     if manifest.get("split") != split:
         return []
@@ -259,6 +287,7 @@ def run_points(
         digest, sessions = saved
         totals = [binder_totals(model, manifest, b, split, sessions[b]) for b in binders]
         usd, seconds = sum_totals(totals)
+        tokens, cache_reads = mean_tokens(sessions, binders)
         key, label, harness = arm_key(model, identity)
         found, expected, false_positives = head.get("found"), head.get("expected"), head.get("false_positives") or 0
         points.append(
@@ -275,7 +304,7 @@ def run_points(
                 "version": identity["version"],
                 "binders": len(binders),
                 "complete": len(binders) >= len(truths),
-                "cases": run_cases(arm, model, report, sessions, totals, truths, reviewed),
+                "cases": run_cases(arm, model, report, sessions, totals, truths if rescore else {}, reviewed),
                 "dataset": manifest.get("dataset"),
                 "score": head["score"],
                 "weighted_recall": head.get("weighted_recall"),
@@ -290,12 +319,15 @@ def run_points(
                 "false_positives_per_binder": round(false_positives / len(binders), 2),
                 "usd_per_binder": round(usd / len(binders), 4) if usd is not None else None,
                 "seconds_per_binder": round(seconds / len(binders), 1),
+                "tokens_per_binder": tokens,
+                "cache_read_tokens_per_binder": cache_reads,
             }
         )
     return points
 
 
 JUDGE_RANK = ("opus", "sonnet")
+EARLIER_BUILDS = {"80d222d473a1": "v4.1"}
 
 
 def regrades_resolved(points: list[dict]) -> list[dict]:
@@ -359,6 +391,30 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
             for point in run_points(path, split, current, truths, reviewed, manifests[path])
         ]
     )
+    arms = group_arms(points)
+    ranked = rank_arms(arms)
+    baseline = arms.get(BASELINE)
+    earlier = earlier_builds(
+        [
+            (path, manifests[path], run_points(path, split, current, truths, reviewed, manifests[path], rescore=False))
+            for _, path in sorted(folders)
+            if path in stale
+        ]
+    )
+    return {
+        "split": split,
+        "earlier_build_runs": len(stale),
+        "binders": len(truths),
+        "expected": sum(len(truth.expected) for truth in truths.values()),
+        "dataset": freeze.dataset(data_root),
+        "baseline": {"key": BASELINE, "label": baseline["label"], "metrics": baseline["metrics"]} if baseline else None,
+        "arms": ranked,
+        "versions": [version_card(name, arms) for name in AGENTS],
+        "earlier_builds": earlier,
+    }
+
+
+def group_arms(points: list[dict]) -> dict[str, dict]:
     arms: dict[str, dict] = {}
     for point in points:
         arm = arms.setdefault(
@@ -386,30 +442,53 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
         arm["metrics"] = {metric: mean([run[metric] for run in arm["runs"]]) for metric in METRICS}
         arm["complete"] = any(run["complete"] for run in arm["runs"])
         arm["severity_matched"] = sum(run["severity_matched"] or 0 for run in arm["runs"])
+    return arms
+
+
+def rank_arms(arms: dict[str, dict]) -> list[dict]:
     order = list(AGENTS)
-    ranked = sorted(
+    return sorted(
         arms.values(),
         key=lambda a: (a["kind"] != "agent", order.index(a["version"]) if a["version"] in order else 99, a["label"]),
     )
-    baseline = arms.get(BASELINE)
-    return {
-        "split": split,
-        "earlier_build_runs": len(stale),
-        "binders": len(truths),
-        "expected": sum(len(truth.expected) for truth in truths.values()),
-        "dataset": freeze.dataset(data_root),
-        "baseline": {"key": BASELINE, "label": baseline["label"], "metrics": baseline["metrics"]} if baseline else None,
-        "arms": ranked,
-        "versions": [version_card(name, arms) for name in AGENTS],
-    }
+
+
+def earlier_builds(stale: list[tuple[Path, dict, list[dict]]]) -> list[dict]:
+    """Runs graded on an earlier build of the dataset, grouped by build and kept apart from the current arms."""
+    builds: dict[str, list[dict]] = {}
+    for _, manifest, points in stale:
+        if points:
+            builds.setdefault((manifest.get("dataset") or {}).get("fingerprint") or "unknown", []).extend(points)
+    groups = []
+    for fingerprint, points in sorted(builds.items(), key=lambda item: (item[0] not in EARLIER_BUILDS, item[0])):
+        dataset = (points[0].get("dataset") or {}).get("name")
+        alias = EARLIER_BUILDS.get(fingerprint, fingerprint[:12])
+        arms = group_arms(regrades_resolved(points))
+        if not any(arm["kind"] == "agent" for arm in arms.values()):
+            continue
+        groups.append(
+            {
+                "fingerprint": fingerprint,
+                "build": alias,
+                "label": f"Earlier build of dataset {dataset} ({alias})" if dataset else f"Earlier build ({alias})",
+                "arms": rank_arms(arms),
+                "versions": [
+                    {"name": name, "metrics": arm["metrics"], "runs": len(arm["runs"])}
+                    for name in AGENTS
+                    if (arm := max(version_arms(name, arms), key=lambda a: len(a["runs"]), default=None))
+                ],
+            }
+        )
+    return groups
+
+
+def version_arms(name: str, arms: dict) -> list[dict]:
+    return [arm for key, arm in arms.items() if arm["version"] == name and key.split("@")[0] == f"{name}:{BASELINE}"]
 
 
 def version_card(name: str, arms: dict) -> dict:
     version = AGENTS[name]
-    on_haiku = [
-        arm for key, arm in arms.items() if arm["version"] == name and key.split("@")[0] == f"{name}:{BASELINE}"
-    ]
-    measured = max(on_haiku, key=lambda arm: len(arm["runs"]), default=None)
+    measured = max(version_arms(name, arms), key=lambda arm: len(arm["runs"]), default=None)
     return {
         "name": name,
         "title": version.title,
