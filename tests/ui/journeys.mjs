@@ -367,6 +367,11 @@ try {
   await checkViewport("Mobile binder preview");
   await click(".chat-binder-preview header button");
   await visit("#/ontology/binder/" + binder.id + "/truth/", "document.querySelector('.ontology h1')");
+  await waitFor("document.querySelector('.cg-truth-note:not([hidden])')", "Truth view has no held-out note");
+  assert.match(await evaluate("document.querySelector('.cg-truth-note').textContent"), /held-out types have no typed facts/, "Truth note wording");
+  await visit("#/ontology/binder/" + binder.id, "document.querySelector('.cg-binder .cg-source, .cg-binder .cg-binder-select')");
+  const source = await evaluate("document.querySelector('.cg-binder-select ~ .cg-source, .cg-source')?.textContent ?? 'none'");
+  assert.ok(/Generator truth|extracted/.test(source) || source === "none", "Default source label: " + source);
   await evaluate("window.slowFetch = window.fetch; window.fetch = (url, init) => String(url).includes('/api/evals') ? new Promise((resolve) => setTimeout(() => resolve(window.slowFetch(url, init)), 1500)) : window.slowFetch(url, init)");
   await visit("#/runs", "document.querySelector('.ev-page h1')");
   assert.ok(await evaluate("document.querySelectorAll('.ev-page .skel').length") > 0, "Evaluations showed no placeholders while loading");

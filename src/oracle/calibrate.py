@@ -314,22 +314,61 @@ EXTRACTION_COSTS = Path(".cache/extract-cost")
 JUDGED_FIELDS = ("title", "severity", "documents", "check")
 
 
-def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float) -> dict:
-    """agent:<model>, agent+onto:<model> or agent-<version>:<model> runs our harness on a binder copy, with any model
-    the harness takes. <model>@<effort> sets the auditor's reasoning effort. Extraction uses the same model, cached."""
+def agent_binder(binder_dir: Path, truth: Truth, backend: str, cache: Path):
     from oracle.graph.profiles import ProfileId
     from oracle.harness import Binder
-    from oracle.harness import run_session as run_agent
 
-    version, spec = parse_spec(model)
-    backend, _, effort = spec.partition("@")
-    binder = Binder(
+    return Binder(
         root=binder_dir / "binder",
         context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
         profile=ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND,
         extraction_model=backend,
-        cache=EXTRACTION_CACHE,
+        cache=cache,
     )
+
+
+def backfill_graphs(run_dir: Path, data_root: Path, cache: Path = EXTRACTION_CACHE, force: bool = False) -> dict:
+    """Write {binder}.graph.json for the Oracle agent sessions of a saved run that lack one, from the extraction cache
+    alone. Nothing here can call a model. A session whose extractions are not all cached is skipped and listed."""
+    from oracle.harness import graph_trace
+
+    manifest = json.loads((run_dir / "manifest.json").read_text())
+    result: dict = {"written": [], "present": [], "missed": [], "other": []}
+    for arm in sorted(path for path in run_dir.iterdir() if path.is_dir()):
+        recorded = manifest.get("agents", {}).get(arm.name)
+        parsed = parse_spec(arm.name, recorded, stored=True)
+        if parsed is None:
+            continue
+        backend = parsed[1].partition("@")[0]
+        for session_file in sorted(arm.glob("*.session.json")):
+            name = f"{arm.name}/{session_file.name.removesuffix('.session.json')}"
+            target = arm / session_file.name.replace(".session.json", ".graph.json")
+            binder_dir = data_root / manifest["split"] / session_file.name.removesuffix(".session.json")
+            if target.exists() and not force:
+                result["present"].append(name)
+            elif not truth_path(binder_dir).exists():
+                result["other"].append(name)
+            else:
+                session = json.loads(session_file.read_text())
+                binder = agent_binder(binder_dir, load_truth(binder_dir), backend, cache)
+                binder.extraction = parsed[0].extraction
+                if trace := graph_trace(binder, session):
+                    write_json(target, trace)
+                    result["written"].append(name)
+                else:
+                    result["missed"].append(name)
+    return result
+
+
+def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float) -> dict:
+    """agent:<model>, agent+onto:<model> or agent-<version>:<model> runs our harness on a binder copy, with any model
+    the harness takes. <model>@<effort> sets the auditor's reasoning effort. Extraction uses the same model, cached."""
+    from oracle.harness import graph_trace
+    from oracle.harness import run_session as run_agent
+
+    version, spec = parse_spec(model)
+    backend, _, effort = spec.partition("@")
+    binder = agent_binder(binder_dir, truth, backend, EXTRACTION_CACHE)
     session = run_agent(
         binder,
         backend,
@@ -346,6 +385,7 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
         "model": model,
         "input_mode": "agent_tools",
         **session,
+        "graph_trace": graph_trace(binder, session),
         **extraction_full_cost(
             extraction_record(binder_dir.parent.name, binder_dir.name, backend, version.extraction),
             session.get("tool_cost_usd") or 0.0,

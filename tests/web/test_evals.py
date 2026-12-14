@@ -269,3 +269,15 @@ def test_tokens_come_from_claude_usage_or_codex_usage_and_are_none_when_unrecord
     assert session_tokens({"cost_usd": 1.0}) is None
     assert mean_tokens({"a": claude, "b": codex}, ["a", "b"]) == (375, 2900)
     assert mean_tokens({"a": claude, "b": {}}, ["a", "b"]) == (None, None)
+
+
+def test_runs_list_marks_agent_arms_with_a_graph_trace_and_the_production_version(tmp_path):
+    from oracle.web.runs import list_runs
+
+    model = "agent-v5.6:claude:claude-haiku-5-5@medium"
+    graded_run(tmp_path, "r", model, HOLDOUT[:2], 0.5, 0.2)
+    (tmp_path / "r" / model / "h01.graph.json").write_text("{}")
+    [run] = list_runs(tmp_path)
+    [arm] = run["models"]
+    assert (arm["agent_version"], arm["production"]) == ("v7", True)
+    assert [(c["id"], c["has_graph"]) for c in arm["cases"]] == [("h01", True), ("h02", False)]

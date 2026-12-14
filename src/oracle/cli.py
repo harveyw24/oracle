@@ -168,3 +168,20 @@ def render_report(report: AuditReport) -> str:
         if recommendation.requirement_source:
             lines.append(f"  Requirement source: {recommendation.requirement_source}")
     return "\n".join(lines)
+
+
+@app.command("backfill-graphs")
+def backfill_graphs_command(
+    run: Annotated[Path, typer.Argument(exists=True, file_okay=False, help="A saved run folder.")],
+    data: Annotated[Path, typer.Option(file_okay=False, help="Dataset root the run was graded on.")] = Path("data"),
+    cache: Annotated[Path, typer.Option(file_okay=False, help="Extraction cache.")] = Path(".cache/extract"),
+    force: Annotated[bool, typer.Option(help="Rewrite graph traces that exist.")] = False,
+) -> None:
+    """Rebuild graph.json for a run's Oracle agent sessions from the extraction cache. Makes no model call."""
+    from oracle.calibrate import backfill_graphs
+
+    result = backfill_graphs(run, data, cache, force)
+    for key, names in result.items():
+        typer.echo(f"{key}: {len(names)}")
+    for name in result["missed"]:
+        typer.echo(f"not cached, skipped: {name}", err=True)

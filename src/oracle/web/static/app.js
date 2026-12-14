@@ -110,7 +110,7 @@ function parseHash() {
   const binderTab = state.section === "ontology" && id === "binder";
   state.ontologyProfile = state.section === "ontology" && id && !binderTab ? decodeHashPart(id) : null;
   state.ontologyRoute = binderTab
-    ? { binder: kind ? decodeHashPart(kind) : null, source: rest[0] ? decodeHashPart(rest[0]) : "truth", focus: rest[1] ? decodeHashPart(rest[1]) : null }
+    ? { binder: kind ? decodeHashPart(kind) : null, source: rest[0] ? decodeHashPart(rest[0]) : null, focus: rest[1] ? decodeHashPart(rest[1]) : null }
     : null;
   state.binderId = state.section === "binders" && id ? decodeHashPart(id) : null;
   if (state.binderId && state.binderId !== state.documentSearchBinder) {
