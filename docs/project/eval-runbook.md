@@ -147,7 +147,7 @@ uv run python -m oracle.diagnose quality --data data/v4 --split dev --binders p0
   --extraction-model claude:claude-haiku-5-5 [--fresh] [--label name]
 ```
 
-It writes `runs/extraction-quality/<label>.json` and the dashboard's Extraction tab lists those runs. It reports classification confusion, then per type and field the match rate (dates exact, people ignoring titles and degrees, lists as sets, entries matched by person or code), values missing or spurious, and null values in fields the rules read (found by running the rules on truth documents with attribute access recorded). Retyped documents count only in the confusion, not in field rates. Uncached documents are listed as cache misses, never extracted. `--fresh` extracts into an empty temporary cache and records cost and seconds. Each type is tagged as present in both splits or one (counted from truth); use `--split holdout` only at a milestone, and do not tune from it.
+It writes `runs/extraction-quality/<label>.json` and [extraction.md](extraction.md) lists the runs by extraction version. It reports classification confusion, then per type and field the match rate (dates exact, people ignoring titles and degrees, lists as sets, entries matched by person or code), values missing or spurious, and null values in fields the rules read (found by running the rules on truth documents with attribute access recorded). Retyped documents count only in the confusion, not in field rates. Uncached documents are listed as cache misses, never extracted. `--fresh` extracts into an empty temporary cache and records cost and seconds. Each type is tagged as present in both splits or one (counted from truth); use `--split holdout` only at a milestone, and do not tune from it.
 
 ## 5. Commands
 

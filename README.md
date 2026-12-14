@@ -60,7 +60,7 @@ There are two verifiers behind the same report:
 | `data/{dev,holdout}/<id>/binder/` | Benchmark cases: only the PDFs an auditor sees. 18 dev and 6 holdout binders, see [dataset v5](docs/project/dataset-v5.md). |
 | `data/keys/{dev,holdout}/<id>/` | Answer keys, kept apart from the PDFs: `manifest.json` (world) and `truth.json` (expected findings). |
 | `prototypes/graph_bakeoff/` | The property graph versus RDF/SHACL experiment behind the graph verifier. |
-| `docs/project/` | [Plan](docs/project/plan.md), [decisions](docs/project/decisions.md) and their log, [results](docs/project/results.md), [learnings](docs/project/learnings.md), [eval runbook](docs/project/eval-runbook.md), [dataset v5](docs/project/dataset-v5.md). |
+| `docs/project/` | [Plan](docs/project/plan.md), [decisions](docs/project/decisions.md) and their log, [results](docs/project/results.md), [learnings](docs/project/learnings.md), [eval runbook](docs/project/eval-runbook.md), [extraction](docs/project/extraction.md), [dataset v5](docs/project/dataset-v5.md). |
 | `docs/research/` | Domain research. `verified/` holds cited, checked notes. |
 
 ## Synthetic benchmark
