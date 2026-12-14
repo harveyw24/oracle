@@ -206,7 +206,9 @@ def document_signature(binder_dir: Path) -> tuple:
     )
 
 
-def graded_on_other_keys(manifest: dict, run: Path, dirs: dict[str, Path], hashes: dict[str, str]) -> bool:
+def graded_on_other_keys(
+    manifest: dict, run: Path, dirs: dict[str, Path], hashes: dict[str, str], documents: dict[str, dict[str, str]]
+) -> bool:
     """A run graded on documents or expected findings that differ from the current build of a binder that kept its name.
 
     The answer key a run was graded on is saved with it, so a regenerated truth.json whose derived key and documents
@@ -216,7 +218,7 @@ def graded_on_other_keys(manifest: dict, run: Path, dirs: dict[str, Path], hashe
         if name not in dirs:
             continue
         recorded = {k: v for k, v in files.items() if k != "truth.json"}
-        if recorded and recorded != current_documents(dirs[name], document_signature(dirs[name])):
+        if recorded and recorded != documents[name]:
             return True
         if files.get("truth.json") in (None, hashes[name]):
             continue
@@ -236,12 +238,10 @@ def run_points(
     split: str,
     current: set[str],
     truths: dict[str, Truth],
-    dirs: dict[str, Path],
-    hashes: dict[str, str],
     reviewed: dict,
+    manifest: dict,
 ) -> list[dict]:
-    manifest = read_object(path, "manifest.json")
-    if manifest.get("split") != split or graded_on_other_keys(manifest, path, dirs, hashes):
+    if manifest.get("split") != split:
         return []
     summary = read_object(path, "summary.json")
     points = []
@@ -344,11 +344,19 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
         if S_ISDIR(info.st_mode):
             folders.append((info.st_mtime, path))
     reviewed = load_adjudications()
+    documents = {name: current_documents(path, document_signature(path)) for name, path in dirs.items()}
+    manifests = {path: read_object(path, "manifest.json") for _, path in folders}
+    stale = {
+        path
+        for path, manifest in manifests.items()
+        if manifest.get("split") == split and graded_on_other_keys(manifest, path, dirs, hashes, documents)
+    }
     points = regrades_resolved(
         [
             point
             for _, path in sorted(folders)
-            for point in run_points(path, split, current, truths, dirs, hashes, reviewed)
+            if path not in stale
+            for point in run_points(path, split, current, truths, reviewed, manifests[path])
         ]
     )
     arms: dict[str, dict] = {}
@@ -384,13 +392,9 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
         key=lambda a: (a["kind"] != "agent", order.index(a["version"]) if a["version"] in order else 99, a["label"]),
     )
     baseline = arms.get(BASELINE)
-    manifests = [read_object(path, "manifest.json") for _, path in folders]
     return {
         "split": split,
-        "earlier_build_runs": sum(
-            m.get("split") == split and graded_on_other_keys(m, path, dirs, hashes)
-            for m, (_, path) in zip(manifests, folders, strict=True)
-        ),
+        "earlier_build_runs": len(stale),
         "binders": len(truths),
         "expected": sum(len(truth.expected) for truth in truths.values()),
         "dataset": freeze.dataset(data_root),

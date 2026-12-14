@@ -521,39 +521,75 @@ function armsSection(bench, route) {
   ];
 }
 
-async function evalsIndex() {
+function skeleton(...lines) {
+  return h("div", { class: "skel-block", "aria-hidden": "true" }, lines.map((height) => h("div", { class: "skel", style: `height:${height}px` })));
+}
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+function evalsIndex() {
   const version = renderVersion;
   const route = { run: state.runId, model: state.runModel, binder: state.runBinder };
-  let split = state.evalSplit ?? "holdout";
-  if (route.run) {
-    const hint = await evalApi.runSplit(route.run);
-    if (version !== renderVersion) return null;
-    if (SPLIT_VALUES.includes(hint.split)) split = hint.split;
-  }
-  const datasetUrl = split === "dev" ? "/api/datasets?summary=false" : "/api/datasets";
-  const [bench, history] = await Promise.all([evalApi.benchmark(split), fetchJson(datasetUrl, true)]);
-  if (version !== renderVersion) return null;
-  state.evalSplit = split;
-  const setSplit = (value) => { state.evalSplit = value; setRoute(); state.runId = state.runModel = state.runBinder = null; render(); };
-  const trends = EVAL_METRICS.map((metric) => trendChart(metric, bench)).filter(Boolean);
-  const tradeoffs = ["usd_per_binder", "seconds_per_binder"].map((metric) => tradeoffChart(metric, bench.arms)).filter(Boolean);
+  const slots = {
+    dataset: h("div", { class: "card card-pad ev-dataset" }, skeleton(34, 18)),
+    charts: h("div", { class: "ev-slot", "aria-busy": "true" }, skeleton(18, 220, 220)),
+    versions: h("div", { class: "ev-slot", "aria-busy": "true" }, skeleton(18, 150)),
+    arms: h("div", { class: "ev-slot", "aria-busy": "true" }, skeleton(18, 52, 52, 52)),
+  };
+  const current = () => version === renderVersion;
+  const fill = async (slot, build) => {
+    await nextFrame();
+    if (!current()) return;
+    slot.replaceChildren(...[build()].flat(Infinity).filter(Boolean));
+    slot.removeAttribute("aria-busy");
+  };
+  (async () => {
+    let split = state.evalSplit ?? "holdout";
+    if (route.run) {
+      const hint = await evalApi.runSplit(route.run);
+      if (SPLIT_VALUES.includes(hint.split)) split = hint.split;
+    }
+    const datasetUrl = split === "dev" ? "/api/datasets?summary=false" : "/api/datasets";
+    const history = fetchJson(datasetUrl, true);
+    const bench = await evalApi.benchmark(split);
+    if (!current()) return;
+    state.evalSplit = split;
+    const setSplit = (value) => { state.evalSplit = value; setRoute(); state.runId = state.runModel = state.runBinder = null; render(); };
+    const card = (info) => datasetCard(bench, info, split, setSplit);
+    slots.dataset.replaceWith(slots.dataset = card(null));
+    history.then((info) => { if (current()) slots.dataset.replaceWith(slots.dataset = card(info)); }, () => {});
+    await fill(slots.charts, () => {
+      const trends = EVAL_METRICS.map((metric) => trendChart(metric, bench)).filter(Boolean);
+      const tradeoffs = ["usd_per_binder", "seconds_per_binder"].map((metric) => tradeoffChart(metric, bench.arms)).filter(Boolean);
+      return [
+        bench.arms.length ? null : h("p", { class: "notice" }, emptyText(bench)),
+        trends.length ? [
+          h("h2", { class: "ev-section" }, "Progress by agent version"),
+          h("p", { class: "muted small ev-section-note" }, "Oracle on Haiku 5.5 for each agent version run on this dataset, against the native baselines."),
+          trendLegend(bench),
+          h("div", { class: "ev-grid ev-grid-metrics" }, trends),
+        ] : null,
+        tradeoffs.length ? [
+          h("h2", { class: "ev-section" }, "Cost and latency"),
+          h("div", { class: "ev-grid ev-grid-wide" }, tradeoffs),
+        ] : null,
+      ];
+    });
+    await fill(slots.versions, () => [
+      h("h2", { class: "ev-section" }, "Agent versions"),
+      h("p", { class: "muted small ev-section-note" }, "Top row: each promoted version, oldest to production. Below a promoted version: the variants it was chosen over. Numbers are Haiku 5.5 on this split, with the change from the version each one builds on. Open a version for what changed, its prompt, context, tools and skills."),
+      versionLanes(bench.versions),
+    ]);
+    await fill(slots.arms, () => armsSection(bench, route));
+  })().catch((error) => {
+    if (!current()) return;
+    for (const slot of Object.values(slots)) slot.removeAttribute("aria-busy");
+    slots.charts.replaceChildren(h("div", { class: "empty" }, h("p", {}, `Could not load: ${error.message}`), h("button", { type: "button", onclick: render }, "Try again")));
+    slots.versions.replaceChildren();
+    slots.arms.replaceChildren();
+  });
   return h("div", { class: "page-inner ev-page" },
     h("header", { class: "page-head" },
       h("h1", {}, "Evaluations"), h("p", { class: "muted" }, "Oracle agent versions and native baselines on one benchmark dataset. Several runs of one arm average into one point.")),
-    datasetCard(bench, history, split, setSplit),
-    bench.arms.length ? null : h("p", { class: "notice" }, emptyText(bench)),
-    trends.length ? [
-      h("h2", { class: "ev-section" }, "Progress by agent version"),
-      h("p", { class: "muted small ev-section-note" }, "Oracle on Haiku 5.5 for each agent version run on this dataset, against the native baselines."),
-      trendLegend(bench),
-      h("div", { class: "ev-grid ev-grid-metrics" }, trends),
-    ] : null,
-    tradeoffs.length ? [
-      h("h2", { class: "ev-section" }, "Cost and latency"),
-      h("div", { class: "ev-grid ev-grid-wide" }, tradeoffs),
-    ] : null,
-    h("h2", { class: "ev-section" }, "Agent versions"),
-    h("p", { class: "muted small ev-section-note" }, "Top row: each promoted version, oldest to production. Below a promoted version: the variants it was chosen over. Numbers are Haiku 5.5 on this split, with the change from the version each one builds on. Open a version for what changed, its prompt, context, tools and skills."),
-    versionLanes(bench.versions),
-    armsSection(bench, route));
+    slots.dataset, slots.charts, slots.versions, slots.arms);
 }

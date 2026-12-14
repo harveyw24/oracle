@@ -7,6 +7,7 @@ PYTHONPATH=src python -m oracle.synth.freeze check [data]   exit 1 if any file w
 import json
 import sys
 from datetime import date
+from functools import cache
 from hashlib import sha256
 from pathlib import Path
 
@@ -16,9 +17,15 @@ MANIFEST = "freeze.json"
 FROZEN = ("holdout", KEYS)
 
 
+@cache
+def file_digest(path: Path, mtime_ns: int, size: int) -> str:
+    return sha256(path.read_bytes()).hexdigest()
+
+
 def digests(data: Path) -> dict[str, str]:
+    """Files are hashed once per (mtime, size), so the dashboard can re-check the freeze on every request."""
     return {
-        path.relative_to(data).as_posix(): sha256(path.read_bytes()).hexdigest()
+        path.relative_to(data).as_posix(): file_digest(path, (info := path.stat()).st_mtime_ns, info.st_size)
         for folder in FROZEN
         for path in sorted((data / folder).rglob("*"))
         if path.is_file()

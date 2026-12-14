@@ -160,7 +160,7 @@ async function render() {
       return;
     }
     if (state.section === "runs") {
-      const page = h("div", { class: "page" }, await evalsIndex());
+      const page = h("div", { class: "page" }, evalsIndex());
       if (version !== renderVersion) return;
       side.replaceChildren();
       content.replaceChildren(page);
