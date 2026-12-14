@@ -644,3 +644,23 @@ Run once, headline only (no sessions or failures read). Cold extraction.
 
 Run: `runs/hc-v54-v41-holdout`. Production v4.2 has no v4.1 holdout run, so promotion waits for the v4.2-dataset
 reruns, where v4.2, v5.4 and v5.6 run on the same documents.
+
+## Agents v4.2, v5.4 and v5.6 on dataset v4.2 (2026-12-13)
+
+Dev set A (p02 p05 p08 p11 p14 p17), and the holdout run once (headline only, no sessions or failures read).
+Precision is found / (found + false positives). Cost and latency are medians per binder and depend on which
+extraction results were already cached, so they compare arms only roughly.
+
+| Split | Arm | Score | Precision | Recall | Found | FP | Top blocker first | $/binder | s/binder |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| dev A | v4.2 | 0.535 | 0.842 | 0.525 | 64/122 | 12 | 0.833 | 0.03 | 87 |
+| dev A | v5.4 | 0.864 | 0.897 | 0.852 | 104/122 | 12 | 0.833 | 0.10 | 210 |
+| dev A | **v5.6** | **0.888** | **0.939** | **0.885** | **108/122** | **7** | **1.000** | 0.06 | 147 |
+| holdout | v4.2 | 0.652 | 0.841 | 0.651 | 69/106 | 13 | 1.000 | 0.22 | 255 |
+| holdout | **v5.4** | **0.810** | **0.857** | **0.792** | **84/106** | 14 | 1.000 | **0.07** | **128** |
+| holdout | Native Haiku | 0.544 | 0.411 | 0.783 | 83/106 | 119 | 0.8 | 0.71 | 332 |
+
+Runs: `runs/v42-dev-a`, `runs/v42-holdout-agents`, `runs/v42-holdout-baselines`. On the same documents v5.4 beats
+production v4.2 on holdout score, precision and recall, ties on top blocker first, and has one more false positive.
+v5.6 beats v5.4 on every dev A metric. Native Terra on the v4.2 holdout, v5.6 on dev set B and v5.6 on the holdout
+are still to run.
