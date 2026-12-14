@@ -246,6 +246,8 @@ def test_runs_on_an_earlier_build_are_a_separate_group_under_their_current_versi
     assert bench["arms"] == [] and bench["earlier_build_runs"] == 1
     [group] = bench["earlier_builds"]
     assert (group["build"], group["label"]) == ("v4.1", "Earlier build of dataset v4 (v4.1)")
+    assert group["charted"] is True and "same expected issues" in group["footnote"]
+    assert bench["baseline"] is None and all(arm["key"] not in bench["arms"] for arm in group["arms"])
     assert [(arm["label"], len(arm["runs"])) for arm in group["arms"]] == [("v6.5 · Haiku 5.5", 1)]
     assert [(v["name"], v["runs"], v["metrics"]["score"]) for v in group["versions"]] == [("v6.5", 1, 0.5)]
     assert next(v for v in bench["versions"] if v["name"] == "v6.5")["runs"] == 0
@@ -281,3 +283,15 @@ def test_runs_list_marks_agent_arms_with_a_graph_trace_and_the_production_versio
     [arm] = run["models"]
     assert (arm["agent_version"], arm["production"]) == ("v7", True)
     assert [(c["id"], c["has_graph"]) for c in arm["cases"]] == [("h01", True), ("h02", False)]
+
+
+def test_older_builds_get_readable_labels_and_stay_out_of_the_charts(tmp_path):
+    bench = build_with_run(
+        tmp_path,
+        model="agent-v5.4:claude:claude-haiku-5-5",
+        dataset={"name": "v4", "fingerprint": "163187a4eb56"},
+        files={"binder/a.pdf": "0" * 64},
+    )
+    [group] = bench["earlier_builds"]
+    assert (group["build"], group["charted"], group["footnote"]) == ("v4 spot test", False, None)
+    assert group["label"] == "Earlier build of dataset v4 (v4 spot test)"

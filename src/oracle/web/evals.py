@@ -327,7 +327,9 @@ def run_points(
 
 
 JUDGE_RANK = ("opus", "sonnet")
-EARLIER_BUILDS = {"80d222d473a1": "v4.1"}
+EARLIER_BUILDS = {"80d222d473a1": "v4.1", "163187a4eb56": "v4 spot test", "ddcf0f24a10a": "first v4 build"}
+CHARTED_BUILDS = {"80d222d473a1"}
+CHART_FOOTNOTE = "measured on an earlier build of dataset v4 (v4.1: same expected issues, six generator fixes since)"
 
 
 def regrades_resolved(points: list[dict]) -> list[dict]:
@@ -471,6 +473,8 @@ def earlier_builds(stale: list[tuple[Path, dict, list[dict]]]) -> list[dict]:
                 "fingerprint": fingerprint,
                 "build": alias,
                 "label": f"Earlier build of dataset {dataset} ({alias})" if dataset else f"Earlier build ({alias})",
+                "charted": fingerprint in CHARTED_BUILDS,
+                "footnote": CHART_FOOTNOTE if fingerprint in CHARTED_BUILDS else None,
                 "arms": rank_arms(arms),
                 "versions": [
                     {"name": name, "metrics": arm["metrics"], "runs": len(arm["runs"])}

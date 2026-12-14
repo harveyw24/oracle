@@ -26,7 +26,19 @@ const modelOf = (arm) => arm.label.split(" · ").pop();
 const armSub = (arm) => (arm.version ? arm.label.split(" · ")[1] ?? "" : "");
 const oracleName = (version) => `Oracle ${version}`;
 const armName = (arm) => (arm.version ? oracleName(arm.version) : modelOf(arm));
-const pointLabel = (arm) => (arm.version && armSub(arm) !== "Haiku 5.5" ? `${armName(arm)} · ${armSub(arm)}` : armName(arm));
+const star = (arm) => (arm.earlier ? "*" : "");
+const pointLabel = (arm) => `${arm.version && armSub(arm) !== "Haiku 5.5" ? `${armName(arm)} · ${armSub(arm)}` : armName(arm)}${star(arm)}`;
+const buildName = (build) => (/^v\d+\.\d/.test(build) ? `${build} build` : build);
+
+function earlierArms(bench) {
+  return (bench.earlier_builds ?? []).filter((g) => g.charted).flatMap((g) => g.arms.filter((a) => a.kind === "agent")
+    .map((a) => ({ ...a, earlier: g.build, buildLabel: g.label, footnote: g.footnote })));
+}
+
+function chartFootnote(bench) {
+  const note = earlierArms(bench)[0]?.footnote;
+  return note ? h("p", { class: "muted small ev-footnote" }, `* ${note}.`) : null;
+}
 const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null);
 
 const evalApi = {
@@ -44,7 +56,7 @@ function svg(tag, attrs = {}, ...children) {
 
 function tooltip(arm, keys) {
   const lines = keys.filter((k) => arm.metrics[k] != null).map((k) => `${METRIC[k].label}: ${METRIC[k].format(arm.metrics[k])}`);
-  return `${pointLabel(arm)}${arm.version ? "" : ` (${arm.harness})`}\n${lines.join("\n")}${arm.runs.length > 1 ? `\nmean of ${arm.runs.length} runs` : ""}`;
+  return `${pointLabel(arm)}${arm.version ? "" : ` (${arm.harness})`}${arm.earlier ? `\nEarlier build: ${arm.buildLabel}` : ""}\n${lines.join("\n")}${arm.runs.length > 1 ? `\nmean of ${arm.runs.length} runs` : ""}`;
 }
 
 function metricCard(metric, body) {
@@ -72,16 +84,22 @@ const CHART_W = 390, CHART_H = 220;
 
 function trendChart(metric, bench) {
   const promoted = new Set(lineage(bench.versions));
-  const byVersion = new Map(bench.arms.filter((a) => a.version && armSub(a) === HAIKU).map((a) => [a.version, a]));
-  const names = bench.versions.map((v) => v.name).filter((n) => byVersion.get(n)?.metrics[metric.key] != null);
+  const current = new Map(bench.arms.filter((a) => a.version && armSub(a) === HAIKU).map((a) => [a.version, a]));
+  const before = new Map(earlierArms(bench).filter((a) => armSub(a) === HAIKU).map((a) => [a.version, a]));
+  const has = (map, n) => map.get(n)?.metrics[metric.key] != null;
+  const byVersion = new Map([...before, ...[...current].filter(([n]) => has(current, n))]);
+  const names = bench.versions.map((v) => v.name).filter((n) => has(byVersion, n));
+  const alsoBefore = (n) => has(current, n) && has(before, n);
   const natives = bench.arms.filter((a) => !a.version && a.metrics[metric.key] != null);
   if (!names.length && !natives.length) return null;
   const value = (arm) => arm.metrics[metric.key];
-  const values = [...names.map((n) => value(byVersion.get(n))), ...natives.map(value)];
+  const values = [...names.map((n) => value(byVersion.get(n))), ...names.filter(alsoBefore).map((n) => value(before.get(n))), ...natives.map(value)];
   const low = metric.max ? Math.max(0, Math.floor((Math.min(...values) - 0.05) * 10) / 10) : 0;
   const high = metric.max ? 1 : Math.max(...values) * 1.15 || 1;
-  const width = CHART_W, height = CHART_H, left = 42, right = 92, top = 14, bottom = 30;
+  const width = CHART_W, height = CHART_H, left = 42, right = 92, top = 14;
   const slot = (width - left - right) / Math.max(names.length, 1);
+  const tilted = slot < 44;
+  const bottom = tilted ? 44 : 30;
   const x = (i) => left + slot * (i + 0.5);
   const y = (v) => top + ((high - v) / (high - low || 1)) * (height - top - bottom);
   const step = metric.max ? (high - low > 0.5 ? 0.2 : 0.1) : niceStep(high / 4);
@@ -103,17 +121,24 @@ function trendChart(metric, bench) {
     ticks.map((v) => svg("g", {},
       svg("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), class: v > low ? "ev-grid-line" : "ev-axis" }),
       svg("text", { x: left - 6, y: y(v) + 3.5, class: "ev-axis-label", "text-anchor": "end" }, metric.format(v)))),
-    names.map((n, i) => svg("text", { x: x(i), y: height - 10, class: `ev-tick${promoted.has(n) ? "" : " ev-sub"}` }, n)),
+    names.map((n, i) => svg("text", { x: x(i), y: height - (tilted ? 24 : 10), class: `ev-tick${promoted.has(n) ? "" : " ev-sub"}`, ...(tilted ? { transform: `rotate(-40 ${x(i)} ${height - 24})`, "text-anchor": "end" } : {}) }, `${n}${byVersion.get(n).earlier ? "*" : ""}`)),
     baselines,
     spots.length > 1 ? svg("path", { d: `M${spots.map((p) => `${p.cx},${p.cy}`).join("L")}`, class: "ev-trend-line" }) : null,
+    names.filter(alsoBefore).map((n) => ghostPoint(metric, before.get(n), x(names.indexOf(n)), y(value(before.get(n))))),
     names.map((n, i) => {
       const arm = byVersion.get(n);
-      return svg("g", { class: `ev-trend-point${promoted.has(n) ? "" : " variant"}` },
-        svg("title", {}, `${oracleName(n)}${promoted.has(n) ? "" : " (variant, not promoted)"}\n${metric.label}: ${metric.format(value(arm))}${arm.runs.length > 1 ? `\nmean of ${arm.runs.length} runs` : ""}`),
+      return svg("g", { class: `ev-trend-point${promoted.has(n) ? "" : " variant"}${arm.earlier ? " earlier" : ""}` },
+        svg("title", {}, `${oracleName(n)}${arm.earlier ? "*" : ""}${promoted.has(n) ? "" : " (variant, not promoted)"}${arm.earlier ? `\nEarlier build: ${arm.buildLabel}` : ""}\n${metric.label}: ${metric.format(value(arm))}${arm.runs.length > 1 ? `\nmean of ${arm.runs.length} runs` : ""}`),
         svg("circle", { cx: x(i), cy: y(value(arm)), r: 4.5 }));
     }),
     end ? svg("text", { x: end.lx, y: end.ly, class: "ev-value", "text-anchor": end.anchor }, end.text) : null);
   return metricCard(metric, chart);
+}
+
+function ghostPoint(metric, arm, cx, cy) {
+  return svg("g", { class: "ev-trend-point earlier ghost" },
+    svg("title", {}, `${oracleName(arm.version)}*\nEarlier build: ${arm.buildLabel}\n${metric.label}: ${metric.format(arm.metrics[metric.key])}`),
+    svg("rect", { x: cx - 4, y: cy - 4, width: 8, height: 8, transform: `rotate(45 ${cx} ${cy})` }));
 }
 
 function trendLegend(bench) {
@@ -122,6 +147,7 @@ function trendLegend(bench) {
   return h("div", { class: "ev-legend small muted" },
     h("span", {}, key(svg("line", { x1: 0, x2: 22, y1: 5, y2: 5, class: "ev-trend-line" }), svg("g", { class: "ev-trend-point" }, svg("circle", { cx: 11, cy: 5, r: 4 }))), "Promoted version"),
     h("span", {}, key(svg("line", { x1: 0, x2: 22, y1: 5, y2: 5, class: "ev-trend-line" }), svg("g", { class: "ev-trend-point variant" }, svg("circle", { cx: 11, cy: 5, r: 3.5 }))), "Variant, not promoted"),
+    earlierArms(bench).length ? h("span", {}, key(svg("g", { class: "ev-trend-point earlier" }, svg("circle", { cx: 11, cy: 5, r: 3.5 }))), "* Earlier build") : null,
     natives.map((arm) => h("span", {}, key(svg("g", { class: `ev-baseline ${harnessClass(arm)}` }, svg("line", { x1: 0, x2: 22, y1: 5, y2: 5 }))), `${modelOf(arm)} (${arm.harness})`)));
 }
 
@@ -160,9 +186,9 @@ function placeLabels(points, edge, lines) {
   });
 }
 
-function tradeoffChart(xKey, arms) {
+function tradeoffChart(xKey, arms, extra = []) {
   const xm = METRIC[xKey];
-  const scored = arms.filter((arm) => arm.metrics.score != null);
+  const scored = [...arms, ...extra].filter((arm) => arm.metrics.score != null);
   const rows = scored.filter((arm) => arm.metrics[xKey] != null);
   const missing = scored.filter((arm) => arm.metrics[xKey] == null);
   if (!rows.length) return null;
@@ -173,7 +199,7 @@ function tradeoffChart(xKey, arms) {
   const x = (v) => left + ((Math.log10(Math.max(v, 1e-3)) - lo) / (hi - lo)) * (width - left - right);
   const y = (v) => top + (1 - v) * (height - top - bottom);
   const points = rows.map((arm) => ({ arm, x: arm.metrics[xKey], y: arm.metrics.score }));
-  const edge = frontier(points);
+  const edge = frontier(points.filter((p) => !p.arm.earlier));
   const steps = edge.flatMap((p, i) => (i ? [[x(p.x), y(edge[i - 1].y)], [x(p.x), y(p.y)]] : [[x(p.x), y(p.y)]]));
   const xTicks = [];
   for (let k = Math.floor(lo); k <= Math.ceil(hi); k++) for (const m of [1, 2, 5]) if (Math.log10(m * 10 ** k) >= lo && Math.log10(m * 10 ** k) <= hi) xTicks.push(m * 10 ** k);
@@ -186,7 +212,7 @@ function tradeoffChart(xKey, arms) {
     svg("text", { x: width - right, y: height - 2, class: "ev-axis-label", "text-anchor": "end" }, `${xm.label} per binder (log)`),
     steps.length > 1 ? svg("path", { d: `M${steps.map((p) => p.join(",")).join("L")}`, class: "ev-frontier" }) : null,
     placeLabels(points.map((p) => ({ ...p, cx: x(p.x), cy: y(p.y), text: pointLabel(p.arm) })), width - right, steps.slice(1).map((q, i) => [steps[i], q])).map((p) =>
-      svg("g", { class: `ev-point ${harnessClass(p.arm)}` },
+      svg("g", { class: `ev-point ${harnessClass(p.arm)}${p.arm.earlier ? " earlier" : ""}` },
         svg("title", {}, tooltip(p.arm, ["score", xKey, ...(xKey === "tokens_per_binder" ? ["cache_read_tokens_per_binder"] : []), "precision"])),
         Math.abs(p.ly - p.cy) > 2 ? svg("line", { x1: p.cx, y1: p.cy, x2: p.lx + (p.anchor === "start" ? -3 : 3), y2: p.ly - 4, class: "ev-leader" }) : null,
         svg("circle", { cx: p.cx, cy: p.cy, r: 5.5 }),
@@ -209,6 +235,7 @@ function tradeoffLegend(rows, xm) {
   const harnesses = [...new Map(rows.map((arm) => [arm.harness, arm])).values()];
   return h("div", { class: "ev-legend small muted" },
     harnesses.map((arm) => h("span", {}, key(svg("g", { class: `ev-point ${harnessClass(arm)}` }, svg("circle", { cx: 11, cy: 5, r: 4.5 }))), arm.harness === "Oracle" ? "Oracle agent" : arm.harness)),
+    rows.some((arm) => arm.earlier) ? h("span", {}, key(svg("g", { class: "ev-point earlier h-oracle" }, svg("circle", { cx: 11, cy: 5, r: 4.5 }))), "* Earlier build (hollow)") : null,
     h("span", {}, key(svg("path", { d: "M1,8 H11 V2 H21", class: "ev-frontier" })), `Pareto frontier: higher score at lower ${xm.label.toLowerCase()}`));
 }
 
@@ -549,7 +576,7 @@ function earlierSection(bench, route) {
     const view = { ...bench, arms: group.arms };
     const best = bestValues(group.arms);
     return h("details", { class: "ev-earlier", open: here || null },
-      h("summary", {}, h("h2", { class: "ev-section" }, group.label), h("span", { class: "badge badge-warn" }, `${group.build} build`)),
+      h("summary", {}, h("h2", { class: "ev-section" }, group.label), h("span", { class: "badge badge-warn" }, buildName(group.build))),
       h("p", { class: "muted small ev-section-note" }, `Runs graded on an earlier build of this dataset, kept out of the arms above. Scores are not comparable with the current build, and per-binder scores are not recomputed.`),
       h("div", { class: "card ev-arms" },
         h("div", { class: "ev-arm-columns", role: "row" }, h("span", {}, "Agent"), ARM_COLUMNS.map((c) => h("span", { class: "ev-cell" }, c))),
@@ -596,7 +623,7 @@ function evalsIndex() {
     history.then((info) => { if (current()) slots.dataset.replaceWith(slots.dataset = card(info)); }, () => {});
     await fill(slots.charts, () => {
       const trends = EVAL_METRICS.map((metric) => trendChart(metric, bench)).filter(Boolean);
-      const tradeoffs = ["usd_per_binder", "seconds_per_binder", "tokens_per_binder"].map((metric) => tradeoffChart(metric, bench.arms)).filter(Boolean);
+      const tradeoffs = ["usd_per_binder", "seconds_per_binder", "tokens_per_binder"].map((metric) => tradeoffChart(metric, bench.arms, earlierArms(bench))).filter(Boolean);
       return [
         bench.arms.length ? null : h("p", { class: "notice" }, emptyText(bench)),
         trends.length ? [
@@ -604,10 +631,12 @@ function evalsIndex() {
           h("p", { class: "muted small ev-section-note" }, "Oracle on Haiku 5.5 for each agent version run on this dataset, against the native baselines."),
           trendLegend(bench),
           h("div", { class: "ev-grid ev-grid-metrics" }, trends),
+          chartFootnote(bench),
         ] : null,
         tradeoffs.length ? [
           h("h2", { class: "ev-section" }, "Efficiency"),
           h("div", { class: "ev-grid ev-grid-wide" }, tradeoffs),
+          chartFootnote(bench),
         ] : null,
       ];
     });
