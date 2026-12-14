@@ -389,7 +389,7 @@ function chipDetail(chip, board, nodes, hooks) {
     h("dl", { class: "cg-attrs" }, rows.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
     chip.findings?.length ? section("What the binder shows", chip.findings.map((f) => h("div", { class: "cg-finding" }, h("div", {}, f.message), f.documents.length ? h("div", { class: "small muted" }, `Evidence: ${f.documents.join(", ")}`) : null))) : null,
     section("Constrains", h("div", { class: "cg-chips" }, chip.nodes.filter((id) => nodes.has(id)).map((id) => nodeButton(nodes.get(id), board, hooks)))),
-    code.length ? section("Rule", code.map((text) => h("pre", { class: "cg-code" }, text))) : null,
+    code.length ? section("Rule", code.map((text) => h("pre", { class: "cg-code" }, highlight(text)))) : null,
     section("Sources", citationList(chip.source)),
   ];
 }
@@ -462,7 +462,7 @@ function timelineStrip(board, ui, hooks) {
     if (labelOn) labelled.set(e.lane, cx);
     return svg("g", { class: `tl-dot${dim ? " dim" : ""}`, onclick: () => hooks.pickEvent(e) }, svg("title", {}, `${e.date}  ${e.label}${e.bad ? " (problem)" : e.warn ? " (expiring soon)" : ""}`),
       e.kind.endsWith("expiry") || e.kind === "calibration_due" ? svg("path", { d: `M${cx},${cy - 6} L${cx + 6},${cy} L${cx},${cy + 6} L${cx - 6},${cy} z`, fill: color }) : svg("circle", { cx, cy, r: 5, fill: color }),
-      labelOn ? svg("text", { x: cx > W - 240 ? cx - 9 : cx + 9, y: cy - 6, class: "tl-label", "text-anchor": cx > W - 240 ? "end" : "start", fill: color }, e.label.replace(/ \(.*/, "")) : null);
+      labelOn ? svg("text", { x: cx > W - 240 ? cx - 9 : cx + 9, y: cy - 6, class: "tl-label", "text-anchor": cx > W - 240 ? "end" : "start", fill: color }, e.label) : null);
   });
   const rule = (iso, color, label, anchor) => [svg("line", { x1: x(iso), x2: x(iso), y1: top - 6, y2: height - 16, stroke: color, "stroke-width": 1.6 }), svg("text", { x: x(iso), y: height - 4, class: "tl-axis", "text-anchor": anchor, fill: color }, `${label} ${iso}`)];
   return svg("svg", { viewBox: `0 0 ${W} ${height + 4}`, class: "tl-svg", role: "img", "aria-label": "Timeline of dated events and periods" },
@@ -470,6 +470,16 @@ function timelineStrip(board, ui, hooks) {
     LANES.map((name, i) => [svg("rect", { x: left, y: top + i * laneH, width: W - left - right, height: laneH, fill: i % 2 ? "#f6f8fa" : "#fff" }), svg("text", { x: 6, y: top + i * laneH + 15, class: "tl-lane" }, name)]),
     ticks.map((t) => [svg("line", { x1: x(t), x2: x(t), y1: top, y2: top + LANES.length * laneH, stroke: "#e3e7ec" }), svg("text", { x: x(t), y: top + LANES.length * laneH + 11, class: "tl-axis", "text-anchor": "middle", fill: "#8795a8" }, t.slice(0, 7))]),
     rule(ctx.as_of, "#6b7a8c", "audit", "end"), rule(ctx.activation, "#1f4e79", "activation", "start"), bars, dots);
+}
+
+function timelineKey() {
+  const mark = (shape, color) => svg("svg", { width: 14, height: 12, viewBox: "0 0 14 12", "aria-hidden": "true" },
+    shape === "dot" ? svg("circle", { cx: 7, cy: 6, r: 4.5, fill: color }) : shape === "diamond" ? svg("path", { d: "M7,0.5 L12.5,6 L7,11.5 L1.5,6 z", fill: color })
+      : shape === "bar" ? svg("line", { x1: 1, x2: 13, y1: 6, y2: 6, stroke: color, "stroke-width": 4, "stroke-linecap": "round", opacity: 0.4 }) : svg("rect", { x: 1, y: 1, width: 12, height: 10, fill: "#fff3d9" }));
+  const item = (shape, color, text) => h("span", { class: "tl-key-item" }, mark(shape, color), text);
+  return h("div", { class: "tl-key small muted" },
+    item("dot", "#6b7a8c", "dated event"), item("diamond", "#6b7a8c", "expiry or due date"), item("bar", "#6b7a8c", "valid period"),
+    item("dot", RED, "problem"), item("dot", "#c98a00", "expires in the warning window"), item("band", null, "warning window after activation"));
 }
 
 function section(title, body) {
@@ -530,6 +540,8 @@ function codeView(board) {
     lists);
 }
 
+const DEFAULT_ZOOM = 1.15;
+
 function zoomer(canvas, ui) {
   let current = null, suppress = false;
   const apply = () => current?.view.setAttribute("transform", `translate(${ui.view.x},${ui.view.y}) scale(${ui.view.k})`);
@@ -586,10 +598,9 @@ function zoomer(canvas, ui) {
   canvas.addEventListener("click", (ev) => { if (suppress) { ev.stopPropagation(); suppress = false; } }, true);
   const button = (label, title, act) => h("button", { type: "button", class: "cg-zoombtn", title, onclick: (ev) => { ev.stopPropagation(); act(); } }, label);
   const center = () => [canvas.clientWidth / 2, canvas.clientHeight / 2];
-  const bar = h("div", { class: "cg-zoombar" },
-    h("span", { class: "cg-zoomhint" }, "Drag to pan · Ctrl + scroll to zoom"),
+  const bar = h("div", { class: "cg-zoombar cg-float", title: "Drag to pan · Ctrl + scroll to zoom" },
     button("−", "Zoom out", () => zoomAt(0.8, ...center())), button("+", "Zoom in", () => zoomAt(1.25, ...center())),
-    button("Fit", "Fit the whole graph", fit), button("1:1", "Actual size", () => { ui.view = { k: 1, x: 0, y: 0 }; apply(); }));
+    button("Fit", "Fit the whole graph", fit), button("Reset", "Default size", () => { ui.view = { k: DEFAULT_ZOOM, x: 8, y: 4 }; apply(); }));
   return {
     mount(drawn) {
       current = drawn;
@@ -597,10 +608,10 @@ function zoomer(canvas, ui) {
       if (!ui.view) {
         ui.view = { k: 1, x: 0, y: 0 };
         requestAnimationFrame(() => {
-          const k = Math.min(canvas.clientWidth / drawn.layout.width, 1);
-          if (k <= 0) return;
-          canvas.style.height = `${Math.ceil(drawn.layout.height * k) + 56}px`;
-          ui.view = { k, x: (canvas.clientWidth - drawn.layout.width * k) / 2, y: 4 };
+          const width = canvas.clientWidth;
+          if (width <= 0) return;
+          const k = Math.max(DEFAULT_ZOOM, Math.min(width / drawn.layout.width, 1.6));
+          ui.view = { k, x: Math.max(8, (width - drawn.layout.width * k) / 2), y: 4 };
           apply();
         });
       }
@@ -622,6 +633,8 @@ function boardView(board, ui, options = {}) {
     chip: (id) => { ui.pick = ui.focus = null; ui.selected = ui.selected === id ? null : id; draw(); },
     pickNode: (id) => { if (nodes.has(id)) { ui.pick = null; ui.selected = ui.focus = id; draw(); zoom.reveal(id); } },
     pickEvent: (e) => {
+      const bad = e.bad && board.chips.find((c) => c.status === "violated" && c.events.kinds.includes(e.kind) && c.events.nodes.includes(e.node));
+      if (bad) { ui.pick = ui.focus = null; ui.selected = bad.id; draw(); zoom.reveal(bad.home); return; }
       ui.pick = { kind: e.kind, node: e.node };
       ui.selected = ui.focus = nodes.has(e.node) ? e.node : null;
       ui.linked = new Set(board.chips.filter((c) => c.events.kinds.includes(e.kind) && c.events.nodes.includes(e.node)).map((c) => c.id));
@@ -632,13 +645,13 @@ function boardView(board, ui, options = {}) {
     if (!ui.pick) ui.linked = null;
     options.sync?.();
     zoom.mount(drawBoard(board, ui, hooks));
-    if (board.mode === "binder") strip.replaceChildren(timelineStrip(board, ui, hooks));
+    if (board.mode === "binder") strip.replaceChildren(timelineStrip(board, ui, hooks), timelineKey());
     const chip = ui.selected && chips.get(ui.selected), edge = !chip && edges.get(ui.selected), node = !chip && !edge && nodes.get(ui.focus ?? ui.selected);
     panel.classList.toggle("hidden", !chip && !edge && !node);
     panel.replaceChildren(h("button", { type: "button", class: "cg-close", onclick: hooks.clear, "aria-label": "Close" }, "×"), ...(chip ? chipDetail(chip, board, nodes, hooks) : edge ? edgeDetail(edge, board, nodes, hooks) : node ? nodeDetail(node, board, nodes, hooks) : []).filter(Boolean));
   }
   const names = [...new Set([...board.nodes.filter((n) => n.kind !== "pill").map((n) => n.label), ...board.chips.map((c) => c.req)])];
-  const search = h("input", { type: "search", list: `cg-names-${board.mode}`, placeholder: "Find a person, document or check", class: "cg-search", onchange: (ev) => {
+  const search = h("input", { type: "search", list: `cg-names-${board.mode}`, placeholder: "Search the graph", class: "cg-search", onchange: (ev) => {
     const q = ev.target.value.trim().toLowerCase();
     const chip = board.chips.find((c) => c.req === q && c.status === "violated") ?? board.chips.find((c) => c.req === q);
     const node = board.nodes.find((n) => n.label.toLowerCase() === q) ?? board.nodes.find((n) => n.kind !== "pill" && n.label.toLowerCase().includes(q));
@@ -650,13 +663,14 @@ function boardView(board, ui, options = {}) {
     graphOnly.forEach((el) => el.classList.toggle("hidden", name !== "Graph"));
     code.classList.toggle("hidden", name !== "Rules as code");
   } }, name)));
-  const filters = h("div", { class: "og-controls cg-filters" },
+  const filters = h("div", { class: "cg-filters cg-float" },
     search, h("datalist", { id: `cg-names-${board.mode}` }, names.map((n) => h("option", { value: n }))),
-    h("button", { type: "button", onclick: hooks.clear }, "Clear focus"),
-    board.mode === "binder" ? [toggle("Violations only", ui.violationsOnly, refresh("violationsOnly")), toggle("Show passing checks", ui.expand, refresh("expand"))] : null);
+    h("button", { type: "button", class: "cg-zoombtn", onclick: hooks.clear }, "Clear focus"),
+    board.mode === "binder" ? [toggle("Violations only", ui.violationsOnly, refresh("violationsOnly")), toggle("Passing checks", ui.expand, refresh("expand"))] : null);
+  stage.append(filters, zoom.bar);
   const key = legend(board.mode);
-  const graphOnly = [filters, key, strip, stage, zoom.bar];
-  const host = h("div", { class: "og cg-board" }, h("div", { class: "og-controls cg-topline" }, tabs, filters, zoom.bar), key, board.mode === "binder" ? strip : null, stage, code);
+  const graphOnly = [key, strip, stage];
+  const host = h("div", { class: "og cg-board" }, h("div", { class: "og-controls cg-topline" }, tabs, key), board.mode === "binder" ? strip : null, stage, code);
   draw();
   host.hooks = hooks;
   host.zoom = zoom;
@@ -668,8 +682,18 @@ const defaultUi = () => ({ violationsOnly: false, expand: false, focus: null, se
 function schemaView(profile) {
   const board = profile.board, d = board.defaults;
   return h("div", {},
-    h("p", { class: "small muted cg-help" }, `${board.placement} Chip colour is the tier. Windows default to a ${d.warning_days}-day warning, ${d.cv_max_age_months}-month CVs and ${d.gcp_validity_months}-month GCP. Click any chip, edge or node for its statement, rule and sources.`),
+    howToRead([
+      "Columns run from people on the left, through each person's documents and the study's own documents, to facilities on the right.",
+      "A check about one thing hangs below that thing as a chip. A check that compares two things sits on the line between them, and the ⇄ marker counts them.",
+      "Chip colour is the requirement's tier, from P0 regulatory blocker to P3 follow-up. ◔ marks a check with a time window.",
+      `Windows default to a ${d.warning_days}-day warning before activation, CVs up to ${d.cv_max_age_months} months old and GCP training up to ${d.gcp_validity_months} months old.`,
+      "Click any chip, line or box for the requirement, its rule and its sources.",
+    ]),
     boardView(board, defaultUi()));
+}
+
+function howToRead(points) {
+  return h("details", { class: "cg-howto small" }, h("summary", {}, "How to read this graph"), h("ul", {}, points.map((text) => h("li", {}, text))));
 }
 
 function field(label, control) {
@@ -677,7 +701,7 @@ function field(label, control) {
 }
 
 function binderPage(binders, runs, route, navigate) {
-  const options = binders.filter((b) => b.split === "dev").sort((a, b) => a.split.localeCompare(b.split) || a.id.localeCompare(b.id));
+  const options = binders.slice().sort((a, b) => a.split.localeCompare(b.split) || a.id.localeCompare(b.id));
   const chosen = options.find((b) => b.id === (route.binder ?? "d11")) ?? options[0];
   const sources = [["truth", "Truth documents"], ...runs.flatMap((run) => run.models.filter((m) => m.name.includes("oracle") && m.cases.some((c) => c.id === chosen.id)).map((m) => [`run:${run.id}:${m.name}`, `${run.id} · ${m.name}`]))];
   const source = sources.some(([id]) => id === route.source) ? route.source : "truth";
@@ -692,20 +716,26 @@ function binderPage(binders, runs, route, navigate) {
   };
   const drawIssues = (board, host) => issues.replaceChildren(
     h("span", { class: "cg-issues-label" }, chosen.expected.length ? `Answer key · ${chosen.expected.length} issue${chosen.expected.length === 1 ? "" : "s"}` : "Answer key · clean"),
-    ...(chosen.expected.length ? chosen.expected.map((e) => {
-      const chip = matchChip(board, e);
-      return h("button", { type: "button", class: "cg-issue", disabled: !chip, title: chip ? `${e.subject}. Click to find it on the graph.` : "Not on the graph",
-        onclick: () => { ui.selected = null; host.hooks.chip(chip.id); host.zoom.reveal(chip.home); } },
-      tierBadge(e.tier), h("span", { class: "cg-issue-title" }, e.title));
-    }) : [h("span", { class: "muted small" }, "A correct audit reports nothing, so every check that applies should pass.")]));
+    ...(chosen.expected.length ? (() => {
+      const rows = chosen.expected.map((e) => [e, matchChip(board, e)]);
+      const pill = ([e, chip]) => h("button", { type: "button", class: "cg-issue", disabled: !chip, title: chip ? `${e.subject}. Click to find it on the graph.` : "This issue has no check on the graph",
+        onclick: () => { ui.selected = null; host.hooks.chip(chip.id); host.zoom.reveal(chip.home); } }, tierBadge(e.tier), h("span", { class: "cg-issue-title" }, e.title));
+      const off = rows.filter(([, chip]) => !chip);
+      return [...rows.filter(([, chip]) => chip).map(pill),
+        off.length ? h("details", { class: "cg-issues-off" }, h("summary", {}, `${off.length} more with no check on the graph`), h("div", { class: "cg-issues" }, off.map(pill))) : null];
+    })() : [h("span", { class: "muted small" }, "A correct audit reports nothing, so every check that applies should pass.")]));
   const show = (graph) => {
     const bad = new Set(graph.board.chips.filter((c) => c.status === "violated").flatMap((c) => c.findings.map((f) => `${f.check} ${f.message}`))).size;
     facts.replaceChildren(h("span", {}, "Audit ", h("strong", {}, graph.context.as_of)), h("span", {}, "Activation ", h("strong", {}, graph.context.activation)),
       h("span", { class: bad ? "cg-fact-bad" : null }, h("strong", {}, String(bad)), ` failed check${bad === 1 ? "" : "s"}`));
     const host = boardView(graph.board, ui, { sync });
     drawIssues(graph.board, host);
-    body.replaceChildren(h("details", { class: "cg-howto small muted" }, h("summary", {}, "How to read this graph"),
-      h("p", {}, `${graph.board.placement} Red chips are violated, green are met, dashed grey do not apply to this study. Click a timeline dot to see the requirements it belongs to.`)), host);
+    body.replaceChildren(howToRead([
+      "The same layout as the schema, filled in with this binder's people, documents and facilities.",
+      "Red chips are checks this binder fails, green chips pass, and dashed grey chips do not apply to this study. N/M on a box counts the checks it meets out of those that apply.",
+      "The timeline above the graph has one lane per area. Dots are dated events such as approvals, signatures and training. Diamonds are expiry and due dates. Bars are validity periods.",
+      "Red marks a problem and amber something that expires inside the warning window, the shaded band after activation. Click a red mark to open the check it breaks.",
+    ]), host);
   };
   fetchJson(url).then((result) => {
     if (result.extracted) {
@@ -720,7 +750,8 @@ function binderPage(binders, runs, route, navigate) {
   }).catch((error) => body.replaceChildren(h("p", { class: "muted" }, `No concept graph for this case: ${error.message}`)));
   const go = (patch) => navigate({ binder: chosen.id, source, focus: null, ...patch });
   const binderSelect = h("select", { class: "cg-binder-select", "aria-label": "Binder", onchange: (ev) => go({ binder: ev.target.value, source: "truth" }) },
-    options.map((b) => h("option", { value: b.id, selected: b.id === chosen.id }, `${b.id} · ${b.title}`)));
+    [...new Set(options.map((b) => b.split))].map((split) => h("optgroup", { label: split === "dev" ? "Dev binders" : "Holdout binders" },
+      options.filter((b) => b.split === split).map((b) => h("option", { value: b.id, selected: b.id === chosen.id }, `${b.id} · ${b.title}`)))));
   const sourceControl = sources.length > 1
     ? h("select", { class: "cg-source", title: "Documents the graph is built from", onchange: (ev) => go({ source: ev.target.value }) }, sources.map(([id, label]) => h("option", { value: id, selected: id === source }, label === "Truth documents" ? "Built from answer-key documents" : `Built from ${label}`)))
     : null;

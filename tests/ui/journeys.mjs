@@ -248,7 +248,7 @@ try {
   await visit("#/ontology/binder/" + binder.id + "/truth/", "document.querySelector('.ontology h1')");
   await visit("#/runs", "document.querySelector('.ev-page h1')");
   await evaluate("[...document.querySelectorAll('button')].find(el => el.textContent.trim() === 'Dev')?.click()");
-  await waitFor("document.querySelector('.ev-dataset')?.textContent.includes('Dev (tuning)')", "Evaluations dev split did not load");
+  await waitFor("document.querySelector('.ev-dataset')?.textContent.includes('tuned on')", "Evaluations dev split did not load");
   await checkViewport("Mobile Evaluations");
   await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await click(".ev-arm-head");

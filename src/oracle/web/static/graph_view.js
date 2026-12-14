@@ -68,13 +68,8 @@ function ontologyView(ontology, profileId, route, binders, runs) {
     const navigate = (next) => { location.hash = `#/ontology/binder/${encodeURIComponent(next.binder)}/${encodeURIComponent(next.source)}/${next.focus ? encodeURIComponent(next.focus) : ""}`; };
     return page(h("section", { class: "card card-pad" }, binderPage(binders, runs, route, navigate)));
   }
-  const live = profile.catalog.requirements.filter((r) => r.applicable);
-  const counts = [[live.length, "requirements"], [profile.catalog.counts.checks, "checks"],
-    [profile.schema.nodes.filter((n) => n.group !== "requirements").length, "classes"], [profile.schema.relations.length, "relations"], [profile.schema.temporal.length, "time constraints"]];
   return page(
     h("div", { class: "onto-strip" },
-      h("span", { class: "onto-desc" }, profile.description),
-      h("span", { class: "onto-counts" }, counts.map(([n, word]) => h("span", {}, h("strong", {}, n), ` ${word}`))),
       h("details", { class: "onto-matrix" }, h("summary", {}, "Requirements by area and tier"), tierMatrix(profile.catalog.requirements))),
     h("section", { class: "card card-pad" }, schemaView(profile)),
     referenceTables(profile, ontology),
