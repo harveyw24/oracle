@@ -702,3 +702,32 @@ the run-to-run spread of one six-binder run.
 
 Run: `runs/v42-holdout-terra`. All six sessions finished without errors. Terra is faster than the agent and more precise
 than native Haiku, but it misses more issues than either and ranks the top blocker first least often (0.4).
+
+## Complete baselines on the dataset v1 and v2 holdouts (2026-12-14)
+
+The earlier v1 holdout runs were graded on protocol PDFs that commit 84f6b995 later changed, and v2 had no native
+baselines. Both holdouts were rerun with every arm on today's files, once each, judged by Sonnet 5.5. The v0 arm is
+`claude:claude-haiku-5-5@medium+oracle`: native Claude Code with the oracle-audit plugin. It is today's plugin, which
+extracts with Haiku 5.5 and runs the current rules, not the original prototype (local Qwen extraction, one binder).
+
+Dataset v1 holdout, 6 binders, 39 expected issues:
+
+| Arm | Score | Weighted recall | Precision | Found | FP | $ (6 binders) | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Oracle v1 (Haiku 5.5)** | **0.954** | **1.000** | **0.867** | **39/39** | **6** | **0.05** | **28** |
+| v0: Claude Code + plugin (Haiku 5.5) | 0.680 | 1.000 | 0.342 | 39/39 | 73 | 2.46 | 287 |
+| Native Terra (Codex) | 0.627 | 0.809 | 0.569 | 30/39 | 22 | 0.31 | 52 |
+| Native Haiku (Claude Code) | 0.507 | 0.941 | 0.233 | 36/39 | 112 | 2.43 | 229 |
+
+Dataset v2 holdout, 6 binders, 53 expected issues (Oracle v5 scored 1.000 with 0 false positives on this holdout):
+
+| Arm | Score | Weighted recall | Precision | Found | FP | $ (6 binders) | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Native Terra (Codex) | 0.601 | 0.794 | 0.644 | 41/53 | 21 | 0.65 | 73 |
+| Native Haiku (Claude Code) | 0.555 | 0.863 | 0.323 | 45/53 | 90 | 3.82 | 237 |
+
+Runs: `runs/v1-holdout-complete`, `runs/v2-holdout-baselines`. Dollar figures are API-equivalent; CLI arms ran on plan
+credits. On today's files native Haiku scores 50.7% on v1, far below the 86.8% recorded on the earlier files, mostly
+from false positives (112). Today's plugin finds every v1 issue but keeps native Haiku's false-positive habit (73), so
+it beats native Haiku here, unlike the original prototype on one binder (58.3% against 91.7%). Oracle's lead comes
+from precision: the same model returns 6 false positives instead of 73 to 112.
