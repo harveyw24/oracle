@@ -266,6 +266,15 @@ def ranked(truth: Truth) -> list:
 
 
 TRAP_LABELS = {
+    "certification_near_limit": "Central-lab certification near its limit",
+    "certification_not_delegated": "Old certification for staff not delegated the task",
+    "configured": "Trial configuration and the records it requires",
+    "deviation_at_limit": "Deviation reported on the last allowed day",
+    "deviation_found_late": "Deviation reported on time from when it was found",
+    "deviation_minor_unreported": "Minor deviation not reported to the IRB",
+    "handling_by_nurse_verified": "Nurse signs as verifier, not as handler",
+    "logger_at_limit": "Temperature logger peaks at the limit",
+    "logger_excursion_resolved": "Temperature excursion with a sponsor disposition",
     "conditional_before_final": "Conditional IRB letter, later final",
     "cta_draft_copy": "Draft agreement beside the executed one",
     "departed_staff": "Departed staff member",
@@ -293,8 +302,33 @@ TRAP_LABELS = {
 HELD_OUT_ACTION = "Held-out issue type: no oracle check; see the answer key"
 
 
+TRAP_NOTES = {
+    "configured": "The trial's product, ages and languages call for extra records: a DEA registration, an assent form, "
+    "a translated consent. Those it needs are on file, and look-alikes (a Schedule IV product, adults only, English "
+    "only) need nothing more.",
+}
+
+
 def trap(name: str, target: str) -> Injection:
-    return Injection(name=name, target=target, note=injection_note(name), label=TRAP_LABELS.get(name, name))
+    note = TRAP_NOTES.get(name) or injection_note(name)
+    return Injection(name=name, target=slot_label(target), note=note, label=TRAP_LABELS.get(name, name))
+
+
+SLOT_NAMES = {
+    "subi": "Sub-investigator",
+    "pi": "Principal investigator",
+    "local_lab": "Local lab",
+    "central_lab": "Central lab",
+    "asset": "Equipment",
+}
+
+
+def slot_label(target: str) -> str:
+    if not target or "." in target or target.isdigit():
+        return ""
+    head, number = target.rstrip("0123456789"), target[len(target.rstrip("0123456789")) :]
+    name = SLOT_NAMES.get(head) or head.replace("_", " ").capitalize()
+    return f"{name} {number}" if number and head != "asset" else name
 
 
 def injection_note(name: str) -> str:
@@ -306,8 +340,9 @@ def injection_note(name: str) -> str:
         **held_out.DEFECTS,
         **held_out.WORLD_DEFECTS,
         **held_out.TRAPS,
+        **held_out.V4_TRAPS,
     }.get(name)
-    return (fn.__doc__ or "").split("\n")[0].strip() if fn else ""
+    return " ".join((fn.__doc__ or "").split("\n\n")[0].split()) if fn else ""
 
 
 def summarize(truth: Truth) -> BinderSummary:

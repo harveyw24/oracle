@@ -28,6 +28,20 @@ def datasets(data_root: Path) -> dict[str, Path]:
     }
 
 
+DATASET_NOTES = {
+    "v1": "Start-up binders with gaps you can see in one document: a missing CV, an expired license, an unsigned form. "
+    "Too easy: Oracle agents scored 95 to 99% recall on the holdout and native Haiku 87%.",
+    "v2": "Bigger staffs, a real IRB history, superseded versions filed beside current ones and 10 to 15 page "
+    "protocols, so most issues need two documents compared. Agent v4 then found every planted issue on the binders "
+    "it ran, because each issue type had a matching auditor check.",
+    "v3": "Adds held-out issue types. The generator plants and verifies them, but the auditor has no check for them, "
+    "so it has to reason from the documents and the regulations.",
+    "v4": "Sponsor rules are no longer spelled out, requirements follow from what the trial is (its product, ages and "
+    "languages), one change makes other records wrong (a new PI, a consent revision), and look-alikes punish date "
+    "arithmetic. Native Haiku scores 54% on the holdout.",
+}
+
+
 class ChatTurn(BaseModel):
     binder: str
     model: str
@@ -77,6 +91,7 @@ def create_app(
             baseline = bench.get("baseline")
             return {
                 "name": name,
+                "summary": DATASET_NOTES.get(name),
                 "frozen": (bench.get("dataset") or {}).get("frozen"),
                 "binders": bench["binders"],
                 "expected": bench["expected"],
@@ -87,7 +102,10 @@ def create_app(
         return {
             "current": selected.get(),
             "latest": latest,
-            "versions": [summarize(name, folder) if summary else {"name": name} for name, folder in versions.items()],
+            "versions": [
+                summarize(name, folder) if summary else {"name": name, "summary": DATASET_NOTES.get(name)}
+                for name, folder in versions.items()
+            ],
         }
 
     def chatting(action):

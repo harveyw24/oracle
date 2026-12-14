@@ -61,7 +61,7 @@ WORLD_TRAPS: dict = {}
 TRAPS: dict = {}
 defect, world_defect = registers(DEFECTS), registers(WORLD_DEFECTS)
 trap, world_trap = registers(TRAPS), registers(WORLD_TRAPS)
-V4_TRAPS: dict = {}  # kept apart from TRAPS: the web catalog labels exactly the traps in TRAPS
+V4_TRAPS: dict = {}
 v4_trap = registers(V4_TRAPS)
 
 CLAIMS: dict[str, tuple[str, ...]] = {
@@ -415,6 +415,8 @@ def logger_excursion(b: Bench, target: str) -> list[Expected]:
 
 @v4_trap
 def logger_excursion_resolved(b: Bench, target: str) -> None:
+    """The temperature logger shows a short excursion above the limit, and a sponsor disposition for that shipment is
+    on file. Resolved; not a gap."""
     report = b.world.held_out.loggers[int(target or 0)]
     report.high = round(b.world.held_out.plan.temperature_high + 0.9, 1)
     report.minutes_outside = 22
@@ -434,6 +436,7 @@ def logger_excursion_resolved(b: Bench, target: str) -> None:
 
 @v4_trap
 def logger_at_limit(b: Bench, target: str) -> None:
+    """The temperature logger peaks exactly at the sponsor's limit without passing it. Within range; not a gap."""
     report = b.world.held_out.loggers[int(target or 0)]
     report.high, report.low = b.world.held_out.plan.temperature_high, b.world.held_out.plan.temperature_low
 
@@ -465,6 +468,7 @@ def deviation_at_limit(b: Bench, target: str) -> None:
 
 @v4_trap
 def deviation_minor_unreported(b: Bench, target: str) -> None:
+    """A minor deviation was never reported to the IRB. Only major deviations must be reported; not a gap."""
     assert any(not d.major and d.irb_ref is None for d in b.world.held_out.deviations)
 
 
@@ -488,6 +492,7 @@ def certification_missing(b: Bench, target: str) -> list[Expected]:
 
 @v4_trap
 def certification_near_limit(b: Bench, target: str) -> None:
+    """A central-lab certification is close to its age limit but still current at activation. Not a gap."""
     p = b.person(target)
     months = b.world.held_out.plan.certification_months
     record = _cert_of(b, p)
@@ -497,6 +502,8 @@ def certification_near_limit(b: Bench, target: str) -> None:
 
 @v4_trap
 def certification_not_delegated(b: Bench, target: str) -> None:
+    """A staff member's central-lab certification is old, but they are not delegated specimen processing, so it does
+    not need to be current."""
     p = b.person(target)
     assert PROCESSING_TASK not in p.tasks
     _certify(b, p, b.world.activation_date - timedelta(days=700), random.Random(f"{b.world.seed}:{p.name}:certificate"))
