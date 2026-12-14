@@ -101,6 +101,17 @@ try {
   await type(".chat-box textarea", "Which issue blocks activation?");
   await click(".chat-binder-chip");
   await waitFor("document.querySelector('.chat-binder-preview[open] .chat-binder-file')", "Binder documents did not open in Chat");
+  await waitFor("document.querySelector('.chat-binder-preview .chat-binder-key h3')", "Answer key is not the binder preview's first view");
+  assert.equal(await evaluate("document.querySelectorAll('.chat-binder-key-list > li').length"), binder.expected.length,
+    "Binder preview answer key does not list every expected issue");
+  await capture("chat-binder-key");
+  if (await evaluate("Boolean(document.querySelector('.chat-binder-key-docs .doc-chip'))")) {
+    await click(".chat-binder-key-docs .doc-chip");
+    await waitFor("document.querySelector('.chat-binder-preview iframe') && document.querySelector('.chat-binder-file[aria-pressed=true]')",
+      "An answer key document did not open in the preview");
+    await click(".chat-binder-key-button");
+    await waitFor("document.querySelector('.chat-binder-preview .chat-binder-key')", "Answer key did not come back");
+  }
   await evaluate("(() => { const file = document.querySelector('.chat-binder-preview .chat-binder-file'); for (let parent = file.parentElement; parent; parent = parent.parentElement) { if (parent.matches('details')) parent.querySelector('summary').click(); } })()");
   await click(".chat-binder-preview .chat-binder-file");
   await waitFor("document.querySelector('.chat-binder-preview iframe')?.src.includes('/files/')", "PDF did not open in Chat");
@@ -150,6 +161,20 @@ try {
   await click(".sections a[data-section=chat]");
   await waitFor("document.querySelectorAll('.chat-markdown h3').length === 2", "Chat did not reopen after trace inspection");
   await checkNewChatPlacement();
+  const current = await evaluate("location.hash");
+  const historyRows = ".chat-menu-list[aria-label='Chat history']:not([hidden]) .chat-menu-option";
+  await click(".chat-actions [aria-label='Chat history']");
+  await waitFor(`document.querySelector("${historyRows}")`, "Chat history did not open");
+  assert.match(await evaluate(`document.querySelector("${historyRows}[aria-selected=true]")?.textContent ?? ""`), /Which issue blocks activation\?/,
+    "Chat history does not mark the open conversation");
+  await capture("chat-history");
+  await click(".chat-new");
+  await waitFor("document.querySelector('.chat-empty:not([hidden])')", "New chat did not start a fresh thread");
+  await click(".chat-actions [aria-label='Chat history']");
+  await waitFor(`document.querySelector("${historyRows}")`, "Chat history did not open on a new chat");
+  await evaluate(`[...document.querySelectorAll("${historyRows}")].find((row) => row.textContent.includes("Which issue blocks activation?")).click()`);
+  await waitFor("document.querySelectorAll('.chat-markdown h3').length === 2", "Chat history did not reopen the conversation");
+  assert.equal(await evaluate("location.hash"), current, "Chat history opened the wrong conversation");
   await click(".chat-new");
   await waitFor("document.querySelector('.chat-empty:not([hidden])')", "New chat did not start a fresh thread");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-binder-chip:not([hidden])'))"), false, "New chat inherited the previous binder");
