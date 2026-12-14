@@ -5,8 +5,9 @@ from threading import Event
 
 from fastapi.testclient import TestClient
 
+from oracle.calibrate import TASK
 from oracle.web.app import create_app
-from oracle.web.live_chat import DEFAULT_MODEL, LiveChat, seed_examples
+from oracle.web.live_chat import CHAT_MESSAGE, CHAT_PREAMBLE, DEFAULT_MODEL, LiveChat, seed_examples
 
 DATA = Path(__file__).parents[2] / "data"
 HAIKU = "claude:claude-haiku-5-5"
@@ -28,7 +29,7 @@ class FakeRunner:
         return {
             "prompt": follow or f"audit {binder.context.as_of}\n\n{task}",
             "findings": [] if follow else [FINDING],
-            "reply": "Because the license ends first." if follow or kwargs.get("audit_reply") else None,
+            "reply": "Because the license ends first." if kwargs.get("chat") else None,
             "corrections": [{"path": "a.pdf", "field": "f", "new": 1}],
             "claude_session_id": "sess-1",
             "messages": [{"kind": "request"}],
@@ -103,9 +104,9 @@ def test_a_follow_up_continues_the_audit_session_and_every_turn_is_saved_as_a_ru
 
     audit, follow = runner.calls
     assert audit["follow_up"] is None and audit["resume"] is None and audit["max_usd"] == 0.1
-    assert follow["follow_up"].endswith("Why?") and follow["resume"]["claude_session_id"] == "sess-1"
-    assert audit["audit_reply"] is follow["audit_reply"] is False
-    assert "exact binder-relative file paths" in follow["follow_up"]
+    assert follow["resume"]["claude_session_id"] == "sess-1"
+    assert audit["chat"] is None and audit["task"] == TASK
+    assert follow["follow_up"] == CHAT_MESSAGE.format(message="Why?") and follow["chat"] == CHAT_PREAMBLE
     assert follow["binder"].corrections == [{"path": "a.pdf", "field": "f", "new": 1}]
 
     arm = tmp_path / conversation / "agent-v3:claude:claude-haiku-5-5"
@@ -154,7 +155,8 @@ def test_live_activity_can_be_recovered_and_only_one_turn_can_run_at_a_time(tmp_
         assert working.wait(5)
         state = http.get(f"/api/agent/chat/conversations/{conversation}").json()
         job = http.get(f"/api/agent/chat/jobs/{started['job']}").json()
-        assert state["active_job"] == job
+        assert {**state["active_job"], "elapsed_seconds": None} == {**job, "elapsed_seconds": None}
+        assert job["elapsed_seconds"] >= job["activity"][-1]["elapsed_seconds"]
         assert state["turns"] == []
         assert (job["job"], job["status"], job["turn"], job["message"]) == (
             started["job"],
@@ -181,9 +183,56 @@ def test_live_activity_can_be_recovered_and_only_one_turn_can_run_at_a_time(tmp_
     assert state["turns"][0]["activity"] == done["activity"]
     assert state["turns"][0]["reply"] == "Because the license ends first."
     call = runner.calls[0]
-    assert call["audit_reply"] is True and call["follow_up"] is None
-    assert "[approval letter](IRB/approval.pdf#page=2)" in call["task"]
-    assert call["task"].endswith("The coordinator asks: Audit this binder")
+    assert call["chat"] == CHAT_PREAMBLE and call["follow_up"] is None
+    assert call["task"] == CHAT_MESSAGE.format(message="Audit this binder")
+
+
+def test_chat_turns_carry_the_message_and_preamble_and_leave_the_audit_to_the_agent(tmp_path):
+    runner = FakeRunner()
+
+    def chatting(binder, model, task, **kwargs):
+        session = runner(binder, model, task, **kwargs)
+        audited = "must we fix" in (kwargs.get("follow_up") or task)
+        return {**session, "findings": [FINDING] if audited else [], "reply": "Hello." if not audited else "Fix it."}
+
+    http, _ = client(tmp_path, chatting)
+    hello = finish(http, ask(http, message="Hi").json())["turn_record"]
+    assert hello["reply"] == "Hello." and hello["findings"] == [] and hello["issues"] == 0
+    asked = finish(http, ask(http, conversation=hello["run"], message="What must we fix?").json())["turn_record"]
+    assert asked["findings"] == [FINDING] and asked["issues"] == 1
+    greeting, audit = runner.calls
+    assert greeting["task"] == CHAT_MESSAGE.format(message="Hi") and TASK not in greeting["task"]
+    assert greeting["follow_up"] is None and audit["follow_up"] == CHAT_MESSAGE.format(message="What must we fix?")
+    assert greeting["chat"] == audit["chat"] == CHAT_PREAMBLE
+    assert TASK in CHAT_PREAMBLE and "run_checks" in CHAT_PREAMBLE
+
+
+def test_a_turn_that_outlasts_its_time_limit_fails_plainly_and_frees_the_conversation(tmp_path):
+    runner, release, returned = FakeRunner(), Event(), Event()
+
+    def stuck_runner(binder, model, task, **kwargs):
+        kwargs["activity"]("model", "Waiting for the model")
+        release.wait(5)
+        try:
+            return runner(binder, model, task, **kwargs)
+        finally:
+            returned.set()
+
+    chat = LiveChat(DATA, tmp_path, runner=stuck_runner, timeout=0.3)
+    http = TestClient(create_app(DATA, tmp_path, chat, dataset="v1"))
+    started = ask(http, message="Hi").json()
+    try:
+        failed = finish(http, started)
+        assert failed["status"] == "error"
+        assert "No answer after 0.3 seconds, the agent's time limit" in failed["error"]
+        conversation = http.get(f"/api/agent/chat/conversations/{started['conversation']}").json()
+        assert conversation["active_job"] is None
+    finally:
+        release.set()
+    assert returned.wait(5)
+    time.sleep(0.1)
+    assert http.get(f"/api/agent/chat/jobs/{started['job']}").json()["status"] == "error"
+    assert http.get(f"/api/agent/chat/conversations/{started['conversation']}").json()["turns"] == []
 
 
 def test_a_conversation_keeps_its_binder_and_model_and_follow_ups_need_text(tmp_path):

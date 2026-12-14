@@ -405,7 +405,11 @@ def tool_definitions(version: AgentVersion) -> list[dict]:
     ]
 
 
-def answer_type(version: AgentVersion, follow_up: bool = False, audit_reply: bool = False) -> type[BaseModel]:
+def answer_type(
+    version: AgentVersion, follow_up: bool = False, audit_reply: bool = False, chat: bool = False
+) -> type[BaseModel]:
+    if chat:
+        return chat_answer(version)
     if follow_up:
         return Reply
     if version.report:
@@ -427,6 +431,27 @@ def answer_type(version: AgentVersion, follow_up: bool = False, audit_reply: boo
         **({"reply": (str, Field(description=REPLY_DESCRIPTION))} if audit_reply else {}),
     }
     return create_model(base.__name__, **fields)
+
+
+def chat_answer(version: AgentVersion) -> type[BaseModel]:
+    """A chat turn always replies; it fills the audit fields only when it ran the audit."""
+    issue = TieredIssue if version.report else CitedIssue if version.cite else Issue
+    fields: dict = {
+        "reply": (str, Field(description=REPLY_DESCRIPTION)),
+        "issues": (list[issue], Field(default_factory=list, max_length=version.max_issues)),
+        "rejected_checks": (list[Rejection], Field(default_factory=list)),
+    }
+    if version.report:
+        fields |= {
+            "overview": (str | None, None),
+            "total_found": (int, 0),
+            "truncated": (bool, False),
+        }
+    return create_model("ChatAnswer", **fields)
+
+
+def system_prompt(version: AgentVersion, chat: str | None = None) -> str:
+    return f"{chat}\n\n{version.instructions()}" if chat else version.instructions()
 
 
 def settle(issues: list[Issue | TieredIssue], limit: int = MAX_ISSUES) -> list[dict]:
@@ -588,7 +613,7 @@ def pydantic_model(spec: str, effort: str | None):
 def run_pydantic(
     binder: Binder, model, prompt: str, *, effort: str | None, request_limit: int, version: AgentVersion = V1,
     history: list[dict] | None = None, follow_up: bool = False, retries: int = 1,
-    activity: ActivityCallback | None = None, audit_reply: bool = False,
+    activity: ActivityCallback | None = None, audit_reply: bool = False, chat: str | None = None,
 ) -> dict:  # fmt: skip
     from pydantic_ai import Agent, capture_run_messages
     from pydantic_ai.capabilities import Hooks
@@ -599,7 +624,10 @@ def run_pydantic(
     from pydantic_ai.usage import UsageLimits
 
     llm, settings = (model, ModelSettings()) if isinstance(model, Model) else pydantic_model(model, effort)
-    output = answer_type(version, follow_up, audit_reply)
+    output = answer_type(version, follow_up, audit_reply, chat is not None)
+    if chat is not None:
+        # A small model often answers a chat message in plain text; take that as the reply instead of retrying.
+        output = [output, str]
     capabilities = []
     if activity is not None:
         hooks = Hooks()
@@ -621,7 +649,7 @@ def run_pydantic(
         deps_type=Binder,
         output_type=output,
         retries=retries,
-        instructions=version.instructions(),
+        instructions=system_prompt(version, chat),
         toolsets=[FunctionToolset(tools_for(version))],
         capabilities=capabilities,
     )
@@ -645,11 +673,13 @@ def run_pydantic(
     ]
     usage = result.usage if result else None
     model_calls = pydantic_calls(messages, version.tools)
+    answer = result.output if result else None
+    text = isinstance(answer, str)
     return {
         "error": error,
-        "issues": [] if follow_up or not result else result.output.issues,
-        "reply": getattr(result.output, "reply", None) if result else None,
-        "raw_output": result.output.model_dump(mode="json") if result else None,
+        "issues": answer.issues if answer is not None and not text and (chat or not follow_up) else [],
+        "reply": answer if text else getattr(answer, "reply", None),
+        "raw_output": {"reply": answer} if text else answer.model_dump(mode="json") if answer is not None else None,
         "tool_calls": calls,
         "model_calls": model_calls,
         "num_turns": usage.requests if usage else None,
@@ -734,7 +764,7 @@ def run_streaming(
 def run_claude(
     binder: Binder, model: str, prompt: str, *, max_usd: float, timeout: int, version: AgentVersion = V1,
     resume: str | None = None, follow_up: bool = False, persist: bool = False, effort: str | None = None,
-    activity: ActivityCallback | None = None, audit_reply: bool = False,
+    activity: ActivityCallback | None = None, audit_reply: bool = False, chat: str | None = None,
 ) -> dict:  # fmt: skip
     """persist keeps the CLI's own session so a later turn can resume it. A follow-up turn resumes `resume`."""
     from oracle.isolation import clean_env
@@ -764,12 +794,13 @@ def run_claude(
             "--setting-sources", "", *([] if persist or resume else ["--no-session-persistence"]),
             "--disable-slash-commands",
             *(["--resume", resume] if resume else []),
-            "--system-prompt", version.instructions(),
+            "--system-prompt", system_prompt(version, chat),
             "--model", model,
             *(["--effort", effort] if effort else []),
             "--output-format", "stream-json", "--verbose",
             *(["--include-partial-messages"] if activity is not None else []),
-            "--json-schema", json.dumps(answer_type(version, follow_up, audit_reply).model_json_schema()),
+            "--json-schema",
+            json.dumps(answer_type(version, follow_up, audit_reply, chat is not None).model_json_schema()),
             "--max-budget-usd", str(max_usd),
             "--tools", "",
             "--allowedTools", *(f"mcp__oracle__{name}" for name in version.tools),
@@ -792,9 +823,9 @@ def run_claude(
         error = f"MCP server not connected: {', '.join(down)}"
     else:
         error = None if structured else (payload.get("result") or stderr[-500:])
-    if version.report and structured and not follow_up:
+    if version.report and structured and (chat or not follow_up):
         try:
-            answer_type(version).model_validate(structured)
+            answer_type(version, chat=chat is not None).model_validate(structured)
         except ValueError as invalid:
             error, structured = f"invalid structured output: {invalid}"[:500], {}
     return {
@@ -818,7 +849,7 @@ def run_session(
     max_usd: float | None = None, timeout: int | None = None, world_model: bool = False,
     version: AgentVersion | None = None,
     follow_up: str | None = None, resume: dict | None = None, persist: bool = False, retries: int = 1,
-    activity: ActivityCallback | None = None, audit_reply: bool = False,
+    activity: ActivityCallback | None = None, audit_reply: bool = False, chat: str | None = None,
 ) -> dict:  # fmt: skip
     """One agent session over a binder, in the shape calibrate saves for every auditor.
 
@@ -826,11 +857,13 @@ def run_session(
     one: live chat keeps one workspace per conversation because the Claude CLI resumes sessions by working directory.
     A follow-up turn sends `follow_up` instead of the audit task and continues from `resume`, the claude_session_id or
     messages that the previous turn's session returned. The version's limits cap request_limit, max_usd and timeout.
+    `chat` is live chat's preamble to the version's instructions: every turn replies, and returns findings only when it
+    ran the checks.
     """
     arguments = dict(
         effort=effort, request_limit=request_limit, max_usd=max_usd, timeout=timeout, world_model=world_model,
         version=version, follow_up=follow_up, resume=resume, persist=persist, retries=retries, activity=activity,
-        audit_reply=audit_reply,
+        audit_reply=audit_reply, chat=chat,
     )  # fmt: skip
     if outside(binder.root, REPO):
         return _session(binder, model, task, **arguments)
@@ -845,7 +878,7 @@ def run_session(
 
 def _session(
     binder: Binder, model, task: str, *, effort, request_limit, max_usd, timeout, world_model, version, follow_up,
-    resume, persist, retries, activity: ActivityCallback | None, audit_reply: bool,
+    resume, persist, retries, activity: ActivityCallback | None, audit_reply: bool, chat: str | None,
 ) -> dict:  # fmt: skip
     version = version or AGENTS["v2" if world_model else "v1"]
     request_limit = ceiling(request_limit, version.request_limit, REQUEST_LIMIT)
@@ -865,28 +898,32 @@ def _session(
         outcome = run_claude(
             binder, model.removeprefix("claude:"), prompt, max_usd=max_usd, timeout=timeout, version=version,
             resume=resume.get("claude_session_id"), follow_up=follow_up is not None, persist=persist, effort=effort,
-            activity=activity, audit_reply=audit_reply,
+            activity=activity, audit_reply=audit_reply, chat=chat,
         )  # fmt: skip
     else:
         outcome = run_pydantic(
             binder, model, prompt, effort=effort, request_limit=request_limit, version=version,
             history=resume.get("messages"), follow_up=follow_up is not None, retries=retries, activity=activity,
-            audit_reply=audit_reply,
+            audit_reply=audit_reply, chat=chat,
         )  # fmt: skip
     state = outcome.pop("state")
     issues = outcome.pop("issues")
     extra: dict = {}
-    if version.report and follow_up is None and (outcome["error"] and not issues):
+    if chat is not None and not any(call["tool"] == "run_checks" for call in outcome["tool_calls"]):
+        return finish(binder, model, version, prompt, started, outcome, state, [], extra, follow_up, chat=chat)
+    audit = follow_up is None or chat is not None
+    if version.report and audit and (outcome["error"] and not issues):
         state = fallback_state(binder, state)
         checks = state.get("findings", [])
         findings, extra["report"] = checks_report(binder.root, checks, version.max_issues, outcome["error"])
         return finish(
-            binder, model, version, prompt, started, outcome, state, findings, extra, follow_up, audit_reply=audit_reply
-        )
+            binder, model, version, prompt, started, outcome, state, findings, extra, follow_up,
+            audit_reply=audit_reply, chat=chat,
+        )  # fmt: skip
     findings = settle(issues, version.max_issues)
     if version.cite:
         findings, extra["dropped"] = present(binder.root, findings, state.get("findings", []))
-    if version.reinstate and follow_up is None:
+    if version.reinstate and audit:
         rejections = (
             (outcome["raw_output"] or {}).get("rejected_checks", []) if isinstance(outcome["raw_output"], dict) else []
         )
@@ -909,7 +946,7 @@ def _session(
                 "agent_incomplete": False,
             }
     verifier_cost = 0.0
-    if "pass" in version.verify and isinstance(model, str) and follow_up is None:
+    if "pass" in version.verify and isinstance(model, str) and audit:
         if activity is not None:
             activity("model", "Verifying draft findings")
         step = dict(version.models).get("verifier", "arm")
@@ -920,8 +957,9 @@ def _session(
         verifier_cost = round(verifier.cost_usd, 4)
         extra["verification"]["cost_usd"] = verifier_cost
     return finish(
-        binder, model, version, prompt, started, outcome, state, findings, extra, follow_up, verifier_cost, audit_reply
-    )
+        binder, model, version, prompt, started, outcome, state, findings, extra, follow_up, verifier_cost, audit_reply,
+        chat,
+    )  # fmt: skip
 
 
 def fallback_state(binder: Binder, state: dict) -> dict:
@@ -938,6 +976,7 @@ def fallback_state(binder: Binder, state: dict) -> dict:
 def finish(
     binder: Binder, model, version: AgentVersion, prompt: str, started: float, outcome: dict, state: dict,
     findings: list[dict], extra: dict, follow_up: str | None, verifier_cost: float = 0.0, audit_reply: bool = False,
+    chat: str | None = None,
 ) -> dict:  # fmt: skip
     tool_results = externalize_results(outcome["tool_calls"])
     extraction = {
@@ -962,9 +1001,9 @@ def finish(
         "corrections": state.get("corrections", []),
         "checks_at_end": state.get("findings", []),
         "extraction": extraction,
-        "system_prompt": version.instructions(),
+        "system_prompt": system_prompt(version, chat),
         "tool_definitions": tool_definitions(version),
-        "answer_schema": answer_type(version, follow_up is not None, audit_reply).model_json_schema(),
+        "answer_schema": answer_type(version, follow_up is not None, audit_reply, chat is not None).model_json_schema(),
         **({"tool_results_full": tool_results} if tool_results else {}),
         **extra,
         **outcome,

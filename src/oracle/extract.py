@@ -16,7 +16,7 @@ from oracle.binder import normalize_document
 from oracle.core_fields import core_fields, core_gaps
 from oracle.documents import FACT_MODELS, DocType, Document
 from oracle.generic_record import GenericRecord
-from oracle.llm import LLM
+from oracle.llm import LLM, GenerationLimitExceeded
 from oracle.notes import Note, take_notes, with_notes
 
 DESCRIPTIONS = {
@@ -520,7 +520,7 @@ def read_one(
 ) -> Read:
     try:
         doc_type = classify(llm, rel_path, text, variant, base)
-    except (ValidationError, json.JSONDecodeError) as error:
+    except (ValidationError, json.JSONDecodeError, GenerationLimitExceeded) as error:
         return Read(None, f"Classification failed: {error}".splitlines()[0])
     generic = variant.generic and doc_type == DocType.OTHER
     described = generic_record.DESCRIPTION if generic else variant.described(doc_type)
@@ -537,7 +537,7 @@ def read_one(
             record = GenericRecord.model_validate(answer).normalized()
             return Read(Document(path=rel_path, facts=record.facts()), record=record, notes=notes)
         document = Document(path=rel_path, facts=FACT_MODELS[doc_type].model_validate({**answer, "doc_type": doc_type}))
-    except (ValidationError, json.JSONDecodeError) as error:
+    except (ValidationError, json.JSONDecodeError, GenerationLimitExceeded) as error:
         return Read(None, f"{doc_type} extraction failed: {error}".splitlines()[0])
     document = normalize_document(document) if variant.normalize else document
     return Read(document, gaps=core_gaps(document) if variant.core else [], notes=notes)

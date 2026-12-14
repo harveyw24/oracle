@@ -49,7 +49,8 @@ class Ollama:
     model: str
     url: str = "http://localhost:11434"
     num_ctx: int = 16384
-    num_predict: int | None = None
+    # Without a cap a looping structured answer keeps generating past the context window and holds Ollama's only slot.
+    num_predict: int | None = 8192
     temperature: float = 0
 
     @property

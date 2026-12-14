@@ -1,8 +1,10 @@
 """Live chat over a binder: the audit harness with follow-up turns, every turn saved like an evaluation run.
 
-A conversation is one run folder `live-<time>-<binder>` under the runs root. Turn 1 is the audit, saved as
-`<binder>.session.json`; turn n is saved as `<binder>.t<n>.session.json`. Follow-ups continue the audit session:
-the Claude CLI resumes its saved session, and PydanticAI models (Ollama and Codex) take the prior messages.
+A conversation is one run folder `live-<time>-<binder>` under the runs root. Turn 1 is saved as
+`<binder>.session.json`; turn n is saved as `<binder>.t<n>.session.json`. Every turn runs the agent version with
+CHAT_PREAMBLE before its instructions, so the agent answers, looks something up or runs the audit as the message needs.
+Follow-ups continue the session: the Claude CLI resumes its saved session, and PydanticAI models (Ollama and Codex)
+take the prior messages.
 Only the binder's PDFs, the dates and the profile reach the model. The answer key is never read.
 """
 
@@ -23,7 +25,7 @@ from oracle.agents import AGENTS, PRODUCTION
 from oracle.calibrate import EXTRACTION_CACHE, TASK, write_json
 from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
-from oracle.harness import Binder, run_session
+from oracle.harness import TIMEOUT_SECONDS, Binder, run_session
 from oracle.isolation import copy_pdfs
 from oracle.session_log import SIDECAR_SUFFIX, ActivityCallback, ActivityKind
 from oracle.synth.dataset import binder_dirs, load_truth
@@ -65,10 +67,21 @@ CITATION_PROMPT = (
     "Cite supporting PDFs with Markdown links to exact binder-relative file paths, for example "
     "[approval letter](IRB/approval.pdf#page=2). Include #page=N when you know the page and encode spaces as %20."
 )
-FOLLOW_UP_PROMPT = (
-    "Follow-up question from the coordinator about the same binder and audit. Answer in the reply field. "
-    "Use the tools if you need to check the binder, and name the relevant check ids. "
-    f"Do not produce a new issue list unless asked. {CITATION_PROMPT}\n\n"
+CHAT_PREAMBLE = f"""<chat>
+You are chatting with the site's regulatory coordinator about one binder. These chat rules come before the
+instructions that follow. Read each message and do only what it needs:
+- A greeting, thanks or general question: answer in the reply field without calling tools.
+- A question about something in the binder, such as a person, a date, a document or a log entry: find it with
+  list_documents, search_documents and read_document, and answer from what the pages say. Do not call run_checks,
+  get_facts, inspect_entity or review_issues for it: they read the whole binder and can take minutes.
+- A question about readiness, problems or what to fix, or a request for an audit: do the audit that the instructions
+  describe, starting with run_checks, and fill in the issues. The task is: {TASK}
+Leave the issues empty unless you ran the audit for this message. Keep the reply short and plain, and explain any
+check you mention in words. {CITATION_PROMPT}
+</chat>"""
+CHAT_MESSAGE = (
+    "The coordinator says: {message}\n\nAnswer only this message, as the chat rules say: reply directly, look it up "
+    "in the pages, or run the audit if it asks about readiness, problems or what to fix."
 )
 
 
@@ -95,6 +108,7 @@ class ChatJob:
     started: float = field(default_factory=time.monotonic)
     activity: deque[ActivityRow] = field(default_factory=lambda: deque(maxlen=40))
     outcome: dict = field(default_factory=dict)
+    abandoned: bool = False
 
     def report(self, kind: ActivityKind, label: str) -> None:
         self.activity.append(
@@ -115,6 +129,7 @@ class ChatJob:
             "message": self.message,
             "estimate": self.estimate,
             "activity": list(self.activity),
+            "elapsed_seconds": round(time.monotonic() - self.started, 2),
             **self.outcome,
         }
 
@@ -181,6 +196,7 @@ class LiveChat:
         cache: Path = EXTRACTION_CACHE,
         cap_usd: float = 0.25,
         runner: Callable[..., dict] = run_session,
+        timeout: float | None = None,
     ) -> None:
         self.data_root, self.runs_root, self.cache, self.cap_usd, self.runner = (
             data_root,
@@ -189,6 +205,7 @@ class LiveChat:
             cap_usd,
             runner,
         )
+        self.timeout = timeout
         self.jobs: dict[str, ChatJob] = {}
         self.active_jobs: dict[str, ChatJob] = {}
         self.lock = threading.Lock()
@@ -324,6 +341,10 @@ class LiveChat:
                 job.estimate = estimate
                 started = job.snapshot()
             threading.Thread(target=self.work, args=(job, state, estimate), daemon=True).start()
+            limit = self.timeout or AGENTS[state["agent_version"]].timeout_seconds or TIMEOUT_SECONDS
+            watchdog = threading.Timer(limit, self.abandon, args=(job, limit))
+            watchdog.daemon = True
+            watchdog.start()
         except Exception:
             with self.lock:
                 del self.active_jobs[job.conversation], self.jobs[job.id]
@@ -359,6 +380,20 @@ class LiveChat:
         write_json(run / "conversation.json", state)
         return name
 
+    def abandon(self, job: ChatJob, limit: float) -> None:
+        """Fail a turn still running at its limit. The worker thread cannot be stopped, so its result is dropped."""
+        with self.lock:
+            if job.outcome:
+                return
+            job.abandoned = True
+            minutes = f"{limit / 60:g} minutes" if limit >= 60 else f"{limit:g} seconds"
+            job.outcome = {
+                "status": "error",
+                "error": f"No answer after {minutes}, the agent's time limit. The model may be busy or stuck. "
+                "Try again, or choose another model.",
+            }
+            del self.active_jobs[job.conversation]
+
     def work(self, job: ChatJob, state: dict, estimate: dict) -> None:
         def report(kind: ActivityKind, label: str) -> None:
             with self.lock:
@@ -367,6 +402,8 @@ class LiveChat:
         try:
             record, corrections = self.run_turn(job, state, estimate, report)
             with self.lock:
+                if job.abandoned:
+                    return
                 record["activity"] = list(job.activity)
                 if not record["error"] or record["findings"] or record["reply"]:
                     write_json(
@@ -385,6 +422,8 @@ class LiveChat:
                 del self.active_jobs[job.conversation]
         except Exception as failure:
             with self.lock:
+                if job.abandoned:
+                    return
                 job.outcome = {"status": "error", "error": f"{type(failure).__name__}: {failure}"}
                 del self.active_jobs[job.conversation]
 
@@ -414,26 +453,22 @@ class LiveChat:
             cache=self.cache,
             corrections=list(state["corrections"]),
         )
-        audit_reply = turn == 1 and message is not None
-        task = TASK
-        if audit_reply:
-            task += (
-                "\n\nComplete the activation audit and answer the coordinator's question concisely in the reply field. "
-                f"{CITATION_PROMPT}\n\nThe coordinator asks: {message}"
-            )
+        said = CHAT_MESSAGE.format(message=message) if message else None
         session = self.runner(
             binder,
             state["model"],
-            task,
+            said or TASK,
             version=AGENTS.get(state["agent_version"], AGENTS[PRODUCTION]),
             max_usd=self.cap_usd,
-            follow_up=FOLLOW_UP_PROMPT + message if turn > 1 and message else None,
+            follow_up=said if turn > 1 else None,
             resume=resume,
             persist=True,
             retries=3,
             activity=activity,
-            audit_reply=audit_reply,
+            chat=CHAT_PREAMBLE if said else None,
         )
+        if job.abandoned:
+            raise ChatError(504, "The turn ran past its time limit")
         activity("status", "Saving the turn")
         metered = state["model"].startswith("claude:") or not hosted
         actual = session["cost_usd"] if metered else None

@@ -2,12 +2,13 @@ const CHAT_PROMPTS = {
   audit: [
     "What must we fix before activation?",
     "Which documents expire soon?",
-    "Who needs protocol training?",
+    "Who is the principal investigator?",
+    "Which protocol version did the IRB approve?",
   ],
   followUp: [
-    "What did you check before activation?",
-    "Show me the supporting documents.",
     "What should we do first?",
+    "Show me the supporting documents.",
+    "Who is on the delegation log?",
   ],
 };
 
@@ -20,7 +21,9 @@ async function chatRequest(path, dataset, body) {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
-  } : { cache: "no-store" });
+  } : { cache: "no-store" }).catch(() => {
+    throw new Error("The Oracle server could not be reached. It may be restarting. Try again in a moment.");
+  });
   const data = await response.json().catch(() => null);
   if (response.ok && data) return data;
   const message = typeof data?.detail === "string" ? data.detail : `Chat request failed (${response.status}).`;
@@ -182,6 +185,11 @@ function chatAvatar() {
 
 function chatMessage(text) {
   return h("article", { class: "chat-user", "aria-label": "Your message" }, h("div", { class: "bubble user" }, text));
+}
+
+function duration(value) {
+  const whole = Math.floor(value);
+  return whole < 60 ? `${whole}s` : `${Math.floor(whole / 60)}m ${String(whole % 60).padStart(2, "0")}s`;
 }
 
 function chatActivity() {
@@ -385,8 +393,8 @@ async function chatPage() {
   const followUp = chatPrompts(CHAT_PROMPTS.followUp, "Suggested follow-up questions");
   const empty = h("div", { class: "chat-empty" }, chatAvatar(),
     h("h2", {}, "Ask about a binder"),
-    h("p", {}, "Choose a binder and ask about activation, expiring documents, or missing records."),
-    chatPrompts(CHAT_PROMPTS.audit, "Suggested audit questions"));
+    h("p", {}, "Choose a binder and ask about activation readiness or anything in its documents."),
+    chatPrompts(CHAT_PROMPTS.audit, "Suggested questions"));
   const historyList = h("div", { class: "chat-history" });
   const pendingList = h("div", { class: "chat-pending" });
   const thread = h("div", { class: "chat-thread", "aria-label": "Conversation", tabindex: 0 },
@@ -543,8 +551,9 @@ async function chatPage() {
 
   function paintActivity(pending) {
     const activity = pending.activity ?? [];
+    const step = activity.at(-1)?.label ?? (pending.turn === 1 ? "Auditing the binder…" : "Answering your follow-up…");
     const status = pending.paused ? "Activity updates paused." : !pending.id ? "Starting the request…" :
-      activity.at(-1)?.label ?? (pending.turn === 1 ? "Auditing the binder…" : "Answering your follow-up…");
+      pending.elapsed != null ? `${step} · ${duration(pending.elapsed)}` : step;
     if (stateLine.textContent !== status) {
       stateLine.textContent = status;
       stateLine.classList.toggle("paused", Boolean(pending.paused));
@@ -612,6 +621,7 @@ async function chatPage() {
   async function recordJob(job, pending) {
     pending.turn = job.turn ?? pending.turn;
     pending.activity = job.activity ?? pending.activity;
+    pending.elapsed = job.elapsed_seconds ?? pending.elapsed;
     if (job.status === "running") return;
     if (job.status === "error") {
       failTurn(job.error || "Oracle could not complete this turn.");

@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from pydantic_ai.messages import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPart
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from oracle.agents import V1
@@ -140,3 +140,47 @@ def test_codex_and_ollama_chat_models_are_built_without_calling_them():
     assert codex.model_name == "gpt-5.6-terra" and settings["thinking"] == "medium"
     local, _ = pydantic_model("ollama:qwen3:8b", None)
     assert local.model_name == "qwen3:8b"
+
+
+def test_chat_findings_come_only_from_a_turn_that_ran_the_checks():
+    from oracle.agents import AGENTS
+
+    truth = load_truth(D11)
+
+    def binder() -> Binder:
+        return Binder(
+            root=D11 / "binder",
+            context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
+            profile=ProfileId.US_IND,
+            extraction_model="unused",
+            cache=Path("unused"),
+            documents=[Document.model_validate(d.model_dump()) for d in truth.documents],
+        )
+
+    def greet(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        issue = {"title": "Guessed issue", "severity": "blocker", "documents": [], "tier": "P0"}
+        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, {"reply": "Hello.", "issues": [issue]})])
+
+    def audit(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        response = scripted(messages, info)
+        (call,) = response.parts
+        if call.tool_name != "run_checks":
+            call.args = {"reply": "Fix the delegation first.", "issues": []}
+        return response
+
+    version = AGENTS["v5.6"]
+    hello = run_session(binder(), FunctionModel(greet), "The coordinator says: Hi", version=version, chat="<chat/>")
+    assert hello["error"] is None and hello["reply"] == "Hello." and hello["findings"] == []
+    assert hello["system_prompt"] == f"<chat/>\n\n{version.instructions()}"
+    assert set(hello["answer_schema"]["required"]) == {"reply"}
+    plain = FunctionModel(lambda messages, info: ModelResponse(parts=[TextPart("Hi there.")]))
+    texted = run_session(binder(), plain, "The coordinator says: Hi", version=version, chat="<chat/>")
+    assert texted["error"] is None and texted["reply"] == "Hi there." and texted["findings"] == []
+    fixes = run_session(
+        binder(), FunctionModel(audit), "The coordinator says: What to fix?", version=version, chat="<chat/>"
+    )
+    assert fixes["reply"] == "Fix the delegation first."
+    assert "delegation.authorized_after_start" in {f["check"] for f in fixes["findings"]}
+    assert run_session(binder(), FunctionModel(scripted), TASK, version=version)["system_prompt"] == (
+        version.instructions()
+    )
