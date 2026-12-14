@@ -153,6 +153,13 @@ try {
   await click(".chat-send");
   await waitFor("document.querySelector('main')?.textContent.includes('Synthetic audit failure')", "Failed turn error missing");
   assert.equal(await evaluate("document.querySelector('.chat-box textarea').value"), "simulate failure");
+  await evaluate("window.realFetch = window.fetch; window.fetch = (url, init) => init?.method === 'POST' ? Promise.reject(new TypeError('Failed to fetch')) : window.realFetch(url, init)");
+  await type(".chat-box textarea", "Is the server up?");
+  await click(".chat-send");
+  await waitFor("document.querySelector('.chat-error-box:not([hidden])')?.textContent.includes('server could not be reached')", "Unreachable server error is not plain");
+  assert.equal(await evaluate("document.querySelector('main').textContent.includes('Failed to fetch')"), false, "Raw fetch error shown");
+  assert.equal(await evaluate("document.querySelector('.chat-box textarea').value"), "Is the server up?", "Unreachable server lost the draft");
+  await evaluate("window.fetch = window.realFetch");
   await type(".chat-box textarea", "Why does this matter?");
   await click(".chat-send");
   await waitFor("document.querySelectorAll('.chat-markdown h3').length === 2", "Follow-up answer missing");

@@ -20,7 +20,9 @@ async function chatRequest(path, dataset, body) {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
-  } : { cache: "no-store" });
+  } : { cache: "no-store" }).catch(() => {
+    throw new Error("The Oracle server could not be reached. It may be restarting. Try again in a moment.");
+  });
   const data = await response.json().catch(() => null);
   if (response.ok && data) return data;
   const message = typeof data?.detail === "string" ? data.detail : `Chat request failed (${response.status}).`;
