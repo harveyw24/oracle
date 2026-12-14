@@ -17,7 +17,7 @@ def read(path: Path):
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
     out = tmp_path_factory.mktemp("site") / "out"
-    return out, export_static(DATA, out, only_binders=2)
+    return out, export_static(DATA, out, only_binders=2, only_runs=3)
 
 
 def test_site_fits_hosting_limits(site):

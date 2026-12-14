@@ -56,7 +56,9 @@ class Collector:
         return data
 
 
-def collect(data_root: Path, runs_root: Path | None = None, only_binders: int | None = None) -> tuple[Collector, dict]:
+def collect(
+    data_root: Path, runs_root: Path | None = None, only_binders: int | None = None, only_runs: int | None = None
+) -> tuple[Collector, dict]:
     got = Collector(data_root, runs_root)
     versions = list(datasets(data_root))
     latest = versions[-1]
@@ -84,7 +86,7 @@ def collect(data_root: Path, runs_root: Path | None = None, only_binders: int | 
             bench = got.get("core", dataset, "/api/evals", {"split": split})
             for version in (bench or {}).get("versions", []):
                 shared("core", dataset, route("agents", version["name"]))
-        for run in got.get("core", dataset, "/api/runs") or []:
+        for run in (got.get("core", dataset, "/api/runs") or [])[:only_runs]:
             group = f"run:{run['id']}"
             got.get(group, dataset, route("runs", run["id"], "split"))
             for model in run["models"]:
@@ -94,7 +96,7 @@ def collect(data_root: Path, runs_root: Path | None = None, only_binders: int | 
                     if case.get("has_graph"):
                         got.get(group, dataset, f"{base}/graph")
                         got.get(group, dataset, f"{base}/concepts")
-        for run in got.get("core", dataset, "/api/agent/runs") or []:
+        for run in (got.get("core", dataset, "/api/agent/runs") or [])[:only_runs]:
             for arm in run["arms"]:
                 for case in arm["cases"]:
                     path = route(
@@ -201,10 +203,16 @@ def pack(items: Iterable[tuple[str, str, str, bytes]], out: Path) -> dict:
     return {"bundles": names, "index": compact}
 
 
-def export_static(data_root: Path, out: Path, runs_root: Path | None = None, only_binders: int | None = None) -> dict:
+def export_static(
+    data_root: Path,
+    out: Path,
+    runs_root: Path | None = None,
+    only_binders: int | None = None,
+    only_runs: int | None = None,
+) -> dict:
     if out.exists():
         shutil.rmtree(out)
-    got, meta = collect(data_root, runs_root, only_binders)
+    got, meta = collect(data_root, runs_root, only_binders, only_runs)
     out.mkdir(parents=True)
     manifest = {**meta, **pack(split_by_dataset(got.items, meta["datasets"]), out)}
     write_gz(out / "data" / "manifest.json.gz", dump(manifest))
