@@ -196,11 +196,7 @@ function tradeoffChart(xKey, arms, extra = []) {
   const steps = edge.flatMap((p, i) => (i ? [[x(p.x), y(edge[i - 1].y)], [x(p.x), y(p.y)]] : [[x(p.x), y(p.y)]]));
   const xTicks = [];
   for (let k = Math.floor(lo); k <= Math.ceil(hi); k++) for (const m of [1, 2, 5]) if (Math.log10(m * 10 ** k) >= lo && Math.log10(m * 10 ** k) <= hi) xTicks.push(m * 10 ** k);
-  const median = (list) => list.slice().sort((a, b) => a - b)[Math.floor(list.length / 2)];
-  const attractive = rows.length >= 4;
-  const quadrant = attractive ? { x: x(median(points.map((p) => p.x))), y: y(median(points.map((p) => p.y))) } : null;
   const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, class: "ev-chart", role: "img", "aria-label": title },
-    quadrant ? svg("rect", { x: left, y: top, width: quadrant.x - left, height: quadrant.y - top, class: "ev-quadrant" }) : null,
     [0, 0.25, 0.5, 0.75, 1].map((v) => svg("g", {},
       svg("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), class: v ? "ev-grid-line" : "ev-axis" }),
       svg("text", { x: left - 6, y: y(v) + 3.5, class: "ev-axis-label", "text-anchor": "end" }, pct(v)))),
@@ -215,19 +211,19 @@ function tradeoffChart(xKey, arms, extra = []) {
         svg("circle", { cx: p.cx, cy: p.cy, r: 5.5 }),
         svg("text", { x: p.lx, y: p.ly, class: "ev-point-label", "text-anchor": p.anchor }, p.text))));
   return h("section", { class: "card card-pad ev-metric" },
-    h("div", { class: "ev-metric-head" }, h("h3", { title: xKey === "tokens_per_binder" ? "Input plus output tokens per binder; cache reads are in each tooltip. Oracle counts the agent session only, not extraction." : null }, title)),
-    h("p", { class: "muted small ev-subtitle" }, "Mean per binder, log scale. Top left is best."),
-    tradeoffLegend(rows, attractive),
+    h("div", { class: "ev-metric-head" }, h("h3", { title: xKey === "tokens_per_binder" ? "Input plus output tokens per binder; cache reads are in each tooltip. Oracle counts the agent session only, not extraction." : null }, title),
+      h("span", { class: "muted small" }, "top left is best")),
+    h("p", { class: "muted small ev-subtitle" }, "Mean per binder, log scale."),
+    tradeoffLegend(rows),
     chart,
     missing.length ? h("p", { class: "muted small ev-unrecorded" }, `Not recorded: ${missing.map(pointLabel).join(", ")}.`) : null);
 }
 
-function tradeoffLegend(rows, attractive) {
+function tradeoffLegend(rows) {
   const harnesses = [...new Map(rows.map((arm) => [arm.harness, arm])).values()];
   return h("div", { class: "ev-key" },
     harnesses.map((arm) => h("span", { class: harnessClass(arm) }, h("i", { class: "ev-key-dot" }), arm.harness)),
-    h("span", {}, h("i", { class: "ev-key-line" }), "Pareto line"),
-    attractive ? h("span", {}, h("i", { class: "ev-key-zone" }), "Most attractive quadrant") : null);
+    h("span", {}, h("i", { class: "ev-key-line" }), "Pareto line"));
 }
 
 function delta(metric, value, parent) {
