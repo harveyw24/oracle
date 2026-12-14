@@ -22,8 +22,10 @@ const SPLIT_VALUES = ["holdout", "dev"];
 const harnessClass = (arm) => `h-${HARNESS_CLASS[arm.harness] ?? "other"}`;
 const modelOf = (arm) => arm.label.split(" · ").pop();
 const armSub = (arm) => (arm.version ? arm.label.split(" · ")[1] ?? "" : "");
-const tickName = (arm) => (arm.version ? arm.version : modelOf(arm));
-const pointLabel = (arm) => (arm.version && armSub(arm) === "Haiku 5.5" ? arm.version : arm.version ? `${arm.version} ${armSub(arm)}` : modelOf(arm));
+const oracleName = (version) => `Oracle ${version}`;
+const armName = (arm) => (arm.version ? oracleName(arm.version) : modelOf(arm));
+const pointLabel = (arm) => (arm.version && armSub(arm) !== "Haiku 5.5" ? `${armName(arm)} · ${armSub(arm)}` : armName(arm));
+const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null);
 
 const evalApi = {
   benchmark: (split) => fetchJson(`/api/evals?split=${split}`, true),
@@ -40,7 +42,7 @@ function svg(tag, attrs = {}, ...children) {
 
 function tooltip(arm, keys) {
   const lines = keys.filter((k) => arm.metrics[k] != null).map((k) => `${METRIC[k].label}: ${METRIC[k].format(arm.metrics[k])}`);
-  return `${arm.label}\n${lines.join("\n")}${arm.runs.length > 1 ? `\nmean of ${arm.runs.length} runs` : ""}`;
+  return `${pointLabel(arm)}${arm.version ? "" : ` (${arm.harness})`}\n${lines.join("\n")}${arm.runs.length > 1 ? `\nmean of ${arm.runs.length} runs` : ""}`;
 }
 
 function metricCard(metric, body) {
@@ -54,10 +56,7 @@ function metricCard(metric, body) {
 const HAIKU = "Haiku 5.5";
 
 function lineage(versions) {
-  const byName = new Map(versions.map((v) => [v.name, v]));
-  const chain = [];
-  for (let v = versions.find((x) => x.production); v; v = byName.get(v.parent)) chain.unshift(v.name);
-  return chain;
+  return versions.filter((v) => v.promoted).map((v) => v.name);
 }
 
 function emptyText(bench) {
@@ -105,7 +104,7 @@ function trendChart(metric, bench) {
     names.map((n, i) => {
       const arm = byVersion.get(n);
       return svg("g", { class: `ev-trend-point${promoted.has(n) ? "" : " variant"}` },
-        svg("title", {}, `${n}${promoted.has(n) ? "" : " (variant, not promoted)"}\n${metric.label}: ${metric.format(value(arm))}${arm.runs.length > 1 ? `\nmean of ${arm.runs.length} runs` : ""}`),
+        svg("title", {}, `${oracleName(n)}${promoted.has(n) ? "" : " (variant, not promoted)"}\n${metric.label}: ${metric.format(value(arm))}${arm.runs.length > 1 ? `\nmean of ${arm.runs.length} runs` : ""}`),
         svg("circle", { cx: x(i), cy: y(value(arm)), r: 4.5 }));
     }),
     last ? svg("text", { x: x(last[1]), y: y(value(byVersion.get(last[0]))) - 9, class: "ev-value" }, metric.format(value(byVersion.get(last[0])))) : null);
@@ -132,17 +131,27 @@ function frontier(points) {
   return best;
 }
 
-function placeLabels(points, edge) {
-  const boxes = points.map((p) => ({ x1: p.cx - 7, x2: p.cx + 7, y1: p.cy - 7, y2: p.cy + 7 }));
+function placeLabels(points, edge, lines) {
+  const boxes = [
+    ...points.map((p) => ({ x1: p.cx - 7, x2: p.cx + 7, y1: p.cy - 7, y2: p.cy + 7 })),
+    ...lines.map(([[ax, ay], [bx, by]]) => ({ x1: Math.min(ax, bx) - 2, x2: Math.max(ax, bx) + 2, y1: Math.min(ay, by) - 2, y2: Math.max(ay, by) + 2 })),
+  ];
   const hits = (b) => boxes.some((o) => b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
   return [...points].sort((a, b) => a.cy - b.cy).map((p) => {
-    const w = p.text.length * 7, start = p.cx + 9 + w <= edge;
-    const lx = start ? p.cx + 9 : p.cx - 9;
-    const box = (ly) => ({ x1: start ? lx : lx - w, x2: start ? lx + w : lx, y1: ly - 10, y2: ly + 3 });
-    let ly = p.cy + 4;
-    for (let step = 1; hits(box(ly)) && step < 12; step++) ly = p.cy + 4 + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 13;
-    boxes.push(box(ly));
-    return { ...p, lx, ly, anchor: start ? "start" : "end" };
+    const w = p.text.length * 6.6;
+    const sides = p.cx + 9 + w <= edge ? ["start", "end"] : ["end", "start"];
+    let best = null;
+    for (let step = 0; step < 12 && !best; step++) {
+      const ly = p.cy + 4 + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 13;
+      for (const anchor of sides) {
+        const lx = anchor === "start" ? p.cx + 9 : p.cx - 9;
+        const box = { x1: anchor === "start" ? lx : lx - w, x2: anchor === "start" ? lx + w : lx, y1: ly - 10, y2: ly + 3 };
+        if (!hits(box)) { best = { lx, ly, anchor, box }; break; }
+      }
+    }
+    best ??= { lx: p.cx + 9, ly: p.cy + 4, anchor: "start", box: { x1: p.cx + 9, x2: p.cx + 9 + w, y1: p.cy - 6, y2: p.cy + 7 } };
+    boxes.push(best.box);
+    return { ...p, lx: best.lx, ly: best.ly, anchor: best.anchor };
   });
 }
 
@@ -151,7 +160,7 @@ function tradeoffChart(xKey, arms) {
   const rows = arms.filter((arm) => arm.metrics.score != null && arm.metrics[xKey] != null);
   if (!rows.length) return null;
   const title = `Score against ${xm.label.toLowerCase()}`;
-  const width = 520, height = 260, left = 40, right = 16, top = 12, bottom = 34;
+  const width = 660, height = 300, left = 40, right = 16, top = 12, bottom = 34;
   const values = rows.map((arm) => Math.max(arm.metrics[xKey], 1e-3));
   const lo = Math.log10(Math.min(...values) / 1.6), hi = Math.log10(Math.max(...values) * 1.6);
   const x = (v) => left + ((Math.log10(Math.max(v, 1e-3)) - lo) / (hi - lo)) * (width - left - right);
@@ -169,7 +178,7 @@ function tradeoffChart(xKey, arms) {
     xTicks.map((v) => svg("text", { x: x(v), y: height - bottom + 16, class: "ev-axis-label", "text-anchor": "middle" }, xm.format(v))),
     svg("text", { x: width - right, y: height - 4, class: "ev-axis-label", "text-anchor": "end" }, `${xm.label} per binder (log scale)`),
     steps.length > 1 ? svg("path", { d: `M${steps.map((p) => p.join(",")).join("L")}`, class: "ev-frontier" }) : null,
-    placeLabels(points.map((p) => ({ ...p, cx: x(p.x), cy: y(p.y), text: pointLabel(p.arm) })), width - right).map((p) =>
+    placeLabels(points.map((p) => ({ ...p, cx: x(p.x), cy: y(p.y), text: pointLabel(p.arm) })), width - right, steps.slice(1).map((q, i) => [steps[i], q])).map((p) =>
       svg("g", { class: `ev-point ${harnessClass(p.arm)}` },
         svg("title", {}, tooltip(p.arm, ["score", xKey, "precision"])),
         Math.abs(p.ly - p.cy) > 2 ? svg("line", { x1: p.cx, y1: p.cy, x2: p.lx + (p.anchor === "start" ? -3 : 3), y2: p.ly - 4, class: "ev-leader" }) : null,
@@ -177,8 +186,16 @@ function tradeoffChart(xKey, arms) {
         svg("text", { x: p.lx, y: p.ly, class: "ev-point-label", "text-anchor": p.anchor }, p.text))));
   return h("section", { class: "card card-pad ev-metric" },
     h("div", { class: "ev-metric-head" }, h("h3", {}, title), h("span", { class: "muted small" }, "up and to the left is better")),
-    h("p", { class: "muted small ev-note" }, `Each point is one agent or baseline. The dashed line joins the arms no other arm beats on both score and ${xm.label.toLowerCase()}.`),
-    chart);
+    h("p", { class: "muted small ev-note" }, `Each point is one agent or baseline. Cost and latency use a log scale.`),
+    chart, tradeoffLegend(rows, xm));
+}
+
+function tradeoffLegend(rows, xm) {
+  const key = (...marks) => svg("svg", { width: 22, height: 10, viewBox: "0 0 22 10", "aria-hidden": "true" }, ...marks);
+  const harnesses = [...new Map(rows.map((arm) => [arm.harness, arm])).values()];
+  return h("div", { class: "ev-legend small muted" },
+    harnesses.map((arm) => h("span", {}, key(svg("g", { class: `ev-point ${harnessClass(arm)}` }, svg("circle", { cx: 11, cy: 5, r: 4.5 }))), arm.harness === "Oracle" ? "Oracle agent" : arm.harness)),
+    h("span", {}, key(svg("path", { d: "M1,8 H11 V2 H21", class: "ev-frontier" })), `Pareto frontier: no other arm has both a higher score and a lower ${xm.label.toLowerCase()}`));
 }
 
 function delta(metric, value, parent) {
@@ -198,21 +215,21 @@ function versionNode(v, parent, role) {
   return h("button", { type: "button", class: `card ev-node${role === "promoted" ? "" : " variant"}`, onclick: () => openVersion(v.name), title: v.changes.join("\n\n") },
     h("div", { class: "ev-node-top" }, h("span", { class: "ev-version-name mono" }, v.name), badge, h("span", { class: "ev-node-open small" }, "Details")),
     h("div", { class: "ev-node-title" }, v.title || v.name),
-    h("div", { class: "ev-node-metrics" }, v.metrics
-      ? ["score", "precision", "usd_per_binder"].map((key) => {
+    v.metrics
+      ? h("div", { class: "ev-node-metrics" }, ["score", "precision", "usd_per_binder"].map((key) => {
         const m = METRIC[key];
         return h("div", {}, h("span", { class: "stat-label" }, m.label),
           h("span", { class: "ev-version-value" }, v.metrics[key] == null ? "n/a" : m.format(v.metrics[key]), delta(m, v.metrics[key], parent?.metrics?.[key])));
-      })
-      : h("span", { class: "muted small ev-unrun" }, "Not run on this dataset yet.")));
+      }))
+      : h("span", { class: "muted small ev-unrun" }, "Not run on this dataset"));
 }
 
 function versionLanes(versions) {
   const byName = new Map(versions.map((v) => [v.name, v]));
   const chain = lineage(versions);
   const promoted = new Set(chain);
-  const anchor = (v) => { while (v && !promoted.has(v.name)) v = byName.get(v.parent); return v?.name; };
-  const beatenBy = (v) => chain[chain.indexOf(anchor(v)) + 1];
+  const order = versions.map((v) => v.name);
+  const beatenBy = (v) => chain.find((n) => order.indexOf(n) > order.indexOf(v.name));
   const columns = chain.map((n) => ({ head: byName.get(n), variants: [] }));
   const candidates = { head: null, variants: [] };
   for (const v of versions) {
@@ -283,28 +300,30 @@ async function openVersion(name) {
   draw();
 }
 
-function datasetCard(bench, info) {
+const SPLIT_NOTES = {
+  holdout: "Holdout binders are run once per candidate version and never used for tuning.",
+  dev: "Dev binders are the ones agent versions were tuned on.",
+};
+
+function datasetCard(bench, info, split, setSplit) {
   const d = bench.dataset;
   const here = info?.versions.find((v) => v.name === info.current);
-  const pct = (v) => (v == null ? "not run" : `${Math.round(v * 100)}%`);
-  const tagBadge = (tag) => h("span", { class: `badge ${tag === "latest" ? "badge-good" : "badge-warn"}`,
-    title: tag === "saturated" ? `The best agent scores ${Math.round(SATURATED * 100)}% or more on this version's holdout` : "The newest benchmark" }, tag === "latest" ? "Latest" : "Saturated");
   const picker = info && info.versions.length > 1
-    ? h("select", { class: "ev-dataset-select", "aria-label": "Dataset version", onchange: (e) => chooseDataset(e.target.value) },
+    ? h("select", { class: "ev-dataset-select", "aria-label": "Benchmark dataset", onchange: (e) => chooseDataset(e.target.value) },
       info.versions.slice().reverse().map((v) => h("option", { value: v.name, selected: v.name === info.current },
-        [`Dataset ${v.name}`, ...versionTags(v, info)].join(" · "))))
-    : null;
+        [`Dataset ${v.name}`, ...versionTags(v, info).map((t) => (t === "latest" ? "latest" : "saturated"))].join(" · "))))
+    : h("span", { class: "ev-dataset-name" }, d ? `Dataset ${d.name}` : "Not frozen", here ? versionTags(here, info).map((t) => h("span", { class: "badge badge-good" }, t)) : null);
+  const toggle = h("div", { class: "segmented", role: "group", "aria-label": "Split" },
+    [["holdout", "Holdout"], ["dev", "Dev"]].map(([value, label]) => h("button", {
+      type: "button", class: split === value ? "active" : null, "aria-pressed": String(split === value), onclick: () => setSplit(value),
+    }, label)));
   return h("div", { class: "card card-pad ev-dataset" },
-    h("div", {}, h("span", { class: "stat-label" }, "Benchmark dataset"),
-      h("div", { class: "ev-dataset-name" }, picker ?? (d ? `Dataset ${d.name}` : "Not frozen"),
-        !picker && here ? versionTags(here, info).map(tagBadge) : null,
-        d && !d.matches ? h("span", { class: "badge badge-bad" }, "files changed since the freeze") : null)),
-    h("dl", { class: "meta" },
-      here && bench.split === "holdout" ? meta("Best agent", here.best_agent ? `${here.best_agent.label} ${pct(here.best_agent.score)}` : "not run") : null,
-      here && bench.split === "holdout" ? meta("Haiku baseline", pct(here.baseline)) : null,
-      meta("Split", bench.split === "holdout" ? "Holdout (benchmark)" : "Dev (tuning)"),
-      meta("Binders", bench.binders), meta("Expected issues", bench.expected),
-      d ? meta("Frozen", d.frozen) : null, d ? meta("Fingerprint", h("span", { class: "mono" }, d.fingerprint)) : null));
+    h("div", { class: "ev-controls" }, picker, toggle),
+    h("div", { class: "ev-dataset-facts" },
+      h("span", { class: "ev-fact" }, h("strong", {}, bench.binders), " binders"),
+      h("span", { class: "ev-fact" }, h("strong", {}, bench.expected), " expected issues"),
+      h("span", { class: "muted small" }, SPLIT_NOTES[split]),
+      d && !d.matches ? h("span", { class: "badge badge-bad" }, "files changed since the freeze") : null));
 }
 
 const SATURATED = 0.95;
@@ -315,12 +334,24 @@ function versionTags(v, info) {
 
 const ARM_COLUMNS = ["Score", "Weighted recall", "Precision", "False positives / binder", "Cost / binder", "Latency / binder"];
 
-function armStats(arm) {
-  const m = arm.metrics;
-  const fmt = (key) => (m[key] == null ? "n/a" : METRIC[key].format(m[key]));
-  const fp = m.false_positives_per_binder == null ? "n/a" : m.false_positives_per_binder.toFixed(1);
-  return [fmt("score"), fmt("weighted_recall"), fmt("precision"), fp, fmt("usd_per_binder"), fmt("seconds_per_binder")]
-    .map((value, i) => h("span", { class: `ev-cell${i === 0 ? " ev-cell-score" : ""}` }, value));
+const ARM_KEYS = ["score", "weighted_recall", "precision", "false_positives_per_binder", "usd_per_binder", "seconds_per_binder"];
+const LOWER_IS_BETTER = new Set(["false_positives_per_binder", "usd_per_binder", "seconds_per_binder"]);
+
+function bestValues(arms) {
+  return Object.fromEntries(ARM_KEYS.map((key) => {
+    const values = arms.map((arm) => arm.metrics[key]).filter((v) => v != null);
+    return [key, values.length > 1 ? (LOWER_IS_BETTER.has(key) ? Math.min(...values) : Math.max(...values)) : null];
+  }));
+}
+
+function armStats(arm, best) {
+  return ARM_KEYS.map((key, i) => {
+    const value = arm.metrics[key];
+    const text = value == null ? "n/a" : key === "false_positives_per_binder" ? value.toFixed(1) : METRIC[key].format(value);
+    const top = value != null && value === best[key];
+    return h("span", { class: `ev-cell${i === 0 ? " ev-cell-score" : ""}${top ? " ev-best" : ""}`, title: top ? "Best in this column" : null },
+      text, METRIC[key].max && value != null ? h("span", { class: "ev-bar", "aria-hidden": "true" }, h("span", { style: `width:${Math.round(value * 100)}%` })) : null);
+  });
 }
 
 const EXTRA_LABELS = {
@@ -437,7 +468,7 @@ function armBody(arm, bench, route) {
         h("div", { class: "segmented seg-sm", role: "group", "aria-label": "Run" }, arm.runs.map((r) => h("button", {
           type: "button", class: r === current ? "active" : null, title: r.judge ? `judge ${r.judge}` : null,
           onclick: () => { current = r; open = null; setRoute(r.run, r.model); draw(); } }, r.run))),
-        h("span", { class: "muted small" }, [`${current.binders} of ${bench.binders} binders`, current.complete ? null : "partial", `score ${pct(current.score)}`, arm.runs.length > 1 ? `the row above averages ${arm.runs.length} runs` : null].filter(Boolean).join(" · "))),
+        h("span", { class: "muted small" }, [`${current.binders} of ${bench.binders} binders`, current.complete ? null : "partial", current.finished ? `finished ${when(current.finished)}` : null, `score ${pct(current.score)}`, arm.runs.length > 1 ? `the row above averages ${arm.runs.length} runs` : null].filter(Boolean).join(" · "))),
       h("div", { class: "table-card ev-cases-wrap" }, casesTable(current, open)));
     open = null;
   };
@@ -445,13 +476,15 @@ function armBody(arm, bench, route) {
   return body;
 }
 
-function armCard(arm, bench, route, startOpen) {
+const latestRun = (arm) => arm.runs.map((r) => r.finished).filter(Boolean).sort().at(-1);
+
+function armCard(arm, bench, route, startOpen, best) {
   const card = h("section", { class: `ev-arm ${harnessClass(arm)}`, id: `arm-${arm.key}` });
   const caret = h("span", { class: "ev-caret", "aria-hidden": "true" });
   const head = h("button", { type: "button", class: "ev-arm-head", "aria-expanded": "false" },
-    h("div", { class: "ev-arm-name" }, caret, h("span", { class: "ev-swatch" }), h("div", {}, h("strong", {}, arm.version ? arm.label : modelOf(arm)),
-      h("div", { class: "muted small" }, `${arm.harness} · ${arm.runs.length} run${arm.runs.length === 1 ? "" : "s"}${arm.complete ? "" : " · partial"}`))),
-    armStats(arm));
+    h("div", { class: "ev-arm-name" }, caret, h("span", { class: "ev-swatch" }), h("div", {}, h("strong", {}, armName(arm)),
+      h("div", { class: "muted small" }, [arm.version ? armSub(arm) : arm.harness, `${arm.runs.length} run${arm.runs.length === 1 ? "" : "s"}`, arm.complete ? null : "partial", latestRun(arm) ? `last ${when(latestRun(arm))}` : null].filter(Boolean).join(" · ")))),
+    armStats(arm, best));
   let body = null;
   const toggle = (show) => {
     head.setAttribute("aria-expanded", String(show));
@@ -476,13 +509,14 @@ function armsSection(bench, route) {
   const target = route.run ? bench.arms.find((a) => a.runs.some((r) => r.run === route.run && (!route.model || r.model === route.model))) : null;
   const warning = route.run && !target ? h("p", { class: "notice notice-warn" }, `Run ${route.run} is not in this dataset's ${bench.split} results. Pick the other split or dataset.`) : null;
   if (!bench.arms.length) return warning;
+  const best = bestValues(bench.arms);
   return [
     h("h2", { class: "ev-section" }, "Agents and baselines"),
-    h("p", { class: "muted small ev-section-note" }, "Open an arm for its per-binder results. Open a binder to compare its report with the answer key."),
+    h("p", { class: "muted small ev-section-note" }, "Open an arm for its per-binder results. Open a binder to compare its report with the answer key. The best value in each column is highlighted."),
     warning,
     h("div", { class: "card ev-arms" },
       h("div", { class: "ev-arm-columns", role: "row" }, h("span", {}, "Agent or baseline"), ARM_COLUMNS.map((c) => h("span", { class: "ev-cell" }, c))),
-      bench.arms.map((arm) => armCard(arm, bench, route, arm === target))),
+      bench.arms.map((arm) => armCard(arm, bench, route, arm === target, best))),
   ];
 }
 
@@ -503,13 +537,9 @@ async function evalsIndex() {
   const trends = EVAL_METRICS.map((metric) => trendChart(metric, bench)).filter(Boolean);
   const tradeoffs = ["usd_per_binder", "seconds_per_binder"].map((metric) => tradeoffChart(metric, bench.arms)).filter(Boolean);
   return h("div", { class: "page-inner ev-page" },
-    h("header", { class: "page-head ev-head" },
-      h("div", {}, h("h1", {}, "Evaluations"), h("p", { class: "muted" }, "Each agent version and native baseline on the frozen benchmark. Several runs of one arm average into one point.")),
-      h("div", { class: "segmented", role: "group", "aria-label": "Split" },
-        [["holdout", "Holdout"], ["dev", "Dev"]].map(([value, label]) => h("button", {
-          type: "button", class: split === value ? "active" : null, "aria-pressed": String(split === value), onclick: () => setSplit(value),
-        }, label)))),
-    datasetCard(bench, history),
+    h("header", { class: "page-head" },
+      h("h1", {}, "Evaluations"), h("p", { class: "muted" }, "Oracle agent versions and native baselines on one benchmark dataset. Several runs of one arm average into one point.")),
+    datasetCard(bench, history, split, setSplit),
     bench.arms.length ? null : h("p", { class: "notice" }, emptyText(bench)),
     trends.length ? [
       h("h2", { class: "ev-section" }, "Progress by agent version"),

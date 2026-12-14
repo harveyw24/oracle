@@ -5,12 +5,13 @@ has one number per metric.
 """
 
 import json
+from datetime import datetime
 from functools import cache
 from hashlib import sha256
 from pathlib import Path
 from stat import S_ISDIR
 
-from oracle.agents import AGENTS, PRODUCTION, parse_spec
+from oracle.agents import AGENTS, PRODUCTION, PROMOTED, parse_spec
 from oracle.calibrate import extraction_record, f_beta, headline, load_adjudications
 from oracle.extract import VARIANTS
 from oracle.extraction_quality import CACHE as EXTRACT_CACHE
@@ -191,6 +192,11 @@ def graded_on_other_keys(manifest: dict, hashes: dict[str, str]) -> bool:
     )
 
 
+def finished(arm: Path, binders: list[str]) -> str | None:
+    times = [p.stat().st_mtime for b in binders if (p := arm / f"{b}.session.json").exists()]
+    return datetime.fromtimestamp(max(times)).isoformat(timespec="minutes") if times else None
+
+
 def run_points(
     path: Path, split: str, current: set[str], truths: dict[str, Truth], hashes: dict[str, str], reviewed: dict
 ) -> list[dict]:
@@ -218,6 +224,7 @@ def run_points(
         points.append(
             {
                 "run": path.name,
+                "finished": finished(arm, binders),
                 "judge": summary.get("judge", manifest.get("judge")),
                 "sessions": digest,
                 "model": model,
@@ -310,6 +317,7 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
                 key: point[key]
                 for key in (
                     "run",
+                    "finished",
                     "model",
                     "judge",
                     "binders",
@@ -355,6 +363,7 @@ def version_card(name: str, arms: dict) -> dict:
         "title": version.title,
         "parent": version.parent,
         "production": name == PRODUCTION,
+        "promoted": name in PROMOTED,
         "headline": version.changes[0],
         "changes": list(version.changes),
         "tools": len(version.tools),

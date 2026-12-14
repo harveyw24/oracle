@@ -101,12 +101,12 @@ function binderHash(id, path = null, page = null) {
 }
 
 function parseHash() {
-  const [, section = "binders", id = null, kind, ...rest] = location.hash.split("/");
+  const [, section = "runs", id = null, kind, ...rest] = location.hash.split("/");
   if (section === "agent") {
     location.replace("#/chat");
     return;
   }
-  state.section = ["runs", "extraction", "ontology", "chat", "trace"].includes(section) ? section : "binders";
+  state.section = ["binders", "extraction", "ontology", "chat", "trace"].includes(section) ? section : "runs";
   const binderTab = state.section === "ontology" && id === "binder";
   state.ontologyProfile = state.section === "ontology" && id && !binderTab ? decodeHashPart(id) : null;
   state.ontologyRoute = binderTab
@@ -129,10 +129,6 @@ function parseHash() {
 
 async function render() {
   const version = ++renderVersion;
-  if (!location.hash && localStorage.getItem("lastBinders")) {
-    location.replace(localStorage.getItem("lastBinders"));
-    return;
-  }
   parseHash();
   if (state.section === "binders") localStorage.setItem("lastBinders", location.hash || "#/binders");
   document.body.dataset.section = state.section;
