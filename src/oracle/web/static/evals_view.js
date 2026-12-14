@@ -83,7 +83,8 @@ function trendChart(metric, bench) {
   const step = metric.max ? (high - low > 0.5 ? 0.2 : 0.1) : niceStep(high / 4);
   const ticks = [];
   for (let v = low; v <= high + 1e-9; v += step) ticks.push(Math.round(v * 1000) / 1000);
-  const chain = names.map((n, i) => [n, i]).filter(([n]) => promoted.has(n));
+  const spots = names.map((n, i) => ({ cx: x(i), cy: y(value(byVersion.get(n))) }));
+  const segments = spots.slice(1).map((q, i) => [[spots[i].cx, spots[i].cy], [q.cx, q.cy]]);
   let lastLabel = -Infinity;
   const baselines = natives.slice().sort((a, b) => value(b) - value(a)).map((arm) => {
     const ly = Math.max(y(value(arm)) + 4, lastLabel + 13);
@@ -93,21 +94,21 @@ function trendChart(metric, bench) {
       svg("line", { x1: left, x2: width - right, y1: y(value(arm)), y2: y(value(arm)) }),
       svg("text", { x: width - right + 6, y: ly, class: "ev-baseline-label" }, `${modelOf(arm)} ${metric.format(value(arm))}`));
   });
-  const last = chain.at(-1);
+  const [end] = names.length ? placeLabels([{ ...spots.at(-1), text: metric.format(value(byVersion.get(names.at(-1)))) }], width - right + 6, [...segments, ...natives.map((a) => [[left, y(value(a))], [width - right, y(value(a))]])]) : [];
   const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, class: "ev-chart", role: "img", "aria-label": `${metric.label} by agent version` },
     ticks.map((v) => svg("g", {},
       svg("line", { x1: left, x2: width - right, y1: y(v), y2: y(v), class: v > low ? "ev-grid-line" : "ev-axis" }),
       svg("text", { x: left - 6, y: y(v) + 3.5, class: "ev-axis-label", "text-anchor": "end" }, metric.format(v)))),
     names.map((n, i) => svg("text", { x: x(i), y: height - 10, class: `ev-tick${promoted.has(n) ? "" : " ev-sub"}` }, n)),
     baselines,
-    chain.length > 1 ? svg("path", { d: `M${chain.map(([, i]) => `${x(i)},${y(value(byVersion.get(names[i])))}`).join("L")}`, class: "ev-trend-line" }) : null,
+    spots.length > 1 ? svg("path", { d: `M${spots.map((p) => `${p.cx},${p.cy}`).join("L")}`, class: "ev-trend-line" }) : null,
     names.map((n, i) => {
       const arm = byVersion.get(n);
       return svg("g", { class: `ev-trend-point${promoted.has(n) ? "" : " variant"}` },
         svg("title", {}, `${oracleName(n)}${promoted.has(n) ? "" : " (variant, not promoted)"}\n${metric.label}: ${metric.format(value(arm))}${arm.runs.length > 1 ? `\nmean of ${arm.runs.length} runs` : ""}`),
         svg("circle", { cx: x(i), cy: y(value(arm)), r: 4.5 }));
     }),
-    last ? svg("text", { x: x(last[1]), y: y(value(byVersion.get(last[0]))) - 9, class: "ev-value" }, metric.format(value(byVersion.get(last[0])))) : null);
+    end ? svg("text", { x: end.lx, y: end.ly, class: "ev-value", "text-anchor": end.anchor }, end.text) : null);
   return metricCard(metric, chart);
 }
 
@@ -116,7 +117,7 @@ function trendLegend(bench) {
   const natives = bench.arms.filter((a) => !a.version);
   return h("div", { class: "ev-legend small muted" },
     h("span", {}, key(svg("line", { x1: 0, x2: 22, y1: 5, y2: 5, class: "ev-trend-line" }), svg("g", { class: "ev-trend-point" }, svg("circle", { cx: 11, cy: 5, r: 4 }))), "Promoted version"),
-    h("span", {}, key(svg("g", { class: "ev-trend-point variant" }, svg("circle", { cx: 11, cy: 5, r: 3.5 }))), "Variant, not promoted"),
+    h("span", {}, key(svg("line", { x1: 0, x2: 22, y1: 5, y2: 5, class: "ev-trend-line" }), svg("g", { class: "ev-trend-point variant" }, svg("circle", { cx: 11, cy: 5, r: 3.5 }))), "Variant, not promoted"),
     natives.map((arm) => h("span", {}, key(svg("g", { class: `ev-baseline ${harnessClass(arm)}` }, svg("line", { x1: 0, x2: 22, y1: 5, y2: 5 }))), `${modelOf(arm)} (${arm.harness})`)));
 }
 
