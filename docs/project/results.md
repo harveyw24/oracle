@@ -689,3 +689,16 @@ start v5.6 costs 39% less than v4.2 and finishes sooner: batched classification 
 while its agent loop takes longer (median ~95 s against ~38 s after extraction). The earlier "v4.2 is cheaper"
 reading came from cached extraction. v4.2's cold dev A score (0.619) is higher than its warm one (0.535), which shows
 the run-to-run spread of one six-binder run.
+
+## Native Terra on the dataset v4.2 holdout (2026-12-13)
+
+`codex:gpt-6.1-terra@medium`, issue limit 40, run once (headline only). Codex runs on plan credits, so cost is not metered.
+
+| Arm | Score | Precision | Recall | Found | FP | Top blocker first | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Oracle v5.6** | **0.898** | **0.904** | **0.887** | **94/106** | **10** | **1.0** | 222 |
+| Native Terra | 0.599 | 0.743 | 0.708 | 75/106 | 26 | 0.4 | 86 |
+| Native Haiku | 0.544 | 0.411 | 0.783 | 83/106 | 119 | 0.8 | 332 |
+
+Run: `runs/v42-holdout-terra`. All six sessions finished without errors. Terra is faster than the agent and more precise
+than native Haiku, but it misses more issues than either and puts the top blocker first on 2 of 5 binders.
