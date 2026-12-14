@@ -40,4 +40,4 @@ A filed `SponsorRequirements` document overrides CV age and GCP validity through
 Limits: the three missing-record checks fire only when the binder holds some start-up record, so a binder with none reports none of them. No generated study is open-label. Roster gender and profession mix (56.107(b)) is not modeled.
 
 ## Haiku calibration
-Naive Haiku sessions at `/home/harveywang/Projects/oracle-harder/runs/gen-<id>`. Every false positive was read as a possible generator bug; see `learnings.md` for the flaws they exposed.
+Naive Haiku sessions at `runs/gen-<id>`. Every false positive was read as a possible generator bug; see `learnings.md` for the flaws they exposed.
