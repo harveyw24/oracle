@@ -1,0 +1,410 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Delegated duties start before the PI authorized them",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction mentions Alison Lee or the PI authorizing duties after they started."
+  },
+  {
+   "index": 1,
+   "finding": "Equipment calibration overdue by activation",
+   "prediction": 1,
+   "quote": "Scale SCL-620 calibration is due 2026-12-18 and will be overdue on the 2026-12-30 activation date",
+   "reason": "Same equipment and same defect: the calibration lapses before activation."
+  },
+  {
+   "index": 2,
+   "finding": "IRB approval expires soon after activation",
+   "prediction": 4,
+   "quote": "Initial IRB approval expires 2027-02-03, about five weeks after activation",
+   "reason": "Same expiry date and the same near-term expiry issue."
+  },
+  {
+   "index": 3,
+   "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+   "prediction": 0,
+   "quote": "lists 4 voting members with no nonscientific member",
+   "reason": "Same roster composition defect."
+  },
+  {
+   "index": 4,
+   "finding": "Laboratory normal ranges missing",
+   "prediction": 2,
+   "quote": "Covalent Central Laboratories, the protocol's central lab, has no normal ranges on file",
+   "reason": "Explicitly says Covalent has no normal ranges."
+  },
+  {
+   "index": 5,
+   "finding": "Normal ranges are for a laboratory no other record names",
+   "prediction": 2,
+   "quote": "the ranges sheet in its folder names Atlas Clinical Lab Services instead",
+   "reason": "Explicitly flags that the ranges sheet is for a different lab, Atlas."
+  },
+  {
+   "index": 6,
+   "finding": "Protocol training dated after delegated duties began",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction mentions Alexander Roth or training dated after delegation."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 3,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0748,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-opus-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"h06\",\n  \"audit_date\": \"2026-12-11\",\n  \"activation_date\": \"2026-12-30\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:alison-lee\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Alison D. Lee, MD starts delegated duties on 2026-12-02 but the PI authorized them on 2026-12-08\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-02\",\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"equipment.calibration_overdue\",\n      \"subject\": \"equipment:SCL-620\",\n      \"title\": \"Equipment calibration overdue by activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Calibration of scale SCL-620 expires before planned activation (2026-12-18)\",\n      \"reference_paths\": [\n        \"09_Equipment/Calibration_SCL-620.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-18\",\n      \"priority\": 6\n    },\n    {\n      \"index\": 2,\n      \"check\": \"irb.approval_expiring_soon\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"IRB approval expires 2027-02-03, within 90 days of activation\",\n      \"reference_paths\": [\n        \"03_IRB/Initial_Approval_2026-06-28.pdf\"\n      ],\n      \"blocks_on\": \"2027-02-03\",\n      \"priority\": 7\n    },\n    {\n      \"index\": 3,\n      \"check\": \"irb.composition_invalid\",\n      \"subject\": \"study\",\n      \"title\": \"IRB roster does not show a board composed as 21 CFR 56.107 requires\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"IRB roster shows 4 voting members, fewer than 5; no nonscientific member\",\n      \"reference_paths\": [\n        \"03_IRB/IRB_Membership_Roster.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 4,\n      \"check\": \"lab.normal_ranges_missing\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory normal ranges missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No normal ranges for Covalent Central Laboratories\",\n      \"reference_paths\": [\n        \"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 5,\n      \"check\": \"lab.normal_ranges_wrong_lab\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Normal ranges are for a laboratory no other record names\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Normal ranges are for Atlas Clinical Lab Services, which no other record in the binder names\",\n      \"reference_paths\": [\n        \"08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 6,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:alexander-roth\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Alexander A. Roth, MLS(ASCP) was delegated from 2026-11-23 but first trained 2026-12-02\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\",\n        \"07_Delegation_and_Training/Protocol_Training_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-23\",\n      \"priority\": 5\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Bayview IRB roster effective 2026-03-20 lists 4 voting members with no nonscientific member, below the 21 CFR 56.107 minimum\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"03_IRB/IRB_Membership_Roster.pdf\"\n    ],\n    \"check\": \"irb.composition_invalid\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Scale SCL-620 calibration is due 2026-12-18 and will be overdue on the 2026-12-30 activation date\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"09_Equipment/Calibration_SCL-620.pdf\",\n      \"09_Equipment/Equipment_Inventory.pdf\"\n    ],\n    \"check\": \"equipment.calibration_overdue\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Covalent Central Laboratories, the protocol's central lab, has no normal ranges on file; the ranges sheet in its folder names Atlas Clinical Lab Services instead\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf\",\n      \"08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf\"\n    ],\n    \"check\": \"lab.normal_ranges_missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Ann Arbor University Hospital Clinical Laboratory ranges omit the pregnancy test the protocol requires\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf\"\n    ],\n    \"check\": \"lab.normal_ranges_incomplete\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Initial IRB approval expires 2027-02-03, about five weeks after activation, so continuing review must be tracked\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"03_IRB/Initial_Approval_2026-06-28.pdf\"\n    ],\n    \"check\": \"irb.approval_expiring_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Delegated duties start before the PI authorized them",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction mentions Alison Lee or the PI authorizing duties after they started."
+     },
+     "1": {
+      "finding": "Equipment calibration overdue by activation",
+      "prediction": 1,
+      "quote": "Scale SCL-620 calibration is due 2026-12-18 and will be overdue on the 2026-12-30 activation date",
+      "reason": "Same equipment and same defect: the calibration lapses before activation."
+     },
+     "2": {
+      "finding": "IRB approval expires soon after activation",
+      "prediction": 4,
+      "quote": "Initial IRB approval expires 2027-02-03, about five weeks after activation",
+      "reason": "Same expiry date and the same near-term expiry issue."
+     },
+     "3": {
+      "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+      "prediction": 0,
+      "quote": "lists 4 voting members with no nonscientific member",
+      "reason": "Same roster composition defect."
+     },
+     "4": {
+      "finding": "Laboratory normal ranges missing",
+      "prediction": 2,
+      "quote": "Covalent Central Laboratories, the protocol's central lab, has no normal ranges on file",
+      "reason": "Explicitly says Covalent has no normal ranges."
+     },
+     "5": {
+      "finding": "Normal ranges are for a laboratory no other record names",
+      "prediction": 2,
+      "quote": "the ranges sheet in its folder names Atlas Clinical Lab Services instead",
+      "reason": "Explicitly flags that the ranges sheet is for a different lab, Atlas."
+     },
+     "6": {
+      "finding": "Protocol training dated after delegated duties began",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction mentions Alexander Roth or training dated after delegation."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-opus-5-5",
+ "wall_seconds": 11.6
+}

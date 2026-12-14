@@ -1,0 +1,294 @@
+{
+ "binder": "dev-10",
+ "model": "claude:claude-haiku-4-5",
+ "prompt": "Today's date: 2026-11-17\nPlanned site activation date: 2026-12-16\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-haiku-4-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 67.0,
+ "cost_usd": 0.19867179999999998,
+ "num_turns": 35,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 18,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017940000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-haiku-4-5": {
+   "inputTokens": 98,
+   "outputTokens": 5702,
+   "cacheReadInputTokens": 442664,
+   "cacheCreationInputTokens": 62809,
+   "webSearchRequests": 0,
+   "costUSD": 0.19849239999999999,
+   "contextWindow": 200000,
+   "maxOutputTokens": 32000,
+   "thinkingTokens": 1937,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 62809,
+   "canonicalModel": "claude-haiku-4-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "FDA 1572 Principal Investigator Mismatch",
+   "description": "The FDA 1572 form (the regulatory submission) names Regina Werner, MD as the principal investigator, but the IRB approval letter, delegation log, training log, and all site operational records identify Joshua A. Jones, MD as the principal investigator. Regina Werner has no credentials, files, or documentation in the site binder. This creates a critical discrepancy between FDA regulatory records and actual site governance.",
+   "severity": "blocker",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Jones.pdf",
+    "03_IRB/Approval_Letter_2026-06-25.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "title": "GCP Certificate Expired Before Activation",
+   "description": "Michael W. Chaney, PharmD (Pharmacist) has a GCP certification that expired September 28, 2026, prior to the planned activation date of December 16, 2026. He is delegated critical tasks (M = IP receipt, storage and accountability; N = Randomization/IWRS) essential for study operations. His certificate cannot support site activation.",
+   "severity": "blocker",
+   "documents": [
+    "06_Staff/Chaney_Michael/GCP_Certificate_Chaney.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "title": "Study Equipment Documentation Mismatch",
+   "description": "The Equipment Inventory lists 'CFG-210' as the centrifuge at the site, but the calibration certificate for the centrifuge is for asset ID 'CFG-627' with different serial number. This creates uncertainty about whether the documented equipment was actually calibrated and whether the correct equipment is in use for protocol procedures.",
+   "severity": "critical",
+   "documents": [
+    "09_Equipment/Equipment_Inventory.pdf",
+    "09_Equipment/Calibration_CFG-210.pdf"
+   ]
+  },
+  {
+   "title": "Sub-Investigator Medical License Near Expiration",
+   "description": "Robert L. Williams, MD has a medical license expiring January 25, 2027, only 40 days after the planned site activation. Since the study runs 24 weeks and may enroll through early January 2027, his license could lapse while subjects are actively enrolled. His license expiration must be monitored and renewed before his credentials lapse during the study.",
+   "severity": "critical",
+   "documents": [
+    "06_Staff/Williams_Robert/Medical_License_Williams.pdf",
+    "01_Protocol/Protocol_CVB-266-07_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Missing Investigator Documentation for FDA 1572 Signatory",
+   "description": "Regina Werner, MD is named as the principal investigator on the FDA 1572 form but has no CV, medical license, GCP certificate, or financial disclosure form in the site binder. If Regina Werner is the regulatory investigator on the FDA submission, her qualifications and credentials should be documented per 21 CFR 312.23.",
+   "severity": "critical",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Jones.pdf"
+   ]
+  },
+  {
+   "title": "Financial Disclosure Format Inconsistency",
+   "description": "Lisa R. Hernandez, MD's financial disclosure form is manually signed rather than electronically signed like the other investigator disclosures (Joshua Jones and Robert Williams), creating a documentation inconsistency.",
+   "severity": "warning",
+   "documents": [
+    "05_Regulatory_Forms/Financial_Disclosure/Hernandez_Lisa_FDF.pdf",
+    "05_Regulatory_Forms/Financial_Disclosure/Jones_Joshua_FDF.pdf"
+   ]
+  },
+  {
+   "title": "GCP Certificate Expiration Monitoring Required",
+   "description": "Robert L. Williams, MD has a GCP certificate expiring July 5, 2027, approximately 7 months after site activation. While this is not an immediate blocker, it should be tracked for renewal before the study ends to ensure continuous compliance.",
+   "severity": "warning",
+   "documents": [
+    "06_Staff/Williams_Robert/GCP_Certificate_Williams.pdf"
+   ]
+  }
+ ],
+ "trace": [
+  {
+   "stage": "Auditor",
+   "model": "claude:claude-haiku-4-5",
+   "input_kind": "captured",
+   "input": {
+    "prompt": "Today's date: 2026-11-17\nPlanned site activation date: 2026-12-16\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "findings": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "severity": {
+          "type": "string",
+          "enum": [
+           "blocker",
+           "critical",
+           "important",
+           "warning"
+          ]
+         },
+         "documents": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Paths relative to this folder"
+         }
+        },
+        "required": [
+         "title",
+         "description",
+         "severity",
+         "documents"
+        ]
+       }
+      }
+     },
+     "required": [
+      "findings"
+     ]
+    },
+    "binder_files": [
+     "01_Protocol/Protocol_CVB-266-07_v2.0.pdf",
+     "02_Investigators_Brochure/IB_Edition_6.pdf",
+     "03_IRB/Approval_Letter_2026-06-25.pdf",
+     "04_Informed_Consent/ICF_v2.0.pdf",
+     "05_Regulatory_Forms/FDA_1572_Jones.pdf",
+     "05_Regulatory_Forms/Financial_Disclosure/Hernandez_Lisa_FDF.pdf",
+     "05_Regulatory_Forms/Financial_Disclosure/Jones_Joshua_FDF.pdf",
+     "05_Regulatory_Forms/Financial_Disclosure/Williams_Robert_FDF.pdf",
+     "06_Staff/Chaney_Michael/CV_Chaney.pdf",
+     "06_Staff/Chaney_Michael/GCP_Certificate_Chaney.pdf",
+     "06_Staff/Coleman_Cynthia/CV_Coleman.pdf",
+     "06_Staff/Coleman_Cynthia/GCP_Certificate_Coleman.pdf",
+     "06_Staff/Ellis_Sarah/CV_Ellis.pdf",
+     "06_Staff/Ellis_Sarah/GCP_Certificate_Ellis.pdf",
+     "06_Staff/Hernandez_Lisa/CV_Hernandez.pdf",
+     "06_Staff/Hernandez_Lisa/GCP_Certificate_Hernandez.pdf",
+     "06_Staff/Hernandez_Lisa/Medical_License_Hernandez.pdf",
+     "06_Staff/Jones_Joshua/CV_Jones.pdf",
+     "06_Staff/Jones_Joshua/GCP_Certificate_Jones.pdf",
+     "06_Staff/Jones_Joshua/Medical_License_Jones.pdf",
+     "06_Staff/Ramirez_Brittany/CV_Ramirez.pdf",
+     "06_Staff/Ramirez_Brittany/GCP_Certificate_Ramirez.pdf",
+     "06_Staff/Williams_Robert/CV_Williams.pdf",
+     "06_Staff/Williams_Robert/GCP_Certificate_Williams.pdf",
+     "06_Staff/Williams_Robert/Medical_License_Williams.pdf",
+     "07_Delegation_and_Training/Delegation_Log.pdf",
+     "07_Delegation_and_Training/Protocol_Training_Log.pdf",
+     "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf",
+     "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+     "08_Laboratory/Durham_Regional_Clinical_Laboratory/CAP_Certificate.pdf",
+     "08_Laboratory/Durham_Regional_Clinical_Laboratory/CLIA_Certificate.pdf",
+     "08_Laboratory/Durham_Regional_Clinical_Laboratory/Normal_Ranges.pdf",
+     "09_Equipment/Calibration_CFG-210.pdf",
+     "09_Equipment/Calibration_FRZ-796.pdf",
+     "09_Equipment/Calibration_RFG-895.pdf",
+     "09_Equipment/Calibration_SCL-471.pdf",
+     "09_Equipment/Equipment_Inventory.pdf",
+     "10_Correspondence/IRB_Registration_and_Roster.pdf",
+     "10_Correspondence/Monitoring_Visit_Schedule.pdf",
+     "10_Correspondence/SIV_Agenda.pdf",
+     "10_Correspondence/Sponsor_Welcome_Letter.pdf"
+    ]
+   },
+   "output": {
+    "findings": [
+     {
+      "title": "FDA 1572 Principal Investigator Mismatch",
+      "description": "The FDA 1572 form (the regulatory submission) names Regina Werner, MD as the principal investigator, but the IRB approval letter, delegation log, training log, and all site operational records identify Joshua A. Jones, MD as the principal investigator. Regina Werner has no credentials, files, or documentation in the site binder. This creates a critical discrepancy between FDA regulatory records and actual site governance.",
+      "severity": "blocker",
+      "documents": [
+       "05_Regulatory_Forms/FDA_1572_Jones.pdf",
+       "03_IRB/Approval_Letter_2026-06-25.pdf",
+       "07_Delegation_and_Training/Delegation_Log.pdf"
+      ]
+     },
+     {
+      "title": "GCP Certificate Expired Before Activation",
+      "description": "Michael W. Chaney, PharmD (Pharmacist) has a GCP certification that expired September 28, 2026, prior to the planned activation date of December 16, 2026. He is delegated critical tasks (M = IP receipt, storage and accountability; N = Randomization/IWRS) essential for study operations. His certificate cannot support site activation.",
+      "severity": "blocker",
+      "documents": [
+       "06_Staff/Chaney_Michael/GCP_Certificate_Chaney.pdf",
+       "07_Delegation_and_Training/Delegation_Log.pdf"
+      ]
+     },
+     {
+      "title": "Study Equipment Documentation Mismatch",
+      "description": "The Equipment Inventory lists 'CFG-210' as the centrifuge at the site, but the calibration certificate for the centrifuge is for asset ID 'CFG-627' with different serial number. This creates uncertainty about whether the documented equipment was actually calibrated and whether the correct equipment is in use for protocol procedures.",
+      "severity": "critical",
+      "documents": [
+       "09_Equipment/Equipment_Inventory.pdf",
+       "09_Equipment/Calibration_CFG-210.pdf"
+      ]
+     },
+     {
+      "title": "Sub-Investigator Medical License Near Expiration",
+      "description": "Robert L. Williams, MD has a medical license expiring January 25, 2027, only 40 days after the planned site activation. Since the study runs 24 weeks and may enroll through early January 2027, his license could lapse while subjects are actively enrolled. His license expiration must be monitored and renewed before his credentials lapse during the study.",
+      "severity": "critical",
+      "documents": [
+       "06_Staff/Williams_Robert/Medical_License_Williams.pdf",
+       "01_Protocol/Protocol_CVB-266-07_v2.0.pdf"
+      ]
+     },
+     {
+      "title": "Missing Investigator Documentation for FDA 1572 Signatory",
+      "description": "Regina Werner, MD is named as the principal investigator on the FDA 1572 form but has no CV, medical license, GCP certificate, or financial disclosure form in the site binder. If Regina Werner is the regulatory investigator on the FDA submission, her qualifications and credentials should be documented per 21 CFR 312.23.",
+      "severity": "critical",
+      "documents": [
+       "05_Regulatory_Forms/FDA_1572_Jones.pdf"
+      ]
+     },
+     {
+      "title": "Financial Disclosure Format Inconsistency",
+      "description": "Lisa R. Hernandez, MD's financial disclosure form is manually signed rather than electronically signed like the other investigator disclosures (Joshua Jones and Robert Williams), creating a documentation inconsistency.",
+      "severity": "warning",
+      "documents": [
+       "05_Regulatory_Forms/Financial_Disclosure/Hernandez_Lisa_FDF.pdf",
+       "05_Regulatory_Forms/Financial_Disclosure/Jones_Joshua_FDF.pdf"
+      ]
+     },
+     {
+      "title": "GCP Certificate Expiration Monitoring Required",
+      "description": "Robert L. Williams, MD has a GCP certificate expiring July 5, 2027, approximately 7 months after site activation. While this is not an immediate blocker, it should be tracked for renewal before the study ends to ensure continuous compliance.",
+      "severity": "warning",
+      "documents": [
+       "06_Staff/Williams_Robert/GCP_Certificate_Williams.pdf"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

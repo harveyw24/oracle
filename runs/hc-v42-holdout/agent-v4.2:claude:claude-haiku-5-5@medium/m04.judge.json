@@ -1,0 +1,820 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Sub-investigator on delegation log not listed on Form 1572",
+   "prediction": 5,
+   "quote": "omits Daniel C. Pugh, MD from Section 6 although he is delegated",
+   "reason": "Same defect and subject."
+  },
+  {
+   "index": 1,
+   "finding": "Investigator financial disclosure missing",
+   "prediction": 4,
+   "quote": "has no financial disclosure form in the binder",
+   "reason": "Same defect for Pugh."
+  },
+  {
+   "index": 2,
+   "finding": "Delegated duties start before the PI authorized them",
+   "prediction": 7,
+   "quote": "delegation starts 2026-11-25, but the PI authorized it on 2026-11-30",
+   "reason": "Same defect, same dates."
+  },
+  {
+   "index": 3,
+   "finding": "No protocol training record for delegated staff",
+   "prediction": 6,
+   "quote": "has no protocol training record for CVB-352-05 v2.0 or v1.0",
+   "reason": "Same defect for Pugh."
+  },
+  {
+   "index": 4,
+   "finding": "IRB approval lapses before planned activation",
+   "prediction": 0,
+   "quote": "expired on 2026-09-02, and no continuing review approval is in the binder",
+   "reason": "Same defect and date."
+  },
+  {
+   "index": 5,
+   "finding": "Medical license expires soon after activation",
+   "prediction": 12,
+   "quote": "NC medical license NC-236372 expires on 2026-12-21, the same day as activation",
+   "reason": "Same license issue."
+  },
+  {
+   "index": 6,
+   "finding": "Clinical trial agreement on file is not fully executed",
+   "prediction": 1,
+   "quote": "has no sponsor signature or date, so it is not executed",
+   "reason": "Same defect."
+  },
+  {
+   "index": 7,
+   "finding": "Investigational product label omits the federal caution statement",
+   "prediction": 10,
+   "quote": "omits the federal caution statement required for investigational product under an IND",
+   "reason": "Same defect."
+  },
+  {
+   "index": 8,
+   "finding": "Required equipment has no calibration record",
+   "prediction": 8,
+   "quote": "has no calibration record in the equipment file",
+   "reason": "Same freezer defect."
+  },
+  {
+   "index": 9,
+   "finding": "GCP training expired or expires before activation",
+   "prediction": 11,
+   "quote": "has a GCP certificate completed 2023-12-02 that lapses on 2026-12-02, before activation",
+   "reason": "Same defect for Sparks."
+  },
+  {
+   "index": 10,
+   "finding": "Investigator-only task delegated to staff who are not investigators",
+   "prediction": 3,
+   "quote": "is delegated task E (prescribe study drug) on the delegation log dated 2026-11-24, a task reserved for investigators",
+   "reason": "Same defect for Carlson."
+  },
+  {
+   "index": 11,
+   "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+   "prediction": 2,
+   "quote": "is delegated task B (determine eligibility) on the delegation log, but the sponsor matrix allows B only to investigators",
+   "reason": "Same defect for Johnson."
+  },
+  {
+   "index": 12,
+   "finding": "Investigational product accountability record does not reconcile",
+   "prediction": 9,
+   "quote": "shows 36 kits received from shipment SHP-405822, but the shipment receipt records 48 kits",
+   "reason": "Same discrepancy."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0332,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"m04\",\n  \"audit_date\": \"2026-12-01\",\n  \"activation_date\": \"2026-12-21\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.subinvestigator_not_listed\",\n      \"subject\": \"person:daniel-pugh\",\n      \"title\": \"Sub-investigator on delegation log not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Daniel C. Pugh, MD is delegated as sub-investigator but not listed in Form 1572 section 6\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Ramirez_DRAFT_v2.pdf\",\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 1,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:daniel-pugh\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Daniel C. Pugh, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 2,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:daniel-pugh\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Daniel C. Pugh, MD starts delegated duties on 2026-11-25 but the PI authorized them on 2026-11-30\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-25\",\n      \"priority\": 8\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.protocol_missing\",\n      \"subject\": \"person:daniel-pugh\",\n      \"title\": \"No protocol training record for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol training record for Daniel C. Pugh, MD\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 4,\n      \"check\": \"irb.approval_expired\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval lapses before planned activation\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"IRB approval has expired (2026-09-02)\",\n      \"reference_paths\": [\n        \"03_IRB/Initial_Approval_2025-09-03.pdf\"\n      ],\n      \"blocks_on\": \"2026-09-02\",\n      \"priority\": 1\n    },\n    {\n      \"index\": 5,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:krystal-ramirez\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for Krystal J. Ramirez, MD expires 2026-12-21, within 90 days of activation\",\n      \"reference_paths\": [\n        \"06_Staff/Ramirez_Krystal/Medical_License_Ramirez.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-21\",\n      \"priority\": 13\n    },\n    {\n      \"index\": 6,\n      \"check\": \"agreement.cta_not_executed\",\n      \"subject\": \"study\",\n      \"title\": \"Clinical trial agreement on file is not fully executed\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The clinical trial agreement on file is not signed by both parties\",\n      \"reference_paths\": [\n        \"12_Contracts/Clinical_Trial_Agreement_Executed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 7,\n      \"check\": \"ip_label.caution_statement_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product label omits the federal caution statement\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The sample investigational product label omits the federal caution statement\",\n      \"reference_paths\": [\n        \"13_Pharmacy/IP_Container_Label_Sample.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 11\n    },\n    {\n      \"index\": 8,\n      \"check\": \"equipment.calibration_missing\",\n      \"subject\": \"equipment:freezer\",\n      \"title\": \"Required equipment has no calibration record\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Protocol requires freezer but no calibration record was found\",\n      \"reference_paths\": [\n        \"01_Protocol/Protocol_CVB-352-05_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 9\n    },\n    {\n      \"index\": 9,\n      \"check\": \"training.gcp_expired\",\n      \"subject\": \"person:heather-sparks\",\n      \"title\": \"GCP training expired or expires before activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"GCP training for Heather E. Sparks, RN expires before planned activation (2026-12-02)\",\n      \"reference_paths\": [\n        \"06_Staff/Sparks_Heather/GCP_Certificate_Sparks.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-02\",\n      \"priority\": 12\n    },\n    {\n      \"index\": 10,\n      \"check\": \"delegation.task_outside_role\",\n      \"subject\": \"person:susan-carlson\",\n      \"title\": \"Investigator-only task delegated to staff who are not investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Susan E. Carlson, RN (nurse) is delegated investigator-only task(s) E\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 11,\n      \"check\": \"delegation.sponsor_matrix_task\",\n      \"subject\": \"person:tommy-johnson\",\n      \"title\": \"Non-investigator delegated a task the sponsor's task matrix limits to investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Tommy K. Johnson, CCRC (coordinator) is delegated task(s) B, which the sponsor task matrix limits to investigators\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 12,\n      \"check\": \"ip.accountability_discrepancy\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product accountability record does not reconcile\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"IP accountability record does not reconcile: received 36 on the record, 48 on the shipment receipts\",\n      \"reference_paths\": [\n        \"13_Pharmacy/IP_Accountability_Record_DARF.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 10\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"The Pinecrest Central IRB initial approval for CVB-352-05 at Durham Medical Center Research Unit expired on 2026-09-02, and no continuing review approval is in the binder, so the approval does not cover the 2026-12-21 activation.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"03_IRB/Initial_Approval_2025-09-03.pdf\",\n      \"03_IRB/Amendment_Approval_2026-03-30.pdf\"\n    ],\n    \"check\": \"irb.approval_expired\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"The Halcyon Therapeutics clinical trial agreement with Durham Medical Center Research Unit (effective 2025-08-03) has no sponsor signature or date, so it is not executed.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"12_Contracts/Clinical_Trial_Agreement_Executed.pdf\"\n    ],\n    \"check\": \"agreement.cta_not_executed\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Tommy K. Johnson, CCRC (coordinator), is delegated task B (determine eligibility) on the delegation log, but the sponsor matrix allows B only to investigators.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"10_Correspondence/Sponsor_Delegation_Task_Matrix.pdf\"\n    ],\n    \"check\": \"delegation.task_not_permitted_by_sponsor\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Susan E. Carlson, RN (nurse), is delegated task E (prescribe study drug) on the delegation log dated 2026-11-24, a task reserved for investigators.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"delegation.task_outside_role\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Daniel C. Pugh, MD, a sub-investigator who is to be added to the Form 1572 (revised version), has no financial disclosure form in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Ramirez_DRAFT_v2_revised_for_signature.pdf\"\n    ],\n    \"check\": \"financial_disclosure.missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The only signed Form FDA 1572 (DRAFT_v2, e-signed by Krystal Ramirez on 2026-04-04) omits Daniel C. Pugh, MD from Section 6 although he is delegated; the revised version that lists him is unsigned.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Ramirez_DRAFT_v2.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Ramirez_DRAFT_v2_revised_for_signature.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"form1572.subinvestigator_not_listed\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Daniel C. Pugh, MD, delegated from 2026-11-25, has no protocol training record for CVB-352-05 v2.0 or v1.0 in the Protocol Training Log.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Protocol_Training_Log.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"training.protocol_missing\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Daniel C. Pugh, MD's delegation starts 2026-11-25, but the PI authorized it on 2026-11-30 (KJR 2026-11-30 on the log).\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"delegation.authorized_after_start\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Freezer FRZ-395 (Thermo TSX -80C), which the protocol requires for plasma storage at -70 \\u00b0C or colder, has no calibration record in the equipment file.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"09_Equipment/Equipment_Inventory.pdf\",\n      \"01_Protocol/Protocol_CVB-352-05_v2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"The IP accountability record for lot LOT-19217 shows 36 kits received from shipment SHP-405822, but the shipment receipt records 48 kits.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"13_Pharmacy/IP_Accountability_Record_DARF.pdf\",\n      \"13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf\"\n    ],\n    \"check\": \"ip.accountability_receipt_mismatch\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"The sample CVB-552 container label (version date 2025-08-19) omits the federal caution statement required for investigational product under an IND.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"13_Pharmacy/IP_Container_Label_Sample.pdf\"\n    ],\n    \"check\": \"ip_label.caution_statement_missing\"\n  },\n  {\n    \"index\": 11,\n    \"title\": \"Heather E. Sparks, RN, on the delegation log for tasks J, K and L, has a GCP certificate completed 2023-12-02 that lapses on 2026-12-02, before activation.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"06_Staff/Sparks_Heather/GCP_Certificate_Sparks.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"training.gcp_expired\"\n  },\n  {\n    \"index\": 12,\n    \"title\": \"Krystal J. Ramirez, MD's NC medical license NC-236372 expires on 2026-12-21, the same day as activation, so renewal evidence is needed.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Ramirez_Krystal/Medical_License_Ramirez.pdf\"\n    ],\n    \"check\": \"license.expiring_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "10": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "11": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "12": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Sub-investigator on delegation log not listed on Form 1572",
+      "prediction": 5,
+      "quote": "omits Daniel C. Pugh, MD from Section 6 although he is delegated",
+      "reason": "Same defect and subject."
+     },
+     "1": {
+      "finding": "Investigator financial disclosure missing",
+      "prediction": 4,
+      "quote": "has no financial disclosure form in the binder",
+      "reason": "Same defect for Pugh."
+     },
+     "2": {
+      "finding": "Delegated duties start before the PI authorized them",
+      "prediction": 7,
+      "quote": "delegation starts 2026-11-25, but the PI authorized it on 2026-11-30",
+      "reason": "Same defect, same dates."
+     },
+     "3": {
+      "finding": "No protocol training record for delegated staff",
+      "prediction": 6,
+      "quote": "has no protocol training record for CVB-352-05 v2.0 or v1.0",
+      "reason": "Same defect for Pugh."
+     },
+     "4": {
+      "finding": "IRB approval lapses before planned activation",
+      "prediction": 0,
+      "quote": "expired on 2026-09-02, and no continuing review approval is in the binder",
+      "reason": "Same defect and date."
+     },
+     "5": {
+      "finding": "Medical license expires soon after activation",
+      "prediction": 12,
+      "quote": "NC medical license NC-236372 expires on 2026-12-21, the same day as activation",
+      "reason": "Same license issue."
+     },
+     "6": {
+      "finding": "Clinical trial agreement on file is not fully executed",
+      "prediction": 1,
+      "quote": "has no sponsor signature or date, so it is not executed",
+      "reason": "Same defect."
+     },
+     "7": {
+      "finding": "Investigational product label omits the federal caution statement",
+      "prediction": 10,
+      "quote": "omits the federal caution statement required for investigational product under an IND",
+      "reason": "Same defect."
+     },
+     "8": {
+      "finding": "Required equipment has no calibration record",
+      "prediction": 8,
+      "quote": "has no calibration record in the equipment file",
+      "reason": "Same freezer defect."
+     },
+     "9": {
+      "finding": "GCP training expired or expires before activation",
+      "prediction": 11,
+      "quote": "has a GCP certificate completed 2023-12-02 that lapses on 2026-12-02, before activation",
+      "reason": "Same defect for Sparks."
+     },
+     "10": {
+      "finding": "Investigator-only task delegated to staff who are not investigators",
+      "prediction": 3,
+      "quote": "is delegated task E (prescribe study drug) on the delegation log dated 2026-11-24, a task reserved for investigators",
+      "reason": "Same defect for Carlson."
+     },
+     "11": {
+      "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+      "prediction": 2,
+      "quote": "is delegated task B (determine eligibility) on the delegation log, but the sponsor matrix allows B only to investigators",
+      "reason": "Same defect for Johnson."
+     },
+     "12": {
+      "finding": "Investigational product accountability record does not reconcile",
+      "prediction": 9,
+      "quote": "shows 36 kits received from shipment SHP-405822, but the shipment receipt records 48 kits",
+      "reason": "Same discrepancy."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 6.7
+}

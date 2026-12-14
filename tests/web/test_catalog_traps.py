@@ -4,4 +4,5 @@ from oracle.web.catalog import TRAP_LABELS
 
 
 def test_every_trap_has_a_short_label():
-    assert set(TRAP_LABELS) == set(TRAPS) | set(WORLD_TRAPS) | set(held_out.TRAPS) | set(held_out.WORLD_TRAPS) | set(held_out.V4_TRAPS)
+    traps = set(TRAPS) | set(WORLD_TRAPS) | set(held_out.TRAPS) | set(held_out.WORLD_TRAPS) | set(held_out.V4_TRAPS)
+    assert set(TRAP_LABELS) == traps

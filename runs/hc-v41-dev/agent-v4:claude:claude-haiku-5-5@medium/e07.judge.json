@@ -1,0 +1,615 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+   "prediction": 2,
+   "quote": "lists 4 voting members, fewer than 5, and no nonscientific member",
+   "reason": "Same IRB roster composition defect."
+  },
+  {
+   "index": 1,
+   "finding": "No clinical trial agreement on file",
+   "prediction": 0,
+   "quote": "no executed clinical trial agreement is on file",
+   "reason": "Same defect."
+  },
+  {
+   "index": 2,
+   "finding": "IRT or eCRF access granted before system training",
+   "prediction": 13,
+   "quote": "received EDC account access on 2026-11-30, before his EDC training on 2026-12-03",
+   "reason": "Same person and dates."
+  },
+  {
+   "index": 3,
+   "finding": "Required equipment has no calibration record",
+   "prediction": 12,
+   "quote": "The protocol requires a refrigerator, and no calibration record for it is in the binder.",
+   "reason": "Refrigerator calibration missing."
+  },
+  {
+   "index": 4,
+   "finding": "Laboratory certification missing",
+   "prediction": 3,
+   "quote": "has no CLIA or CAP certificate on file",
+   "reason": "Same lab, same defect."
+  },
+  {
+   "index": 5,
+   "finding": "Investigator medical license missing",
+   "prediction": 4,
+   "quote": "has no medical license on file",
+   "reason": "Same investigator and defect."
+  },
+  {
+   "index": 6,
+   "finding": "Investigator CV missing",
+   "prediction": 1,
+   "quote": "has no CV in the binder",
+   "reason": "Same investigator and defect."
+  },
+  {
+   "index": 7,
+   "finding": "Blinded study has no emergency unblinding procedure on file",
+   "prediction": 10,
+   "quote": "no emergency unblinding procedure is on file",
+   "reason": "Same defect."
+  },
+  {
+   "index": 8,
+   "finding": "GCP training certificate missing for delegated staff",
+   "prediction": 9,
+   "quote": "Steven L. Brown, RN, on the delegation log, has no GCP certificate on file.",
+   "reason": "Same person and defect."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 5,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 8,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 11,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0314,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"e07\",\n  \"audit_date\": \"2026-12-10\",\n  \"activation_date\": \"2027-01-14\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"irb.composition_invalid\",\n      \"subject\": \"study\",\n      \"title\": \"IRB roster does not show a board composed as 21 CFR 56.107 requires\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"IRB roster shows 4 voting members, fewer than 5; no nonscientific member\",\n      \"reference_paths\": [\n        \"03_IRB/IRB_Membership_Roster.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 1,\n      \"check\": \"agreement.cta_missing\",\n      \"subject\": \"study\",\n      \"title\": \"No clinical trial agreement on file\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No clinical trial agreement found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.system_after_access\",\n      \"subject\": \"person:sean-ross\",\n      \"title\": \"IRT or eCRF access granted before system training\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Sean A. Ross, CCRC had EDC access on 2026-11-30; training is dated 2026-12-03\",\n      \"reference_paths\": [\n        \"14_Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-30\",\n      \"priority\": 9\n    },\n    {\n      \"index\": 3,\n      \"check\": \"equipment.calibration_missing\",\n      \"subject\": \"equipment:refrigerator\",\n      \"title\": \"Required equipment has no calibration record\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Protocol requires refrigerator but no calibration record was found\",\n      \"reference_paths\": [\n        \"01_Protocol/Protocol_LMP-370-06_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 8\n    },\n    {\n      \"index\": 4,\n      \"check\": \"lab.certificate_missing\",\n      \"subject\": \"lab:denver-regional-clinical\",\n      \"title\": \"Laboratory certification missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No CLIA/CAP certificate for Denver Regional Clinical Laboratory\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Monroe.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 5,\n      \"check\": \"license.missing\",\n      \"subject\": \"person:cynthia-jordan\",\n      \"title\": \"Investigator medical license missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No medical license for investigator Cynthia J. Jordan, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 6,\n      \"check\": \"cv.missing\",\n      \"subject\": \"person:michelle-hill\",\n      \"title\": \"Investigator CV missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No CV for investigator Michelle C. Hill, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 7,\n      \"check\": \"blinding.emergency_procedure_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Blinded study has no emergency unblinding procedure on file\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The protocol describes a blinded study but no emergency unblinding procedure is on file\",\n      \"reference_paths\": [\n        \"01_Protocol/Protocol_LMP-370-06_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 8,\n      \"check\": \"training.gcp_missing\",\n      \"subject\": \"person:steven-brown\",\n      \"title\": \"GCP training certificate missing for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No GCP certificate for Steven L. Brown, RN\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 6\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Study LMP-370-06: no executed clinical trial agreement is on file, and activation is planned for 2027-01-14.\",\n    \"severity\": \"critical\",\n    \"documents\": [],\n    \"check\": \"agreement.cta_missing\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Michelle C. Hill, MD (investigator, listed on the 1572) has no CV in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Monroe.pdf\",\n      \"05_Regulatory_Forms/Financial_Disclosure/Hill_Michelle_FDF.pdf\"\n    ],\n    \"check\": \"cv.missing\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Pinecrest Central IRB membership roster (effective 2025-09-30) lists 4 voting members, fewer than 5, and no nonscientific member.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"03_IRB/IRB_Membership_Roster.pdf\"\n    ],\n    \"check\": \"irb.composition_invalid\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Denver Regional Clinical Laboratory, listed on the 1572, has no CLIA or CAP certificate on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Monroe.pdf\"\n    ],\n    \"check\": \"lab.certificate_missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Cynthia J. Jordan, MD (investigator, listed on the 1572) has no medical license on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Monroe.pdf\",\n      \"05_Regulatory_Forms/Financial_Disclosure/Jordan_Cynthia_FDF.pdf\"\n    ],\n    \"check\": \"license.missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Carolyn A. Warren, RN, on the delegation log, has no GCP certificate on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Chloe T. Garcia, CCRC, on the delegation log, has no GCP certificate on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Garcia_Chloe/CV_Garcia.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"James S. Herrera, PharmD, on the delegation log, has no GCP certificate on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Herrera_James/CV_Herrera.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Monica K. Smith, MLS(ASCP), on the delegation log, has no GCP certificate on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Steven L. Brown, RN, on the delegation log, has no GCP certificate on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Brown_Steven/CV_Brown.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"Protocol LMP-370-06 v2.0 describes a blinded study, but no emergency unblinding procedure is on file.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"01_Protocol/Protocol_LMP-370-06_v2.0.pdf\"\n    ],\n    \"check\": \"blinding.emergency_procedure_missing\"\n  },\n  {\n    \"index\": 11,\n    \"title\": \"The protocol requires an ECG, and no calibration record for it is in the binder.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"01_Protocol/Protocol_LMP-370-06_v2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 12,\n    \"title\": \"The protocol requires a refrigerator, and no calibration record for it is in the binder.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"01_Protocol/Protocol_LMP-370-06_v2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 13,\n    \"title\": \"Sean A. Ross, CCRC received EDC account access on 2026-11-30, before his EDC training on 2026-12-03.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"14_Systems/System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.system_after_access\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+      "prediction": 2,
+      "quote": "lists 4 voting members, fewer than 5, and no nonscientific member",
+      "reason": "Same IRB roster composition defect."
+     },
+     "1": {
+      "finding": "No clinical trial agreement on file",
+      "prediction": 0,
+      "quote": "no executed clinical trial agreement is on file",
+      "reason": "Same defect."
+     },
+     "2": {
+      "finding": "IRT or eCRF access granted before system training",
+      "prediction": 13,
+      "quote": "received EDC account access on 2026-11-30, before his EDC training on 2026-12-03",
+      "reason": "Same person and dates."
+     },
+     "3": {
+      "finding": "Required equipment has no calibration record",
+      "prediction": 12,
+      "quote": "The protocol requires a refrigerator, and no calibration record for it is in the binder.",
+      "reason": "Refrigerator calibration missing."
+     },
+     "4": {
+      "finding": "Laboratory certification missing",
+      "prediction": 3,
+      "quote": "has no CLIA or CAP certificate on file",
+      "reason": "Same lab, same defect."
+     },
+     "5": {
+      "finding": "Investigator medical license missing",
+      "prediction": 4,
+      "quote": "has no medical license on file",
+      "reason": "Same investigator and defect."
+     },
+     "6": {
+      "finding": "Investigator CV missing",
+      "prediction": 1,
+      "quote": "has no CV in the binder",
+      "reason": "Same investigator and defect."
+     },
+     "7": {
+      "finding": "Blinded study has no emergency unblinding procedure on file",
+      "prediction": 10,
+      "quote": "no emergency unblinding procedure is on file",
+      "reason": "Same defect."
+     },
+     "8": {
+      "finding": "GCP training certificate missing for delegated staff",
+      "prediction": 9,
+      "quote": "Steven L. Brown, RN, on the delegation log, has no GCP certificate on file.",
+      "reason": "Same person and defect."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.8
+}

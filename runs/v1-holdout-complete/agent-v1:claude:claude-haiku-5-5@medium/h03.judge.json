@@ -1,0 +1,544 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "IRB approval does not cover the current protocol version",
+   "prediction": 1,
+   "quote": "Protocol SDL-235-08 version 3.0 has no IRB approval; the IRB has approved only versions 1.0 and 2.0",
+   "reason": "Same defect and subject."
+  },
+  {
+   "index": 1,
+   "finding": "Consent form in use is not an IRB-approved version",
+   "prediction": 0,
+   "quote": "The study consent form, version 3.0, has no IRB approval; the Bayview IRB has approved only ICF versions 1.0 and 2.0.",
+   "reason": "Same defect."
+  },
+  {
+   "index": 2,
+   "finding": "No PI-signed signature page for the current protocol version",
+   "prediction": 5,
+   "quote": "No investigator signature page is on file for protocol version 3.0",
+   "reason": "Same defect."
+  },
+  {
+   "index": 3,
+   "finding": "GCP training certificate missing for delegated staff",
+   "prediction": 6,
+   "quote": "Rhonda S. Trujillo, PharmD has no GCP certificate on file",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 4,
+   "finding": "Calibration record does not match an inventoried asset",
+   "prediction": 8,
+   "quote": "The ECG calibration certificate lists asset ID ECG-241, but the equipment inventory lists the same serial (SN34025112) as ECG-724",
+   "reason": "Same ID mismatch."
+  },
+  {
+   "index": 5,
+   "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+   "prediction": 4,
+   "quote": "shows every member as affiliated with the institution, with no unaffiliated member as required",
+   "reason": "Same defect."
+  },
+  {
+   "index": 6,
+   "finding": "Blinded study has no emergency unblinding procedure on file",
+   "prediction": 7,
+   "quote": "no emergency unblinding procedure is on file for the site",
+   "reason": "Same defect."
+  },
+  {
+   "index": 7,
+   "finding": "CV not signed and dated",
+   "prediction": 2,
+   "quote": "Andrew J. Day, MD's CV is unsigned and undated.",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 8,
+   "finding": "Laboratory named in the protocol is not listed on Form 1572",
+   "prediction": 3,
+   "quote": "the protocol sends samples to central lab Atlas Clinical Lab Services",
+   "reason": "Same lab omitted from 1572 section 4."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0343,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"h03\",\n  \"audit_date\": \"2026-12-06\",\n  \"activation_date\": \"2026-12-22\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"irb.protocol_version_not_approved\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval does not cover the current protocol version\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Current protocol is version 3.0; IRB approved version(s) 1.0, 2.0\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/SDL-235-08 Protocol Version 3.0.pdf\",\n        \"Tab 03 - IRB Approvals and Correspondence/2026-07-06 Initial_Approval.pdf\",\n        \"Tab 03 - IRB Approvals and Correspondence/2026-09-06 Amendment_Approval.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"irb.consent_version_not_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Consent form in use is not an IRB-approved version\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Consent form version 3.0 is not among IRB-approved versions (1.0, 2.0)\",\n      \"reference_paths\": [\n        \"Tab 04 - Informed Consent/Consent Form Version 3.0.pdf\",\n        \"Tab 03 - IRB Approvals and Correspondence/2026-07-06 Initial_Approval.pdf\",\n        \"Tab 03 - IRB Approvals and Correspondence/2026-09-06 Amendment_Approval.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"protocol.signature_missing\",\n      \"subject\": \"study\",\n      \"title\": \"No PI-signed signature page for the current protocol version\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No signed investigator signature page for protocol version 3.0\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/SDL-235-08 Protocol Version 3.0.pdf\",\n        \"Tab 01 - Protocol and Amendments/Investigator Signature Page v1.0.pdf\",\n        \"Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.gcp_missing\",\n      \"subject\": \"person:rhonda-trujillo\",\n      \"title\": \"GCP training certificate missing for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No GCP certificate for Rhonda S. Trujillo, PharmD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 4,\n      \"check\": \"equipment.id_mismatch\",\n      \"subject\": \"equipment:ECG-241\",\n      \"title\": \"Calibration record does not match an inventoried asset\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Calibration record for asset ECG-241 matches no inventoried asset\",\n      \"reference_paths\": [\n        \"Tab 10 - Equipment/ECG-724 calibration.pdf\",\n        \"Tab 10 - Equipment/Equipment List.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 9\n    },\n    {\n      \"index\": 5,\n      \"check\": \"irb.composition_invalid\",\n      \"subject\": \"study\",\n      \"title\": \"IRB roster does not show a board composed as 21 CFR 56.107 requires\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"IRB roster shows no member unaffiliated with the institution\",\n      \"reference_paths\": [\n        \"Tab 03 - IRB Approvals and Correspondence/IRB_Membership_Roster.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 6,\n      \"check\": \"blinding.emergency_procedure_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Blinded study has no emergency unblinding procedure on file\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The protocol describes a blinded study but no emergency unblinding procedure is on file\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/SDL-235-08 Protocol Version 3.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 8\n    },\n    {\n      \"index\": 7,\n      \"check\": \"cv.unsigned\",\n      \"subject\": \"person:andrew-day\",\n      \"title\": \"CV not signed and dated\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CV for Andrew J. Day, MD is not signed and dated\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/CVs/Andrew Day CV.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 8,\n      \"check\": \"form1572.lab_not_listed\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Laboratory named in the protocol is not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The protocol sends samples to Atlas Clinical Lab Services, which is not listed in Form 1572 section 4\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/SDL-235-08 Protocol Version 3.0.pdf\",\n        \"Tab 05 - FDA Forms/Form FDA 1572.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"The study consent form, version 3.0, has no IRB approval; the Bayview IRB has approved only ICF versions 1.0 and 2.0.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 03 - IRB Approvals and Correspondence/2026-07-06 Initial_Approval.pdf\",\n      \"Tab 03 - IRB Approvals and Correspondence/2026-09-06 Amendment_Approval.pdf\",\n      \"Tab 04 - Informed Consent/Consent Form Version 3.0.pdf\"\n    ],\n    \"check\": \"irb.consent_version_not_approved\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Protocol SDL-235-08 version 3.0 has no IRB approval; the IRB has approved only versions 1.0 and 2.0 (the 2026-09-06 letter approves Protocol 2.0).\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/SDL-235-08 Protocol Version 3.0.pdf\",\n      \"Tab 03 - IRB Approvals and Correspondence/2026-07-06 Initial_Approval.pdf\",\n      \"Tab 03 - IRB Approvals and Correspondence/2026-09-06 Amendment_Approval.pdf\"\n    ],\n    \"check\": \"irb.protocol_version_not_approved\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Sub-investigator Andrew J. Day, MD's CV is unsigned and undated.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Andrew Day CV.pdf\"\n    ],\n    \"check\": \"cv.unsigned\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Form FDA 1572 section 4 lists only Columbus Medical Center Clinical Laboratory, but the protocol sends samples to central lab Atlas Clinical Lab Services.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/SDL-235-08 Protocol Version 3.0.pdf\",\n      \"Tab 05 - FDA Forms/Form FDA 1572.pdf\"\n    ],\n    \"check\": \"form1572.lab_not_listed\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"The Bayview IRB membership roster shows every member as affiliated with the institution, with no unaffiliated member as required.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 03 - IRB Approvals and Correspondence/IRB_Membership_Roster.pdf\"\n    ],\n    \"check\": \"irb.composition_invalid\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"No investigator signature page is on file for protocol version 3.0; the existing signature pages cover v1.0 and v2.0 only.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/Investigator Signature Page v1.0.pdf\",\n      \"Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf\",\n      \"Tab 01 - Protocol and Amendments/SDL-235-08 Protocol Version 3.0.pdf\"\n    ],\n    \"check\": \"protocol.signature_missing\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Rhonda S. Trujillo, PharmD has no GCP certificate on file, though she is delegated and has IRT access from 2026-11-20.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Training/ (no Trujillo GCP certificate)\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 15 - Systems/System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"The protocol says the blind is broken only in an emergency, but no emergency unblinding procedure is on file for the site.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/SDL-235-08 Protocol Version 3.0.pdf\"\n    ],\n    \"check\": \"blinding.emergency_procedure_missing\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"The ECG calibration certificate lists asset ID ECG-241, but the equipment inventory lists the same serial (SN34025112) as ECG-724, so the record must be corrected.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 10 - Equipment/ECG-724 calibration.pdf\",\n      \"Tab 10 - Equipment/Equipment List.pdf\"\n    ],\n    \"check\": \"equipment.id_mismatch\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "IRB approval does not cover the current protocol version",
+      "prediction": 1,
+      "quote": "Protocol SDL-235-08 version 3.0 has no IRB approval; the IRB has approved only versions 1.0 and 2.0",
+      "reason": "Same defect and subject."
+     },
+     "1": {
+      "finding": "Consent form in use is not an IRB-approved version",
+      "prediction": 0,
+      "quote": "The study consent form, version 3.0, has no IRB approval; the Bayview IRB has approved only ICF versions 1.0 and 2.0.",
+      "reason": "Same defect."
+     },
+     "2": {
+      "finding": "No PI-signed signature page for the current protocol version",
+      "prediction": 5,
+      "quote": "No investigator signature page is on file for protocol version 3.0",
+      "reason": "Same defect."
+     },
+     "3": {
+      "finding": "GCP training certificate missing for delegated staff",
+      "prediction": 6,
+      "quote": "Rhonda S. Trujillo, PharmD has no GCP certificate on file",
+      "reason": "Same person and defect."
+     },
+     "4": {
+      "finding": "Calibration record does not match an inventoried asset",
+      "prediction": 8,
+      "quote": "The ECG calibration certificate lists asset ID ECG-241, but the equipment inventory lists the same serial (SN34025112) as ECG-724",
+      "reason": "Same ID mismatch."
+     },
+     "5": {
+      "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+      "prediction": 4,
+      "quote": "shows every member as affiliated with the institution, with no unaffiliated member as required",
+      "reason": "Same defect."
+     },
+     "6": {
+      "finding": "Blinded study has no emergency unblinding procedure on file",
+      "prediction": 7,
+      "quote": "no emergency unblinding procedure is on file for the site",
+      "reason": "Same defect."
+     },
+     "7": {
+      "finding": "CV not signed and dated",
+      "prediction": 2,
+      "quote": "Andrew J. Day, MD's CV is unsigned and undated.",
+      "reason": "Same person and defect."
+     },
+     "8": {
+      "finding": "Laboratory named in the protocol is not listed on Form 1572",
+      "prediction": 3,
+      "quote": "the protocol sends samples to central lab Atlas Clinical Lab Services",
+      "reason": "Same lab omitted from 1572 section 4."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.1
+}

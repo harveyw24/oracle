@@ -1,0 +1,134 @@
+{
+ "binder": "dev-04",
+ "model": "claude:claude-haiku-4-5",
+ "prompt": "Today's date: 2026-12-10\nPlanned site activation date: 2027-01-05\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-haiku-4-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 88.2,
+ "cost_usd": 0.2612253,
+ "num_turns": 31,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 18,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017940000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-haiku-4-5": {
+   "inputTokens": 66,
+   "outputTokens": 8047,
+   "cacheReadInputTokens": 338069,
+   "cacheCreationInputTokens": 93469,
+   "webSearchRequests": 0,
+   "costUSD": 0.2610459,
+   "contextWindow": 200000,
+   "maxOutputTokens": 32000,
+   "thinkingTokens": 4141,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 93469,
+   "canonicalModel": "claude-haiku-4-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "Unapproved Protocol Amendment 2 (v3.0) blocks activation",
+   "description": "Protocol KBS-353-02 v3.0 (Amendment 2, dated 2026-11-16) was submitted to Northstar IRB on 2026-11-28 but only received an Acknowledgement of Submission, not formal approval. The amendment acknowledgment explicitly states 'This is not an approval. Changes may not be implemented until written approval is issued.' The site cannot activate with an unapproved protocol. The FDA 1572 signed 2026-08-07 references Protocol v2.0, and no updated FDA 1572 for v3.0 is on file.",
+   "severity": "blocker",
+   "documents": [
+    "03_IRB/Amendment_2_Submission_2026-11-28.pdf",
+    "01_Protocol/Protocol_KBS-353-02_v3.0.pdf",
+    "05_Regulatory_Forms/FDA_1572_Smith.pdf"
+   ]
+  },
+  {
+   "title": "Unapproved Informed Consent Form v3.0 cannot be used",
+   "description": "Informed Consent Form v3.0 (dated 2026-11-19) has not been approved by the IRB. Unlike the approved v1.0 (which carries the IRB approval stamp from 2026-05-24) and v2.0 (approved 2026-08-02), the v3.0 ICF does not display IRB approval. The IRB acknowledgment of Amendment 2 (2026-11-28) confirms the amendment was received but not approved. Sites may only use IRB-approved consent forms with participants.",
+   "severity": "blocker",
+   "documents": [
+    "04_Informed_Consent/ICF_v1.0.pdf",
+    "04_Informed_Consent/ICF_v3.0.pdf",
+    "03_IRB/Amendment_2_Submission_2026-11-28.pdf"
+   ]
+  },
+  {
+   "title": "Staff trained on unapproved protocol version prior to IRB approval",
+   "description": "All nine study staff (Jennifer Smith, Garrett Wilson, Diana Brewer, Michelle Myers, Marcus Fuller, Robert Herrera, Jonathan Carroll, Craig Pham, Maria Perry) completed training on Protocol v3.0 on 2026-12-06, which is after the amendment was submitted to the IRB (2026-11-28) but before IRB approval was received. Per protocol requirements (Section 13), staff must be trained on the current, approved protocol before performing study tasks. Training staff on an unapproved amendment version constitutes a protocol deviation documented at the audit date.",
+   "severity": "critical",
+   "documents": [
+    "07_Delegation_and_Training/Protocol_Training_Log.pdf",
+    "03_IRB/Amendment_2_Submission_2026-11-28.pdf",
+    "01_Protocol/Protocol_KBS-353-02_v3.0.pdf"
+   ]
+  },
+  {
+   "title": "Missing signed Protocol Signature Page for v3.0",
+   "description": "There is no signed investigator agreement for Protocol v3.0. The only signed protocol agreement on file is for v2.0, signed by Jennifer Smith on 2026-11-27. Once Amendment 2 and Protocol v3.0 are approved by the IRB, the investigator must sign a new Protocol Signature Page for v3.0, and an updated FDA 1572 may be required to reflect the protocol amendment.",
+   "severity": "critical",
+   "documents": [
+    "01_Protocol/Protocol_Signature_Page_v2.0.pdf",
+    "01_Protocol/Protocol_KBS-353-02_v3.0.pdf"
+   ]
+  },
+  {
+   "title": "Garrett Wilson's GCP Training Certificate lacks documented expiration date",
+   "description": "Garrett P. Wilson's GCP training certificate from ACRP (completed 2024-11-27, record ID 28834950) does not list an expiration date on the certificate, unlike the CITI Program certificates for Jennifer Smith (expires 2029-03-20) and Diana Brewer (expires 2029-05-28). Standard GCP training is typically valid for 3 years; if applicable to Wilson's ACRP course, the certificate would expire 2027-11-27 (after activation). However, the absence of an explicit expiration date creates a documentation gap that should be clarified with ACRP before activation.",
+   "severity": "important",
+   "documents": [
+    "06_Staff/Wilson_Garrett/GCP_Certificate_Wilson.pdf",
+    "06_Staff/Smith_Jennifer/GCP_Certificate_Smith.pdf",
+    "06_Staff/Brewer_Diana/GCP_Certificate_Brewer.pdf"
+   ]
+  },
+  {
+   "title": "Sub-investigator Wilson's medical license expires 40 days after activation",
+   "description": "Garrett P. Wilson's Maryland medical license (MD-142955) expires 2027-02-14, only 40 days after the planned activation date of 2027-01-05. While the license will be active at activation, it must be renewed before the expiration date to prevent a lapse during the initial enrollment phase. The site should establish a monitoring process to track renewal and maintain active status.",
+   "severity": "important",
+   "documents": [
+    "06_Staff/Wilson_Garrett/Medical_License_Wilson.pdf"
+   ]
+  },
+  {
+   "title": "IRB continuing review due within 5 months; materials submission deadline approaching",
+   "description": "The initial IRB approval from Northstar Independent Review Board (issued 2026-05-24) has an approval expiration and continuing review due date of 2027-05-23. Per the approval letter, continuing review materials must be submitted at least 45 days before the due date (by approximately 2027-04-08). If continuing review is not approved by the expiration date, all research activities must stop. The site should establish tracking and calendar reminders to ensure timely submission to maintain active approval status.",
+   "severity": "warning",
+   "documents": [
+    "03_IRB/Initial_Approval_2026-05-24.pdf"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,241 @@
+{
+ "binder": "dev-01",
+ "model": "claude:claude-haiku-4-5",
+ "prompt": "Today's date: 2026-11-04\nPlanned site activation date: 2026-11-30\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-haiku-4-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 94.1,
+ "cost_usd": 0.24228,
+ "num_turns": 40,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 171,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00025590000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 153,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-haiku-4-5": {
+   "inputTokens": 106,
+   "outputTokens": 8189,
+   "cacheReadInputTokens": 467311,
+   "cacheCreationInputTokens": 77121,
+   "webSearchRequests": 0,
+   "costUSD": 0.24202410000000002,
+   "contextWindow": 200000,
+   "maxOutputTokens": 32000,
+   "thinkingTokens": 4215,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 77121,
+   "canonicalModel": "claude-haiku-4-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "Curriculum Vitae Content Inconsistencies",
+   "description": "Multiple staff CVs contain professional experience that does not align with their stated current roles and credentials. Sean Lee (Nurse, BSN, RN) lists Attending Physician positions; Robert McDonald (Lab Technician, MLS(ASCP)) lists Attending Physician role; Kristie Moody (PharmD, Pharmacist) lists Staff Nurse and Attending Physician positions. Samuel Martin (Coordinator, BS degree) lists 34 peer-reviewed publications which is inconsistent with his credentials. These mismatches raise concerns about whether CVs accurately document staff qualifications and fitness for their delegated study roles.",
+   "severity": "important",
+   "documents": [
+    "06_Staff/Lee_Sean/CV_Lee.pdf",
+    "06_Staff/Mcdonald_Robert/CV_Mcdonald.pdf",
+    "06_Staff/Moody_Kristie/CV_Moody.pdf",
+    "06_Staff/Martin_Samuel/CV_Martin.pdf"
+   ]
+  },
+  {
+   "title": "Missing Pharmacy License for Delegated Pharmacist",
+   "description": "Kristie Moody (PharmD, Pharmacist) has no active pharmacy license on file in the ISF. The delegation log assigns her task M (Investigational Product receipt, storage and accountability), which typically requires current pharmacist licensure. Medical licenses are present for physician investigators, but no pharmacy license verification is documented for the pharmacist, which is inconsistent with delegation requirements for controlled investigational product management.",
+   "severity": "critical",
+   "documents": [
+    "06_Staff/Moody_Kristie/CV_Moody.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "title": "Investigator's Brochure Edition Not Explicitly Approved",
+   "description": "The IRB approval letter (2026-06-30) references Protocol v2.0 and ICF v2.0 but does not explicitly state which edition of the Investigator's Brochure was approved. The IB on file is Edition 4 (released 2026-04-20), which predates the protocol approval. Confirm that this IB edition aligns with the approved safety profile used in the IRB review and that no updated IB was subsequently approved.",
+   "severity": "important",
+   "documents": [
+    "03_IRB/Approval_Letter_2026-06-30.pdf",
+    "02_Investigators_Brochure/IB_Edition_4.pdf"
+   ]
+  },
+  {
+   "title": "GCP Training Expiration Approaching Post-Activation",
+   "description": "Kristie Moody's GCP certificate (completion 2024-05-19) expires 2027-05-19. While current at the planned activation date (2026-11-30), this expires within approximately 18 months of activation and requires renewal before expiration during the study conduct period. Monitor for timely renewal to avoid staffing compliance gaps.",
+   "severity": "warning",
+   "documents": [
+    "06_Staff/Moody_Kristie/GCP_Certificate_Moody.pdf"
+   ]
+  }
+ ],
+ "trace": [
+  {
+   "stage": "Auditor",
+   "model": "claude:claude-haiku-4-5",
+   "input_kind": "captured",
+   "input": {
+    "prompt": "Today's date: 2026-11-04\nPlanned site activation date: 2026-11-30\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "findings": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "severity": {
+          "type": "string",
+          "enum": [
+           "blocker",
+           "critical",
+           "important",
+           "warning"
+          ]
+         },
+         "documents": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Paths relative to this folder"
+         }
+        },
+        "required": [
+         "title",
+         "description",
+         "severity",
+         "documents"
+        ]
+       }
+      }
+     },
+     "required": [
+      "findings"
+     ]
+    },
+    "binder_files": [
+     "01_Protocol/Protocol_ALP-228-06_v2.0.pdf",
+     "01_Protocol/Protocol_Signature_Page_v2.0.pdf",
+     "02_Investigators_Brochure/IB_Edition_4.pdf",
+     "03_IRB/Approval_Letter_2026-06-30.pdf",
+     "04_Informed_Consent/ICF_v2.0.pdf",
+     "05_Regulatory_Forms/FDA_1572_Lowery.pdf",
+     "05_Regulatory_Forms/Financial_Disclosure/Lowery_Wesley_FDF.pdf",
+     "05_Regulatory_Forms/Financial_Disclosure/Murphy_Todd_FDF.pdf",
+     "06_Staff/Lee_Sean/CV_Lee.pdf",
+     "06_Staff/Lee_Sean/GCP_Certificate_Lee.pdf",
+     "06_Staff/Lowery_Wesley/CV_Lowery.pdf",
+     "06_Staff/Lowery_Wesley/GCP_Certificate_Lowery.pdf",
+     "06_Staff/Lowery_Wesley/Medical_License_Lowery.pdf",
+     "06_Staff/Martin_Samuel/CV_Martin.pdf",
+     "06_Staff/Martin_Samuel/GCP_Certificate_Martin.pdf",
+     "06_Staff/Mcdonald_Robert/CV_Mcdonald.pdf",
+     "06_Staff/Mcdonald_Robert/GCP_Certificate_Mcdonald.pdf",
+     "06_Staff/Moody_Kristie/CV_Moody.pdf",
+     "06_Staff/Moody_Kristie/GCP_Certificate_Moody.pdf",
+     "06_Staff/Murphy_Todd/CV_Murphy.pdf",
+     "06_Staff/Murphy_Todd/GCP_Certificate_Murphy.pdf",
+     "06_Staff/Murphy_Todd/Medical_License_Murphy.pdf",
+     "07_Delegation_and_Training/Delegation_Log.pdf",
+     "07_Delegation_and_Training/Protocol_Training_Log.pdf",
+     "08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf",
+     "08_Laboratory/Atlas_Clinical_Lab_Services/Normal_Ranges.pdf",
+     "08_Laboratory/Denver_University_Hospital_Clinical_Laboratory/CAP_Certificate.pdf",
+     "08_Laboratory/Denver_University_Hospital_Clinical_Laboratory/CLIA_Certificate.pdf",
+     "08_Laboratory/Denver_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf",
+     "09_Equipment/Calibration_CFG-578.pdf",
+     "09_Equipment/Calibration_ECG-313.pdf",
+     "09_Equipment/Calibration_FRZ-752.pdf",
+     "09_Equipment/Calibration_SCL-905.pdf",
+     "09_Equipment/Equipment_Inventory.pdf",
+     "10_Correspondence/IRB_Registration_and_Roster.pdf",
+     "10_Correspondence/Monitoring_Visit_Schedule.pdf",
+     "10_Correspondence/SIV_Agenda.pdf",
+     "10_Correspondence/Sponsor_Welcome_Letter.pdf"
+    ]
+   },
+   "output": {
+    "findings": [
+     {
+      "title": "Curriculum Vitae Content Inconsistencies",
+      "description": "Multiple staff CVs contain professional experience that does not align with their stated current roles and credentials. Sean Lee (Nurse, BSN, RN) lists Attending Physician positions; Robert McDonald (Lab Technician, MLS(ASCP)) lists Attending Physician role; Kristie Moody (PharmD, Pharmacist) lists Staff Nurse and Attending Physician positions. Samuel Martin (Coordinator, BS degree) lists 34 peer-reviewed publications which is inconsistent with his credentials. These mismatches raise concerns about whether CVs accurately document staff qualifications and fitness for their delegated study roles.",
+      "severity": "important",
+      "documents": [
+       "06_Staff/Lee_Sean/CV_Lee.pdf",
+       "06_Staff/Mcdonald_Robert/CV_Mcdonald.pdf",
+       "06_Staff/Moody_Kristie/CV_Moody.pdf",
+       "06_Staff/Martin_Samuel/CV_Martin.pdf"
+      ]
+     },
+     {
+      "title": "Missing Pharmacy License for Delegated Pharmacist",
+      "description": "Kristie Moody (PharmD, Pharmacist) has no active pharmacy license on file in the ISF. The delegation log assigns her task M (Investigational Product receipt, storage and accountability), which typically requires current pharmacist licensure. Medical licenses are present for physician investigators, but no pharmacy license verification is documented for the pharmacist, which is inconsistent with delegation requirements for controlled investigational product management.",
+      "severity": "critical",
+      "documents": [
+       "06_Staff/Moody_Kristie/CV_Moody.pdf",
+       "07_Delegation_and_Training/Delegation_Log.pdf"
+      ]
+     },
+     {
+      "title": "Investigator's Brochure Edition Not Explicitly Approved",
+      "description": "The IRB approval letter (2026-06-30) references Protocol v2.0 and ICF v2.0 but does not explicitly state which edition of the Investigator's Brochure was approved. The IB on file is Edition 4 (released 2026-04-20), which predates the protocol approval. Confirm that this IB edition aligns with the approved safety profile used in the IRB review and that no updated IB was subsequently approved.",
+      "severity": "important",
+      "documents": [
+       "03_IRB/Approval_Letter_2026-06-30.pdf",
+       "02_Investigators_Brochure/IB_Edition_4.pdf"
+      ]
+     },
+     {
+      "title": "GCP Training Expiration Approaching Post-Activation",
+      "description": "Kristie Moody's GCP certificate (completion 2024-05-19) expires 2027-05-19. While current at the planned activation date (2026-11-30), this expires within approximately 18 months of activation and requires renewal before expiration during the study conduct period. Monitor for timely renewal to avoid staffing compliance gaps.",
+      "severity": "warning",
+      "documents": [
+       "06_Staff/Moody_Kristie/GCP_Certificate_Moody.pdf"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

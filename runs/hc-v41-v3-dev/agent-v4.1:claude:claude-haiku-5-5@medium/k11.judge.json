@@ -1,0 +1,535 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Delegated duties start before the PI authorized them",
+   "prediction": 1,
+   "quote": "Mark E. Sandoval, MD has delegated duties starting 19-Oct-2026 but the PI's initials on the delegation log are dated 25-Oct-2026",
+   "reason": "Same person and same date conflict."
+  },
+  {
+   "index": 1,
+   "finding": "Medical license expires soon after activation",
+   "prediction": 4,
+   "quote": "John T. Webb, MD's medical license expires on 17-Dec-2026, the planned activation date",
+   "reason": "Same license expiry for the same person."
+  },
+  {
+   "index": 2,
+   "finding": "Protocol training dated after delegated duties began",
+   "prediction": 3,
+   "quote": "Jonathan J. Vance, RN began delegated duties on 09-Oct-2026 but his first protocol training is dated 18-Oct-2026.",
+   "reason": "Same person and same dates."
+  },
+  {
+   "index": 3,
+   "finding": "Laboratory named in the protocol is not listed on Form 1572",
+   "prediction": 0,
+   "quote": "omits Covalent Central Laboratories in Section 4, although Protocol v2.0 sends samples there",
+   "reason": "Same lab omitted from Form 1572."
+  },
+  {
+   "index": 4,
+   "finding": "Equipment calibration due soon after activation",
+   "prediction": 6,
+   "quote": "Refrigerator RFG-496's calibration expires on 11-Jan-2027, within 90 days after activation.",
+   "reason": "Same equipment and expiry."
+  },
+  {
+   "index": 5,
+   "finding": "Laboratory certification expires soon after activation",
+   "prediction": 7,
+   "quote": "The CLIA certificate for Durham Medical Center Clinical Laboratory expires on 10-Feb-2027, within 90 days after activation.",
+   "reason": "Same lab certificate and expiry."
+  },
+  {
+   "index": 6,
+   "finding": "GCP training expires soon after activation",
+   "prediction": 5,
+   "quote": "Michelle K. Robinson, RN's GCP certificate expires on 07-Jan-2027, within 90 days after activation.",
+   "reason": "Same person and expiry."
+  },
+  {
+   "index": 7,
+   "finding": "Training on an amendment dated before the IRB approved it",
+   "prediction": 2,
+   "quote": "Norman J. Parker, CCRC was trained on Protocol v2.0 on 11-Feb-2026, before the IRB approved that version on 17-Feb-2026.",
+   "reason": "Same person, training and approval dates."
+  },
+  {
+   "index": 8,
+   "finding": "Investigational product accountability record does not reconcile",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction addresses IP accountability."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0338,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"k11\",\n  \"audit_date\": \"2026-11-02\",\n  \"activation_date\": \"2026-12-17\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:mark-sandoval\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Mark E. Sandoval, MD starts delegated duties on 2026-10-19 but the PI authorized them on 2026-10-25\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-19\",\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:john-webb\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for John T. Webb, MD expires 2026-12-17, within 90 days of activation\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/Licenses/John Webb License.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-17\",\n      \"priority\": 6\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:jonathan-vance\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Jonathan J. Vance, RN was delegated from 2026-10-09 but first trained 2026-10-18\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n        \"Tab 08 - Protocol Training/Training Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-09\",\n      \"priority\": 5\n    },\n    {\n      \"index\": 3,\n      \"check\": \"form1572.lab_not_listed\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory named in the protocol is not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The protocol sends samples to Covalent Central Laboratories, which is not listed in Form 1572 section 4\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/LMP-250-04 Protocol Version 2.0.pdf\",\n        \"Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 4,\n      \"check\": \"equipment.calibration_due_soon\",\n      \"subject\": \"equipment:RFG-496\",\n      \"title\": \"Equipment calibration due soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Calibration of refrigerator RFG-496 expires 2027-01-11, within 90 days of activation\",\n      \"reference_paths\": [\n        \"Tab 10 - Equipment/RFG-496 calibration.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-11\",\n      \"priority\": 8\n    },\n    {\n      \"index\": 5,\n      \"check\": \"lab.certificate_expiring_soon\",\n      \"subject\": \"lab:durham-medical-center-clinical\",\n      \"title\": \"Laboratory certification expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"CLIA certificate for Durham Medical Center Clinical Laboratory expires 2027-02-10, within 90 days of activation\",\n      \"reference_paths\": [\n        \"Tab 09 - Laboratory/Durham_Medical_Center_Clinical_Laboratory CLIA.pdf\"\n      ],\n      \"blocks_on\": \"2027-02-10\",\n      \"priority\": 9\n    },\n    {\n      \"index\": 6,\n      \"check\": \"training.gcp_expiring_soon\",\n      \"subject\": \"person:michelle-robinson\",\n      \"title\": \"GCP training expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"GCP training for Michelle K. Robinson, RN expires 2027-01-07, within 90 days of activation\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/Training/Michelle Robinson GCP.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-07\",\n      \"priority\": 7\n    },\n    {\n      \"index\": 7,\n      \"check\": \"training.before_irb_approval\",\n      \"subject\": \"person:norman-parker\",\n      \"title\": \"Training on an amendment dated before the IRB approved it\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Norman J. Parker, CCRC trained on protocol version 2.0 on 2026-02-11; the IRB approved it on 2026-02-17\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n        \"Tab 08 - Protocol Training/Training Log.pdf\",\n        \"Tab 03 - IRB Approvals and Correspondence/2026-02-17 Amendment_Approval.pdf\"\n      ],\n      \"blocks_on\": \"2026-02-17\",\n      \"priority\": 4\n    },\n    {\n      \"index\": 8,\n      \"check\": \"ip.accountability_discrepancy\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product accountability record does not reconcile\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"IP accountability record does not reconcile: received 24 on the record, 36 on the shipment receipts\",\n      \"reference_paths\": [\n        \"Tab 14 - Pharmacy/IP_Accountability_Record_DARF.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Form FDA 1572 (signed by John T. Webb, MD on 22-Feb-2026) omits Covalent Central Laboratories in Section 4, although Protocol v2.0 sends samples there.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/LMP-250-04 Protocol Version 2.0.pdf\",\n      \"Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf\"\n    ],\n    \"check\": \"form1572.lab_not_listed\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Mark E. Sandoval, MD has delegated duties starting 19-Oct-2026 but the PI's initials on the delegation log are dated 25-Oct-2026, six days later.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"delegation.authorized_after_start\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Norman J. Parker, CCRC was trained on Protocol v2.0 on 11-Feb-2026, before the IRB approved that version on 17-Feb-2026.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 03 - IRB Approvals and Correspondence/2026-02-17 Amendment_Approval.pdf\",\n      \"Tab 08 - Protocol Training/Training Log.pdf\"\n    ],\n    \"check\": \"training.before_irb_approval\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Jonathan J. Vance, RN began delegated duties on 09-Oct-2026 but his first protocol training is dated 18-Oct-2026.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 08 - Protocol Training/Training Log.pdf\"\n    ],\n    \"check\": \"training.after_delegation_start\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"John T. Webb, MD's medical license expires on 17-Dec-2026, the planned activation date, so it needs renewal evidence on file.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Licenses/John Webb License.pdf\"\n    ],\n    \"check\": \"license.expiring_soon\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Michelle K. Robinson, RN's GCP certificate expires on 07-Jan-2027, within 90 days after activation.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Training/Michelle Robinson GCP.pdf\"\n    ],\n    \"check\": \"training.gcp_expiring_soon\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Refrigerator RFG-496's calibration expires on 11-Jan-2027, within 90 days after activation.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/LMP-250-04 Protocol Version 2.0.pdf\",\n      \"Tab 10 - Equipment/RFG-496 calibration.pdf\"\n    ],\n    \"check\": \"equipment.calibration_due_soon\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"The CLIA certificate for Durham Medical Center Clinical Laboratory expires on 10-Feb-2027, within 90 days after activation.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/Durham_Medical_Center_Clinical_Laboratory CLIA.pdf\"\n    ],\n    \"check\": \"lab.certificate_expiring_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Delegated duties start before the PI authorized them",
+      "prediction": 1,
+      "quote": "Mark E. Sandoval, MD has delegated duties starting 19-Oct-2026 but the PI's initials on the delegation log are dated 25-Oct-2026",
+      "reason": "Same person and same date conflict."
+     },
+     "1": {
+      "finding": "Medical license expires soon after activation",
+      "prediction": 4,
+      "quote": "John T. Webb, MD's medical license expires on 17-Dec-2026, the planned activation date",
+      "reason": "Same license expiry for the same person."
+     },
+     "2": {
+      "finding": "Protocol training dated after delegated duties began",
+      "prediction": 3,
+      "quote": "Jonathan J. Vance, RN began delegated duties on 09-Oct-2026 but his first protocol training is dated 18-Oct-2026.",
+      "reason": "Same person and same dates."
+     },
+     "3": {
+      "finding": "Laboratory named in the protocol is not listed on Form 1572",
+      "prediction": 0,
+      "quote": "omits Covalent Central Laboratories in Section 4, although Protocol v2.0 sends samples there",
+      "reason": "Same lab omitted from Form 1572."
+     },
+     "4": {
+      "finding": "Equipment calibration due soon after activation",
+      "prediction": 6,
+      "quote": "Refrigerator RFG-496's calibration expires on 11-Jan-2027, within 90 days after activation.",
+      "reason": "Same equipment and expiry."
+     },
+     "5": {
+      "finding": "Laboratory certification expires soon after activation",
+      "prediction": 7,
+      "quote": "The CLIA certificate for Durham Medical Center Clinical Laboratory expires on 10-Feb-2027, within 90 days after activation.",
+      "reason": "Same lab certificate and expiry."
+     },
+     "6": {
+      "finding": "GCP training expires soon after activation",
+      "prediction": 5,
+      "quote": "Michelle K. Robinson, RN's GCP certificate expires on 07-Jan-2027, within 90 days after activation.",
+      "reason": "Same person and expiry."
+     },
+     "7": {
+      "finding": "Training on an amendment dated before the IRB approved it",
+      "prediction": 2,
+      "quote": "Norman J. Parker, CCRC was trained on Protocol v2.0 on 11-Feb-2026, before the IRB approved that version on 17-Feb-2026.",
+      "reason": "Same person, training and approval dates."
+     },
+     "8": {
+      "finding": "Investigational product accountability record does not reconcile",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction addresses IP accountability."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.8
+}

@@ -1,0 +1,401 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 1,
+   "quote": "omits sub-investigator Jordan M. Jones, MD",
+   "reason": "Prediction 1 reports Jones missing from the signed 1572 while on the delegation log."
+  },
+  {
+   "index": 1,
+   "prediction": 0,
+   "quote": "Sub-investigator Jordan M. Jones, MD has no Clinical Investigator Financial Disclosure Form on file",
+   "reason": "Same missing financial disclosure for Jones."
+  },
+  {
+   "index": 2,
+   "prediction": 3,
+   "quote": "delegated duties started 2026-11-27 but the PI did not authorize them until 2026-12-02",
+   "reason": "Same dates and defect."
+  },
+  {
+   "index": 3,
+   "prediction": 2,
+   "quote": "Jordan M. Jones, MD has no Protocol v2.0 training record",
+   "reason": "Same missing protocol training for Jones."
+  },
+  {
+   "index": 4,
+   "prediction": 8,
+   "quote": "The study's IRB approval (Bayview HRPB) expires 2027-02-03, about five weeks after activation",
+   "reason": "Same IRB expiry soon after activation."
+  },
+  {
+   "index": 5,
+   "prediction": 5,
+   "quote": "The calibration certificate filed as Calibration_RFG-631.pdf is for asset RFG-148, which is not in the inventory",
+   "reason": "Same calibration/asset ID mismatch."
+  },
+  {
+   "index": 6,
+   "prediction": 7,
+   "quote": "Randy W. Owen, PharmD's GCP training expires 2027-01-20",
+   "reason": "Same GCP expiry for Owen."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 4,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0267,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"hard-05\",\n  \"audit_date\": \"2026-12-03\",\n  \"activation_date\": \"2026-12-30\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.subinvestigator_not_listed\",\n      \"subject\": \"person:jordan-jones\",\n      \"title\": \"Sub-investigator on delegation log not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Jordan M. Jones, MD is delegated as sub-investigator but not listed in Form 1572 section 6\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Silva.pdf\",\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:jordan-jones\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Jordan M. Jones, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:jordan-jones\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Jordan M. Jones, MD starts delegated duties on 2026-11-27 but the PI authorized them on 2026-12-02\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-27\",\n      \"priority\": 4\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.protocol_missing\",\n      \"subject\": \"person:jordan-jones\",\n      \"title\": \"No protocol training record for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol training record for Jordan M. Jones, MD\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 4,\n      \"check\": \"irb.approval_expiring_soon\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"IRB approval expires 2027-02-03, within 90 days of activation\",\n      \"reference_paths\": [\n        \"03_IRB/Initial_Approval_2026-05-10.pdf\"\n      ],\n      \"blocks_on\": \"2027-02-03\",\n      \"priority\": 7\n    },\n    {\n      \"index\": 5,\n      \"check\": \"equipment.id_mismatch\",\n      \"subject\": \"equipment:RFG-148\",\n      \"title\": \"Calibration record does not match an inventoried asset\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Calibration record for asset RFG-148 matches no inventoried asset\",\n      \"reference_paths\": [\n        \"09_Equipment/Calibration_RFG-631.pdf\",\n        \"09_Equipment/Equipment_Inventory.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 6,\n      \"check\": \"training.gcp_expiring_soon\",\n      \"subject\": \"person:randy-owen\",\n      \"title\": \"GCP training expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"GCP training for Randy W. Owen, PharmD expires 2027-01-20, within 90 days of activation\",\n      \"reference_paths\": [\n        \"06_Staff/Owen_Randy/GCP_Certificate_Owen.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-20\",\n      \"priority\": 6\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Sub-investigator Jordan M. Jones, MD has no Clinical Investigator Financial Disclosure Form on file; the folder has forms only for Silva, Williams and Miller.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/Financial_Disclosure/\"\n    ],\n    \"check\": \"financial_disclosure.missing\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"The signed Form FDA 1572 (dated 2026-10-10) omits sub-investigator Jordan M. Jones, MD, and the 'revised_for_signature' 1572 that adds him is unsigned and undated, so the form needs to be corrected and re-signed.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Silva.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Silva_revised_for_signature.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"form1572.subinvestigator_not_listed\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Jordan M. Jones, MD has no Protocol v2.0 training record, although all other listed staff were trained at SIV on 2026-11-21.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Protocol_Training_Log.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"training.protocol_missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Jordan M. Jones, MD's delegated duties started 2026-11-27 but the PI did not authorize them until 2026-12-02, so the delegation log shows duties performed before authorization.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"delegation.authorized_after_start\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"The protocol-required bp_monitor has no calibration record and no entry in the Study Equipment Inventory.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"01_Protocol/Protocol_SDL-348-04_v2.0.pdf\",\n      \"09_Equipment/Equipment_Inventory.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The calibration certificate filed as Calibration_RFG-631.pdf is for asset RFG-148, which is not in the inventory, while inventory asset RFG-631 (pharmacy refrigerator) has no matching certificate.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"09_Equipment/Calibration_RFG-631.pdf\",\n      \"09_Equipment/Equipment_Inventory.pdf\",\n      \"01_Protocol/Protocol_SDL-348-04_v2.0.pdf\"\n    ],\n    \"check\": \"equipment.id_mismatch\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"The IRB approval for protocol SDL-348-04 expires 2027-02-03, and its letter requires continuing review materials 45 days before expiry (about 2026-12-20), which falls before the 2026-12-30 activation date and is not addressed in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"03_IRB/Initial_Approval_2026-05-10.pdf\",\n      \"03_IRB/Amendment_Approval_2026-10-05.pdf\"\n    ],\n    \"check\": null\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Randy W. Owen, PharmD's GCP training expires 2027-01-20, about three weeks after activation, so it needs renewal and monitoring.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Owen_Randy/GCP_Certificate_Owen.pdf\"\n    ],\n    \"check\": \"training.gcp_expiring_soon\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"The study's IRB approval (Bayview HRPB) expires 2027-02-03, about five weeks after activation, so the continuing review must be tracked.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"03_IRB/Initial_Approval_2026-05-10.pdf\"\n    ],\n    \"check\": \"irb.approval_expiring_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 1,
+      "quote": "omits sub-investigator Jordan M. Jones, MD",
+      "reason": "Prediction 1 reports Jones missing from the signed 1572 while on the delegation log."
+     },
+     "1": {
+      "prediction": 0,
+      "quote": "Sub-investigator Jordan M. Jones, MD has no Clinical Investigator Financial Disclosure Form on file",
+      "reason": "Same missing financial disclosure for Jones."
+     },
+     "2": {
+      "prediction": 3,
+      "quote": "delegated duties started 2026-11-27 but the PI did not authorize them until 2026-12-02",
+      "reason": "Same dates and defect."
+     },
+     "3": {
+      "prediction": 2,
+      "quote": "Jordan M. Jones, MD has no Protocol v2.0 training record",
+      "reason": "Same missing protocol training for Jones."
+     },
+     "4": {
+      "prediction": 8,
+      "quote": "The study's IRB approval (Bayview HRPB) expires 2027-02-03, about five weeks after activation",
+      "reason": "Same IRB expiry soon after activation."
+     },
+     "5": {
+      "prediction": 5,
+      "quote": "The calibration certificate filed as Calibration_RFG-631.pdf is for asset RFG-148, which is not in the inventory",
+      "reason": "Same calibration/asset ID mismatch."
+     },
+     "6": {
+      "prediction": 7,
+      "quote": "Randy W. Owen, PharmD's GCP training expires 2027-01-20",
+      "reason": "Same GCP expiry for Owen."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.5
+}

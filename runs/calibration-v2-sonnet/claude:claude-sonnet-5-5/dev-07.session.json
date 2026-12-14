@@ -1,0 +1,225 @@
+{
+ "binder": "dev-07",
+ "model": "claude:claude-sonnet-5-5",
+ "prompt": "Today's date: 2026-11-26\nPlanned site activation date: 2027-01-06\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-sonnet-5-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 132.6,
+ "cost_usd": 0.9742607,
+ "num_turns": 57,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 19,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017990000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-sonnet-5-5": {
+   "inputTokens": 18,
+   "outputTokens": 19402,
+   "cacheReadInputTokens": 727888,
+   "cacheCreationInputTokens": 176809,
+   "webSearchRequests": 0,
+   "costUSD": 0.9740808,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 9107,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 176809,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "FDA 1572 omits the central laboratory (Covalent Central Laboratories)",
+   "severity": "blocker",
+   "description": "PI Susan Stephens' Form FDA 1572 (signed Aug 29, 2026) lists only Columbus Medical Center Clinical Laboratory in Box 4. Protocol v2.0 \u00a78 and Appendix A send PK and biomarker samples to Covalent Central Laboratories, 2400 Ellis Road, Durham, NC (CLIA 14D3699796). Box 4 must list every lab that will analyze study samples. Correct and re-sign the 1572 (and re-submit to the sponsor) before the activation notice and IP release. Covalent's CLIA certificate is on file but is not a substitute.",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Stephens.pdf",
+    "01_Protocol/Protocol_KBS-399-01_v2.0.pdf",
+    "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+   ]
+  },
+  {
+   "title": "Protocol v2.0 training for pharmacist Carson and lab technician Ellison is not supported by SIV attendance",
+   "severity": "critical",
+   "description": "The Protocol Training Log shows Joshua Carson (PharmD, delegated IP receipt/accountability and IWRS randomization) and Charles Ellison (delegated specimen collection, processing and shipping) trained on Protocol v2.0 at the SIV on Nov 13, 2026. The SIV Report attendee list does not include either person. Protocol \u00a713 requires training on the current protocol before performing tasks. Document when and how both were actually trained (or train them) before their delegation start dates of Nov 15, 2026 are relied on. The log also records no training on IB Edition 5, ICF v2.0 or IWRS/EDC for delegated users.",
+   "documents": [
+    "07_Delegation_and_Training/Protocol_Training_Log.pdf",
+    "10_Correspondence/SIV_Report.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "01_Protocol/Protocol_KBS-399-01_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Protocol v2.0 contradicts itself and its own Summary of Changes",
+   "severity": "critical",
+   "description": "The Synopsis says 2:1 randomization, but \u00a74 says 1:1. \u00a74 describes an interactive web response system, while \u00a76 describes an interactive voice response system. Enrollment rose from 240 to 360 but is not listed in the Summary of Changes. The Summary says the \u00a75/6 exclusion on prior biologic therapy was clarified, but \u00a75.2 item 2 (anti-TNF within 3 months) is word-for-word identical to v1.0. It also cites safety-reporting contacts in \u00a711, but \u00a711 is Statistical Considerations and \u00a710 has no contacts. The \u00b13 day window added to \u00a79 does not appear in the schedule table. The primary endpoint is Mayo score 0/1 without rectal bleeding (\u00a73), but \u00a78 defines it as a partial Mayo score that includes an endoscopic component. Obtain a sponsor clarification letter or corrected protocol, and IRB review if it changes approved content, before training and enrollment rely on it.",
+   "documents": [
+    "01_Protocol/Protocol_KBS-399-01_v2.0.pdf",
+    "01_Protocol/Protocol_KBS-399-01_v1.0.pdf",
+    "03_IRB/Amendment_Approval_2026-08-24.pdf"
+   ]
+  },
+  {
+   "title": "No licenses or credentials on file for RNs, pharmacist, lab technician or CCRC coordinators",
+   "severity": "critical",
+   "description": "The binder holds Ohio license verifications only for the three physicians. No current Ohio RN license is filed for Daniel Brown or Jacob Davis (delegated vital signs, specimen collection and study drug administration). No pharmacist license is filed for Joshua Carson PharmD (IP receipt, storage, accountability and IWRS). No ASCP MLS certification is filed for Charles Ellison (specimen processing and shipping). No CCRC certification is filed for James Lee or Eric Sanchez, who are listed with that credential on the delegation log. File primary-source verifications dated close to activation. The physician licenses (all active as of Nov 26, 2026) are adequate.",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "06_Staff/Brown_Daniel/CV_Brown.pdf",
+    "06_Staff/Davis_Jacob/CV_Davis.pdf",
+    "06_Staff/Carson_Joshua/CV_Carson.pdf",
+    "06_Staff/Ellison_Charles/CV_Ellison.pdf",
+    "06_Staff/Lee_James/CV_Lee.pdf",
+    "06_Staff/Sanchez_Eric/CV_Sanchez.pdf"
+   ]
+  },
+  {
+   "title": "IRB-approved recruitment materials and IRB membership roster are not in the binder",
+   "severity": "critical",
+   "description": "Both IRB approval letters approve 'Flyer and screening script', but neither document is filed, so the site cannot show that the approved versions are the ones in use. The IRB Registration and Roster record gives only the OHRP number (IORG0004312) and says the roster is 'available on request'. Obtain the approved recruitment materials, with IRB stamps, and the current IRB roster and assurance documentation before recruitment starts.",
+   "documents": [
+    "03_IRB/Initial_Approval_2026-06-12.pdf",
+    "03_IRB/Amendment_Approval_2026-08-24.pdf",
+    "10_Correspondence/IRB_Registration_and_Roster.pdf"
+   ]
+  },
+  {
+   "title": "Body-weight scale SCL-532 has no calibration record",
+   "severity": "important",
+   "description": "Protocol \u00a78 requires weight on the same calibrated scale at every visit to confirm the weight-based dose band. The Equipment Inventory lists the Seca 874 scale (SCL-532). Calibration certificates exist for the centrifuge CFG-190, freezer FRZ-509 and refrigerator RFG-173, but none for the scale. Obtain and file a calibration certificate before the first participant visit.",
+   "documents": [
+    "09_Equipment/Equipment_Inventory.pdf",
+    "01_Protocol/Protocol_KBS-399-01_v2.0.pdf",
+    "09_Equipment/Calibration_CFG-190.pdf",
+    "09_Equipment/Calibration_FRZ-509.pdf",
+    "09_Equipment/Calibration_RFG-173.pdf"
+   ]
+  },
+  {
+   "title": "No temperature monitoring record for the -80 \u00b0C plasma freezer",
+   "severity": "important",
+   "description": "Protocol \u00a78 requires PK plasma to be stored at -70 \u00b0C or colder in a monitored ultra-low freezer. Only the pharmacy refrigerator log is filed. It covers Oct 16 to Nov 26, 2026, shows all readings within 2-8 \u00b0C, and has no recorder initials. Freezer FRZ-509 was calibrated Aug 22, 2026, but no freezer log, alarm or monitoring record is on file. Start and file one before the first PK collection, and add initials to the refrigerator log.",
+   "documents": [
+    "10_Correspondence/Temperature_Log.pdf",
+    "09_Equipment/Calibration_FRZ-509.pdf",
+    "01_Protocol/Protocol_KBS-399-01_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Laboratory normal ranges missing for the local lab and mismatched for the central lab",
+   "severity": "important",
+   "description": "Protocol \u00a78 assigns hematology, chemistry and pregnancy testing to the site's local laboratory. No reference ranges for Columbus Medical Center Clinical Laboratory are filed, so the investigators cannot assess clinical significance. The only ranges on file are Covalent's (effective Nov 14, 2026). They cover HbA1c, lipid panel, hs-CRP, PK LLOQ and anti-drug antibodies, which do not match the protocol's central assays. The Columbus lab's CLIA (44D3341795, to Apr 13, 2028) and CAP (reinspection before May 13, 2028) are current. Covalent has a CLIA certificate of accreditation but no accrediting-body certificate in the binder. Obtain the local lab's ranges and test menu, confirmed against the protocol analytes, and Covalent's ranges for the study assays and its accreditation certificate.",
+   "documents": [
+    "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+    "08_Laboratory/Columbus_Medical_Center_Clinical_Laboratory/CLIA_Certificate.pdf",
+    "08_Laboratory/Columbus_Medical_Center_Clinical_Laboratory/CAP_Certificate.pdf",
+    "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf",
+    "01_Protocol/Protocol_KBS-399-01_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "IB Edition 5 Reference Safety Information section is empty; no investigator acknowledgment",
+   "severity": "important",
+   "description": "IB Edition 5 (released Jul 17, 2026, supersedes Edition 4) has a Section 3 'Reference Safety Information' with no listed expected adverse reactions. The text says expedited-reporting expectations are 'those listed in this section'. The site cannot assess expectedness. The IRB acknowledged the IB on Aug 24, 2026, but the binder has no PI signature or receipt for Edition 5. Ask the sponsor for a complete IB or RSI and file the PI's acknowledgment.",
+   "documents": [
+    "02_Investigators_Brochure/IB_Edition_5.pdf",
+    "03_IRB/Amendment_Approval_2026-08-24.pdf"
+   ]
+  },
+  {
+   "title": "ICF v2.0 is textually identical to v1.0 and omits key consent elements",
+   "severity": "important",
+   "description": "ICF v2.0 (version date Aug 16, 2026, IRB stamp Aug 24, 2026) has the same body as ICF v1.0 (version date May 25, 2026, IRB stamp Jun 12, 2026), despite Amendment 1. It does not describe randomization or the placebo, study procedures and duration, a study contact or 24-hour number for questions and injuries (only the IRB is named), or the ClinicalTrials.gov statement. These are 21 CFR 50.25 elements. Confirm with the sponsor and IRB that this is the intended approved text. Use only v2.0, since v1.0 is superseded.",
+   "documents": [
+    "04_Informed_Consent/ICF_v2.0.pdf",
+    "04_Informed_Consent/ICF_v1.0.pdf",
+    "03_IRB/Amendment_Approval_2026-08-24.pdf"
+   ]
+  },
+  {
+   "title": "GCP certificates for several staff show no expiry date",
+   "severity": "warning",
+   "description": "The NIDA GCP certificates for Stephens (completed Jan 12, 2025), Johnson (Dec 26, 2024), Bruce (Dec 1, 2025), Lee (May 7, 2025) and Sanchez (Apr 21, 2025) carry no expiration date. The CITI certificates for Brown, Carson, Davis and Ellison do, and all run past activation. If a 3-year validity applies, none lapses before Dec 2027. If the sponsor requires a 2-year refresher, Johnson lapses Dec 26, 2026 and Stephens Jan 12, 2027, which is six days after the Jan 6, 2027 activation. Confirm the sponsor's rule and refresh as needed.",
+   "documents": [
+    "06_Staff/Stephens_Susan/GCP_Certificate_Stephens.pdf",
+    "06_Staff/Johnson_David/GCP_Certificate_Johnson.pdf",
+    "06_Staff/Bruce_Donna/GCP_Certificate_Bruce.pdf",
+    "06_Staff/Lee_James/GCP_Certificate_Lee.pdf",
+    "06_Staff/Sanchez_Eric/GCP_Certificate_Sanchez.pdf"
+   ]
+  },
+  {
+   "title": "Post-activation expiry dates to monitor",
+   "severity": "warning",
+   "description": "IRB approval expires Jun 11, 2027. The amendment did not change this, and continuing review materials are due at least 45 days earlier, by Apr 27, 2027. Dr. Stephens' Ohio license expires Sep 11, 2027. Equipment calibrations are due Aug 19, 2027 (refrigerator), Aug 22, 2027 (freezer) and Aug 29, 2027 (centrifuge). The scale has no due date because it has no record. Stephens' CV is dated Oct 1, 2025 and should be refreshed on the sponsor's cycle.",
+   "documents": [
+    "03_IRB/Initial_Approval_2026-06-12.pdf",
+    "03_IRB/Amendment_Approval_2026-08-24.pdf",
+    "06_Staff/Stephens_Susan/Medical_License_Stephens.pdf",
+    "09_Equipment/Calibration_RFG-173.pdf",
+    "09_Equipment/Calibration_FRZ-509.pdf",
+    "09_Equipment/Calibration_CFG-190.pdf"
+   ]
+  },
+  {
+   "title": "Signature quality: typed '/s/' signatures with no identifier on key records",
+   "severity": "warning",
+   "description": "The IRB initial approval is signed only '/s/ IRB Chair', with no named individual or signature ID; the Aug 24 amendment letter has an electronic signature ID. The Protocol v2.0 investigator signature page (Nov 10, 2026) is a typed '/s/ Susan Stephens', while the v1.0 page has a signature ID. The Johnson financial disclosure form is also '/s/'. The Note to File says wet-ink originals are retained centrally. Confirm the originals exist, or replace these with identifiable electronic signatures.",
+   "documents": [
+    "03_IRB/Initial_Approval_2026-06-12.pdf",
+    "01_Protocol/Protocol_Signature_Page_v2.0.pdf",
+    "01_Protocol/Protocol_Signature_Page_v1.0.pdf",
+    "05_Regulatory_Forms/Financial_Disclosure/Johnson_David_FDF.pdf",
+    "10_Correspondence/Note_to_File_-_Electronic_Records.pdf"
+   ]
+  },
+  {
+   "title": "Activation checklist missing; SIV agenda does not match the SIV report; dispensing not explicitly delegated",
+   "severity": "warning",
+   "description": "The SIV Report says outstanding binder items 'will be tracked through the site activation checklist', but no checklist is filed. The SIV Agenda lists four topics (protocol overview, IP handling, safety reporting, EDC training). The SIV Report lists additional topics (eligibility, consent process, laboratory kits and sample shipping, regulatory binder review) and no IWRS training. The delegation log has no task code for dispensing study drug, which the protocol schedules at Day 1 and Wk 4-16. Reconcile these and file the checklist. The enrollment, deviation and IP logs are blank, which is expected before activation.",
+   "documents": [
+    "10_Correspondence/SIV_Report.pdf",
+    "10_Correspondence/SIV_Agenda.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "10_Correspondence/IP_Shipment_Notice.pdf"
+   ]
+  }
+ ]
+}

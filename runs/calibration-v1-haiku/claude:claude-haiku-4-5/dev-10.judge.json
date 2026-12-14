@@ -1,0 +1,499 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 0,
+   "quote": "The FDA 1572 form (the regulatory submission) names Regina Werner, MD as the principal investigator, but the IRB approval letter, delegation log, training log, and all site operational records identify Joshua A. Jones, MD as the principal investigator.",
+   "reason": "Same PI identity mismatch: 1572 names Werner vs Jones elsewhere."
+  },
+  {
+   "index": 1,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction mentions a missing signed protocol v2.0 investigator signature page."
+  },
+  {
+   "index": 2,
+   "prediction": 1,
+   "quote": "Michael W. Chaney, PharmD (Pharmacist) has a GCP certification that expired September 28, 2026",
+   "reason": "Same person, same expired GCP certificate and date."
+  },
+  {
+   "index": 3,
+   "prediction": 3,
+   "quote": "Robert L. Williams, MD has a medical license expiring January 25, 2027, only 40 days after the planned site activation.",
+   "reason": "Same license expiring soon after activation for Williams."
+  },
+  {
+   "index": 4,
+   "prediction": 2,
+   "quote": "the calibration certificate for the centrifuge is for asset ID 'CFG-627' with different serial number",
+   "reason": "Same calibration/inventory asset ID mismatch (CFG-627 vs CFG-210), though inventory direction is described slightly differently."
+  },
+  {
+   "index": 5,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction says Sarah Ellis's delegation lacks PI authorization."
+  },
+  {
+   "index": 6,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction mentions Williams' CV being unsigned/undated."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 4,
+   "label": "duplicate",
+   "reason": "Missing credentials for Regina Werner stems from the same 1572 PI mismatch already reported in prediction 0 (Werner vs Jones). It is a downstream consequence of that issue, not a separate defect."
+  },
+  {
+   "prediction": 5,
+   "label": "false_positive",
+   "reason": "Hernandez's FDF is signed (typed name) and dated July 2, 2026 with all fields complete. Electronic versus manual signing style is benign variation. No requirement mandates a uniform signature format."
+  },
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Williams' GCP certificate expires July 5, 2027, well beyond activation on 2026-12-16 and not within any near-term window. It is valid, so no defect exists. 'Monitoring required' is speculative and unsupported by the documents."
+  }
+ ],
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index. The expected list is in priority order and each item has a stable index.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-10\",\n  \"audit_date\": \"2026-11-17\",\n  \"activation_date\": \"2026-12-16\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 5,\n      \"check\": \"delegation.pi_authorization_missing\",\n      \"subject\": \"person:sarah-ellis\",\n      \"title\": \"Delegation log entry lacks PI authorization\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Delegation of Sarah K. Ellis, MLS(ASCP) has no PI authorization\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 0,\n      \"check\": \"pi.identity_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Records disagree on who the principal investigator is\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Most records name Joshua A. Jones, MD as PI, but: Regina Werner, MD in 05_Regulatory_Forms/FDA_1572_Jones.pdf\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Jones.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"protocol.signature_missing\",\n      \"subject\": \"study\",\n      \"title\": \"No PI-signed signature page for the current protocol version\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No signed investigator signature page for protocol version 2.0\",\n      \"reference_paths\": [\n        \"01_Protocol/Protocol_CVB-266-07_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 4,\n      \"check\": \"equipment.id_mismatch\",\n      \"subject\": \"equipment:CFG-627\",\n      \"title\": \"Calibration record does not match an inventoried asset\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Calibration record for asset CFG-627 matches no inventoried asset\",\n      \"reference_paths\": [\n        \"09_Equipment/Calibration_CFG-210.pdf\",\n        \"09_Equipment/Equipment_Inventory.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.gcp_expired\",\n      \"subject\": \"person:michael-chaney\",\n      \"title\": \"GCP training expired or expires before activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"GCP training for Michael W. Chaney, PharmD has expired (2026-09-28)\",\n      \"reference_paths\": [\n        \"06_Staff/Chaney_Michael/GCP_Certificate_Chaney.pdf\"\n      ],\n      \"blocks_on\": \"2026-09-28\",\n      \"priority\": 5\n    },\n    {\n      \"index\": 6,\n      \"check\": \"cv.unsigned\",\n      \"subject\": \"person:robert-williams\",\n      \"title\": \"CV not signed and dated\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"CV for Robert L. Williams, MD is not signed and dated\",\n      \"reference_paths\": [\n        \"06_Staff/Williams_Robert/CV_Williams.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 3,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:robert-williams\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for Robert L. Williams, MD expires 2027-01-25, within 90 days of activation\",\n      \"reference_paths\": [\n        \"06_Staff/Williams_Robert/Medical_License_Williams.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-25\",\n      \"priority\": 7\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"FDA 1572 Principal Investigator Mismatch\",\n    \"description\": \"The FDA 1572 form (the regulatory submission) names Regina Werner, MD as the principal investigator, but the IRB approval letter, delegation log, training log, and all site operational records identify Joshua A. Jones, MD as the principal investigator. Regina Werner has no credentials, files, or documentation in the site binder. This creates a critical discrepancy between FDA regulatory records and actual site governance.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Jones.pdf\",\n      \"03_IRB/Approval_Letter_2026-06-25.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"GCP Certificate Expired Before Activation\",\n    \"description\": \"Michael W. Chaney, PharmD (Pharmacist) has a GCP certification that expired September 28, 2026, prior to the planned activation date of December 16, 2026. He is delegated critical tasks (M = IP receipt, storage and accountability; N = Randomization/IWRS) essential for study operations. His certificate cannot support site activation.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"06_Staff/Chaney_Michael/GCP_Certificate_Chaney.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Study Equipment Documentation Mismatch\",\n    \"description\": \"The Equipment Inventory lists 'CFG-210' as the centrifuge at the site, but the calibration certificate for the centrifuge is for asset ID 'CFG-627' with different serial number. This creates uncertainty about whether the documented equipment was actually calibrated and whether the correct equipment is in use for protocol procedures.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"09_Equipment/Equipment_Inventory.pdf\",\n      \"09_Equipment/Calibration_CFG-210.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Sub-Investigator Medical License Near Expiration\",\n    \"description\": \"Robert L. Williams, MD has a medical license expiring January 25, 2027, only 40 days after the planned site activation. Since the study runs 24 weeks and may enroll through early January 2027, his license could lapse while subjects are actively enrolled. His license expiration must be monitored and renewed before his credentials lapse during the study.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Williams_Robert/Medical_License_Williams.pdf\",\n      \"01_Protocol/Protocol_CVB-266-07_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Missing Investigator Documentation for FDA 1572 Signatory\",\n    \"description\": \"Regina Werner, MD is named as the principal investigator on the FDA 1572 form but has no CV, medical license, GCP certificate, or financial disclosure form in the site binder. If Regina Werner is the regulatory investigator on the FDA submission, her qualifications and credentials should be documented per 21 CFR 312.23.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Jones.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Financial Disclosure Format Inconsistency\",\n    \"description\": \"Lisa R. Hernandez, MD's financial disclosure form is manually signed rather than electronically signed like the other investigator disclosures (Joshua Jones and Robert Williams), creating a documentation inconsistency.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"05_Regulatory_Forms/Financial_Disclosure/Hernandez_Lisa_FDF.pdf\",\n      \"05_Regulatory_Forms/Financial_Disclosure/Jones_Joshua_FDF.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"GCP Certificate Expiration Monitoring Required\",\n    \"description\": \"Robert L. Williams, MD has a GCP certificate expiring July 5, 2027, approximately 7 months after site activation. While this is not an immediate blocker, it should be tracked for renewal before the study ends to ensure continuous compliance.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Williams_Robert/GCP_Certificate_Williams.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 0,
+      "quote": "The FDA 1572 form (the regulatory submission) names Regina Werner, MD as the principal investigator, but the IRB approval letter, delegation log, training log, and all site operational records identify Joshua A. Jones, MD as the principal investigator.",
+      "reason": "Same PI identity mismatch: 1572 names Werner vs Jones elsewhere."
+     },
+     "1": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction mentions a missing signed protocol v2.0 investigator signature page."
+     },
+     "2": {
+      "prediction": 1,
+      "quote": "Michael W. Chaney, PharmD (Pharmacist) has a GCP certification that expired September 28, 2026",
+      "reason": "Same person, same expired GCP certificate and date."
+     },
+     "3": {
+      "prediction": 3,
+      "quote": "Robert L. Williams, MD has a medical license expiring January 25, 2027, only 40 days after the planned site activation.",
+      "reason": "Same license expiring soon after activation for Williams."
+     },
+     "4": {
+      "prediction": 2,
+      "quote": "the calibration certificate for the centrifuge is for asset ID 'CFG-627' with different serial number",
+      "reason": "Same calibration/inventory asset ID mismatch (CFG-627 vs CFG-210), though inventory direction is described slightly differently."
+     },
+     "5": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction says Sarah Ellis's delegation lacks PI authorization."
+     },
+     "6": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction mentions Williams' CV being unsigned/undated."
+     }
+    }
+   }
+  },
+  {
+   "stage": "Extra findings review",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Review the specified unmatched audit predictions against the binder documents and the answer key.\nFor each target prediction, use valid_unlabeled for a supported material issue outside the answer key, duplicate\nfor a problem already reported in another prediction, and false_positive for a misread fact, inapplicable\nrequirement, benign variation, or unsupported claim. The answer key lists the expected defects and does not cover\nevery possible issue. Give a brief reason grounded in the actual prediction and documents. Use one decision keyed\nby each target prediction index.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-10\",\n  \"audit_date\": \"2026-11-17\",\n  \"activation_date\": \"2026-12-16\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 5,\n      \"check\": \"delegation.pi_authorization_missing\",\n      \"subject\": \"person:sarah-ellis\",\n      \"title\": \"Delegation log entry lacks PI authorization\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Delegation of Sarah K. Ellis, MLS(ASCP) has no PI authorization\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 0,\n      \"check\": \"pi.identity_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Records disagree on who the principal investigator is\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Most records name Joshua A. Jones, MD as PI, but: Regina Werner, MD in 05_Regulatory_Forms/FDA_1572_Jones.pdf\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Jones.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"protocol.signature_missing\",\n      \"subject\": \"study\",\n      \"title\": \"No PI-signed signature page for the current protocol version\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No signed investigator signature page for protocol version 2.0\",\n      \"reference_paths\": [\n        \"01_Protocol/Protocol_CVB-266-07_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 4,\n      \"check\": \"equipment.id_mismatch\",\n      \"subject\": \"equipment:CFG-627\",\n      \"title\": \"Calibration record does not match an inventoried asset\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Calibration record for asset CFG-627 matches no inventoried asset\",\n      \"reference_paths\": [\n        \"09_Equipment/Calibration_CFG-210.pdf\",\n        \"09_Equipment/Equipment_Inventory.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.gcp_expired\",\n      \"subject\": \"person:michael-chaney\",\n      \"title\": \"GCP training expired or expires before activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"GCP training for Michael W. Chaney, PharmD has expired (2026-09-28)\",\n      \"reference_paths\": [\n        \"06_Staff/Chaney_Michael/GCP_Certificate_Chaney.pdf\"\n      ],\n      \"blocks_on\": \"2026-09-28\",\n      \"priority\": 5\n    },\n    {\n      \"index\": 6,\n      \"check\": \"cv.unsigned\",\n      \"subject\": \"person:robert-williams\",\n      \"title\": \"CV not signed and dated\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"CV for Robert L. Williams, MD is not signed and dated\",\n      \"reference_paths\": [\n        \"06_Staff/Williams_Robert/CV_Williams.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 3,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:robert-williams\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for Robert L. Williams, MD expires 2027-01-25, within 90 days of activation\",\n      \"reference_paths\": [\n        \"06_Staff/Williams_Robert/Medical_License_Williams.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-25\",\n      \"priority\": 7\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"FDA 1572 Principal Investigator Mismatch\",\n    \"description\": \"The FDA 1572 form (the regulatory submission) names Regina Werner, MD as the principal investigator, but the IRB approval letter, delegation log, training log, and all site operational records identify Joshua A. Jones, MD as the principal investigator. Regina Werner has no credentials, files, or documentation in the site binder. This creates a critical discrepancy between FDA regulatory records and actual site governance.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Jones.pdf\",\n      \"03_IRB/Approval_Letter_2026-06-25.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"GCP Certificate Expired Before Activation\",\n    \"description\": \"Michael W. Chaney, PharmD (Pharmacist) has a GCP certification that expired September 28, 2026, prior to the planned activation date of December 16, 2026. He is delegated critical tasks (M = IP receipt, storage and accountability; N = Randomization/IWRS) essential for study operations. His certificate cannot support site activation.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"06_Staff/Chaney_Michael/GCP_Certificate_Chaney.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Study Equipment Documentation Mismatch\",\n    \"description\": \"The Equipment Inventory lists 'CFG-210' as the centrifuge at the site, but the calibration certificate for the centrifuge is for asset ID 'CFG-627' with different serial number. This creates uncertainty about whether the documented equipment was actually calibrated and whether the correct equipment is in use for protocol procedures.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"09_Equipment/Equipment_Inventory.pdf\",\n      \"09_Equipment/Calibration_CFG-210.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Sub-Investigator Medical License Near Expiration\",\n    \"description\": \"Robert L. Williams, MD has a medical license expiring January 25, 2027, only 40 days after the planned site activation. Since the study runs 24 weeks and may enroll through early January 2027, his license could lapse while subjects are actively enrolled. His license expiration must be monitored and renewed before his credentials lapse during the study.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Williams_Robert/Medical_License_Williams.pdf\",\n      \"01_Protocol/Protocol_CVB-266-07_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Missing Investigator Documentation for FDA 1572 Signatory\",\n    \"description\": \"Regina Werner, MD is named as the principal investigator on the FDA 1572 form but has no CV, medical license, GCP certificate, or financial disclosure form in the site binder. If Regina Werner is the regulatory investigator on the FDA submission, her qualifications and credentials should be documented per 21 CFR 312.23.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Jones.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Financial Disclosure Format Inconsistency\",\n    \"description\": \"Lisa R. Hernandez, MD's financial disclosure form is manually signed rather than electronically signed like the other investigator disclosures (Joshua Jones and Robert Williams), creating a documentation inconsistency.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"05_Regulatory_Forms/Financial_Disclosure/Hernandez_Lisa_FDF.pdf\",\n      \"05_Regulatory_Forms/Financial_Disclosure/Jones_Joshua_FDF.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"GCP Certificate Expiration Monitoring Required\",\n    \"description\": \"Robert L. Williams, MD has a GCP certificate expiring July 5, 2027, approximately 7 months after site activation. While this is not an immediate blocker, it should be tracked for renewal before the study ends to ensure continuous compliance.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Williams_Robert/GCP_Certificate_Williams.pdf\"\n    ]\n  }\n]\n\nMATCHED FINDINGS\n[{\"index\": 0, \"prediction\": 0, \"quote\": \"The FDA 1572 form (the regulatory submission) names Regina Werner, MD as the principal investigator, but the IRB approval letter, delegation log, training log, and all site operational records identify Joshua A. Jones, MD as the principal investigator.\", \"reason\": \"Same PI identity mismatch: 1572 names Werner vs Jones elsewhere.\"}, {\"index\": 1, \"prediction\": null, \"quote\": null, \"reason\": \"No prediction mentions a missing signed protocol v2.0 investigator signature page.\"}, {\"index\": 2, \"prediction\": 1, \"quote\": \"Michael W. Chaney, PharmD (Pharmacist) has a GCP certification that expired September 28, 2026\", \"reason\": \"Same person, same expired GCP certificate and date.\"}, {\"index\": 3, \"prediction\": 3, \"quote\": \"Robert L. Williams, MD has a medical license expiring January 25, 2027, only 40 days after the planned site activation.\", \"reason\": \"Same license expiring soon after activation for Williams.\"}, {\"index\": 4, \"prediction\": 2, \"quote\": \"the calibration certificate for the centrifuge is for asset ID 'CFG-627' with different serial number\", \"reason\": \"Same calibration/inventory asset ID mismatch (CFG-627 vs CFG-210), though inventory direction is described slightly differently.\"}, {\"index\": 5, \"prediction\": null, \"quote\": null, \"reason\": \"No prediction says Sarah Ellis's delegation lacks PI authorization.\"}, {\"index\": 6, \"prediction\": null, \"quote\": null, \"reason\": \"No prediction mentions Williams' CV being unsigned/undated.\"}]\n\nUNMATCHED PREDICTION INDICES\n[4, 5, 6]\n\nDOCUMENTS\n[{\"path\": \"01_Protocol/Protocol_CVB-266-07_v2.0.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nLumetra Pharma\\nCLINICAL STUDY PROTOCOL\\nA Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of CVB-552 in Adults\\nwith Chronic migraine\\nProtocol Number\\nCVB-266-07\\nVersion\\n2.0 (Amendment 1)\\nVersion Date\\nJune 1, 2026\\nInvestigational Product\\nCVB-552\\nPhase\\n2\\nIND Number\\n160,333\\nSponsor\\nLumetra Pharma\\nCONFIDENTIAL: This document contains confidential information belonging to the sponsor.\\n\\n--- page 2 ---\\nPage 2\\n1. Synopsis\\nThis multicenter study evaluates the safety and efficacy of CVB-552 compared with placebo in adults with chronic\\nmigraine. Participants are randomized 2:1 and treated for 24 weeks.\\n8. Study Procedures\\nSafety laboratory tests (hematology and chemistry) are performed by the site's local laboratory. Pharmacokinetic and\\nbiomarker samples are shipped to the central laboratory, Covalent Central Laboratories.\\nSite equipment required for protocol procedures: centrifuge, freezer, refrigerator, scale. Equipment must be\\nmaintained and calibrated per manufacturer specifications, with records filed in the investigator site file.\\n9. Schedule of Assessments\\nAssessment\\nScreening\\nBaseline\\nWk 4\\nWk 12\\nWk 24\\nInformed consent\\nX\\nVital signs / weight\\nX\\nX\\nX\\nX\\nX\\nSafety labs\\nX\\nX\\nX\\nX\\nX\\nPK sample\\nX\\nX\\nX\\nX\\n\"}, {\"path\": \"02_Investigators_Brochure/IB_Edition_6.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nLumetra Pharma\\nINVESTIGATOR'S BROCHURE\\nCVB-552\\nEdition Number\\n6\\nRelease Date\\nJune 23, 2026\\nSupersedes\\nEdition 5\\nThis brochure summarizes nonclinical and clinical data relevant to the investigational product.\\n\"}, {\"path\": \"03_IRB/Approval_Letter_2026-06-25.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\nJune 25, 2026\\nInvestigator\\nJoshua A. Jones, MD\\nInstitution\\nDurham Clinical Research Center\\nProtocol\\nCVB-266-07: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of CVB-552 in\\nAdults with Chronic migraine\\nNOTICE OF IRB APPROVAL\\nThe IRB reviewed and approved the research and the materials listed below on June 25, 2026.\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nApproval Date\\nJune 25, 2026\\nApproval Expires / Continuing\\nReview Due\\nJune 24, 2027\\nIRB Chair / Designee\\nElectronically signed by IRB Chair on June 25, 2026 (Signature ID 156CDB04)\\nDate\\nJune 25, 2026\\n\"}, {\"path\": \"04_Informed_Consent/ICF_v2.0.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nBAYVIEW HUMAN RESEARCH PROTECTION BOARD APPROVED June 25, 2026\\nCONSENT TO PARTICIPATE IN A RESEARCH STUDY\\nProtocol\\nCVB-266-07\\nConsent Version\\n2.0\\nVersion Date\\nJune 8, 2026\\nYou are being asked to take part in a research study. Taking part is voluntary.\\nThe purpose of this study is to learn whether CVB-552 is safe and effective.\\nParticipant signature\\n_______________________\\nDate\\n__________\\n\"}, {\"path\": \"05_Regulatory_Forms/FDA_1572_Jones.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 FOOD AND DRUG ADMINISTRATION\\nSTATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR)\\nPART 312)\\nForm Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\n1. Name and address of\\ninvestigator\\nRegina Werner, MD\\n516 Robert Station, Durham, NC 27710\\n2. Education, training and\\nexperience\\nCurriculum Vitae attached\\n3. Research facility where the\\nclinical investigation(s) will be\\nconducted\\nDurham Clinical Research Center\\n516 Robert Station, Durham, NC 27710\\n4. Clinical laboratory facilities to\\nbe used in the study\\nDurham Regional Clinical Laboratory\\n747 Norton Rapid, Durham, NC 27710\\nCovalent Central Laboratories\\n2400 Ellis Road, Durham, NC 27703\\n5. Institutional Review Board\\nresponsible for review and\\napproval\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\n6. Names of sub-investigators\\nRobert L. Williams, MD\\nLisa R. Hernandez, MD\\n7. Name and code number of the\\nprotocol(s)\\nCVB-266-07: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of CVB-552 in\\nAdults with Chronic migraine\\n8. Clinical protocol information\\nPhase 2: protocol attached\\n9. Commitments: I agree to conduct the study in accordance with the relevant, current protocol; to personally conduct\\nor supervise the investigation; to inform subjects that the drugs are being used for investigational purposes; and to\\nensure IRB review in compliance with 21 CFR Part 56.\\n10. Signature of Investigator\\nRegina Werner\\nDate\\nJune 30, 2026\\nFORM FDA 1572 (11/26) PSC Publishing Services (301) 443-6740 EF\\n\"}, {\"path\": \"05_Regulatory_Forms/Financial_Disclosure/Hernandez_Lisa_FDF.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nLumetra Pharma\\nCLINICAL INVESTIGATOR FINANCIAL DISCLOSURE FORM\\nPer 21 CFR Part 54, complete for yourself, your spouse and dependent children.\\nInvestigator Name\\nLisa R. Hernandez, MD\\nProtocol Number\\nCVB-266-07\\nAny disclosable financial\\ninterest or arrangement?\\nNo\\nI agree to update this information during the study and for one year after completion.\\nSignature\\nLisa Hernandez\\nDate\\nJuly 2, 2026\\n\"}, {\"path\": \"05_Regulatory_Forms/Financial_Disclosure/Jones_Joshua_FDF.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nLumetra Pharma\\nCLINICAL INVESTIGATOR FINANCIAL DISCLOSURE FORM\\nPer 21 CFR Part 54, complete for yourself, your spouse and dependent children.\\nInvestigator Name\\nJoshua A. Jones, MD\\nProtocol Number\\nCVB-266-07\\nAny disclosable financial\\ninterest or arrangement?\\nNo\\nI agree to update this information during the study and for one year after completion.\\nSignature\\nElectronically signed by Joshua Jones on July 2, 2026 (Signature ID ACA12D46)\\nDate\\nJuly 2, 2026\\n\"}, {\"path\": \"05_Regulatory_Forms/Financial_Disclosure/Williams_Robert_FDF.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nLumetra Pharma\\nCLINICAL INVESTIGATOR FINANCIAL DISCLOSURE FORM\\nPer 21 CFR Part 54, complete for yourself, your spouse and dependent children.\\nInvestigator Name\\nRobert L. Williams, MD\\nProtocol Number\\nCVB-266-07\\nAny disclosable financial\\ninterest or arrangement?\\nNo\\nI agree to update this information during the study and for one year after completion.\\nSignature\\nElectronically signed by Robert Williams on July 2, 2026 (Signature ID 60632478)\\nDate\\nJuly 2, 2026\\n\"}, {\"path\": \"06_Staff/Chaney_Michael/CV_Chaney.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nMichael W. Chaney\\nCurrent Position\\nPharmacist, Durham Clinical Research Center\\nDegrees\\nPharmD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2000-2005\\nLee Group Hospital\\nResident\\n2005-2009\\nPerez-Hayes Hospital\\nAttending Physician\\n2018-2020\\nSimpson LLC Hospital\\nFellow\\nPublications\\n57 peer-reviewed publications; list available on request.\\nSignature\\nMichael Chaney\\nDate\\nMarch 12, 2026\\n\"}, {\"path\": \"06_Staff/Chaney_Michael/GCP_Certificate_Chaney.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nMichael Chaney\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\nSeptember 29, 2023\\nExpiration Date\\nSeptember 28, 2026\\nRecord ID 84310832. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Coleman_Cynthia/CV_Coleman.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nCynthia A. Coleman\\nCurrent Position\\nCoordinator, Durham Clinical Research Center\\nDegrees\\nBS\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n1998-2003\\nMartin and Sons Hospital\\nStaff Nurse\\n2003-2008\\nCarson LLC Hospital\\nClinical Research Associate\\n2013-2018\\nSmith LLC Hospital\\nClinical Research Associate\\nPublications\\n12 peer-reviewed publications; list available on request.\\nSignature\\n/s/ Cynthia Coleman\\nDate\\nMarch 5, 2026\\n\"}, {\"path\": \"06_Staff/Coleman_Cynthia/GCP_Certificate_Coleman.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nCynthia Coleman\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\nSeptember 6, 2026\\nExpiration Date\\nSeptember 5, 2029\\nRecord ID 35942804. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Ellis_Sarah/CV_Ellis.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nSarah K. Ellis\\nCurrent Position\\nLab Technician, Durham Clinical Research Center\\nDegrees\\nBS, MLS(ASCP)\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n1999-2002\\nTaylor, Ford and Harris Hospital\\nStaff Nurse\\n2005-2007\\nHunter-Flores Hospital\\nAttending Physician\\n2013-2018\\nRobertson, Shaw and Williams Hospital\\nClinical Research Associate\\nPublications\\n52 peer-reviewed publications; list available on request.\\nSignature\\n/s/ Sarah Ellis\\nDate\\nOctober 21, 2025\\n\"}, {\"path\": \"06_Staff/Ellis_Sarah/GCP_Certificate_Ellis.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nSarah Ellis\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\nDecember 11, 2024\\nExpiration Date\\nDecember 11, 2027\\nRecord ID 98122471. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Hernandez_Lisa/CV_Hernandez.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nLisa R. Hernandez\\nCurrent Position\\nSub Investigator, Durham Clinical Research Center\\nDegrees\\nMD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2007-2012\\nSimmons-Berg Hospital\\nClinical Research Associate\\n2012-2015\\nSimmons-Miller Hospital\\nAttending Physician\\n2015-2020\\nSnyder and Sons Hospital\\nStaff Nurse\\nPublications\\n51 peer-reviewed publications; list available on request.\\nSignature\\n/s/ Lisa Hernandez\\nDate\\nOctober 13, 2025\\n\"}, {\"path\": \"06_Staff/Hernandez_Lisa/GCP_Certificate_Hernandez.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nLisa Hernandez\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\nDecember 19, 2025\\nExpiration Date\\nDecember 18, 2028\\nRecord ID 19498346. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Hernandez_Lisa/Medical_License_Hernandez.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTATE OF NC \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nLisa R. Hernandez, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nNC-104086\\nLicense State\\nNC\\nStatus\\nActive\\nOriginal Issue Date\\nMay 6, 2022\\nExpiration Date\\nMay 4, 2028\\nDisciplinary Actions\\nNone on record\\nVerification generated November 17, 2026 from the Board's online licensee lookup.\\n\"}, {\"path\": \"06_Staff/Jones_Joshua/CV_Jones.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nJoshua A. Jones\\nCurrent Position\\nPrincipal Investigator, Durham Clinical Research Center\\nDegrees\\nMD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2002-2008\\nReilly Inc Hospital\\nStaff Nurse\\n2004-2008\\nSampson and Sons Hospital\\nClinical Research Associate\\n2007-2009\\nMccarthy Ltd Hospital\\nResident\\nPublications\\n14 peer-reviewed publications; list available on request.\\nSignature\\n/s/ Joshua Jones\\nDate\\nMay 25, 2026\\n\"}, {\"path\": \"06_Staff/Jones_Joshua/GCP_Certificate_Jones.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nJoshua Jones\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\nApril 3, 2026\\nExpiration Date\\nApril 2, 2029\\nRecord ID 78675012. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Jones_Joshua/Medical_License_Jones.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTATE OF NC \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nJoshua A. Jones, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nNC-445427\\nLicense State\\nNC\\nStatus\\nActive\\nOriginal Issue Date\\nNovember 9, 2021\\nExpiration Date\\nNovember 8, 2027\\nDisciplinary Actions\\nNone on record\\nVerification generated November 17, 2026 from the Board's online licensee lookup.\\n\"}, {\"path\": \"06_Staff/Ramirez_Brittany/CV_Ramirez.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nBrittany D. Ramirez\\nCurrent Position\\nNurse, Durham Clinical Research Center\\nDegrees\\nBSN, RN\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2010-2015\\nObrien PLC Hospital\\nAttending Physician\\n2012-2016\\nGamble, Kirk and Black Hospital\\nAttending Physician\\n2017-2021\\nGordon Inc Hospital\\nResident\\nPublications\\n43 peer-reviewed publications; list available on request.\\nSignature\\nElectronically signed by Brittany Ramirez on July 12, 2026 (Signature ID 065BD991)\\nDate\\nJuly 12, 2026\\n\"}, {\"path\": \"06_Staff/Ramirez_Brittany/GCP_Certificate_Ramirez.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nBrittany Ramirez\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\nFebruary 24, 2026\\nExpiration Date\\nFebruary 23, 2029\\nRecord ID 44912092. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Williams_Robert/CV_Williams.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nRobert L. Williams\\nCurrent Position\\nSub Investigator, Durham Clinical Research Center\\nDegrees\\nMD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2007-2012\\nWilliams and Sons Hospital\\nClinical Research Associate\\n2008-2011\\nSmith, Brown and Taylor Hospital\\nStaff Nurse\\n2013-2017\\nMiller Inc Hospital\\nClinical Research Associate\\nPublications\\n16 peer-reviewed publications; list available on request.\\nSignature\\n_______________________________\\nDate\\n______________\\n\"}, {\"path\": \"06_Staff/Williams_Robert/GCP_Certificate_Williams.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nRobert Williams\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\nJuly 5, 2024\\nExpiration Date\\nJuly 5, 2027\\nRecord ID 73727514. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Williams_Robert/Medical_License_Williams.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTATE OF NC \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nRobert L. Williams, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nNC-312427\\nLicense State\\nNC\\nStatus\\nActive\\nOriginal Issue Date\\nAugust 30, 2022\\nExpiration Date\\nJanuary 25, 2027\\nDisciplinary Actions\\nNone on record\\nVerification generated November 17, 2026 from the Board's online licensee lookup.\\n\"}, {\"path\": \"07_Delegation_and_Training/Delegation_Log.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nCVB-266-07\\nSite\\nDurham Clinical Research Center\\n516 Robert Station, Durham, NC 27710\\nPrincipal Investigator\\nJoshua A. Jones, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nJoshua A. Jones, MD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\nNovember\\n10, 2026\\nJoshua A. Jones\\nJAJ November\\n10, 2026\\nRobert L. Williams, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\nNovember\\n10, 2026\\nRobert L.\\nWilliams\\nJAJ November\\n10, 2026\\nLisa R. Hernandez, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\nNovember\\n10, 2026\\nLisa R.\\nHernandez\\nJAJ November\\n10, 2026\\nCynthia A. Coleman,\\nCCRC\\nCoordinator\\nA, G, H, I\\nNovember\\n11, 2026\\nCynthia A.\\nColeman\\nJAJ November\\n11, 2026\\nBrittany D. Ramirez, RN\\nNurse\\nJ, K, L\\nNovember\\n11, 2026\\nBrittany D.\\nRamirez\\nJAJ November\\n11, 2026\\nMichael W. Chaney,\\nPharmD\\nPharmacist\\nM, N\\nNovember\\n11, 2026\\nMichael W.\\nChaney\\nJAJ November\\n11, 2026\\nSarah K. Ellis,\\nMLS(ASCP)\\nLab Technician\\nK, O\\nNovember\\n12, 2026\\nSarah K. Ellis\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe / dispense study drug; F = Review lab results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs;\\nK = Specimen collection / processing; L = Study drug administration; M = IP receipt, storage and accountability; N = Randomization / IWRS; O =\\nSpecimen shipping\\n\"}, {\"path\": \"07_Delegation_and_Training/Protocol_Training_Log.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPROTOCOL TRAINING LOG\\nProtocol\\nCVB-266-07\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nJoshua Jones\\nProtocol v2.0 training (SIV)\\nNovember 10, 2026\\nJoshua Jones\\nRobert Williams\\nProtocol v2.0 training (SIV)\\nNovember 10, 2026\\nRobert Williams\\nLisa Hernandez\\nProtocol v2.0 training (SIV)\\nNovember 10, 2026\\nLisa Hernandez\\nCynthia Coleman\\nProtocol v2.0 training (SIV)\\nNovember 10, 2026\\nCynthia Coleman\\nBrittany Ramirez\\nProtocol v2.0 training (SIV)\\nNovember 10, 2026\\nBrittany Ramirez\\nMichael Chaney\\nProtocol v2.0 training (SIV)\\nNovember 10, 2026\\nMichael Chaney\\nSarah Ellis\\nProtocol v2.0 training (SIV)\\nNovember 10, 2026\\nSarah Ellis\\n\"}, {\"path\": \"08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nCovalent Central Laboratories\\n2400 Ellis Road, Durham, NC 27703\\nCLIA ID Number\\n38D1218112\\nEffective Date\\nNovember 12, 2025\\nExpiration Date\\nNovember 11, 2027\\nLaboratory Director\\nAdriana Jones, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}, {\"path\": \"08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCovalent Central Laboratories\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\nMarch 12, 2026\\nAnalyte\\nUnits\\nReference Range\\nHbA1c\\n%\\n4.0-5.6\\nLipid panel\\nmg/dL\\nsee report\\nhs-CRP\\nmg/L\\n<3.0\\nPK plasma concentration\\nng/mL\\nassay LLOQ 0.5\\nAnti-drug antibodies\\ntiter\\nnegative\\n\"}, {\"path\": \"08_Laboratory/Durham_Regional_Clinical_Laboratory/CAP_Certificate.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCOLLEGE OF AMERICAN PATHOLOGISTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory\\nDurham Regional Clinical Laboratory\\n747 Norton Rapid, Durham, NC 27710\\nCAP Number\\n2356718\\nAccreditation Period Begins\\nDecember 19, 2025\\nReinspection should occur prior\\nto\\nDecember 18, 2027\\n\"}, {\"path\": \"08_Laboratory/Durham_Regional_Clinical_Laboratory/CLIA_Certificate.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nDurham Regional Clinical Laboratory\\n747 Norton Rapid, Durham, NC 27710\\nCLIA ID Number\\n12D2951307\\nEffective Date\\nNovember 19, 2025\\nExpiration Date\\nNovember 18, 2027\\nLaboratory Director\\nJoe Gibson, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}, {\"path\": \"08_Laboratory/Durham_Regional_Clinical_Laboratory/Normal_Ranges.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDurham Regional Clinical Laboratory\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\nJanuary 18, 2026\\nAnalyte\\nUnits\\nReference Range\\nHemoglobin\\ng/dL\\n12.0-15.5 (F); 13.5-17.5 (M)\\nHematocrit\\n%\\n36-46 (F); 41-53 (M)\\nWBC\\n10^3/uL\\n4.5-11.0\\nPlatelets\\n10^3/uL\\n150-400\\nSodium\\nmmol/L\\n136-145\\nPotassium\\nmmol/L\\n3.5-5.1\\nCreatinine\\nmg/dL\\n0.6-1.2\\nALT\\nU/L\\n7-56\\nAST\\nU/L\\n10-40\\nTotal bilirubin\\nmg/dL\\n0.1-1.2\\nGlucose\\nmg/dL\\n70-99\\n\"}, {\"path\": \"09_Equipment/Calibration_CFG-210.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPrecision Metrology Inc.\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nDurham Clinical Research Center\\nAsset ID\\nCFG-627\\nEquipment Type\\ncentrifuge\\nSerial Number\\nSN64637715\\nCalibration Date\\nJune 8, 2026\\nNext Calibration Due\\nJune 8, 2027\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nMikayla Reid\\n\"}, {\"path\": \"09_Equipment/Calibration_FRZ-796.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nBioCal Services\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nDurham Clinical Research Center\\nAsset ID\\nFRZ-796\\nEquipment Type\\nfreezer\\nSerial Number\\nSN27050033\\nCalibration Date\\nSeptember 9, 2026\\nNext Calibration Due\\nSeptember 9, 2027\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nDevon Kaiser\\n\"}, {\"path\": \"09_Equipment/Calibration_RFG-895.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPrecision Metrology Inc.\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nDurham Clinical Research Center\\nAsset ID\\nRFG-895\\nEquipment Type\\nrefrigerator\\nSerial Number\\nSN71457126\\nCalibration Date\\nAugust 19, 2026\\nNext Calibration Due\\nAugust 19, 2027\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nSydney Hebert\\n\"}, {\"path\": \"09_Equipment/Calibration_SCL-471.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPrecision Metrology Inc.\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nDurham Clinical Research Center\\nAsset ID\\nSCL-471\\nEquipment Type\\nscale\\nSerial Number\\nSN58771939\\nCalibration Date\\nJune 21, 2026\\nNext Calibration Due\\nJune 21, 2027\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nLori Singh\\n\"}, {\"path\": \"09_Equipment/Equipment_Inventory.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTUDY EQUIPMENT INVENTORY\\nDurham Clinical Research Center\\nAsset ID\\nDescription\\nType\\nLocation\\nSCL-471\\nSeca 874 digital patient scale\\nscale\\nResearch clinic\\nCFG-210\\nEppendorf 5810R refrigerated\\ncentrifuge\\ncentrifuge\\nResearch clinic\\nRFG-895\\nHelmer i.Series pharmacy\\nrefrigerator\\nrefrigerator\\nResearch clinic\\nFRZ-796\\nThermo TSX -80C ultra-low\\nfreezer\\nfreezer\\nResearch clinic\\n\"}, {\"path\": \"10_Correspondence/IRB_Registration_and_Roster.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nIRB Registration and Roster\\nBayview Human Research Protection Board is registered with OHRP (IORG0008826). Membership roster available\\non request.\\n\"}, {\"path\": \"10_Correspondence/Monitoring_Visit_Schedule.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nMonitoring Visit Schedule\\nInterim monitoring visits are planned every 6-8 weeks after first enrollment.\\n\"}, {\"path\": \"10_Correspondence/SIV_Agenda.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSIV Agenda\\nSite initiation visit for protocol CVB-266-07 held on November 10, 2026. Agenda: protocol overview, IP handling,\\nsafety reporting, EDC training.\\n\"}, {\"path\": \"10_Correspondence/Sponsor_Welcome_Letter.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSponsor Welcome Letter\\nThank you for participating in the CVB-552 program. Your study manager will contact you regarding next steps.\\n\"}]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "extras": {
+       "type": "object",
+       "properties": {
+        "4": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "4",
+        "5",
+        "6"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "extras"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "extras": {
+     "4": {
+      "label": "duplicate",
+      "reason": "Missing credentials for Regina Werner stems from the same 1572 PI mismatch already reported in prediction 0 (Werner vs Jones). It is a downstream consequence of that issue, not a separate defect."
+     },
+     "5": {
+      "label": "false_positive",
+      "reason": "Hernandez's FDF is signed (typed name) and dated July 2, 2026 with all fields complete. Electronic versus manual signing style is benign variation. No requirement mandates a uniform signature format."
+     },
+     "6": {
+      "label": "false_positive",
+      "reason": "Williams' GCP certificate expires July 5, 2027, well beyond activation on 2026-12-16 and not within any near-term window. It is valid, so no defect exists. 'Monitoring required' is speculative and unsupported by the documents."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 10.5
+}

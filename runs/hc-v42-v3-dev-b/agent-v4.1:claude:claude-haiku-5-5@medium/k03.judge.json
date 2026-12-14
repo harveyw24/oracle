@@ -1,0 +1,891 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Required equipment has no calibration record",
+   "prediction": 7,
+   "quote": "has no calibration certificate in the binder",
+   "reason": "Same bp monitor missing calibration."
+  },
+  {
+   "index": 1,
+   "finding": "Normal ranges omit a test the protocol assigns to the laboratory",
+   "prediction": 9,
+   "quote": "omit the lipid panel the protocol requires",
+   "reason": "Same lab and omitted lipid panel."
+  },
+  {
+   "index": 2,
+   "finding": "Laboratory holds a Certificate of Waiver but runs nonwaived tests",
+   "prediction": 5,
+   "quote": "holds a CLIA Certificate of Waiver (effective 13-Nov-2025) but runs nonwaived tests",
+   "reason": "Same lab and defect."
+  },
+  {
+   "index": 3,
+   "finding": "CV older than the sponsor's currency window",
+   "prediction": 2,
+   "quote": "CV for Kim D. Bradley, MD dated 2025-10-12 is older than 12 months at activation",
+   "reason": "Same CV issue."
+  },
+  {
+   "index": 4,
+   "finding": "Recruitment advertisement lacks IRB approval of its current version",
+   "prediction": 6,
+   "quote": "its only IRB approval stamp is dated 10-Jun-2026, which predates that version",
+   "reason": "Flyer's current version lacks IRB approval."
+  },
+  {
+   "index": 5,
+   "finding": "Investigational product label omits the federal caution statement",
+   "prediction": 8,
+   "quote": "omits the federal caution statement required for an IND study",
+   "reason": "Same label defect."
+  },
+  {
+   "index": 6,
+   "finding": "Sub-investigator on delegation log not listed on Form 1572",
+   "prediction": 4,
+   "quote": "is missing from Section 6 of the Form FDA 1572",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 7,
+   "finding": "Protocol training dated after delegated duties began",
+   "prediction": 11,
+   "quote": "began delegated duties on 12-Nov-2026 but her protocol v2.0 training is dated 21-Nov-2026",
+   "reason": "Same person and dates."
+  },
+  {
+   "index": 8,
+   "finding": "GCP training expires soon after activation",
+   "prediction": 12,
+   "quote": "GCP certificate expires 01-Feb-2027, within 90 days after the 11-Jan-2027 activation date",
+   "reason": "Same person and issue."
+  },
+  {
+   "index": 9,
+   "finding": "No IRT or eCRF training record for staff delegated system tasks",
+   "prediction": 10,
+   "quote": "has no IRT training entry",
+   "reason": "Same person and missing IRT training."
+  },
+  {
+   "index": 10,
+   "finding": "Investigator-only task delegated to staff who are not investigators",
+   "prediction": 3,
+   "quote": "holds task E (Prescribe study drug), which only investigators may hold",
+   "reason": "Same person and task."
+  },
+  {
+   "index": 11,
+   "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction about Aaron Jackson."
+  },
+  {
+   "index": 12,
+   "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction about Brandy Williams."
+  },
+  {
+   "index": 13,
+   "finding": "Investigational product accountability record does not reconcile",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction about IP accountability."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 0,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 1,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0359,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"k03\",\n  \"audit_date\": \"2026-12-08\",\n  \"activation_date\": \"2027-01-11\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"equipment.calibration_missing\",\n      \"subject\": \"equipment:bp_monitor\",\n      \"title\": \"Required equipment has no calibration record\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Protocol requires bp_monitor but no calibration record was found\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/CVB-368-07 Protocol Version 2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 8\n    },\n    {\n      \"index\": 1,\n      \"check\": \"lab.normal_ranges_incomplete\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Normal ranges omit a test the protocol assigns to the laboratory\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Ranges for Covalent Central Laboratories omit protocol test(s) Lipid panel\",\n      \"reference_paths\": [\n        \"Tab 09 - Laboratory/Covalent_Central_Laboratories Reference Ranges.pdf\",\n        \"Tab 01 - Protocol and Amendments/CVB-368-07 Protocol Version 2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 11\n    },\n    {\n      \"index\": 2,\n      \"check\": \"lab.certificate_type_insufficient\",\n      \"subject\": \"lab:nashville-university-hospital-clinical\",\n      \"title\": \"Laboratory holds a Certificate of Waiver but runs nonwaived tests\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Nashville University Hospital Clinical Laboratory holds a Certificate of Waiver but runs nonwaived test(s) ast, hematocrit, platelets, potassium, sodium, total bilirubin\",\n      \"reference_paths\": [\n        \"Tab 09 - Laboratory/Nashville_University_Hospital_Clinical_Laboratory CLIA.pdf\",\n        \"Tab 01 - Protocol and Amendments/CVB-368-07 Protocol Version 2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 3,\n      \"check\": \"cv.stale\",\n      \"subject\": \"person:kim-bradley\",\n      \"title\": \"CV older than the sponsor's currency window\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CV for Kim D. Bradley, MD dated 2025-10-12 is older than 12 months\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/CVs/Kim Bradley CV.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 4,\n      \"check\": \"advertisement.not_irb_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Recruitment advertisement lacks IRB approval of its current version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Advertisement without IRB approval of its current version: Tab 12 - Study Materials/Recruitment_Flyer_v1.0.pdf\",\n      \"reference_paths\": [\n        \"Tab 12 - Study Materials/Recruitment_Flyer_v1.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 5,\n      \"check\": \"ip_label.caution_statement_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product label omits the federal caution statement\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The sample investigational product label omits the federal caution statement\",\n      \"reference_paths\": [\n        \"Tab 14 - Pharmacy/IP_Container_Label_Sample.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 10\n    },\n    {\n      \"index\": 6,\n      \"check\": \"form1572.subinvestigator_not_listed\",\n      \"subject\": \"person:kimberly-harris\",\n      \"title\": \"Sub-investigator on delegation log not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Kimberly J. Harris, MD is delegated as sub-investigator but not listed in Form 1572 section 6\",\n      \"reference_paths\": [\n        \"Tab 05 - FDA Forms/Form FDA 1572.pdf\",\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 7,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:jennifer-collins\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Jennifer J. Collins, RN was delegated from 2026-11-12 but first trained 2026-11-21\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n        \"Tab 08 - Protocol Training/Training Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-12\",\n      \"priority\": 13\n    },\n    {\n      \"index\": 8,\n      \"check\": \"training.gcp_expiring_soon\",\n      \"subject\": \"person:amanda-walls\",\n      \"title\": \"GCP training expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"GCP training for Amanda D. Walls, CCRC expires 2027-02-01, within 90 days of activation\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/Training/Amanda Walls GCP.pdf\"\n      ],\n      \"blocks_on\": \"2027-02-01\",\n      \"priority\": 14\n    },\n    {\n      \"index\": 9,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:thomas-james\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Thomas S. James, PharmD is delegated IRT tasks but has no IRT training record\",\n      \"reference_paths\": [\n        \"Tab 15 - Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 12\n    },\n    {\n      \"index\": 10,\n      \"check\": \"delegation.task_outside_role\",\n      \"subject\": \"person:jeffery-vasquez\",\n      \"title\": \"Investigator-only task delegated to staff who are not investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Jeffery S. Vasquez, RN (nurse) is delegated investigator-only task(s) E\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 11,\n      \"check\": \"delegation.sponsor_matrix_task\",\n      \"subject\": \"person:aaron-jackson\",\n      \"title\": \"Non-investigator delegated a task the sponsor's task matrix limits to investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Aaron H. Jackson, RN (nurse) is delegated task(s) C, which the sponsor task matrix limits to investigators\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 12,\n      \"check\": \"delegation.sponsor_matrix_task\",\n      \"subject\": \"person:brandy-williams\",\n      \"title\": \"Non-investigator delegated a task the sponsor's task matrix limits to investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Brandy M. Williams, CCRC (coordinator) is delegated task(s) B, which the sponsor task matrix limits to investigators\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 13,\n      \"check\": \"ip.accountability_discrepancy\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product accountability record does not reconcile\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"IP accountability record does not reconcile: received 12 on the record, 24 on the shipment receipts\",\n      \"reference_paths\": [\n        \"Tab 14 - Pharmacy/IP_Accountability_Record_DARF.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 9\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"The Form FDA 1572 names protocol \\\"Adults with Chronic migraine\\\" in Section 7 instead of protocol number CVB-368-07, so it does not cover this study.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Form FDA 1572.pdf\",\n      \"Tab 01 - Protocol and Amendments/CVB-368-07 Protocol Version 2.0.pdf\"\n    ],\n    \"check\": \"form1572.protocol_mismatch\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"The Form FDA 1572 for Dakota A. Long, MD (dated 21-Aug-2026) has no investigator signature in the signature block.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Form FDA 1572.pdf\"\n    ],\n    \"check\": \"form1572.unsigned\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"CV for Kim D. Bradley, MD dated 2025-10-12 is older than 12 months at activation\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Kim Bradley CV.pdf\"\n    ],\n    \"check\": \"cv.stale\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Jeffery S. Vasquez, RN, delegated from 23-Nov-2026, holds task E (Prescribe study drug), which only investigators may hold.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"delegation.task_outside_role\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Kimberly J. Harris, MD, a sub-investigator delegated from 22-Nov-2026, is missing from Section 6 of the Form FDA 1572, which lists only Martin, Bradley and Hanson.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Form FDA 1572.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"form1572.subinvestigator_not_listed\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Nashville University Hospital Clinical Laboratory holds a CLIA Certificate of Waiver (effective 13-Nov-2025) but runs nonwaived tests (AST, hematocrit, platelets, potassium, sodium, total bilirubin) for this protocol.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/Nashville_University_Hospital_Clinical_Laboratory CLIA.pdf\"\n    ],\n    \"check\": \"lab.certificate_type_insufficient\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Recruitment flyer filed as v1.0 is actually version 1.1 dated 30-Jun-2026, but its only IRB approval stamp is dated 10-Jun-2026, which predates that version.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 12 - Study Materials/Recruitment_Flyer_v1.0.pdf\"\n    ],\n    \"check\": \"advertisement.not_irb_approved\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"The bp monitor BPM-601 (Welch Allyn Connex), which the protocol requires, has no calibration certificate in the binder; the four certificates on file are for CFG-947, ECG-156, FRZ-339 and RFG-982.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 10 - Equipment/Equipment List.pdf\",\n      \"Tab 01 - Protocol and Amendments/CVB-368-07 Protocol Version 2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"The sample CVB-552 investigational product label (label version date 23-May-2026) carries only \\\"For clinical study use\\\" and omits the federal caution statement required for an IND study.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 14 - Pharmacy/IP_Container_Label_Sample.pdf\"\n    ],\n    \"check\": \"ip_label.caution_statement_missing\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"The Covalent Central Laboratories reference ranges (effective 03-Jun-2026) cover only HbA1c, hs-CRP, PK and anti-drug antibodies and omit the lipid panel the protocol requires.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/Covalent_Central_Laboratories Reference Ranges.pdf\"\n    ],\n    \"check\": \"lab.normal_ranges_incomplete\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"Thomas S. James, PharmD, delegated IRT tasks M and N on the log, has no IRT training entry; the system training log lists IRT training only for Richard Gardner.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 15 - Systems/System_Training_Log.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"training.system_missing\"\n  },\n  {\n    \"index\": 11,\n    \"title\": \"Jennifer J. Collins, RN began delegated duties on 12-Nov-2026 but her protocol v2.0 training is dated 21-Nov-2026, nine days later.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 08 - Protocol Training/Training Log.pdf\"\n    ],\n    \"check\": \"training.after_delegation_start\"\n  },\n  {\n    \"index\": 12,\n    \"title\": \"Amanda D. Walls, CCRC, GCP certificate expires 01-Feb-2027, within 90 days after the 11-Jan-2027 activation date; renewal should be tracked.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Training/Amanda Walls GCP.pdf\"\n    ],\n    \"check\": \"training.gcp_expiring_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "10": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "11": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "12": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "13": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Required equipment has no calibration record",
+      "prediction": 7,
+      "quote": "has no calibration certificate in the binder",
+      "reason": "Same bp monitor missing calibration."
+     },
+     "1": {
+      "finding": "Normal ranges omit a test the protocol assigns to the laboratory",
+      "prediction": 9,
+      "quote": "omit the lipid panel the protocol requires",
+      "reason": "Same lab and omitted lipid panel."
+     },
+     "2": {
+      "finding": "Laboratory holds a Certificate of Waiver but runs nonwaived tests",
+      "prediction": 5,
+      "quote": "holds a CLIA Certificate of Waiver (effective 13-Nov-2025) but runs nonwaived tests",
+      "reason": "Same lab and defect."
+     },
+     "3": {
+      "finding": "CV older than the sponsor's currency window",
+      "prediction": 2,
+      "quote": "CV for Kim D. Bradley, MD dated 2025-10-12 is older than 12 months at activation",
+      "reason": "Same CV issue."
+     },
+     "4": {
+      "finding": "Recruitment advertisement lacks IRB approval of its current version",
+      "prediction": 6,
+      "quote": "its only IRB approval stamp is dated 10-Jun-2026, which predates that version",
+      "reason": "Flyer's current version lacks IRB approval."
+     },
+     "5": {
+      "finding": "Investigational product label omits the federal caution statement",
+      "prediction": 8,
+      "quote": "omits the federal caution statement required for an IND study",
+      "reason": "Same label defect."
+     },
+     "6": {
+      "finding": "Sub-investigator on delegation log not listed on Form 1572",
+      "prediction": 4,
+      "quote": "is missing from Section 6 of the Form FDA 1572",
+      "reason": "Same person and defect."
+     },
+     "7": {
+      "finding": "Protocol training dated after delegated duties began",
+      "prediction": 11,
+      "quote": "began delegated duties on 12-Nov-2026 but her protocol v2.0 training is dated 21-Nov-2026",
+      "reason": "Same person and dates."
+     },
+     "8": {
+      "finding": "GCP training expires soon after activation",
+      "prediction": 12,
+      "quote": "GCP certificate expires 01-Feb-2027, within 90 days after the 11-Jan-2027 activation date",
+      "reason": "Same person and issue."
+     },
+     "9": {
+      "finding": "No IRT or eCRF training record for staff delegated system tasks",
+      "prediction": 10,
+      "quote": "has no IRT training entry",
+      "reason": "Same person and missing IRT training."
+     },
+     "10": {
+      "finding": "Investigator-only task delegated to staff who are not investigators",
+      "prediction": 3,
+      "quote": "holds task E (Prescribe study drug), which only investigators may hold",
+      "reason": "Same person and task."
+     },
+     "11": {
+      "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction about Aaron Jackson."
+     },
+     "12": {
+      "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction about Brandy Williams."
+     },
+     "13": {
+      "finding": "Investigational product accountability record does not reconcile",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction about IP accountability."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 9.2
+}

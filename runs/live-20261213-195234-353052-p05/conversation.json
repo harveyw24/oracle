@@ -1,0 +1,491 @@
+{
+ "binder": "p05",
+ "model": "claude:claude-haiku-5-5",
+ "turns": [
+  {
+   "turn": 1,
+   "case": "p05",
+   "message": "What must we fix before this site can activate?",
+   "reply": "The site cannot activate yet. The two blockers are that protocol v2.0 and consent v2.0 have no IRB approval; the only approval letter ([IRB approval](Tab%2003%20-%20IRB%20Approvals%20and%20Correspondence/2026-04-28%20Initial_Approval.pdf)) covers protocol and consent v1.0. Critical items: the Form 1572 omits the protocol's central lab, Atlas ([Form 1572](Tab%2005%20-%20FDA%20Forms/Form%20FDA%201572.pdf)); Edwin A. Davis has no financial disclosure; Michael Rogers' CV is unsigned; the IRB roster has no nonscientific member ([roster](Tab%2003%20-%20IRB%20Approvals%20and%20Correspondence/IRB_Membership_Roster.pdf)); and Alexander B. Johnson has no protocol training ([training log](Tab%2008%20-%20Protocol%20Training/Training%20Log.pdf)). Important: the IP accountability balance is off by 2 kits ([DARF](Tab%2014%20-%20Pharmacy/IP_Accountability_Record_DARF.pdf)), and William K. Vasquez's GCP lapses 2026-12-02. Warnings cover Javier Anderson's missing PI authorization, missing version stamps, and calibration and CLIA expiries within 90 days. No check findings were rejected.",
+   "issues": 14,
+   "findings": [
+    {
+     "title": "Consent form v2.0 is in use but the IRB approved only consent v1.0 on 2026-04-28.",
+     "severity": "blocker",
+     "documents": [
+      "Tab 03 - IRB Approvals and Correspondence/2026-04-28 Initial_Approval.pdf",
+      "Tab 04 - Informed Consent/Consent Form Version 2.0.pdf"
+     ],
+     "check": "irb.consent_version_not_approved",
+     "evidence": [],
+     "requirement": {
+      "statement": "The consent form in use is an IRB-approved version",
+      "source": "21 CFR 50.27(a), consent documented on the IRB-approved written form <https://www.law.cornell.edu/cfr/text/21/50.27>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Sample of information given to trial participants\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Protocol v2.0 is not IRB-approved; the only approval (2026-04-28) covers protocol v1.0.",
+     "severity": "blocker",
+     "documents": [
+      "Tab 01 - Protocol and Amendments/SDL-344-04 Protocol Version 2.0.pdf",
+      "Tab 03 - IRB Approvals and Correspondence/2026-04-28 Initial_Approval.pdf"
+     ],
+     "check": "irb.protocol_version_not_approved",
+     "evidence": [],
+     "requirement": {
+      "statement": "The IRB approved the current protocol version",
+      "source": "21 CFR 312.66, investigator assures IRB review and approval; no changes without IRB approval <https://www.law.cornell.edu/cfr/text/21/312.66>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Annex 1, section 2.4.2: dated IRB approval before initiating the trial <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Michael M. Rogers, MD's CV has a blank signature and blank date.",
+     "severity": "critical",
+     "documents": [
+      "Tab 06 - Study Personnel/CVs/Michael Rogers CV.pdf"
+     ],
+     "check": "cv.unsigned",
+     "evidence": [
+      {
+       "path": "Tab 06 - Study Personnel/CVs/Michael Rogers CV.pdf",
+       "page": 1,
+       "quote": "CURRICULUM VITAE Michael M. Rogers University Hospital of Rochester, 126 Kristen Lane, Rochester, MN 55905 \u00b7 michael.rogers@walker.biz Current Position Sub Investigator, University Hospital of Rochester"
+      }
+     ],
+     "requirement": {
+      "statement": "The CV is signed and dated",
+      "source": "USDM, Do regulations require a CV to be updated every two years? (2022), FDA does not require CV updates or signatures; sponsors often do <https://www.usdm.com/resources/blogs/gcp-investigators-do-regulations-require-a-cv-to-be-updated-every-two-years>; ACRP, Revisiting the Form FDA 1572 (2019) <https://acrpnet.org/2019/04/revisiting-the-form-fda-1572/>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Edwin A. Davis, MD, a Form 1572 Section 6 sub-investigator, has no financial disclosure form in the binder.",
+     "severity": "critical",
+     "documents": [
+      "Tab 05 - FDA Forms/Form FDA 1572.pdf"
+     ],
+     "check": "financial_disclosure.missing",
+     "evidence": [],
+     "requirement": {
+      "statement": "A financial disclosure is on file for each investigator on the 1572",
+      "source": "21 CFR 54.4 <https://www.law.cornell.edu/cfr/text/21/54.4>; 21 CFR 312.53(c)(4) <https://www.law.cornell.edu/cfr/text/21/312.53>; FDA Guidance: Financial Disclosure by Clinical Investigators <https://www.fda.gov/media/85293/download>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Atlas Clinical Lab Services, the protocol v2.0 central lab, is not listed in Form 1572 Section 4.",
+     "severity": "critical",
+     "documents": [
+      "Tab 01 - Protocol and Amendments/SDL-344-04 Protocol Version 2.0.pdf",
+      "Tab 05 - FDA Forms/Form FDA 1572.pdf"
+     ],
+     "check": "form1572.lab_not_listed",
+     "evidence": [
+      {
+       "path": "Tab 01 - Protocol and Amendments/SDL-344-04 Protocol Version 2.0.pdf",
+       "page": 7,
+       "quote": "plasma concentration are analyzed by the central laboratory, Atlas Clinical Lab Services, according to the laboratory manual. Seated blood pressure and pulse are measured with"
+      }
+     ],
+     "requirement": {
+      "statement": "Labs named in the protocol are listed on the 1572",
+      "source": "FDA Information Sheet Guidance: FAQ, Statement of Investigator (Form FDA 1572), Section 4: labs \"directly contributing to or supporting the clinical study\" <https://www.fda.gov/media/78830/download>; 21 CFR 312.53(c)(1), sponsor obtains a signed Form FDA 1572 before the investigator participates <https://www.law.cornell.edu/cfr/text/21/312.53>",
+      "cites": null
+     }
+    },
+    {
+     "title": "The Pinecrest Central IRB roster (effective 2026-01-20) lists no nonscientific member.",
+     "severity": "critical",
+     "documents": [
+      "Tab 03 - IRB Approvals and Correspondence/IRB_Membership_Roster.pdf"
+     ],
+     "check": "irb.composition_invalid",
+     "evidence": [],
+     "requirement": {
+      "statement": "The IRB roster shows a board composed as 21 CFR 56.107 requires",
+      "source": "21 CFR 56.107, at least five members; at least one scientific and one nonscientific member; at least one member not otherwise affiliated with the institution <https://www.law.cornell.edu/cfr/text/21/56.107>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"IRB/IEC composition\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Alexander B. Johnson, PharmD, delegated M and N from 2026-11-02, has no protocol training record.",
+     "severity": "critical",
+     "documents": [
+      "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+      "Tab 08 - Protocol Training/Training Log.pdf"
+     ],
+     "check": "training.protocol_missing",
+     "evidence": [
+      {
+       "path": "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+       "page": 2,
+       "quote": "2, 2026 Alexander B. Johnson, PharmD Pharmacist M, N November 2, 2026 Alexander B. Johnson"
+      }
+     ],
+     "requirement": {
+      "statement": "Protocol training is recorded",
+      "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Trial-specific training records\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Annex 1, section 2.3: investigator ensures delegated persons are qualified and trained <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "IP accountability for LOT-12224 shows a 2026-11-10 balance of 47 where 45 is expected after 2 kits out.",
+     "severity": "important",
+     "documents": [
+      "Tab 14 - Pharmacy/IP_Accountability_Record_DARF.pdf"
+     ],
+     "check": "ip.accountability_balance_mismatch",
+     "evidence": [],
+     "requirement": {
+      "statement": "The investigational product accountability record reconciles row by row and with the shipment receipts",
+      "source": "21 CFR 312.62(a), investigator keeps adequate records of the disposition of the drug, including dates, quantity and use by subjects <https://www.law.cornell.edu/cfr/text/21/312.62>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Investigational product(s) accountability at investigator site\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; NCI CTMB, NCTN Auditing Guidelines, summary of changes (25 Aug 2025), DARFs completely and correctly filled out, protocol- and agent-specific, kept as the primary transaction record <https://dctd.cancer.gov/research/ctep-trials/for-sites/quality-assurance/nctn-auditing-guidelines-changes.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "William K. Vasquez, RN's GCP certificate expires 2026-12-02, before the 2026-12-21 activation.",
+     "severity": "important",
+     "documents": [
+      "Tab 06 - Study Personnel/Training/William Vasquez GCP.pdf"
+     ],
+     "check": "training.gcp_expired",
+     "evidence": [
+      {
+       "path": "Tab 06 - Study Personnel/Training/William Vasquez GCP.pdf",
+       "page": 1,
+       "quote": "Name William Vasquez Course Good Clinical Practice Provider NIDA Clinical Trials Network Completion Date"
+      }
+     ],
+     "requirement": {
+      "statement": "GCP training has not lapsed",
+      "source": "NIH NOT-OD-16-148, Policy on Good Clinical Practice Training, refresher at least every three years <https://grants.nih.gov/grants/guide/notice-files/NOT-OD-16-148.html>; TransCelerate GCP mutual recognition (CTTI GCP meeting slides) <https://ctti-clinicaltrials.org/wp-content/uploads/2021/07/CTTI_GCP_Meeting_Jacobsen.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Javier K. Anderson, MLS(ASCP)'s delegation entry (start 2026-11-09) has no PI initials or date.",
+     "severity": "warning",
+     "documents": [
+      "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
+     ],
+     "check": "delegation.pi_authorization_pending",
+     "evidence": [
+      {
+       "path": "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+       "page": 2,
+       "quote": "1, 2026 Javier K. Anderson, MLS(ASCP) Lab Technician K, O November 9, 2026 Javier K. Anderson"
+      }
+     ],
+     "requirement": {
+      "statement": "The PI authorized the delegation entry",
+      "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Documentation of delegation of trial-related activities by the investigator\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Annex 1, section 2.3.3: documentation of delegation <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "The consent v2.0 assent and parental permission forms lack a printed version and version date.",
+     "severity": "warning",
+     "documents": [
+      "Tab 04 - Informed Consent/Consent Form Version 2.0_Assent.pdf",
+      "Tab 04 - Informed Consent/Consent Form Version 2.0_Parental_Permission.pdf"
+     ],
+     "check": "document.version_missing",
+     "evidence": [],
+     "requirement": {
+      "statement": "Versioned documents carry a version and a date",
+      "source": "EMA GCP Inspectors Working Group annual report (2013), document control findings: \"lack of version/date on the document\" <https://www.ema.europa.eu/en/documents/report/annual-report-good-clinical-practice-inspectors-working-group-2013_en.pdf>",
+      "cites": "R10, R12 (FM 23)"
+     }
+    },
+    {
+     "title": "The protocol synopsis lacks a printed version and version date.",
+     "severity": "warning",
+     "documents": [
+      "Tab 11 - Correspondence/Protocol_Synopsis.pdf"
+     ],
+     "check": "document.version_missing",
+     "evidence": [],
+     "requirement": {
+      "statement": "Versioned documents carry a version and a date",
+      "source": "EMA GCP Inspectors Working Group annual report (2013), document control findings: \"lack of version/date on the document\" <https://www.ema.europa.eu/en/documents/report/annual-report-good-clinical-practice-inspectors-working-group-2013_en.pdf>",
+      "cites": "R10, R12 (FM 23)"
+     }
+    },
+    {
+     "title": "Freezer FRZ-228 calibration expires 2027-01-15, within 90 days after activation.",
+     "severity": "warning",
+     "documents": [
+      "Tab 10 - Equipment/FRZ-228 calibration.pdf"
+     ],
+     "check": "equipment.calibration_due_soon",
+     "evidence": [
+      {
+       "path": "Tab 10 - Equipment/FRZ-228 calibration.pdf",
+       "page": 1,
+       "quote": "Asset ID FRZ-228 Equipment Type freezer Serial Number SN17269736 Calibration Date"
+      }
+     ],
+     "requirement": {
+      "statement": "Calibration is not overdue at activation",
+      "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Records demonstrating fitness for purpose (e.g., maintenance and calibration) for equipment\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "The Rochester University Hospital Clinical Laboratory CLIA certificate expires 2027-02-14, within 90 days after activation.",
+     "severity": "warning",
+     "documents": [
+      "Tab 09 - Laboratory/Rochester_University_Hospital_Clinical_Laboratory CLIA.pdf"
+     ],
+     "check": "lab.certificate_expiring_soon",
+     "evidence": [
+      {
+       "path": "Tab 09 - Laboratory/Rochester_University_Hospital_Clinical_Laboratory CLIA.pdf",
+       "page": 1,
+       "quote": "Laboratory Name and Address Rochester University Hospital Clinical Laboratory 1162 Myers Point, Rochester, MN 55905 CLIA ID Number 24D8295724 Effective Date February 15, 2025"
+      }
+     ],
+     "requirement": {
+      "statement": "The certificate covers activation",
+      "source": "CMS, CLIA Certification Quick Start Guide (42 CFR 493), certificates are valid for two years <https://www.cms.gov/files/document/clia-certification-quick-start-guide.pdf>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Certification or accreditation or other documentation ... to confirm the suitability of ... tests\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    }
+   ],
+   "error": null,
+   "estimated_usd": null,
+   "estimate_basis": "No saved v4.2 sessions on claude:claude-haiku-5-5 to estimate from.",
+   "actual_usd": 0.0161,
+   "wall_seconds": 56.8,
+   "model_calls": 7,
+   "input_tokens": 14,
+   "output_tokens": 76,
+   "activity": [
+    {
+     "id": 1,
+     "kind": "status",
+     "label": "Preparing the binder",
+     "elapsed_seconds": 0.0
+    },
+    {
+     "id": 2,
+     "kind": "status",
+     "label": "Preparing searchable PDFs",
+     "elapsed_seconds": 0.09
+    },
+    {
+     "id": 3,
+     "kind": "status",
+     "label": "Claude session initialized",
+     "elapsed_seconds": 6.05
+    },
+    {
+     "id": 4,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 6.71
+    },
+    {
+     "id": 5,
+     "kind": "tool",
+     "label": "Running binder checks",
+     "elapsed_seconds": 6.74
+    },
+    {
+     "id": 6,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 9.33
+    },
+    {
+     "id": 7,
+     "kind": "tool",
+     "label": "Searching binder documents",
+     "elapsed_seconds": 10.32
+    },
+    {
+     "id": 8,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 10.56
+    },
+    {
+     "id": 9,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 10.84
+    },
+    {
+     "id": 10,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 11.07
+    },
+    {
+     "id": 11,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 11.23
+    },
+    {
+     "id": 12,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 12.02
+    },
+    {
+     "id": 13,
+     "kind": "tool",
+     "label": "Listing binder documents",
+     "elapsed_seconds": 16.09
+    },
+    {
+     "id": 14,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 16.31
+    },
+    {
+     "id": 15,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 16.47
+    },
+    {
+     "id": 16,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 17.33
+    },
+    {
+     "id": 17,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 19.6
+    },
+    {
+     "id": 18,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 19.83
+    },
+    {
+     "id": 19,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 20.1
+    },
+    {
+     "id": 20,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 20.23
+    },
+    {
+     "id": 21,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 21.29
+    },
+    {
+     "id": 22,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 30.22
+    },
+    {
+     "id": 23,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 30.4
+    },
+    {
+     "id": 24,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 30.64
+    },
+    {
+     "id": 25,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 30.82
+    },
+    {
+     "id": 26,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 31.56
+    },
+    {
+     "id": 27,
+     "kind": "tool",
+     "label": "Reviewing draft findings",
+     "elapsed_seconds": 50.2
+    },
+    {
+     "id": 28,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 51.09
+    },
+    {
+     "id": 29,
+     "kind": "status",
+     "label": "Saving the turn",
+     "elapsed_seconds": 58.45
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "case": "p05.t2",
+   "message": "Which of these can the site fix on its own this week?",
+   "reply": "**Fixable by the site this week (no outside party needed, though some need a monitor or PI step):**\n- **William K. Vasquez, RN GCP lapsed 2026-12-02** (`training.gcp_expired`). Retrain and file a current GCP certificate. [GCP certificate](Tab%2006%20-%20Study%20Personnel/Training/William%20Vasquez%20GCP.pdf)\n- **Michael M. Rogers, MD CV unsigned and undated** (`cv.unsigned`). He signs and dates it. [CV](Tab%2006%20-%20Study%20Personnel/CVs/Michael%20Rogers%20CV.pdf#page=2)\n- **Edwin A. Davis, MD has no financial disclosure** (`financial_disclosure.missing`). He completes and files one. He is a 1572 Section 6 sub-investigator. [Form 1572](Tab%2005%20-%20FDA%20Forms/Form%20FDA%201572.pdf)\n- **Atlas missing from 1572 Section 4** (`form1572.lab_not_listed`). The PI can revise Section 4 to add Atlas and re-sign. Confirm the revision with the sponsor. [Form 1572](Tab%2005%20-%20FDA%20Forms/Form%20FDA%201572.pdf)\n- **Javier K. Anderson has no PI authorization** (`delegation.pi_authorization_pending`). Do not simply initial it now. His start was 2026-11-09, so a dated-now authorization would also trigger `delegation.authorized_after_start`. Take it to the monitor and document it. [Delegation log](Tab%2007%20-%20Delegation%20of%20Authority/Signature%20and%20Delegation%20Log.pdf#page=2)\n- **IP accountability balance off by 2 kits** (`ip.accountability_balance_mismatch`). The site can recount and reconcile the physical stock. Any correction is a single-line fix with initials and date, and the discrepancy needs a deviation record. [DARF](Tab%2014%20-%20Pharmacy/IP_Accountability_Record_DARF.pdf)\n- **Freezer FRZ-228 calibration and Rochester CLIA warnings** (`equipment.calibration_due_soon`, `lab.certificate_expiring_soon`). Request renewals now. The lab renews its own CLIA. [FRZ-228 calibration](Tab%2010%20-%20Equipment/FRZ-228%20calibration.pdf)\n- **Missing version and date on consent assent/permission forms and the protocol synopsis** (`document.version_missing`). Add them; these are warnings only.\n\n**Not fixable by the site alone this week:**\n- **Protocol v2.0 and consent v2.0 lack IRB approval** (`irb.protocol_version_not_approved`, `irb.consent_version_not_approved`). Only the IRB can approve them. Until then v1.0 is the only approved version. [IRB approval](Tab%2003%20-%20IRB%20Approvals%20and%20Correspondence/2026-04-28%20Initial_Approval.pdf)\n- **Alexander B. Johnson, PharmD has no protocol training** (`training.protocol_missing`). Training on v2.0 cannot be dated before its IRB approval, so this waits on that approval. [Training log](Tab%2008%20-%20Protocol%20Training/Training%20Log.pdf)\n- **IRB roster has no nonscientific member** (`irb.composition_invalid`). The IRB must supply a compliant roster or the site must confirm another IRB. [Roster](Tab%2003%20-%20IRB%20Approvals%20and%20Correspondence/IRB_Membership_Roster.pdf)\n\nI did not read the 2026-08-04 amendment submission, so I cannot say whether a v2.0 approval is already pending.",
+   "issues": 0,
+   "findings": [],
+   "error": null,
+   "estimated_usd": 0.0161,
+   "estimate_basis": "Rough: the audit median, as a resumed turn re-sends the audit context. Median of 1 saved audit sessions. Extraction not yet cached costs extra.",
+   "actual_usd": 0.026,
+   "wall_seconds": 25.9,
+   "model_calls": 1,
+   "input_tokens": 2,
+   "output_tokens": 2,
+   "activity": [
+    {
+     "id": 1,
+     "kind": "status",
+     "label": "Preparing the binder",
+     "elapsed_seconds": 0.0
+    },
+    {
+     "id": 2,
+     "kind": "status",
+     "label": "Preparing searchable PDFs",
+     "elapsed_seconds": 0.02
+    },
+    {
+     "id": 3,
+     "kind": "status",
+     "label": "Claude session initialized",
+     "elapsed_seconds": 4.36
+    },
+    {
+     "id": 4,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 5.55
+    },
+    {
+     "id": 5,
+     "kind": "status",
+     "label": "Saving the turn",
+     "elapsed_seconds": 26.48
+    }
+   ]
+  }
+ ],
+ "corrections": []
+}

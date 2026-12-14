@@ -528,24 +528,6 @@ RECORDS = (
 )
 
 
-def coverage_rows(known_requirements: set[str]) -> list[dict]:
-    return [
-        {
-            "id": r.id,
-            "name": r.name,
-            "prestart": r.prestart,
-            "holder": r.holder,
-            "status": r.status.value,
-            "doc_types": list(r.doc_types),
-            "requirements": [q for q in r.requirements if q in known_requirements],
-            "nodes": list(r.nodes),
-            "note": r.note,
-            "appendix_c": r.appendix_c,
-        }
-        for r in RECORDS
-    ]
-
-
 def counts() -> dict[str, int]:
     out = {s.value: 0 for s in Coverage}
     for r in RECORDS:

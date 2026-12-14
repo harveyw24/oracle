@@ -1,0 +1,265 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 1,
+   "quote": "is not the signer; it was electronically signed by Terri Green",
+   "reason": "Same defect: 1572 signed by Terri Green, not Lopez."
+  },
+  {
+   "index": 1,
+   "prediction": 0,
+   "quote": "names protocol LMP-395-04 while the study protocol is LMP-378-04 v2.0",
+   "reason": "Same protocol mismatch on the 1572."
+  },
+  {
+   "index": 2,
+   "prediction": 3,
+   "quote": "David A. Blankenship, RN was trained on protocol v2.0 on 23-Aug-2026, before the IRB approved v2.0 on 29-Aug-2026.",
+   "reason": "Same person, same training-before-IRB-approval issue and dates."
+  },
+  {
+   "index": 3,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction states that Vargas lacks a protocol training record; prediction 2 only covers the name mismatch."
+  },
+  {
+   "index": 4,
+   "prediction": 2,
+   "quote": "appears as 'John Vargae' on the protocol training log",
+   "reason": "Same near-match name issue for John T. Vargas."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0184,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"hard-06\",\n  \"audit_date\": \"2026-11-30\",\n  \"activation_date\": \"2027-01-08\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.signer_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 signed by someone other than the section 1 investigator\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Form 1572 section 1 names Kimberly C. Lopez, MD but Terri Green signed it\",\n      \"reference_paths\": [\n        \"1572_Lopez.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"form1572.protocol_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 is for a different protocol\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Form 1572 is for protocol LMP-395-04; the binder's protocol is LMP-378-04\",\n      \"reference_paths\": [\n        \"1572_Lopez.pdf\",\n        \"protocol_LMP-378-04_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.before_irb_approval\",\n      \"subject\": \"person:david-blankenship\",\n      \"title\": \"Training on an amendment dated before the IRB approved it\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"David A. Blankenship, RN trained on protocol version 2.0 on 2026-08-23; the IRB approved it on 2026-08-29\",\n      \"reference_paths\": [\n        \"DOA_log.pdf\",\n        \"training_log.pdf\",\n        \"irb_Amendment_Approval_2026-08-29.pdf\"\n      ],\n      \"blocks_on\": \"2026-08-29\",\n      \"priority\": 5\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.protocol_missing\",\n      \"subject\": \"person:john-vargas\",\n      \"title\": \"No protocol training record for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol training record for John T. Vargas, PharmD\",\n      \"reference_paths\": [\n        \"DOA_log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 4,\n      \"check\": \"identity.staff_name_mismatch\",\n      \"subject\": \"person:john-vargas\",\n      \"title\": \"A staff record names someone who nearly matches a delegated person\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"John T. Vargas, PharmD is on file, but a record names John Vargae\",\n      \"reference_paths\": [\n        \"training_log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Form FDA 1572 for Dr. Kimberly Lopez names protocol LMP-395-04 while the study protocol is LMP-378-04 v2.0.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"1572_Lopez.pdf\",\n      \"protocol_LMP-378-04_v2.0.pdf\"\n    ],\n    \"check\": \"form1572.protocol_mismatch\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Form FDA 1572 Section 1 investigator Kimberly C. Lopez, MD is not the signer; it was electronically signed by Terri Green on 03-Sep-2026.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"1572_Lopez.pdf\"\n    ],\n    \"check\": \"form1572.signer_mismatch\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"John T. Vargas, PharmD (pharmacist, delegated 19-Nov-2026) appears as 'John Vargae' on the protocol training log.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"training_log.pdf\",\n      \"DOA_log.pdf\"\n    ],\n    \"check\": \"identity.staff_name_mismatch\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"David A. Blankenship, RN was trained on protocol v2.0 on 23-Aug-2026, before the IRB approved v2.0 on 29-Aug-2026.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"training_log.pdf\",\n      \"irb_Amendment_Approval_2026-08-29.pdf\"\n    ],\n    \"check\": \"training.before_irb_approval\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 1,
+      "quote": "is not the signer; it was electronically signed by Terri Green",
+      "reason": "Same defect: 1572 signed by Terri Green, not Lopez."
+     },
+     "1": {
+      "prediction": 0,
+      "quote": "names protocol LMP-395-04 while the study protocol is LMP-378-04 v2.0",
+      "reason": "Same protocol mismatch on the 1572."
+     },
+     "2": {
+      "prediction": 3,
+      "quote": "David A. Blankenship, RN was trained on protocol v2.0 on 23-Aug-2026, before the IRB approved v2.0 on 29-Aug-2026.",
+      "reason": "Same person, same training-before-IRB-approval issue and dates."
+     },
+     "3": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction states that Vargas lacks a protocol training record; prediction 2 only covers the name mismatch."
+     },
+     "4": {
+      "prediction": 2,
+      "quote": "appears as 'John Vargae' on the protocol training log",
+      "reason": "Same near-match name issue for John T. Vargas."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.1
+}

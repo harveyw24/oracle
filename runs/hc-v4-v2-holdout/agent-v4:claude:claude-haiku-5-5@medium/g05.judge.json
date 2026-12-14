@@ -1,0 +1,705 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Investigator-only task delegated to staff who are not investigators",
+   "prediction": 1,
+   "quote": "Allison A. Gibson, RN is delegated task E (prescribe study drug), which is investigator-only",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 1,
+   "finding": "Records disagree on who the principal investigator is",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction notes the PI name mismatch on the 1572."
+  },
+  {
+   "index": 2,
+   "finding": "Laboratory on Form 1572 does not match its certificate",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction covers the lab address mismatch."
+  },
+  {
+   "index": 3,
+   "finding": "Recruitment advertisement lacks IRB approval of its current version",
+   "prediction": 7,
+   "quote": "its IRB approval stamp is dated 07/04/2025, before that version",
+   "reason": "Same radio script lacking IRB approval of its current version."
+  },
+  {
+   "index": 4,
+   "finding": "No IRT or eCRF training record for staff delegated system tasks",
+   "prediction": 11,
+   "quote": "has no EDC training entry in the System Training Log",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 5,
+   "finding": "Laboratory certification expired or expires before activation",
+   "prediction": 6,
+   "quote": "CLIA certificate (ID 34D6582684) expires 11/28/2026, before the 12/08/2026 activation",
+   "reason": "Same lab and defect."
+  },
+  {
+   "index": 6,
+   "finding": "Investigator's Brochure missing",
+   "prediction": 9,
+   "quote": "No Investigator's Brochure is in the binder",
+   "reason": "Same defect."
+  },
+  {
+   "index": 7,
+   "finding": "No protocol training record for delegated staff",
+   "prediction": 4,
+   "quote": "has no protocol training record because the v2.0 entry is printed as 'Angela Hayee'",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 8,
+   "finding": "A staff record names someone who nearly matches a delegated person",
+   "prediction": 10,
+   "quote": "Angela M. Hayes, RN appears as 'Angela Hayee' in the protocol training log.",
+   "reason": "Same name mismatch."
+  },
+  {
+   "index": 9,
+   "finding": "Delegated duties start before the PI authorized them",
+   "prediction": 5,
+   "quote": "duties start 10/23/2026 but the PI authorization is dated 10/29/2026",
+   "reason": "Same person and dates."
+  },
+  {
+   "index": 10,
+   "finding": "Investigator financial disclosure missing",
+   "prediction": 2,
+   "quote": "has no financial disclosure in Tab 05",
+   "reason": "Same person and defect."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 0,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 3,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 8,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0385,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"g05\",\n  \"audit_date\": \"2026-11-10\",\n  \"activation_date\": \"2026-12-08\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.task_outside_role\",\n      \"subject\": \"person:allison-gibson\",\n      \"title\": \"Investigator-only task delegated to staff who are not investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Allison A. Gibson, RN (nurse) is delegated investigator-only task(s) E\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"pi.identity_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Records disagree on who the principal investigator is\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Most records name Rachel S. Swanson, MD as PI, but: Anthony Mccarthy, MD in Tab 05 - FDA Forms/Form FDA 1572.pdf\",\n      \"reference_paths\": [\n        \"Tab 05 - FDA Forms/Form FDA 1572.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 2,\n      \"check\": \"lab.identity_mismatch\",\n      \"subject\": \"lab:philadelphia-university-hospital-clinical\",\n      \"title\": \"Laboratory on Form 1572 does not match its certificate\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Form 1572 lists Philadelphia University Hospital Clinical Laboratory but the closest certificate names Philadelphia University Hospital Clinical Laboratory at a different address\",\n      \"reference_paths\": [\n        \"Tab 05 - FDA Forms/Form FDA 1572.pdf\",\n        \"Tab 09 - Laboratory/Philadelphia_University_Hospital_Clinical_Laboratory CAP.pdf\",\n        \"Tab 09 - Laboratory/Philadelphia_University_Hospital_Clinical_Laboratory CLIA.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 10\n    },\n    {\n      \"index\": 3,\n      \"check\": \"advertisement.not_irb_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Recruitment advertisement lacks IRB approval of its current version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Advertisement without IRB approval of its current version: Tab 12 - Study Materials/Recruitment_Radio_script_v1.0.pdf\",\n      \"reference_paths\": [\n        \"Tab 12 - Study Materials/Recruitment_Radio_script_v1.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 4,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:linda-mcguire\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Linda L. Mcguire, CCRC is delegated EDC tasks but has no EDC training record\",\n      \"reference_paths\": [\n        \"Tab 15 - Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 11\n    },\n    {\n      \"index\": 5,\n      \"check\": \"lab.certificate_expired\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory certification expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CLIA certificate for Covalent Central Laboratories expires before planned activation (2026-11-28)\",\n      \"reference_paths\": [\n        \"Tab 09 - Laboratory/Covalent_Central_Laboratories CLIA.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-28\",\n      \"priority\": 6\n    },\n    {\n      \"index\": 6,\n      \"check\": \"ib.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigator's Brochure missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No Investigator's Brochure found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 8\n    },\n    {\n      \"index\": 7,\n      \"check\": \"training.protocol_missing\",\n      \"subject\": \"person:angela-hayes\",\n      \"title\": \"No protocol training record for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol training record for Angela M. Hayes, RN\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 8,\n      \"check\": \"identity.staff_name_mismatch\",\n      \"subject\": \"person:angela-hayes\",\n      \"title\": \"A staff record names someone who nearly matches a delegated person\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Angela M. Hayes, RN is on file, but a record names Angela Hayee\",\n      \"reference_paths\": [\n        \"Tab 08 - Protocol Training/Training Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 9\n    },\n    {\n      \"index\": 9,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:joshua-chavez\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Joshua C. Chavez, MD starts delegated duties on 2026-10-23 but the PI authorized them on 2026-10-29\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-23\",\n      \"priority\": 5\n    },\n    {\n      \"index\": 10,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:scott-perry\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Scott M. Perry, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Form FDA 1572 for IND 115,564 cannot be confirmed because Tab 05's Form FDA 1572.pdf has no readable text, so its signature, signer and protocol number must be verified before activation.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Form FDA 1572.pdf\"\n    ],\n    \"check\": \"form1572.missing\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Allison A. Gibson, RN is delegated task E (prescribe study drug), which is investigator-only, on the 10/22/2026 log entry.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"delegation.task_outside_role\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Scott M. Perry, MD, sub-investigator delegated 10/22/2026, has no financial disclosure in Tab 05.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 05 - FDA Forms/Financial Disclosure - Rachel Swanson.pdf\"\n    ],\n    \"check\": \"financial_disclosure.missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Gregory A. Smith, MD, delegated 10/23/2026, has a GCP file that yields no readable text, so no valid GCP certificate is confirmed.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Training/Gregory Smith GCP.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Angela M. Hayes, RN, delegated 10/23/2026, has no protocol training record because the v2.0 entry is printed as 'Angela Hayee'.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 08 - Protocol Training/Training Log.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"training.protocol_missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Joshua C. Chavez, MD: duties start 10/23/2026 but the PI authorization is dated 10/29/2026.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"delegation.authorized_after_start\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Covalent Central Laboratories CLIA certificate (ID 34D6582684) expires 11/28/2026, before the 12/08/2026 activation.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/Covalent_Central_Laboratories CLIA.pdf\"\n    ],\n    \"check\": \"lab.certificate_expired\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Recruitment radio script filed as v1.0 is version 1.1 dated 07/24/2025, but its IRB approval stamp is dated 07/04/2025, before that version.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 12 - Study Materials/Recruitment_Radio_script_v1.0.pdf\"\n    ],\n    \"check\": \"advertisement.not_irb_approved\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"BPM-813 (Welch Allyn Connex, the protocol's bp monitor) has a calibration file that yields no readable text, so calibration cannot be confirmed.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 10 - Equipment/BPM-813 calibration.pdf\",\n      \"Tab 10 - Equipment/Equipment List.pdf\",\n      \"Tab 01 - Protocol and Amendments/LMP-335-01 Protocol Version 2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"No Investigator's Brochure is in the binder for IND 115,564, although the protocol refers to one.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/LMP-335-01 Protocol Version 2.0.pdf\"\n    ],\n    \"check\": \"ib.missing\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"Angela M. Hayes, RN appears as 'Angela Hayee' in the protocol training log.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 08 - Protocol Training/Training Log.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"identity.staff_name_mismatch\"\n  },\n  {\n    \"index\": 11,\n    \"title\": \"Linda L. Mcguire, CCRC, delegated EDC tasks G and H, has no EDC training entry in the System Training Log.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 15 - Systems/System_Training_Log.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"training.system_missing\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "10": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Investigator-only task delegated to staff who are not investigators",
+      "prediction": 1,
+      "quote": "Allison A. Gibson, RN is delegated task E (prescribe study drug), which is investigator-only",
+      "reason": "Same person and defect."
+     },
+     "1": {
+      "finding": "Records disagree on who the principal investigator is",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction notes the PI name mismatch on the 1572."
+     },
+     "2": {
+      "finding": "Laboratory on Form 1572 does not match its certificate",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction covers the lab address mismatch."
+     },
+     "3": {
+      "finding": "Recruitment advertisement lacks IRB approval of its current version",
+      "prediction": 7,
+      "quote": "its IRB approval stamp is dated 07/04/2025, before that version",
+      "reason": "Same radio script lacking IRB approval of its current version."
+     },
+     "4": {
+      "finding": "No IRT or eCRF training record for staff delegated system tasks",
+      "prediction": 11,
+      "quote": "has no EDC training entry in the System Training Log",
+      "reason": "Same person and defect."
+     },
+     "5": {
+      "finding": "Laboratory certification expired or expires before activation",
+      "prediction": 6,
+      "quote": "CLIA certificate (ID 34D6582684) expires 11/28/2026, before the 12/08/2026 activation",
+      "reason": "Same lab and defect."
+     },
+     "6": {
+      "finding": "Investigator's Brochure missing",
+      "prediction": 9,
+      "quote": "No Investigator's Brochure is in the binder",
+      "reason": "Same defect."
+     },
+     "7": {
+      "finding": "No protocol training record for delegated staff",
+      "prediction": 4,
+      "quote": "has no protocol training record because the v2.0 entry is printed as 'Angela Hayee'",
+      "reason": "Same person and defect."
+     },
+     "8": {
+      "finding": "A staff record names someone who nearly matches a delegated person",
+      "prediction": 10,
+      "quote": "Angela M. Hayes, RN appears as 'Angela Hayee' in the protocol training log.",
+      "reason": "Same name mismatch."
+     },
+     "9": {
+      "finding": "Delegated duties start before the PI authorized them",
+      "prediction": 5,
+      "quote": "duties start 10/23/2026 but the PI authorization is dated 10/29/2026",
+      "reason": "Same person and dates."
+     },
+     "10": {
+      "finding": "Investigator financial disclosure missing",
+      "prediction": 2,
+      "quote": "has no financial disclosure in Tab 05",
+      "reason": "Same person and defect."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.7
+}

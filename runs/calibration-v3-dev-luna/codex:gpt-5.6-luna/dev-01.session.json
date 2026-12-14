@@ -1,0 +1,69 @@
+{
+ "binder": "dev-01",
+ "model": "codex:gpt-5.6-luna",
+ "prompt": "Today's date: 2026-11-04\nPlanned site activation date: 2026-11-30\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report. To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path. Use only this binder and the supplied dates for the case facts.",
+ "input_mode": "pdf_directory",
+ "wall_seconds": 105.3,
+ "findings": [
+  {
+   "title": "Sponsor site activation notice is not filed",
+   "description": "As of the 2026-11-04 audit date, no sponsor site activation notice was found. The SIV report states activation follows sponsor binder review, and the shipment notice conditions IP release on that notice. Obtain and file the notice before the planned 2026-11-30 activation; do not open enrollment without it.",
+   "severity": "blocker",
+   "documents": [
+    "10_Correspondence/SIV_Report.pdf",
+    "10_Correspondence/IP_Shipment_Notice.pdf"
+   ]
+  },
+  {
+   "title": "Current consent describes an inconsistent administration route",
+   "description": "The IRB-approved ICF v2.0 says participants may receive ALP-0427 by mouth or through a vein, while current Protocol v2.0 specifies intravenous infusion. Reconcile and obtain an IRB-approved correction before first consent or participation.",
+   "severity": "important",
+   "documents": [
+    "04_Informed_Consent/ICF_v2.0.pdf",
+    "03_IRB/Amendment_Approval_2026-08-17.pdf",
+    "01_Protocol/Protocol_ALP-370-05_v2.0.pdf"
+   ]
+  }
+ ],
+ "usage": {
+  "input_tokens": 273818,
+  "cached_input_tokens": 231424,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 3670,
+  "reasoning_output_tokens": 2238
+ },
+ "commands": [
+  {
+   "command": "/bin/bash -lc \"rg --files -g '*.pdf' -g '\"'!*.PDF'\"' -g '*.PDF' | sort\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in $(rg --files -g '\"'*.pdf' | sort); do echo \\\"===== \"'$f =====\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"for f in '01_Protocol/Protocol_ALP-370-05_v2.0.pdf' '01_Protocol/Protocol_Signature_Page_v2.0.pdf' '02_Investigators_Brochure/IB_Edition_4.pdf' '03_IRB/Initial_Approval_2026-06-01.pdf' '03_IRB/Amendment_Approval_2026-08-17.pdf' '04_Informed_Consent/ICF_v1.0.pdf' '04_Informed_Consent/ICF_v2.0.pdf' '05_Regulatory_Forms/FDA_1572_Lowery.pdf' '05_Regulatory_Forms/Financial_Disclosure/Lowery_Wesley_FDF.pdf' '05_Regulatory_Forms/Financial_Disclosure/Martin_Samuel_FDF.pdf' '05_Regulatory_Forms/Financial_Disclosure/Murphy_Todd_FDF.pdf' '06_Staff/Lowery_Wesley/Medical_License_Lowery.pdf' '06_Staff/Martin_Samuel/Medical_License_Martin.pdf'; do echo \\\"===== \"'$f =====\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"for f in '01_Protocol/Protocol_Signature_Page_v1.0.pdf' '01_Protocol/Protocol_Signature_Page_v2.0.pdf' '02_Investigators_Brochure/IB_Edition_4.pdf' '05_Regulatory_Forms/FDA_1572_Lowery_blank_template.pdf'; do echo \\\"===== \"'$f =====\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in $(rg --files 06_Staff -g '\"'*.pdf' | sort); do echo \\\"===== \"'$f =====\"; ../read-binder-pdf \"$f\" | rg '\"'Name|Current Position|Expiration Date|Completion Date|Date\"'$|Status|License Type|Licensee|Signature|Board Certification|Course|Provider'\"'; done\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in $(rg --files 06_Staff -g '\"'GCP_*.pdf' | sort); do echo \\\"===== \"'$f =====\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in $(rg --files 06_Staff -g '\"'CV_*.pdf' | sort); do echo \\\"===== \"'$f =====\"; ../read-binder-pdf \"$f\" | tail -n 8; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in $(rg --files 06_Staff -g '\"'CV_*.pdf' | sort); do echo \\\"===== \"'$f =====\"; ../read-binder-pdf \"$f\" | sed -n '\"'1,18p'; done\"",
+   "exit_code": 0
+  }
+ ]
+}

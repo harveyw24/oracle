@@ -1,0 +1,243 @@
+{
+ "binder": "dev-06",
+ "model": "claude:claude-sonnet-5-5",
+ "prompt": "Today's date: 2026-11-11\nPlanned site activation date: 2026-11-26\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-sonnet-5-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 125.6,
+ "cost_usd": 0.9963652000000001,
+ "num_turns": 66,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 18,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017940000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-sonnet-5-5": {
+   "inputTokens": 14,
+   "outputTokens": 18345,
+   "cacheReadInputTokens": 379878,
+   "cacheCreationInputTokens": 193680,
+   "webSearchRequests": 0,
+   "costUSD": 0.9961858,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 8667,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 193680,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "IRB approval lapsed 10/17/2026 with no continuing review approval on file",
+   "description": "Pinecrest Central IRB's only approval period ended October 17, 2026. The continuing review submission was due 45 days earlier, about September 2, 2026. The binder has no continuing review submission, renewal letter or extension. The January 18, 2026 modification letter states it does not change the expiration date. At the audit date (11/11/2026) the site has been without IRB approval for 25 days. At planned activation (11/26/2026) the lapse will be 40 days. The IRB letter says all research activities must stop if approval lapses, and protocol section 13 forbids enrollment without current IRB approval. Obtain the IRB's written renewal, with a new expiration date, before activation. Confirm with the IRB how the lapse is to be handled.",
+   "severity": "blocker",
+   "documents": [
+    "irb_Initial_Approval_2025-10-18.pdf",
+    "irb_Amendment_Approval_2026-01-18.pdf",
+    "protocol_SDL-313-09_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Coordinator Michael Roberts' GCP training appears expired and he holds the consent task",
+   "description": "Michael Roberts' NIDA GCP certificate shows completion on November 7, 2023 and states no expiration date. Under the 3-year convention used by the other GCP certificates in the binder, it expired about November 7, 2026, which is before the audit date and activation. He is delegated task A (obtain informed consent) and tasks G, H and I on the DOA log. Obtain current GCP training for him, or the provider's documented validity period, before activation.",
+   "severity": "critical",
+   "documents": [
+    "Roberts_Michael_gcp_cert.pdf",
+    "DOA_log.pdf"
+   ]
+  },
+  {
+   "title": "Lab technicians Travis Lopez and Annette Joyce are on the training log but not on the SIV attendee list",
+   "description": "The training log shows both lab technicians signing for protocol v2.0 training at the SIV on October 22, 2026. The SIV report attendee list names the other ten staff but not Lopez or Joyce. The SIV agenda and report do not cover lab-specific procedures. The report mentions only 'laboratory kits and sample shipping'. Both are delegated K (specimen collection/processing) and O (specimen shipping). Protocol section 13 requires training before performing tasks. Reconcile the records, document when and how they were actually trained, and complete the training before activation.",
+   "severity": "critical",
+   "documents": [
+    "training_log.pdf",
+    "SIV_Report.pdf",
+    "SIV_Agenda.pdf",
+    "DOA_log.pdf"
+   ]
+  },
+  {
+   "title": "No Investigator's Brochure Edition 6 acknowledgement by the IRB or PI",
+   "description": "IB Edition 6 was released April 21, 2026 and supersedes Edition 5. The IRB's last approval, January 18, 2026, only 'acknowledged' the IB and predates Edition 6. The binder has no IRB acknowledgement of Edition 6, no investigator receipt or sign-off, and no training record covering it. Edition 5 is not in the binder. Obtain the IRB acknowledgement and document PI and team review of Edition 6 before activation.",
+   "severity": "important",
+   "documents": [
+    "IB_ed6.pdf",
+    "irb_Amendment_Approval_2026-01-18.pdf",
+    "training_log.pdf"
+   ]
+  },
+  {
+   "title": "No professional license or certification records for nurses, pharmacist and lab technicians",
+   "description": "The binder has license verifications for the four physicians only. It has none for RNs Flores, Brooks and King, who are delegated vital signs, specimen work and study drug administration. It has none for PharmD Sergio Vance, who is delegated IP accountability and IWRS. It has none for the MLS(ASCP) technicians Lopez and Joyce, and none for the CCRC coordinators. Their CVs only assert the credentials. Add current verifications before activation.",
+   "severity": "important",
+   "documents": [
+    "DOA_log.pdf",
+    "Flores_Christopher_cv.pdf",
+    "Brooks_Jessica_cv.pdf",
+    "King_Gwendolyn_cv.pdf",
+    "Vance_Sergio_cv.pdf",
+    "Lopez_Travis_cv.pdf",
+    "Joyce_Annette_cv.pdf"
+   ]
+  },
+  {
+   "title": "DOA log does not delegate several protocol-required tasks",
+   "description": "Protocol section 8 and the schedule of assessments require triplicate 12-lead ECGs, body weight, pregnancy tests, PK sample centrifugation and dispensing of study drug at visits. The DOA task codes A\u2013O have no ECG, weight or pregnancy-test task. Dispensing is covered only indirectly through E (prescribe) and L (administer). The DOA log has no end dates and no task-level signature entries. Add the missing tasks and the people responsible, and have the PI sign off, before they are performed.",
+   "severity": "important",
+   "documents": [
+    "DOA_log.pdf",
+    "protocol_SDL-313-09_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "IRB membership roster not in binder",
+   "description": "The IRB Registration and Roster document only states that Pinecrest Central IRB is registered with OHRP (IORG0001387) and that the roster is 'available on request'. No membership roster is present. Request the roster, or an IRB statement of GCP/21 CFR Part 56 compliance, and file it.",
+   "severity": "important",
+   "documents": [
+    "IRB_Registration_and_Roster.pdf"
+   ]
+  },
+  {
+   "title": "Protocol v2.0 contains internal inconsistencies and an incomplete change summary",
+   "description": "The v2.0 summary of changes lists a clarified prior-biologic-therapy exclusion, a \u00b13-day visit window for Weeks 2\u201316, updated safety reporting contacts and revised shipping instructions. None of these appears in the v2.0 text, which matches v1.0 on exclusions, the schedule and Appendix A. Planned enrollment changed from 240 to 180 and is not in the summary. Randomization is 2:1 in the synopsis but 1:1 in section 4. The primary endpoint is stated at Week 52 against a 24-week treatment period. The NAFLD Activity Score threshold is at least 2 points in section 3 and at least 1 point in section 8. Ask the sponsor for clarification or a corrected version, and confirm which text the IRB approved.",
+   "severity": "important",
+   "documents": [
+    "protocol_SDL-313-09_v2.0.pdf",
+    "protocol_SDL-313-09_v1.0.pdf"
+   ]
+  },
+  {
+   "title": "ICF v2.0 is identical to v1.0 and omits or conflicts with protocol content",
+   "description": "The ICF v2.0 body is identical to v1.0 even though the protocol was amended. It refers to pain 'at the site where the medication is given', but the protocol drug is an oral capsule. It does not mention randomization, placebo, the liver biopsies or ECGs, or the study duration. The only contact it lists is the IRB. It has no investigator contact for questions or injury, no FDA access statement and no ClinicalTrials.gov statement. Have the sponsor and IRB confirm the required 21 CFR 50.25 elements and correct the text before any participant is consented.",
+   "severity": "important",
+   "documents": [
+    "icf_v2.0.pdf",
+    "icf_v1.0.pdf",
+    "protocol_SDL-313-09_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "IRB-approved recruitment materials are not in the binder",
+   "description": "Both IRB letters approve the recruitment flyer and screening script. Neither document is filed. Add the approved versions, stamped with approval dates, and do not use any other recruitment material.",
+   "severity": "important",
+   "documents": [
+    "irb_Initial_Approval_2025-10-18.pdf",
+    "irb_Amendment_Approval_2026-01-18.pdf"
+   ]
+  },
+  {
+   "title": "No dangerous-goods / IATA shipping training for staff delegated specimen shipping",
+   "description": "Protocol Appendix A requires frozen samples to ship on dry ice under IATA Packing Instruction 650, Monday to Wednesday only. Lopez and Joyce are delegated task O (specimen shipping). The binder has no IATA or dangerous-goods training certificate for either. Add current certificates before the first shipment.",
+   "severity": "important",
+   "documents": [
+    "protocol_SDL-313-09_v2.0.pdf",
+    "DOA_log.pdf",
+    "Lopez_Travis_gcp_cert.pdf",
+    "Joyce_Annette_gcp_cert.pdf"
+   ]
+  },
+  {
+   "title": "Denver Regional Clinical Laboratory CLIA certificate expires 1/20/2027",
+   "description": "The local lab's CLIA certificate (39D5666197) expires January 20, 2027, 55 days after the planned activation date. Protocol section 8 requires the local lab to be certified for the tests performed. Monitor renewal and file the new certificate. The CAP accreditation (reinspection due before 9/2/2027) and Covalent's CLIA (to 1/28/2028) are current at activation. Both labs' reference range documents are in the binder, but the Denver ranges have no pregnancy test.",
+   "severity": "warning",
+   "documents": [
+    "Denver_Regional_Clinical_Laboratory_CLIA.pdf",
+    "Denver_Regional_Clinical_Laboratory_CAP.pdf",
+    "Covalent_Central_Laboratories_CLIA.pdf",
+    "Denver_Regional_Clinical_Laboratory_normals.pdf"
+   ]
+  },
+  {
+   "title": "NIDA GCP certificates show no expiration date",
+   "description": "The GCP certificates for Yang (3/3/2026), Mcdonald (5/1/2026), Lopez (9/12/2024), Joyce (1/13/2025) and Roberts (11/7/2023) show completion dates only. The CITI certificates for other staff show expiration dates. Document each provider's validity period so renewal dates can be tracked. Roberts is flagged separately as likely expired.",
+   "severity": "warning",
+   "documents": [
+    "Yang_Troy_gcp_cert.pdf",
+    "Mcdonald_Justin_gcp_cert.pdf",
+    "Lopez_Travis_gcp_cert.pdf",
+    "Joyce_Annette_gcp_cert.pdf",
+    "Roberts_Michael_gcp_cert.pdf"
+   ]
+  },
+  {
+   "title": "Form FDA 1572 footer edition (11/26) postdates its January 23, 2026 signature",
+   "description": "Dr. Pacheco signed the 1572 on January 23, 2026, but the form footer reads 'FORM FDA 1572 (11/26)', a revision date later than the signature. Verify the form version and that the signature date is accurate. Re-execute the 1572 if needed. The 1572 does list the correct sub-investigators, labs and IRB.",
+   "severity": "warning",
+   "documents": [
+    "1572_Pacheco.pdf"
+   ]
+  },
+  {
+   "title": "CVs show Denver employment starting before the Colorado licenses were issued",
+   "description": "Dr. Pacheco's CV lists his Denver site role from 2021 but his Colorado license was first issued September 14, 2022. Dr. White's CV lists her Denver site role from 2021 but her license was first issued April 13, 2022. Clarify prior licensure or correct the CVs. All four physician licenses are active and valid through activation (earliest expiry October 1, 2027).",
+   "severity": "warning",
+   "documents": [
+    "Pacheco_Jonathon_cv.pdf",
+    "Pacheco_Jonathon_license.pdf",
+    "White_Jennifer_cv.pdf",
+    "White_Jennifer_license.pdf"
+   ]
+  },
+  {
+   "title": "SIV outstanding items and activation checklist are not in the binder",
+   "description": "The SIV report says outstanding binder items will be tracked on a site activation checklist and confirmed before the activation notice. No checklist or list of outstanding items is filed. The SIV agenda lists four topics, but the report lists more. Obtain the checklist and the sponsor's activation notice. The IP shipment will not be released until that notice is issued.",
+   "severity": "warning",
+   "documents": [
+    "SIV_Report.pdf",
+    "SIV_Agenda.pdf",
+    "IP_Shipment_Notice.pdf"
+   ]
+  },
+  {
+   "title": "Post-activation monitoring items",
+   "description": "Confirm IP receipt in IWRS within 24 hours of the first shipment. The binder holds no IP storage or temperature records. The screening, enrollment and deviation logs are blank, as expected before activation. Interim monitoring visits are planned every 6\u20138 weeks after first enrollment. Other dates to track: Denver CLIA 1/20/2027, White GCP 5/28/2027, Yang license 10/17/2027 and Mcdonald license 10/1/2027. The calibrations for the scale, freezer, centrifuge and ECG are current to 2027.",
+   "severity": "warning",
+   "documents": [
+    "IP_Shipment_Notice.pdf",
+    "Monitoring_Visit_Schedule.pdf",
+    "Screening_and_Enrollment_Log.pdf",
+    "Protocol_Deviation_Log.pdf",
+    "cal_SCL-842.pdf"
+   ]
+  }
+ ]
+}

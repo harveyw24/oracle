@@ -1,0 +1,766 @@
+{
+ "binder": "h05",
+ "model": "agent-v1:claude:claude-haiku-5-5@medium",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-11-14\nPlanned site activation date: 2026-12-28\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 10 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent",
+ "agent_version": "v1",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 18.4,
+ "tool_cost_usd": 0.0,
+ "tool_seconds": 0.2,
+ "cost_usd": 0.0048,
+ "findings": [
+  {
+   "title": "The clinical trial agreement is signed by only one party (Tim Marquez, 02/16/2026), so the countersignature is missing.",
+   "severity": "critical",
+   "documents": [
+    "12_Contracts/Clinical_Trial_Agreement_Executed.pdf"
+   ],
+   "check": "agreement.cta_not_executed"
+  },
+  {
+   "title": "Joshua M. Garcia, RN is delegated task E (prescribe study drug), which is investigator-only, on the delegation log.",
+   "severity": "critical",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ],
+   "check": "delegation.task_outside_role"
+  },
+  {
+   "title": "Form FDA 1572 names Stacie Harris, MD as the investigator, while the protocol, IRB approvals and delegation log name Jeffrey T. Holmes, MD as PI, and Holmes does not appear on the 1572.",
+   "severity": "critical",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Holmes.pdf",
+    "01_Protocol/Protocol_Signature_Page_v2.0.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "03_IRB/Amendment_Approval_2026-08-18.pdf"
+   ],
+   "check": "pi.identity_mismatch"
+  },
+  {
+   "title": "The CLIA certificate for Atlas Clinical Lab Services (CLIA ID 15D5647792) expires 12/18/2026, before the 12/28/2026 activation, and Atlas is listed as a study lab on the 1572.",
+   "severity": "critical",
+   "documents": [
+    "08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf",
+    "05_Regulatory_Forms/FDA_1572_Holmes.pdf"
+   ],
+   "check": "lab.certificate_expired"
+  },
+  {
+   "title": "Recruitment flyer v1.0 carries only the 04/15/2026 IRB approval and has not been approved for the current study version.",
+   "severity": "important",
+   "documents": [
+    "11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf"
+   ],
+   "check": "advertisement.not_irb_approved"
+  },
+  {
+   "title": "No standalone Investigator's Brochure file is in the binder, although the protocol and IRB approvals refer to one.",
+   "severity": "important",
+   "documents": [
+    "01_Protocol/Protocol_HTX-293-02_v2.0.pdf",
+    "03_IRB/Amendment_Approval_2026-08-18.pdf"
+   ],
+   "check": "ib.missing"
+  },
+  {
+   "title": "Baltimore Regional Clinical Laboratory is listed on the 1572 at 1593 Olson Courts, but its CLIA/CAP certificates show a different address.",
+   "severity": "important",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Holmes.pdf",
+    "08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CAP_Certificate.pdf",
+    "08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf"
+   ],
+   "check": "lab.identity_mismatch"
+  },
+  {
+   "title": "Sydney M. Ashley, CCRC has EDC duties (CRF completion and query resolution) and is trained on the protocol, but has no EDC system training record.",
+   "severity": "important",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+   ],
+   "check": "training.system_missing"
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "agreement.cta_not_executed",
+   "severity": "critical",
+   "subject": "study",
+   "message": "The clinical trial agreement 12_Contracts/Clinical_Trial_Agreement_Executed.pdf is not signed by both parties",
+   "blocks_on": null,
+   "documents": [
+    "12_Contracts/Clinical_Trial_Agreement_Executed.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "delegation.task_outside_role",
+   "severity": "critical",
+   "subject": "person:joshua-garcia",
+   "message": "Joshua M. Garcia, RN (nurse) is delegated investigator-only task(s) E",
+   "blocks_on": null,
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "rank": 3,
+   "check": "pi.identity_mismatch",
+   "severity": "critical",
+   "subject": "study",
+   "message": "Most records name Jeffrey T. Holmes, MD as PI. The record at 05_Regulatory_Forms/FDA_1572_Holmes.pdf names Stacie Harris, MD",
+   "blocks_on": null,
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Holmes.pdf"
+   ]
+  },
+  {
+   "rank": 4,
+   "check": "lab.certificate_expired",
+   "severity": "critical",
+   "subject": "lab:atlas-clinical-services",
+   "message": "CLIA certificate for Atlas Clinical Lab Services expires on 2026-12-18, before planned activation on 2026-12-28",
+   "blocks_on": "2026-12-18",
+   "documents": [
+    "08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf"
+   ]
+  },
+  {
+   "rank": 5,
+   "check": "advertisement.not_irb_approved",
+   "severity": "important",
+   "subject": "study",
+   "message": "Advertisement 11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf lacks IRB approval of its current version",
+   "blocks_on": null,
+   "documents": [
+    "11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf"
+   ]
+  },
+  {
+   "rank": 6,
+   "check": "ib.missing",
+   "severity": "important",
+   "subject": "study",
+   "message": "No Investigator's Brochure found",
+   "blocks_on": null,
+   "documents": []
+  },
+  {
+   "rank": 7,
+   "check": "lab.identity_mismatch",
+   "severity": "important",
+   "subject": "lab:baltimore-regional-clinical",
+   "message": "Form FDA 1572 lists Baltimore Regional Clinical Laboratory. The closest certificate lists Baltimore Regional Clinical Laboratory with a different address",
+   "blocks_on": null,
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Holmes.pdf",
+    "08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CAP_Certificate.pdf",
+    "08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf"
+   ]
+  },
+  {
+   "rank": 8,
+   "check": "training.system_missing",
+   "severity": "important",
+   "subject": "person:sydney-ashley",
+   "message": "Sydney M. Ashley, CCRC is delegated EDC tasks but has no EDC training record",
+   "blocks_on": null,
+   "documents": []
+  }
+ ],
+ "extraction": {
+  "calls": 0,
+  "cost_usd": 0.0,
+  "seconds": 0.2,
+  "full_usd": 0.0,
+  "unpriced_hits": 154
+ },
+ "system_prompt": "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.",
+ "tool_definitions": [
+  {
+   "name": "run_checks",
+   "description": "Extract every document and run the deterministic activation checks. Findings come ranked, most urgent first.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_facts",
+   "description": "Return the facts extracted from one document, to compare against its text.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "inspect_entity",
+   "description": "Everything the extracted binder records about one person, lab or equipment item, and its findings.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_requirements",
+   "description": "Requirements for a site role (e.g. sub_investigator, nurse) or a topic word (e.g. IRB, calibration).",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "topic": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "topic"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "search_documents",
+   "description": "Search every PDF's text for a case-insensitive regular expression. Returns file: matching line.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "pattern": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "pattern"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_documents",
+   "description": "List every PDF in the binder, relative to its root.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "read_document",
+   "description": "Read one PDF's text, 8000 characters per page. Pages count from 1.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "page": {
+      "default": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  }
+ ],
+ "answer_schema": {
+  "$defs": {
+   "Issue": {
+    "properties": {
+     "title": {
+      "description": "One sentence naming the person, record or version affected",
+      "title": "Title",
+      "type": "string"
+     },
+     "severity": {
+      "enum": [
+       "blocker",
+       "critical",
+       "important",
+       "warning"
+      ],
+      "title": "Severity",
+      "type": "string"
+     },
+     "documents": {
+      "description": "Binder files that show the issue",
+      "items": {
+       "type": "string"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "check": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Check id from run_checks, if the issue came from it",
+      "title": "Check"
+     }
+    },
+    "required": [
+     "title",
+     "severity",
+     "documents"
+    ],
+    "title": "Issue",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "issues": {
+    "items": {
+     "$ref": "#/$defs/Issue"
+    },
+    "maxItems": 10,
+    "title": "Issues",
+    "type": "array"
+   }
+  },
+  "required": [
+   "issues"
+  ],
+  "title": "Answer",
+  "type": "object"
+ },
+ "error": null,
+ "reply": null,
+ "raw_output": {
+  "issues": [
+   {
+    "check": "agreement.cta_not_executed",
+    "severity": "critical",
+    "title": "The clinical trial agreement is signed by only one party (Tim Marquez, 02/16/2026), so the countersignature is missing.",
+    "documents": [
+     "12_Contracts/Clinical_Trial_Agreement_Executed.pdf"
+    ]
+   },
+   {
+    "check": "delegation.task_outside_role",
+    "severity": "critical",
+    "title": "Joshua M. Garcia, RN is delegated task E (prescribe study drug), which is investigator-only, on the delegation log.",
+    "documents": [
+     "07_Delegation_and_Training/Delegation_Log.pdf"
+    ]
+   },
+   {
+    "check": "pi.identity_mismatch",
+    "severity": "critical",
+    "title": "Form FDA 1572 names Stacie Harris, MD as the investigator, while the protocol, IRB approvals and delegation log name Jeffrey T. Holmes, MD as PI, and Holmes does not appear on the 1572.",
+    "documents": [
+     "05_Regulatory_Forms/FDA_1572_Holmes.pdf",
+     "01_Protocol/Protocol_Signature_Page_v2.0.pdf",
+     "07_Delegation_and_Training/Delegation_Log.pdf",
+     "03_IRB/Amendment_Approval_2026-08-18.pdf"
+    ]
+   },
+   {
+    "check": "lab.certificate_expired",
+    "severity": "critical",
+    "title": "The CLIA certificate for Atlas Clinical Lab Services (CLIA ID 15D5647792) expires 12/18/2026, before the 12/28/2026 activation, and Atlas is listed as a study lab on the 1572.",
+    "documents": [
+     "08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf",
+     "05_Regulatory_Forms/FDA_1572_Holmes.pdf"
+    ]
+   },
+   {
+    "check": "advertisement.not_irb_approved",
+    "severity": "important",
+    "title": "Recruitment flyer v1.0 carries only the 04/15/2026 IRB approval and has not been approved for the current study version.",
+    "documents": [
+     "11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf"
+    ]
+   },
+   {
+    "check": "ib.missing",
+    "severity": "important",
+    "title": "No standalone Investigator's Brochure file is in the binder, although the protocol and IRB approvals refer to one.",
+    "documents": [
+     "01_Protocol/Protocol_HTX-293-02_v2.0.pdf",
+     "03_IRB/Amendment_Approval_2026-08-18.pdf"
+    ]
+   },
+   {
+    "check": "lab.identity_mismatch",
+    "severity": "important",
+    "title": "Baltimore Regional Clinical Laboratory is listed on the 1572 at 1593 Olson Courts, but its CLIA/CAP certificates show a different address.",
+    "documents": [
+     "05_Regulatory_Forms/FDA_1572_Holmes.pdf",
+     "08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CAP_Certificate.pdf",
+     "08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf"
+    ]
+   },
+   {
+    "check": "training.system_missing",
+    "severity": "important",
+    "title": "Sydney M. Ashley, CCRC has EDC duties (CRF completion and query resolution) and is trained on the protocol, but has no EDC system training record.",
+    "documents": [
+     "07_Delegation_and_Training/Delegation_Log.pdf",
+     "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+    ]
+   }
+  ]
+ },
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"agreement.cta_not_executed\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"The clinical trial agreement 12_Contracts/Clinical_Trial_Agreement_Executed.pdf is not signed by both parties\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"12_Contracts/Clinical_Trial_Agreement_Executed.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"delegation.task_outside_role\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:joshua-garcia\\\", \\\"message\\\": \\\"Joshua M. Garcia, RN (nurse) is delegated investigator-only task(s) E\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"07_Delegation_and_Training/Delegation_Log.pdf\\\"]}, {\\\"rank\\\": 3, \\\"check\\\": \\\"pi.identity_mismatch\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Most records name Jeffrey T. Holmes, MD as PI. The record at 05_Regulatory_Forms/FDA_1572_Holmes.pdf names Stacie Harris, MD\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"05_Regulatory_Forms/FDA_1572_Holmes.pdf\\\"]}, {\\\"rank\\\": 4, \\\"check\\\": \\\"lab.certificate_expired\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"lab:atlas-clinical-services\\\", \\\"message\\\": \\\"CLIA certificate for Atlas Clinical Lab Services expires on 2026-12-18, before planned activation on 2026-12-28\\\", \\\"blocks_on\\\": \\\"2026-12-18\\\", \\\"documents\\\": [\\\"08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf\\\"]}, {\\\"rank\\\": 5, \\\"check\\\": \\\"advertisement.not_irb_approved\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Advertisement 11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf lacks IRB approval of its current version\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\\\"]}, {\\\"rank\\\": 6, \\\"check\\\": \\\"ib.missing\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"No Investigator's Brochure found\\\", \\\"blocks_on\\\": null, \\\"documents\\\": []}, {\\\"rank\\\": 7, \\\"check\\\": \\\"lab.identity_mismatch\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"l",
+   "latency_s": 0.23,
+   "result_chars": 2707,
+   "in_sidecar": true
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "investigator.s brochure|expir|Harris|Ashley|EDC|Garcia|Baltimore|Holmes"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"01_Protocol/Protocol_HTX-293-02_v1.0.pdf: Investigator's Brochure\\\", \\\"01_Protocol/Protocol_HTX-293-02_v2.0.pdf: Investigator's Brochure\\\", \\\"01_Protocol/Protocol_Signature_Page_v1.0.pdf: Jeffrey T. Holmes, MD\\\", \\\"01_Protocol/Protocol_Signature_Page_v1.0.pdf: Electronically signed by Jeffrey Holmes on 04/05/2026 (Signature ID 7099128D)\\\", \\\"01_Protocol/Protocol_Signature_Page_v2.0.pdf: Jeffrey T. Holmes, MD\\\", \\\"01_Protocol/Protocol_Signature_Page_v2.0.pdf: Jeffrey Holmes\\\", \\\"03_IRB/Amendment_Approval_2026-08-18.pdf: Jeffrey T. Holmes, MD\\\", \\\"03_IRB/Amendment_Approval_2026-08-18.pdf: Baltimore Clinical Research Center\\\", \\\"03_IRB/Amendment_Approval_2026-08-18.pdf: Investigator's Brochure\\\", \\\"03_IRB/Amendment_Approval_2026-08-18.pdf: This approval does not change the expiration date of the study's current approval period.\\\", \\\"03_IRB/Initial_Approval_2026-04-15.pdf: Jeffrey T. Holmes, MD\\\", \\\"03_IRB/Initial_Approval_2026-04-15.pdf: Baltimore Clinical Research Center\\\", \\\"03_IRB/Initial_Approval_2026-04-15.pdf: Investigator's Brochure\\\", \\\"03_IRB/Initial_Approval_2026-04-15.pdf: Approval Expires / Continuing\\\", \\\"03_IRB/Initial_Approval_2026-04-15.pdf: Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\\", \\\"03_IRB/Initial_Conditional_Approval_2026-04-01.pdf: Jeffrey T. Holmes, MD\\\", \\\"03_IRB/Initial_Conditional_Approval_2026-04-01.pdf: Baltimore Clinical Research Center\\\", \\\"05_Regulatory_Forms/FDA_1572_Holmes.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"05_Regulatory_Forms/FDA_1572_Holmes.pdf: Stacie Harris, MD\\\", \\\"05_Regulatory_Forms/FDA_1572_Holmes.pdf: 890 Mcdonald Squares, Baltimore, MD 21287\\\", \\\"05_Regulatory_Forms/FDA_1572_Holmes.pdf: Baltimore Clinical Research Center\\\", \\\"05_Regulatory_Forms/FDA_1572_Holmes.pdf: 890 Mcdonald Squares, Baltimore, MD 21287\\\", \\\"05_Regulatory_Forms/FDA_1572_Holmes.pdf:",
+   "latency_s": 0.05,
+   "result_chars": 3762,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "05_Regulatory_Forms/FDA_1572_Holmes.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[05_Regulatory_Forms/FDA_1572_Holmes.pdf page 1 of 1]\\n--- page 1 ---\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 FOOD AND DRUG ADMINISTRATION\\nSTATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR)\\nPART 312)\\nForm Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\n1. Name and address of\\ninvestigator\\nStacie Harris, MD\\n890 Mcdonald Squares, Baltimore, MD 21287\\n2. Education, training and\\nexperience\\nCurriculum Vitae attached\\n3. Research facility where the\\nclinical investigation(s) will be\\nconducted\\nBaltimore Clinical Research Center\\n890 Mcdonald Squares, Baltimore, MD 21287\\n4. Clinical laboratory facilities to\\nbe used in the study\\nBaltimore Regional Clinical Laboratory\\n1593 Olson Courts, Baltimore, MD 21287\\nAtlas Clinical Lab Services\\n1 Discovery Parkway, Indianapolis, IN 46202\\n5. Institutional Review Board\\nresponsible for review and\\napproval\\nNorthstar Independent Review Board\\n1200 Commerce Way, Suite 400, Columbia, MD 21046\\n6. Names of sub-investigators\\nCorey J. Perez, MD\\nTeresa F. Harris, MD\\n7. Name and code number of the\\nprotocol(s)\\nHTX-293-02: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of HTX-301 in\\nAdults with Moderate-to-severe plaque psoriasis\\n8. Clinical protocol information\\nPhase 2: protocol attached\\n9. Commitments: I agree to conduct the study in accordance with the relevant, current protocol; to personally conduct\\nor supervise the investigation; to inform subjects that the drugs are being used for investigational purposes; and to\\nensure IRB review in compliance with 21 CFR Part 56.\\n10. Signature of Investigator\\nStacie Harris\\nDate\\n08/23/2026\\nFORM FDA 1572 PREVIOUS EDITION IS OBSOLETE PSC Publishing Services (301) 443-6740 EF\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 1829
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf page 1 of 1]\\n--- page 1 ---\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF COMPLIANCE\\nLaboratory Name and Address\\nAtlas Clinical Lab Services\\n1 Discovery Parkway, Indianapolis, IN 46202\\nCLIA ID Number\\n15D5647792\\nEffective Date\\n12/19/2024\\nExpiration Date\\n12/18/2026\\nLaboratory Director\\nBrianna Shaw, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 623
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "07_Delegation_and_Training/Delegation_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[07_Delegation_and_Training/Delegation_Log.pdf page 1 of 1]\\n--- page 1 ---\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nHTX-293-02\\nSite\\nBaltimore Clinical Research Center\\n890 Mcdonald Squares, Baltimore, MD 21287\\nPrincipal Investigator\\nJeffrey T. Holmes, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nJeffrey T. Holmes, MD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\n11/08/2026\\nJeffrey T.\\nHolmes\\nJTH 11/08/2026\\nCorey J. Perez, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n11/08/2026\\nCorey J. Perez\\nJTH 11/08/2026\\nTeresa F. Harris, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n11/08/2026\\nTeresa F. Harris\\nJTH 11/08/2026\\nSydney M. Ashley,\\nCCRC\\nCoordinator\\nA, G, H, I\\n11/08/2026\\nSydney M.\\nAshley\\nJTH 11/08/2026\\nAdam K. Sims, CCRC\\nCoordinator\\nA, G, H, I\\n11/06/2026\\nAdam K. Sims\\nJTH 11/06/2026\\nJoshua M. Garcia, RN\\nNurse\\nE, J, K, L\\n11/08/2026\\nJoshua M.\\nGarcia\\nJTH 11/08/2026\\nCatherine M. Torres,\\nRN\\nNurse\\nJ, K, L\\n11/06/2026\\nCatherine M.\\nTorres\\nJTH 11/06/2026\\nEmily A. Lyons,\\nPharmD\\nPharmacist\\nM, N\\n11/08/2026\\nEmily A. Lyons\\nJTH 11/08/2026\\nWanda A. Diaz,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n11/08/2026\\nWanda A. Diaz\\nJTH 11/08/2026\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe study drug; F = Review lab and ECG results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs\\nand bedside measurements; K = Specimen collection, processing and storage; L = Study drug administration; M = IP receipt, storage and\\naccountability; N = Randomization / IWRS; O = Specimen shipping\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 1762
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "Northstar|Independent Review Board|Approval Expires|expiration date:|Expiration Date"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"03_IRB/Amendment_Approval_2026-08-18.pdf: Northstar Independent Review Board\\\", \\\"03_IRB/Amendment_Approval_2026-08-18.pdf: This approval does not change the expiration date of the study's current approval period.\\\", \\\"03_IRB/IRB_Membership_Roster.pdf: Northstar Independent Review Board\\\", \\\"03_IRB/Initial_Approval_2026-04-15.pdf: Northstar Independent Review Board\\\", \\\"03_IRB/Initial_Approval_2026-04-15.pdf: Approval Expires / Continuing\\\", \\\"03_IRB/Initial_Approval_2026-04-15.pdf: Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\\", \\\"03_IRB/Initial_Conditional_Approval_2026-04-01.pdf: Northstar Independent Review Board\\\", \\\"04_Informed_Consent/ICF_v1.0.pdf: NORTHSTAR INDEPENDENT REVIEW BOARD APPROVED 04/15/2026\\\", \\\"04_Informed_Consent/ICF_v1.0.pdf: as a research participant, contact Northstar Independent Review Board.\\\", \\\"04_Informed_Consent/ICF_v2.0.pdf: NORTHSTAR INDEPENDENT REVIEW BOARD APPROVED 08/18/2026\\\", \\\"04_Informed_Consent/ICF_v2.0.pdf: as a research participant, contact Northstar Independent Review Board.\\\", \\\"05_Regulatory_Forms/FDA_1572_Holmes.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"05_Regulatory_Forms/FDA_1572_Holmes.pdf: Northstar Independent Review Board\\\", \\\"06_Staff/Ashley_Sydney/GCP_Certificate_Ashley.pdf: Expiration Date\\\", \\\"06_Staff/Harris_Teresa/Medical_License_Harris.pdf: Expiration Date\\\", \\\"06_Staff/Holmes_Jeffrey/Davis_Kevin_GCP_2022.pdf: Expiration Date\\\", \\\"06_Staff/Holmes_Jeffrey/Medical_License_Holmes.pdf: Expiration Date\\\", \\\"06_Staff/Lyons_Emily/GCP_Certificate_Lyons.pdf: Expiration Date\\\", \\\"06_Staff/Perez_Corey/GCP_Certificate_Perez.pdf: Expiration Date\\\", \\\"06_Staff/Perez_Corey/Medical_License_Perez.pdf: Expiration Date\\\", \\\"06_Staff/Sims_Adam/GCP_Certificate_Sims.pdf: Expiration Date\\\", \\\"06_Staff/Torres_Catherine/GCP_Certificate_Torres.pdf: Expiration Date\\\", \\\"",
+   "latency_s": 0.1,
+   "result_chars": 2842,
+   "in_sidecar": true
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Sydney M. Ashley"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"delegate\\\", \\\"subject\\\": \\\"person:sydney-ashley\\\", \\\"name\\\": \\\"Sydney M. Ashley, CCRC\\\", \\\"authorized\\\": true, \\\"pending\\\": true, \\\"authorized_on\\\": \\\"2026-11-08\\\", \\\"start\\\": \\\"2026-11-08\\\", \\\"investigator\\\": false, \\\"role\\\": \\\"coordinator\\\", \\\"path\\\": \\\"07_Delegation_and_Training/Delegation_Log.pdf\\\"}, {\\\"kind\\\": \\\"gcp\\\", \\\"subject\\\": \\\"person:sydney-ashley\\\", \\\"name\\\": \\\"Sydney M. Ashley, CCRC\\\", \\\"expires\\\": \\\"2028-07-06\\\", \\\"path\\\": \\\"06_Staff/Ashley_Sydney/GCP_Certificate_Ashley.pdf\\\"}, {\\\"kind\\\": \\\"training_history\\\", \\\"subject\\\": \\\"person:sydney-ashley\\\", \\\"paths\\\": \\\"('07_Delegation_and_Training/Protocol_Training_Log.pdf',)\\\", \\\"versions\\\": \\\"Protocol v2.0 training (SIV)\\\", \\\"first_trained\\\": \\\"2026-11-06\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:sydney-ashley\\\", \\\"version\\\": \\\"2\\\", \\\"trained_on\\\": \\\"2026-11-06\\\", \\\"path\\\": \\\"07_Delegation_and_Training/Protocol_Training_Log.pdf\\\"}, {\\\"kind\\\": \\\"system_duty\\\", \\\"subject\\\": \\\"person:sydney-ashley\\\", \\\"name\\\": \\\"Sydney M. Ashley, CCRC\\\", \\\"system\\\": \\\"EDC\\\"}], \\\"findings\\\": [\\\"Sydney M. Ashley, CCRC is delegated EDC tasks but has no EDC training record\\\"]}\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1196
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "10_Correspondence/Sponsor_Site_Activation_Requirements.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[10_Correspondence/Sponsor_Site_Activation_Requirements.pdf page 1 of 1]\\n--- page 1 ---\\nSundial Therapeutics\\nSITE ACTIVATION REQUIREMENTS\\nProtocol\\nHTX-293-02\\nIssued to\\nBaltimore Clinical Research Center\\nThese requirements apply to this study and are stricter than, or in addition to, the minimum set by regulation. The\\nsponsor reviews the regulatory binder against them before issuing the activation notice.\\nItem\\nSponsor requirement\\nInvestigator CV\\nSigned and dated by the investigator within 36 months of the site\\nactivation date.\\nGCP training\\nA GCP certificate that prints no expiration date is valid for 36\\nmonths from the completion date. A certificate that prints an\\nexpiration date is valid through that date.\\nDelegation of authority\\nEvery person who performs study tasks is on the delegation log.\\nRegulatory binder\\nThe binder is complete for the sponsor's activation review before\\nIP is shipped.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 970
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "Completion Date|Date of Completion|Expires|Valid|Signed on|Electronically signed"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"01_Protocol/Protocol_HTX-293-02_v1.0.pdf: Secondary efficacy measures will include quantitative scoring of disease severity using validated indices that assess\\\", \\\"01_Protocol/Protocol_HTX-293-02_v1.0.pdf: Seated blood pressure and pulse are measured with a validated automated monitor after the participant has rested\\\", \\\"01_Protocol/Protocol_HTX-293-02_v1.0.pdf: without a valid medical emergency will be recorded as protocol deviations and reported accordingly to ensure\\\", \\\"01_Protocol/Protocol_HTX-293-02_v2.0.pdf: Secondary efficacy measures will include quantitative scoring of disease severity using validated indices that assess\\\", \\\"01_Protocol/Protocol_HTX-293-02_v2.0.pdf: Seated blood pressure and pulse are measured with a validated automated monitor after the participant has rested\\\", \\\"01_Protocol/Protocol_HTX-293-02_v2.0.pdf: without a valid medical emergency will be recorded as protocol deviations and reported accordingly to ensure\\\", \\\"01_Protocol/Protocol_Signature_Page_v1.0.pdf: Electronically signed by Jeffrey Holmes on 04/05/2026 (Signature ID 7099128D)\\\", \\\"03_IRB/Initial_Approval_2026-04-15.pdf: Approval Expires / Continuing\\\", \\\"03_IRB/Initial_Conditional_Approval_2026-04-01.pdf: Electronically signed by IRB Analyst on 04/01/2026 (Signature ID 449CA21D)\\\", \\\"05_Regulatory_Forms/Financial_Disclosure/Harris_Teresa_FDF.pdf: Electronically signed by Teresa Harris on 08/25/2026 (Signature ID 00386A7E)\\\", \\\"05_Regulatory_Forms/Financial_Disclosure/Holmes_Jeffrey_FDF.pdf: Electronically signed by Jeffrey Holmes on 08/25/2026 (Signature ID FE269674)\\\", \\\"06_Staff/Ashley_Sydney/CV_Ashley.pdf: Electronically signed by Sydney Ashley on 10/23/2026 (Signature ID FA7A13AB)\\\", \\\"06_Staff/Ashley_Sydney/GCP_Certificate_Ashley.pdf: Completion Date\\\", \\\"06_Staff/Diaz_Wanda/CV_Diaz.pdf: Electronically signed by Wanda Diaz on 04/26/2026 (Signature ID F1458BCA)\\\", \\\"06_Staff/Diaz_Wanda/GCP_Certificate_Diaz.pdf: Completion Date\\\", \\\"06_Staf",
+   "latency_s": 0.12,
+   "result_chars": 3190,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[07_Delegation_and_Training/Protocol_Training_Log.pdf page 1 of 1]\\n--- page 1 ---\\nPROTOCOL TRAINING LOG\\nProtocol\\nHTX-293-02\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nJeffrey Holmes\\nProtocol v2.0 training (SIV)\\n11/06/2026\\nJeffrey Holmes\\nCorey Perez\\nProtocol v2.0 training (SIV)\\n11/06/2026\\nCorey Perez\\nTeresa Harris\\nProtocol v2.0 training (SIV)\\n11/06/2026\\nTeresa Harris\\nSydney Ashley\\nProtocol v2.0 training (SIV)\\n11/06/2026\\nSydney Ashley\\nAdam Sims\\nProtocol v2.0 training (SIV)\\n11/06/2026\\nAdam Sims\\nJoshua Garcia\\nProtocol v2.0 training (SIV)\\n11/06/2026\\nJoshua Garcia\\nCatherine Torres\\nProtocol v2.0 training (SIV)\\n11/06/2026\\nCatherine Torres\\nEmily Lyons\\nProtocol v2.0 training (SIV)\\n11/06/2026\\nEmily Lyons\\nWanda Diaz\\nProtocol v2.0 training (SIV)\\n11/06/2026\\nWanda Diaz\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 856
+  }
+ ],
+ "model_calls": [
+  {
+   "index": 0,
+   "message_id": "msg_011Ci12hFwwBxMGL9Szr1Gvd",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__run_checks"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 2,
+   "cache_read_tokens": 1771,
+   "cache_write_tokens": 850,
+   "stop_reason": null,
+   "latency_s": 1.84
+  },
+  {
+   "index": 1,
+   "message_id": "msg_011Ci12hLWGm3V9krXnAMzP5",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 2621,
+   "cache_write_tokens": 1273,
+   "stop_reason": null,
+   "latency_s": 1.75
+  },
+  {
+   "index": 2,
+   "message_id": "msg_011Ci12hU4CLt5nED5TZ1PCL",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 3894,
+   "cache_write_tokens": 3700,
+   "stop_reason": null,
+   "latency_s": 1.66
+  },
+  {
+   "index": 3,
+   "message_id": "msg_011Ci12hbdMrFqEwjWhKcddi",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__inspect_entity",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 6,
+   "cache_read_tokens": 7594,
+   "cache_write_tokens": 2789,
+   "stop_reason": null,
+   "latency_s": 2.57
+  },
+  {
+   "index": 4,
+   "message_id": "msg_011Ci12hngNwfWEszwr6j34K",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 10383,
+   "cache_write_tokens": 1453,
+   "stop_reason": null,
+   "latency_s": 2.11
+  },
+  {
+   "index": 5,
+   "message_id": "msg_011Ci12hwooK8HJmzeJ2zvRW",
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "",
+   "thinking": "",
+   "structured": {
+    "issues": [
+     {
+      "check": "agreement.cta_not_executed",
+      "severity": "critical",
+      "title": "The clinical trial agreement is signed by only one party (Tim Marquez, 02/16/2026), so the countersignature is missing.",
+      "documents": [
+       "12_Contracts/Clinical_Trial_Agreement_Executed.pdf"
+      ]
+     },
+     {
+      "check": "delegation.task_outside_role",
+      "severity": "critical",
+      "title": "Joshua M. Garcia, RN is delegated task E (prescribe study drug), which is investigator-only, on the delegation log.",
+      "documents": [
+       "07_Delegation_and_Training/Delegation_Log.pdf"
+      ]
+     },
+     {
+      "check": "pi.identity_mismatch",
+      "severity": "critical",
+      "title": "Form FDA 1572 names Stacie Harris, MD as the investigator, while the protocol, IRB approvals and delegation log name Jeffrey T. Holmes, MD as PI, and Holmes does not appear on the 1572.",
+      "documents": [
+       "05_Regulatory_Forms/FDA_1572_Holmes.pdf",
+       "01_Protocol/Protocol_Signature_Page_v2.0.pdf",
+       "07_Delegation_and_Training/Delegation_Log.pdf",
+       "03_IRB/Amendment_Approval_2026-08-18.pdf"
+      ]
+     },
+     {
+      "check": "lab.certificate_expired",
+      "severity": "critical",
+      "title": "The CLIA certificate for Atlas Clinical Lab Services (CLIA ID 15D5647792) expires 12/18/2026, before the 12/28/2026 activation, and Atlas is listed as a study lab on the 1572.",
+      "documents": [
+       "08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf",
+       "05_Regulatory_Forms/FDA_1572_Holmes.pdf"
+      ]
+     },
+     {
+      "check": "advertisement.not_irb_approved",
+      "severity": "important",
+      "title": "Recruitment flyer v1.0 carries only the 04/15/2026 IRB approval and has not been approved for the current study version.",
+      "documents": [
+       "11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf"
+      ]
+     },
+     {
+      "check": "ib.missing",
+      "severity": "important",
+      "title": "No standalone Investigator's Brochure file is in the binder, although the protocol and IRB approvals refer to one.",
+      "documents": [
+       "01_Protocol/Protocol_HTX-293-02_v2.0.pdf",
+       "03_IRB/Amendment_Approval_2026-08-18.pdf"
+      ]
+     },
+     {
+      "check": "lab.identity_mismatch",
+      "severity": "important",
+      "title": "Baltimore Regional Clinical Laboratory is listed on the 1572 at 1593 Olson Courts, but its CLIA/CAP certificates show a different address.",
+      "documents": [
+       "05_Regulatory_Forms/FDA_1572_Holmes.pdf",
+       "08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CAP_Certificate.pdf",
+       "08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf"
+      ]
+     },
+     {
+      "check": "training.system_missing",
+      "severity": "important",
+      "title": "Sydney M. Ashley, CCRC has EDC duties (CRF completion and query resolution) and is trained on the protocol, but has no EDC system training record.",
+      "documents": [
+       "07_Delegation_and_Training/Delegation_Log.pdf",
+       "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+      ]
+     }
+    ]
+   },
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 11836,
+   "cache_write_tokens": 2517,
+   "stop_reason": null,
+   "latency_s": 7.59
+  }
+ ],
+ "num_turns": 12,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1368,
+   "outputTokens": 3571,
+   "cacheReadInputTokens": 38099,
+   "cacheCreationInputTokens": 12582,
+   "webSearchRequests": 0,
+   "costUSD": 0.004819690000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 1503,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 12582,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.004819690000000001,
+ "claude_session_id": "ba46bef8-b37e-4055-937b-b279da26ec9b",
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-meg_ab0n/binder\", \"--as-of\", \"2026-11-14\", \"--activation\", \"2026-12-28\", \"--profile\", \"us-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-uce9usri/meter.json\", \"--corrections-file\", \"/tmp/oracle-agent-uce9usri/corrections.json\", \"--version\", \"v1\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.",
+  "--model",
+  "claude-haiku-5-5",
+  "--effort",
+  "medium",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Issue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected\", \"title\": \"Title\", \"type\": \"string\"}, \"severity\": {\"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"], \"title\": \"Severity\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}}, \"required\": [\"title\", \"severity\", \"documents\"], \"title\": \"Issue\", \"type\": \"object\"}}, \"properties\": {\"issues\": {\"items\": {\"$ref\": \"#/$defs/Issue\"}, \"maxItems\": 10, \"title\": \"Issues\", \"type\": \"array\"}}, \"required\": [\"issues\"], \"title\": \"Answer\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "0.75",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document"
+ ],
+ "extraction_full_usd": 0.1097,
+ "extraction_full_seconds": null,
+ "findings_returned": 8
+}

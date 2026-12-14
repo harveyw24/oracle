@@ -1,0 +1,214 @@
+{
+ "binder": "dev-05",
+ "model": "claude:claude-sonnet-5-5",
+ "prompt": "Today's date: 2026-11-04\nPlanned site activation date: 2026-12-10\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-sonnet-5-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 137.3,
+ "cost_usd": 1.1244543,
+ "num_turns": 70,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 19,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017990000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-sonnet-5-5": {
+   "inputTokens": 20,
+   "outputTokens": 20515,
+   "cacheReadInputTokens": 804964,
+   "cacheCreationInputTokens": 209647,
+   "webSearchRequests": 0,
+   "costUSD": 1.1242744000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 8458,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 209647,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "Form FDA 1572 on file omits Sub-I Ashley Henry; revised 1572 is unsigned",
+   "severity": "blocker",
+   "description": "The only signed 1572 (Dr. Horn, Jan 7, 2026) lists three sub-investigators: Garcia, Bradford and Crawford. The 'revised_for_signature' version adds Ashley C. Henry, MD, but its signature and date lines are blank. The delegation log already assigns Dr. Henry tasks A-F (consent, eligibility, medical history/exam, AE causality, prescribing, lab review) from Oct 29, 2026. Protocol s13 requires a signed 1572 before an investigator participates. At the audit date and at activation (2026-12-10) there is no current signed 1572 covering all delegated investigators. Dr. Horn must sign the revised 1572 (after the lab address fix below) and it must be filed and sent to the sponsor before activation. Until then Dr. Henry must not perform any study task. Note: both 1572 versions carry a form edition of '(11/26)', which postdates the Jan 7, 2026 signature. Ask the sponsor to confirm the form edition.",
+   "documents": [
+    "Tab 05 - FDA Forms/Form FDA 1572.pdf",
+    "Tab 05 - FDA Forms/Form FDA 1572_revised_for_signature.pdf",
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+    "Tab 06 - Study Personnel/Licenses/Ashley Henry License.pdf"
+   ]
+  },
+  {
+   "title": "Atlanta University Hospital Clinical Laboratory address on 1572 does not match its CLIA and CAP certificates",
+   "severity": "critical",
+   "description": "Form 1572 section 4 (both versions) gives the local lab at 1360 Carpenter Coves, Atlanta, GA 30322. The lab's CLIA certificate (34D8723486) and CAP certificate (4812590) both show 3560 Industrial Parkway, Atlanta, GA 30329. The 1572 must name the actual testing facility. Confirm which site performs the protocol hematology, chemistry and pregnancy tests, and correct the revised 1572 before it is signed. The CLIA and CAP certificates are current through Nov 14, 2027 and Dec 14, 2027 respectively.",
+   "documents": [
+    "Tab 05 - FDA Forms/Form FDA 1572.pdf",
+    "Tab 05 - FDA Forms/Form FDA 1572_revised_for_signature.pdf",
+    "Tab 09 - Laboratory/Atlanta_University_Hospital_Clinical_Laboratory CLIA.pdf",
+    "Tab 09 - Laboratory/Atlanta_University_Hospital_Clinical_Laboratory CAP.pdf"
+   ]
+  },
+  {
+   "title": "No financial disclosure form for Sub-I Ashley Henry",
+   "severity": "critical",
+   "description": "Tab 05 holds signed 21 CFR 54 disclosure forms for Horn, Garcia, Bradford and Crawford (all Jan 9, 2026). The search was for a disclosure form for Ashley C. Henry, MD, who is a sub-investigator on the revised 1572 and delegation log (start Oct 29, 2026). None is on file. Obtain and file a signed disclosure, and forward it to the sponsor, before Dr. Henry is activated.",
+   "documents": [
+    "Tab 05 - FDA Forms/Form FDA 1572_revised_for_signature.pdf",
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+    "Tab 05 - FDA Forms/Financial Disclosure - Ashley Horn.pdf"
+   ]
+  },
+  {
+   "title": "Dr. Henry has no protocol v2.0 training, did not attend the SIV, and was delegated before PI sign-off",
+   "severity": "critical",
+   "description": "The Protocol Training Log (Oct 26, 2026 SIV) lists 11 staff and does not include Ashley Henry. The SIV report attendee list does not include Dr. Henry either. Protocol s13 requires training on the current protocol before performing tasks. The delegation log shows Dr. Henry's start date as Oct 29, 2026 but the PI initials as Nov 3, 2026, so the delegation was effective five days before the PI authorized it. Complete and document protocol v2.0 training, with IP, safety and consent training as applicable. Correct the delegation start date, or document it as authorized on Nov 3. CITI GCP (Apr 18, 2026 to Apr 17, 2029), the Georgia license (active to Jan 14, 2028) and the CV (Oct 26, 2026) are on file and acceptable.",
+   "documents": [
+    "Tab 08 - Protocol Training/Training Log.pdf",
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+    "Tab 11 - Correspondence/SIV_Report.pdf",
+    "Tab 06 - Study Personnel/Training/Ashley Henry GCP.pdf"
+   ]
+  },
+  {
+   "title": "No licenses on file for RNs, pharmacist or lab technician",
+   "severity": "important",
+   "description": "Tab 06 Licenses holds Georgia verifications only for the five physicians. The searched-for records are: RN licenses for Veronica Brown, Mark Dunlap and Michael Chambers (vital signs, specimen collection, study drug administration); a pharmacist license for Jacob Summers, PharmD (IP receipt, storage, accountability, IWRS randomization); and the MLS(ASCP) credential for Sarah Suarez (specimen collection and shipping). None is in the binder. The CVs only list degrees. Obtain current license verifications and the ASCP certificate and file them before first participation. Their expiry dates should be checked against the activation date.",
+   "documents": [
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+    "Tab 06 - Study Personnel/CVs/Veronica Brown CV.pdf",
+    "Tab 06 - Study Personnel/CVs/Mark Dunlap CV.pdf",
+    "Tab 06 - Study Personnel/CVs/Michael Chambers CV.pdf",
+    "Tab 06 - Study Personnel/CVs/Jacob Summers CV.pdf",
+    "Tab 06 - Study Personnel/CVs/Sarah Suarez CV.pdf"
+   ]
+  },
+  {
+   "title": "Training log credits pharmacist and lab technician with SIV training, but the SIV report shows them absent",
+   "severity": "important",
+   "description": "The Protocol Training Log records Jacob Summers (pharmacist) and Sarah Suarez (lab technician) as trained on protocol v2.0 at the SIV on Oct 26, 2026, with signatures. The SIV report attendee list names nine people and omits both. The SIV covered IP receipt, storage and accountability, and lab kits and shipping, which are exactly the tasks delegated to them (M, N, K, O). Resolve the discrepancy with an attendance sheet or a corrected record. If they did not attend, give them documented training before they perform delegated tasks. The SIV agenda also does not list attendance.",
+   "documents": [
+    "Tab 08 - Protocol Training/Training Log.pdf",
+    "Tab 11 - Correspondence/SIV_Report.pdf",
+    "Tab 11 - Correspondence/SIV_Agenda.pdf",
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
+   ]
+  },
+  {
+   "title": "No temperature log for ultra-low freezer FRZ-644",
+   "severity": "important",
+   "description": "Protocol s8 requires plasma aliquots stored at -70 \u00b0C or colder in a monitored ultra-low freezer. The equipment list and a calibration certificate (May 23, 2026) exist for FRZ-644. The searched-for record is a freezer temperature log. Tab 11 has a log only for the 2-8 \u00b0C pharmacy refrigerator (RFG-878, Sep 28 to Nov 4, 2026, all in range). Start and file continuous freezer monitoring records before activation. The refrigerator log also has no recorder initials or signature and has no entries after Nov 4, so it must continue through activation.",
+   "documents": [
+    "Tab 11 - Correspondence/Temperature_Log.pdf",
+    "Tab 10 - Equipment/Equipment List.pdf",
+    "Tab 10 - Equipment/FRZ-644 calibration.pdf",
+    "Tab 01 - Protocol and Amendments/KBS-296-05 Protocol Version 2.0.pdf"
+   ]
+  },
+  {
+   "title": "Consent Form v2.0 omits elements the protocol requires subjects to understand",
+   "severity": "important",
+   "description": "ICF v2.0 (IRB-stamped Jan 2, 2026, version date Dec 15, 2025) does not mention random assignment or placebo (protocol: randomized, double-blind, placebo-controlled). It also omits the study procedures, visit schedule and 24-week treatment plus 4-week follow-up, and the number of participants. It gives no investigator or study contact for questions, injury or emergencies, only the IRB. It has no statement on FDA access to records and no statement on ClinicalTrials.gov registration (21 CFR 50.25). It says the goal is to see if KBS-77 works 'better than other treatments'. This is a material gap in what the IRB approved. Raise it with the sponsor and IRB and obtain a revised ICF before the first consent. Consent v1.0 is superseded and should be marked as such.",
+   "documents": [
+    "Tab 04 - Informed Consent/Consent Form Version 2.0.pdf",
+    "Tab 04 - Informed Consent/Consent Form Version 1.0.pdf",
+    "Tab 01 - Protocol and Amendments/KBS-296-05 Protocol Version 2.0.pdf"
+   ]
+  },
+  {
+   "title": "Protocol v2.0 is internally inconsistent and its amendment changes are not visible",
+   "severity": "important",
+   "description": "The synopsis says randomization is 2:1, but section 4 says 1:1. Section 4 says randomization uses an interactive web response system, while section 6 says interactive voice response. The delegation log and IP notice use IWRS. The Summary of Changes cites a section 11 safety-contact update, but safety reporting is section 10 and section 11 is statistics. It also cites a \u00b13-day visit window (section 9) and a clarified biologic exclusion (section 6), yet the schedule shows no windows and exclusion 5.2 is word-for-word identical to v1.0. The primary endpoint is stated as a 'Mayo Score' in section 3 and a 'partial Mayo score' with an endoscopy component in section 8. Get written clarification and a corrected protocol from the sponsor. The ratio affects IP supply and the consent content.",
+   "documents": [
+    "Tab 01 - Protocol and Amendments/KBS-296-05 Protocol Version 2.0.pdf",
+    "Tab 01 - Protocol and Amendments/KBS-296-05 Protocol Version 1.0.pdf"
+   ]
+  },
+  {
+   "title": "Delegation log has no owner for several protocol procedures",
+   "severity": "important",
+   "description": "The task codes (A-O) do not include 12-lead ECG acquisition, investigator signing of ECG tracings, body weight, pregnancy testing, or sample and freezer storage and monitoring, all of which the protocol schedule requires. Nobody is delegated to temperature monitoring, either. The nurses hold only J, K and L. The PI delegation also lacks any code for these tasks. Add the tasks and assignees and have the PI initial them before first participation.",
+   "documents": [
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+    "Tab 01 - Protocol and Amendments/KBS-296-05 Protocol Version 2.0.pdf"
+   ]
+  },
+  {
+   "title": "ECG-466 calibration expires Jan 4, 2027, 25 days after activation",
+   "severity": "warning",
+   "description": "ECG-466 was calibrated Jan 4, 2026 and the next calibration is due Jan 4, 2027. That is valid at activation (2026-12-10) but falls within about four weeks, and the ECG is used at screening and at Day 1, Wk 4, 12, 24 and EOS. Schedule recalibration now. Other equipment is due May 8, 2027 (RFG-878), May 23, 2027 (FRZ-644) and Jun 6, 2027 (SCL-602).",
+   "documents": [
+    "Tab 10 - Equipment/ECG-466 calibration.pdf",
+    "Tab 10 - Equipment/Equipment List.pdf",
+    "Tab 10 - Equipment/FRZ-644 calibration.pdf",
+    "Tab 10 - Equipment/RFG-878 calibration.pdf",
+    "Tab 10 - Equipment/SCL-602 calibration.pdf"
+   ]
+  },
+  {
+   "title": "Post-activation monitoring dates: IRB renewal, Bradford GCP, Dr. Horn's license",
+   "severity": "warning",
+   "description": "IRB approval of protocol v2.0, ICF v2.0 and IB Ed 5 (Jul 22, 2026) expires Jul 21, 2027. Continuing review materials are due at least 45 days earlier, by Jun 6, 2027. Dr. Bradford's CITI GCP refresher expires Jul 12, 2027. Dr. Horn's Georgia license expires Sep 1, 2027, Dr. Crawford's Oct 10, 2027, and Mark Dunlap's CITI GCP Nov 2, 2027. Interim monitoring is planned every 6-8 weeks after first enrollment. No licence, training or IRB item lapses before activation.",
+   "documents": [
+    "Tab 03 - IRB Approvals and Correspondence/2026-07-22 Continuing_Review_Approval.pdf",
+    "Tab 06 - Study Personnel/Training/Randy Bradford GCP.pdf",
+    "Tab 06 - Study Personnel/Licenses/Ashley Horn License.pdf",
+    "Tab 06 - Study Personnel/Licenses/Christina Crawford License.pdf",
+    "Tab 06 - Study Personnel/Training/Mark Dunlap GCP.pdf",
+    "Tab 11 - Correspondence/Monitoring_Visit_Schedule.pdf"
+   ]
+  },
+  {
+   "title": "Binder hygiene: certificates without expiry, missing IRB roster, activation checklist, typed v2.0 signature page, and lab reference range gap",
+   "severity": "warning",
+   "description": "Eight GCP certificates carry no expiry date (Horn, Crawford, Garcia, Melendez, Mann, Suarez, Brown, Chambers), so currency cannot be confirmed. The IRB Registration and Roster file only gives an OHRP number and says the roster is 'available on request'. The SIV report refers to a site activation checklist that is not in the binder. The PI's protocol v2.0 signature page (Oct 23, 2026) is a typed '/s/' with no signature ID, unlike the v1.0 page, although the note to file covers electronic records. The Atlanta lab reference ranges (effective Jan 14, 2026) have no pregnancy test entry although the protocol assigns pregnancy testing to the local lab. Superseded v1.0 documents remain in the binder, which is acceptable if they are labeled superseded.",
+   "documents": [
+    "Tab 06 - Study Personnel/Training/Ashley Horn GCP.pdf",
+    "Tab 06 - Study Personnel/Training/Gabriel Garcia GCP.pdf",
+    "Tab 11 - Correspondence/IRB_Registration_and_Roster.pdf",
+    "Tab 11 - Correspondence/SIV_Report.pdf",
+    "Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf",
+    "Tab 09 - Laboratory/Atlanta_University_Hospital_Clinical_Laboratory Reference Ranges.pdf",
+    "Tab 11 - Correspondence/Note_to_File_-_Electronic_Records.pdf"
+   ]
+  }
+ ]
+}

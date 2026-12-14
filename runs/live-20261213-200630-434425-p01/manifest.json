@@ -1,0 +1,57 @@
+{
+ "protocol": "live-chat",
+ "split": "live",
+ "models": [
+  "agent-v4.2:ollama:qwen3:8b"
+ ],
+ "agents": {
+  "agent-v4.2:ollama:qwen3:8b": {
+   "name": "v4.2",
+   "prompt": "auditor-v4.2.md",
+   "world_model": true,
+   "tools": [
+    "run_checks",
+    "get_facts",
+    "inspect_entity",
+    "get_requirements",
+    "search_documents",
+    "list_documents",
+    "read_document",
+    "correct_fact",
+    "review_issues"
+   ],
+   "skills": [
+    "triage",
+    "correct-extraction",
+    "guided-review",
+    "verify-draft",
+    "cite-evidence"
+   ],
+   "verify": "in-loop",
+   "cite": true,
+   "review_sources": false,
+   "models": {
+    "extraction": "arm",
+    "auditor": "arm"
+   },
+   "extraction": "v4",
+   "max_issues": 20,
+   "reinstate": true,
+   "strict_rejections": true,
+   "changes": [
+    "Extraction v4: a date whose year wraps onto the next line in a narrow table column is rejoined before extraction, so delegation start dates are read. Two new document types: a sponsor delegation task matrix (task code to allowed roles) and an IP accountability ledger (dated rows of quantities in, out and balance).",
+    "Check delegation.task_not_permitted_by_sponsor: a delegated task held by a role the sponsor task matrix filed in the binder does not allow.",
+    "Checks ip.accountability_balance_mismatch and ip.accountability_receipt_mismatch: each ledger balance follows from the previous balance and the quantities in and out, and units received match the IP shipment receipts.",
+    "Prompt v4.2: the guided review reads sponsor documents and other-typed documents as requirements to check the binder against, and checks the arithmetic of logs with quantities."
+   ],
+   "title": "Reads sponsor rules and reconciles ledgers",
+   "parent": "v4.1",
+   "prompt_sha256": "203b6e737436bfa6d71d1b18d4ce87893cae2861a21d58f75bda124cab86029a",
+   "instructions_sha256": "a099a2619cea22dcf59c9df808504c2b7a2a4f97d158e90ccec7d382e6e6f850",
+   "backend": "ollama:qwen3:8b"
+  }
+ },
+ "binders": {
+  "p01": {}
+ }
+}

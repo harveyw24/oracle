@@ -1,0 +1,190 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Records disagree on who the principal investigator is",
+   "prediction": 1,
+   "quote": "the IRB amendment approval of 09/16/2026 and initial approval of 05/26/2026 name Jessica T. Mcneil, MD, while the 1572 (signed 11/14/2026) and DOA log name Michael M. Sawyer, MD",
+   "reason": "Same PI identity mismatch: Mcneil in IRB approvals vs Sawyer elsewhere. Misses the PI sig page but identifies the defect."
+  },
+  {
+   "index": 1,
+   "finding": "Investigator financial disclosure missing",
+   "prediction": 0,
+   "quote": "has no financial disclosure form in the binder",
+   "reason": "Same missing financial disclosure for Michael M. Sawyer."
+  },
+  {
+   "index": 2,
+   "finding": "No IRT or eCRF training record for staff delegated system tasks",
+   "prediction": 2,
+   "quote": "Michael M. Sawyer, MD, delegated EDC tasks G and H on the DOA log (start 11/13/2026), has no EDC system training record.",
+   "reason": "Same person and missing EDC training record."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0121,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"d04\",\n  \"audit_date\": \"2026-11-26\",\n  \"activation_date\": \"2026-12-31\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"pi.identity_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Records disagree on who the principal investigator is\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Most records name Michael M. Sawyer, MD as PI, but: Jessica T. Mcneil, MD in PI_sig_page_v1.0.pdf; Jessica T. Mcneil, MD in irb_Amendment_Approval_2026-09-16.pdf; Jessica T. Mcneil, MD in irb_Initial_Approval_2026-05-26.pdf\",\n      \"reference_paths\": [\n        \"PI_sig_page_v1.0.pdf\",\n        \"irb_Amendment_Approval_2026-09-16.pdf\",\n        \"irb_Initial_Approval_2026-05-26.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:michael-sawyer\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Michael M. Sawyer, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:michael-sawyer\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Michael M. Sawyer, MD is delegated EDC tasks but has no EDC training record\",\n      \"reference_paths\": [\n        \"System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Michael M. Sawyer, MD, the current PI named on the 1572 (signed 11/14/2026) and protocol v2.0 (signed 11/14/2026), has no financial disclosure form in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"1572_Sawyer.pdf\",\n      \"PI_sig_page_v2.0.pdf\"\n    ],\n    \"check\": \"financial_disclosure.missing\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"The records disagree on the PI for KBS-287-09: the IRB amendment approval of 09/16/2026 and initial approval of 05/26/2026 name Jessica T. Mcneil, MD, while the 1572 (signed 11/14/2026) and DOA log name Michael M. Sawyer, MD.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"irb_Amendment_Approval_2026-09-16.pdf\",\n      \"irb_Initial_Approval_2026-05-26.pdf\",\n      \"1572_Sawyer.pdf\",\n      \"DOA_log.pdf\"\n    ],\n    \"check\": \"pi.identity_mismatch\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Michael M. Sawyer, MD, delegated EDC tasks G and H on the DOA log (start 11/13/2026), has no EDC system training record.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"DOA_log.pdf\",\n      \"System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.system_missing\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Records disagree on who the principal investigator is",
+      "prediction": 1,
+      "quote": "the IRB amendment approval of 09/16/2026 and initial approval of 05/26/2026 name Jessica T. Mcneil, MD, while the 1572 (signed 11/14/2026) and DOA log name Michael M. Sawyer, MD",
+      "reason": "Same PI identity mismatch: Mcneil in IRB approvals vs Sawyer elsewhere. Misses the PI sig page but identifies the defect."
+     },
+     "1": {
+      "finding": "Investigator financial disclosure missing",
+      "prediction": 0,
+      "quote": "has no financial disclosure form in the binder",
+      "reason": "Same missing financial disclosure for Michael M. Sawyer."
+     },
+     "2": {
+      "finding": "No IRT or eCRF training record for staff delegated system tasks",
+      "prediction": 2,
+      "quote": "Michael M. Sawyer, MD, delegated EDC tasks G and H on the DOA log (start 11/13/2026), has no EDC system training record.",
+      "reason": "Same person and missing EDC training record."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 3.6
+}

@@ -1,0 +1,1097 @@
+{
+ "binder": "h01",
+ "model": "agent-v1:claude:claude-haiku-5-5@medium",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-12-07\nPlanned site activation date: 2027-01-10\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 10 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent",
+ "agent_version": "v1",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 40.7,
+ "tool_cost_usd": 0.0,
+ "tool_seconds": 0.2,
+ "cost_usd": 0.0122,
+ "findings": [
+  {
+   "title": "Recruitment web posting version 1.0 (approved 09/05/2025) is not covered by the 08/10/2026 continuing review, which approved protocol and ICF version 2.0 and does not list the advertisement.",
+   "severity": "important",
+   "documents": [
+    "Recruitment_Web_posting_v1.0.pdf",
+    "irb_Initial_Approval_2025-09-05.pdf",
+    "irb_Continuing_Review_Approval_2026-08-10.pdf",
+    "protocol_HTX-296-04_v2.0.pdf"
+   ],
+   "check": null
+  },
+  {
+   "title": "Form 1572 for Karen H. Harrison, MD carries an OMB expiration date of May 11, 2026, which has passed as of the activation planning date.",
+   "severity": "warning",
+   "documents": [
+    "1572_Harrison.pdf",
+    "1572_Harrison_blank_template.pdf"
+   ],
+   "check": null
+  },
+  {
+   "title": "The IRB amendment approval for protocol version 2.0 and ICF version 2.0 (03/30/2026) shows no signature from the IRB Chair.",
+   "severity": "warning",
+   "documents": [
+    "irb_Amendment_Approval_2026-03-30.pdf",
+    "irb_Continuing_Review_Approval_2026-08-10.pdf"
+   ],
+   "check": null
+  },
+  {
+   "title": "An unsigned draft of the clinical trial agreement (Redline) remains in the binder alongside the executed copy signed 07/03/2025 by both parties.",
+   "severity": "warning",
+   "documents": [
+    "Clinical_Trial_Agreement_DRAFT_redline.pdf",
+    "Clinical_Trial_Agreement_Executed.pdf"
+   ],
+   "check": null
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "agreement.cta_not_executed",
+   "severity": "critical",
+   "subject": "study",
+   "message": "The clinical trial agreement Clinical_Trial_Agreement_DRAFT_redline.pdf is not signed by both parties",
+   "blocks_on": null,
+   "documents": [
+    "Clinical_Trial_Agreement_DRAFT_redline.pdf",
+    "Clinical_Trial_Agreement_Executed.pdf",
+    "Study_Budget_and_Payment_Terms.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "cv.unsigned",
+   "severity": "critical",
+   "subject": "person:chelsea-knight",
+   "message": "CV for Chelsea D. Knight, MD is missing a signature or date",
+   "blocks_on": null,
+   "documents": [
+    "Knight_Chelsea_cv.pdf"
+   ]
+  },
+  {
+   "rank": 3,
+   "check": "cv.unsigned",
+   "severity": "critical",
+   "subject": "person:thomas-lewis",
+   "message": "CV for Thomas A. Lewis, MD is missing a signature or date",
+   "blocks_on": null,
+   "documents": [
+    "Lewis_Thomas_cv.pdf"
+   ]
+  }
+ ],
+ "extraction": {
+  "calls": 0,
+  "cost_usd": 0.0,
+  "seconds": 0.2,
+  "full_usd": 0.0,
+  "unpriced_hits": 168
+ },
+ "system_prompt": "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.",
+ "tool_definitions": [
+  {
+   "name": "run_checks",
+   "description": "Extract every document and run the deterministic activation checks. Findings come ranked, most urgent first.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_facts",
+   "description": "Return the facts extracted from one document, to compare against its text.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "inspect_entity",
+   "description": "Everything the extracted binder records about one person, lab or equipment item, and its findings.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_requirements",
+   "description": "Requirements for a site role (e.g. sub_investigator, nurse) or a topic word (e.g. IRB, calibration).",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "topic": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "topic"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "search_documents",
+   "description": "Search every PDF's text for a case-insensitive regular expression. Returns file: matching line.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "pattern": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "pattern"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_documents",
+   "description": "List every PDF in the binder, relative to its root.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "read_document",
+   "description": "Read one PDF's text, 8000 characters per page. Pages count from 1.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "page": {
+      "default": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  }
+ ],
+ "answer_schema": {
+  "$defs": {
+   "Issue": {
+    "properties": {
+     "title": {
+      "description": "One sentence naming the person, record or version affected",
+      "title": "Title",
+      "type": "string"
+     },
+     "severity": {
+      "enum": [
+       "blocker",
+       "critical",
+       "important",
+       "warning"
+      ],
+      "title": "Severity",
+      "type": "string"
+     },
+     "documents": {
+      "description": "Binder files that show the issue",
+      "items": {
+       "type": "string"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "check": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Check id from run_checks, if the issue came from it",
+      "title": "Check"
+     }
+    },
+    "required": [
+     "title",
+     "severity",
+     "documents"
+    ],
+    "title": "Issue",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "issues": {
+    "items": {
+     "$ref": "#/$defs/Issue"
+    },
+    "maxItems": 10,
+    "title": "Issues",
+    "type": "array"
+   }
+  },
+  "required": [
+   "issues"
+  ],
+  "title": "Answer",
+  "type": "object"
+ },
+ "error": null,
+ "reply": null,
+ "raw_output": {
+  "issues": [
+   {
+    "title": "Recruitment web posting version 1.0 (approved 09/05/2025) is not covered by the 08/10/2026 continuing review, which approved protocol and ICF version 2.0 and does not list the advertisement.",
+    "severity": "important",
+    "documents": [
+     "Recruitment_Web_posting_v1.0.pdf",
+     "irb_Initial_Approval_2025-09-05.pdf",
+     "irb_Continuing_Review_Approval_2026-08-10.pdf",
+     "protocol_HTX-296-04_v2.0.pdf"
+    ]
+   },
+   {
+    "title": "Form 1572 for Karen H. Harrison, MD carries an OMB expiration date of May 11, 2026, which has passed as of the activation planning date.",
+    "severity": "warning",
+    "documents": [
+     "1572_Harrison.pdf",
+     "1572_Harrison_blank_template.pdf"
+    ]
+   },
+   {
+    "title": "The IRB amendment approval for protocol version 2.0 and ICF version 2.0 (03/30/2026) shows no signature from the IRB Chair.",
+    "severity": "warning",
+    "documents": [
+     "irb_Amendment_Approval_2026-03-30.pdf",
+     "irb_Continuing_Review_Approval_2026-08-10.pdf"
+    ]
+   },
+   {
+    "title": "An unsigned draft of the clinical trial agreement (Redline) remains in the binder alongside the executed copy signed 07/03/2025 by both parties.",
+    "severity": "warning",
+    "documents": [
+     "Clinical_Trial_Agreement_DRAFT_redline.pdf",
+     "Clinical_Trial_Agreement_Executed.pdf"
+    ]
+   }
+  ]
+ },
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"agreement.cta_not_executed\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"The clinical trial agreement Clinical_Trial_Agreement_DRAFT_redline.pdf is not signed by both parties\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Clinical_Trial_Agreement_DRAFT_redline.pdf\\\", \\\"Clinical_Trial_Agreement_Executed.pdf\\\", \\\"Study_Budget_and_Payment_Terms.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"cv.unsigned\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"message\\\": \\\"CV for Chelsea D. Knight, MD is missing a signature or date\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Knight_Chelsea_cv.pdf\\\"]}, {\\\"rank\\\": 3, \\\"check\\\": \\\"cv.unsigned\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"message\\\": \\\"CV for Thomas A. Lewis, MD is missing a signature or date\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Lewis_Thomas_cv.pdf\\\"]}]\"}]",
+   "latency_s": 0.24,
+   "result_chars": 931
+  },
+  {
+   "tool": "list_documents",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Harrison.pdf\\\", \\\"1572_Harrison_blank_template.pdf\\\", \\\"Carter_Kimberly_cv.pdf\\\", \\\"Carter_Kimberly_gcp_cert.pdf\\\", \\\"Certificate_of_Analysis.pdf\\\", \\\"Clinical_Trial_Agreement_DRAFT_redline.pdf\\\", \\\"Clinical_Trial_Agreement_Executed.pdf\\\", \\\"Clinical_Trial_Insurance_Certificate.pdf\\\", \\\"Covalent_Central_Laboratories_CLIA.pdf\\\", \\\"Covalent_Central_Laboratories_normals.pdf\\\", \\\"DOA_log.pdf\\\", \\\"Durham_Medical_Center_Clinical_Laboratory_CAP.pdf\\\", \\\"Durham_Medical_Center_Clinical_Laboratory_CLIA.pdf\\\", \\\"Durham_Medical_Center_Clinical_Laboratory_normals.pdf\\\", \\\"Durham_Regional_Health_Clinical_Trials_Office_Point_of_Care_Testing_CLIA.pdf\\\", \\\"Durham_Regional_Health_Clinical_Trials_Office_Point_of_Care_Testing_normals.pdf\\\", \\\"EDC_User_Manual.pdf\\\", \\\"Emergency_Unblinding_Procedure.pdf\\\", \\\"Evans_Heather_cv.pdf\\\", \\\"Evans_Heather_gcp_cert.pdf\\\", \\\"FDA_IND_Acknowledgment.pdf\\\", \\\"Freezer_Temperature_Log.pdf\\\", \\\"Gill_Richard_cv.pdf\\\", \\\"Gill_Richard_gcp_cert.pdf\\\", \\\"Hancock_Karen_cv.pdf\\\", \\\"Hancock_Karen_financial_disclosure.pdf\\\", \\\"Hancock_Karen_gcp_cert.pdf\\\", \\\"Hancock_Karen_license.pdf\\\", \\\"Harrison_Karen_cv.pdf\\\", \\\"Harrison_Karen_financial_disclosure.pdf\\\", \\\"Harrison_Karen_gcp_cert.pdf\\\", \\\"Harrison_Karen_license.pdf\\\", \\\"IB_ed8.pdf\\\", \\\"IP_Container_Label_Sample.pdf\\\", \\\"IP_Shipment_Receipt.pdf\\\", \\\"IRB_Membership_Roster.pdf\\\", \\\"IRB_Services_Agreement.pdf\\\", \\\"IRT_User_Manual.pdf\\\", \\\"Johnson_Karen_cv.pdf\\\", \\\"Johnson_Karen_gcp_cert.pdf\\\", \\\"Knight_Chelsea_cv.pdf\\\", \\\"Knight_Chelsea_financial_disclosure.pdf\\\", \\\"Knight_Chelsea_gcp_cert.pdf\\\", \\\"Knight_Chelsea_license.pdf\\\", \\\"Lewis_Thomas_cv.pdf\\\", \\\"Lewis_Thomas_financial_disclosure.pdf\\\", \\\"Lewis_Thomas_gcp_cert.pdf\\\", \\\"Lewis_Thomas_license.pdf\\\", \\\"Monitoring_Visit_Schedule.pdf\\\", \\\"PI_sig_page_v1.0.pdf\\\", \\\"PI_sig_page_v2.0.pdf\\\", \\\"Participant_Study_Drug_Instructions.pdf\\\", \\\"Pharmacy_Manual.pdf\\\", \\\"Protocol_Deviation_Log.pdf\\\", \\\"Recruitment_Web_posting_v1.0.pdf\\\", \\",
+   "latency_s": 0.01,
+   "result_chars": 2857,
+   "in_sidecar": true
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Clinical_Trial_Agreement_Executed.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"agreement\\\", \\\"kind\\\": \\\"clinical_trial_agreement\\\", \\\"title\\\": \\\"Clinical Trial Agreement\\\", \\\"protocol_number\\\": \\\"HTX-296-04\\\", \\\"parties\\\": [\\\"Kestrel Biosciences\\\", \\\"Durham Regional Health Clinical Trials Office\\\"], \\\"effective_date\\\": \\\"2025-07-03\\\", \\\"institution_signature\\\": {\\\"signed\\\": false, \\\"signer\\\": null, \\\"signed_date\\\": null}, \\\"counterparty_signature\\\": {\\\"signed\\\": false, \\\"signer\\\": null, \\\"signed_date\\\": null}}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 483
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Knight_Chelsea_cv.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"cv\\\", \\\"person_name\\\": \\\"Chelsea D. Knight\\\", \\\"degrees\\\": [\\\"MD\\\"], \\\"current_position\\\": \\\"Sub Investigator, Durham Regional Health Clinical Trials Office\\\", \\\"signature\\\": {\\\"signed\\\": false, \\\"signer\\\": null, \\\"signed_date\\\": null}}\"}]",
+   "latency_s": 0.02,
+   "result_chars": 283
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Lewis_Thomas_cv.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"cv\\\", \\\"person_name\\\": \\\"Thomas A. Lewis\\\", \\\"degrees\\\": [\\\"MD\\\"], \\\"current_position\\\": \\\"Sub Investigator, Durham Regional Health Clinical Trials Office\\\", \\\"signature\\\": {\\\"signed\\\": false, \\\"signer\\\": null, \\\"signed_date\\\": null}}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 281
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Clinical_Trial_Agreement_Executed.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Clinical_Trial_Agreement_Executed.pdf page 1 of 1]\\n--- page 1 ---\\nClinical Trial Agreement\\nThis agreement is between Kestrel Biosciences and Durham Regional Health Clinical Trials Office for protocol\\nHTX-296-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of HTX-301 in Adults with\\nModerate-to-severe plaque psoriasis.\\nEffective date\\n07/03/2025\\n1. The institution will conduct the study under the protocol and Good Clinical Practice.\\n2. The sponsor will pay for the study according to Exhibit B, the study budget.\\n3. The sponsor will indemnify the institution for injury caused by the study drug, as insured.\\n4. The institution will retain study records for the period required by law.\\nSigned for the institution\\nCody Silva\\nDate\\n07/03/2025\\nSigned for the sponsor\\nRoberto Jones\\nDate\\n07/03/2025\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 875
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Knight_Chelsea_cv.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Knight_Chelsea_cv.pdf page 1 of 1]\\n--- page 1 ---\\nCURRICULUM VITAE\\nChelsea D. Knight\\nDurham Regional Health Clinical Trials Office, 911 Kimberly Islands, Durham, NC 27710 \\u00b7 chelsea.knight@johnson.net\\nCurrent Position\\nSub Investigator, Durham Regional Health Clinical Trials Office\\nDegrees\\nMD\\nEducation\\nYear\\nDegree\\nInstitution\\n2008\\nMD\\nUniversity of Washington\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2025-present\\nDurham Regional Health Clinical Trials\\nOffice\\nSub Investigator\\n2019-2025\\nThomas Health\\nHospitalist\\n2014-2019\\nMontoya Health\\nClinical Fellow\\n2008-2014\\nWillis Health\\nResident\\nClinical Research Experience\\nYear\\nPhase\\nTherapeutic Area\\nRole\\n2024\\nPhase 3\\nDermatology\\nSub-Investigator\\n2021\\nPhase 1\\nNeurology\\nPrincipal Investigator\\n2019\\nPhase 3\\nOncology\\nSub-Investigator\\n2014\\nPhase 1\\nDermatology\\nPrincipal Investigator\\n2013\\nPhase 2\\nNeurology\\nPrincipal Investigator\\n2011\\nPhase 1\\nEndocrinology\\nPrincipal Investigator\\n2009\\nPhase 3\\nGastroenterology\\nSub-Investigator\\nBoard Certification\\nAmerican Board of Family Medicine\\nSelected Publications\\n1. Long L, Knight C, et al. Organic didactic policy in adults with lymphoma. JAMA Netw Open. 2021;138:1827-1837.\\n2. Owens T, Knight C, et al. Customizable 6thgeneration productivity in adults with colitis. JAMA Netw Open.\\n2014;311:421-429.\\n3. Hughes S, Knight C, et al. Balanced multi-state challenge in adults with lymphoma. Ann Intern Med.\\n2013;315:580-591.\\n4. Lewis T, Knight C, et al. Stand-alone intangible frame in adults with lymphoma. Lancet. 2014;15:1762-1768.\\n5. Harrell K, Knight C, et al. Proactive cohesive hierarchy in adults with type 2 diabetes. BMJ Open.\\n2024;335:1446-1455.\\n6. Rocha M, Knight C, et al. Horizontal motivating implementation in adults with lymphoma. J Clin Oncol.\\n2015;32:1014-1025.\\nPage 1 of 2\\n\\n--- page 2 ---\\nProfessional Memberships\\nAmerican Medical Association\\nI certify that this curriculum vi",
+   "latency_s": 0.02,
+   "result_chars": 2124,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Lewis_Thomas_cv.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Lewis_Thomas_cv.pdf page 1 of 1]\\n--- page 1 ---\\nCURRICULUM VITAE\\nThomas A. Lewis\\nDurham Regional Health Clinical Trials Office, 911 Kimberly Islands, Durham, NC 27710 \\u00b7 thomas.lewis@flowers-carey.com\\nCurrent Position\\nSub Investigator, Durham Regional Health Clinical Trials Office\\nDegrees\\nMD\\nEducation\\nYear\\nDegree\\nInstitution\\n2006\\nMD\\nUniversity of New Mexico\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2021-present\\nDurham Regional Health Clinical Trials\\nOffice\\nSub Investigator\\n2016-2021\\nSimmons Hospital\\nHospitalist\\n2011-2016\\nBrown Health\\nClinical Fellow\\n2006-2011\\nRobertson Hospital\\nResident\\nClinical Research Experience\\nYear\\nPhase\\nTherapeutic Area\\nRole\\n2025\\nPhase 1\\nDermatology\\nSub-Investigator\\n2022\\nPhase 3\\nOncology\\nPrincipal Investigator\\n2021\\nPhase 2\\nGastroenterology\\nSub-Investigator\\n2020\\nPhase 1\\nEndocrinology\\nPrincipal Investigator\\n2015\\nPhase 2\\nGastroenterology\\nSub-Investigator\\n2011\\nPhase 1\\nCardiology\\nPrincipal Investigator\\n2008\\nPhase 3\\nCardiology\\nSub-Investigator\\nBoard Certification\\nAmerican Board of Family Medicine\\nSelected Publications\\n1. Williams J, Lewis T, et al. Business-focused zero tolerance budgetary management in adults with migraine. N Engl\\nJ Med. 2024;50:283-297.\\n2. Hammond N, Lewis T, et al. Streamlined modular hierarchy in adults with migraine. Ann Intern Med.\\n2016;331:1511-1518.\\n3. Allen D, Lewis T, et al. Reduced bifurcated pricing structure in adults with lymphoma. J Clin Oncol.\\n2015;94:683-693.\\n4. Rogers U, Lewis T, et al. Down-sized motivating portal in adults with heart failure. Clin Trials. 2013;275:1163-1172.\\n5. Perez R, Lewis T, et al. Phased intangible groupware in adults with colitis. Ann Intern Med. 2014;325:591-599.\\n6. Durham E, Lewis T, et al. Exclusive multi-state frame in adults with migraine. JAMA Netw Open.\\n2020;338:1508-1519.\\nPage 1 of 2\\n\\n--- page 2 ---\\n7. Porter H, Lewis T, et al. Profound background framework in a",
+   "latency_s": 0.01,
+   "result_chars": 2901,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Clinical_Trial_Agreement_DRAFT_redline.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Clinical_Trial_Agreement_DRAFT_redline.pdf page 1 of 1]\\n--- page 1 ---\\nClinical Trial Agreement\\nThis agreement is between Kestrel Biosciences and Durham Regional Health Clinical Trials Office for protocol\\nHTX-296-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of HTX-301 in Adults with\\nModerate-to-severe plaque psoriasis.\\nEffective date\\n07/03/2025\\n1. The institution will conduct the study under the protocol and Good Clinical Practice.\\n2. The sponsor will pay for the study according to Exhibit B, the study budget.\\n3. The sponsor will indemnify the institution for injury caused by the study drug, as insured.\\n4. The institution will retain study records for the period required by law.\\nSigned for the institution\\n_______________________________\\nDate\\n______________\\nSigned for the sponsor\\n_______________________________\\nDate\\n______________\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 927
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "expir|valid (through|until)|renew"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Harrison.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: May 11, 2026. See OMB Statement on Reverse.\\\", \\\"1572_Harrison_blank_template.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: May 11, 2026. See OMB Statement on Reverse.\\\", \\\"Certificate_of_Analysis.pdf: Retest or expiry\\\", \\\"Covalent_Central_Laboratories_CLIA.pdf: Expiration Date\\\", \\\"Durham_Medical_Center_Clinical_Laboratory_CLIA.pdf: Expiration Date\\\", \\\"Durham_Regional_Health_Clinical_Trials_Office_Point_of_Care_Testing_CLIA.pdf: Expiration Date\\\", \\\"Evans_Heather_gcp_cert.pdf: Expiration Date\\\", \\\"Hancock_Karen_gcp_cert.pdf: Expiration Date\\\", \\\"Hancock_Karen_license.pdf: Expiration Date\\\", \\\"Harrison_Karen_gcp_cert.pdf: Expiration Date\\\", \\\"Harrison_Karen_license.pdf: Expiration Date\\\", \\\"IP_Shipment_Receipt.pdf: Expiry\\\", \\\"Johnson_Karen_gcp_cert.pdf: Expiration Date\\\", \\\"Knight_Chelsea_gcp_cert.pdf: Expiration Date\\\", \\\"Knight_Chelsea_license.pdf: Expiration Date\\\", \\\"Lewis_Thomas_license.pdf: Expiration Date\\\", \\\"Study_Supplies_Shipment_Receipt.pdf: Expiry\\\", \\\"White_John_gcp_cert.pdf: Expiration Date\\\", \\\"irb_Amendment_Approval_2026-03-30.pdf: This approval does not change the expiration date of the study's current approval period.\\\", \\\"irb_Continuing_Review_Approval_2026-08-10.pdf: Approval Expires / Continuing\\\", \\\"irb_Continuing_Review_Approval_2026-08-10.pdf: Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\\", \\\"irb_Initial_Approval_2025-09-05.pdf: Approval Expires / Continuing\\\", \\\"irb_Initial_Approval_2025-09-05.pdf: Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\\"]\"}]",
+   "latency_s": 0.12,
+   "result_chars": 1747
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "version|v2\\.0|v1\\.0"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"EDC_User_Manual.pdf: Version\\\", \\\"EDC_User_Manual.pdf: Version date\\\", \\\"Emergency_Unblinding_Procedure.pdf: Version\\\", \\\"Emergency_Unblinding_Procedure.pdf: Version date\\\", \\\"IP_Container_Label_Sample.pdf: Label version date\\\", \\\"IRT_User_Manual.pdf: Version\\\", \\\"IRT_User_Manual.pdf: Version date\\\", \\\"PI_sig_page_v1.0.pdf: Protocol Version\\\", \\\"PI_sig_page_v2.0.pdf: Protocol Version\\\", \\\"Participant_Study_Drug_Instructions.pdf: Version\\\", \\\"Participant_Study_Drug_Instructions.pdf: Version date\\\", \\\"Pharmacy_Manual.pdf: Version\\\", \\\"Pharmacy_Manual.pdf: Version date\\\", \\\"Recruitment_Web_posting_v1.0.pdf: Web posting, version 1.0, dated 08/19/2025. Protocol HTX-296-04.\\\", \\\"Sample_CRF.pdf: Matches protocol version\\\", \\\"Sample_CRF.pdf: Version\\\", \\\"Sample_CRF.pdf: Version date\\\", \\\"Sample_Symptom_Questionnaire.pdf: Matches protocol version\\\", \\\"Sample_Symptom_Questionnaire.pdf: Version\\\", \\\"Sample_Symptom_Questionnaire.pdf: Version date\\\", \\\"icf_v1.0.pdf: Consent Version\\\", \\\"icf_v1.0.pdf: Version Date\\\", \\\"icf_v1.0.pdf: HTX-296-04 | Informed Consent Form | Version 1.0\\\", \\\"icf_v1.0.pdf: HTX-296-04 | Informed Consent Form | Version 1.0\\\", \\\"icf_v1.0.pdf: HTX-296-04 | Informed Consent Form | Version 1.0\\\", \\\"icf_v1.0.pdf: HTX-296-04 | Informed Consent Form | Version 1.0\\\", \\\"icf_v1.0.pdf: HTX-296-04 | Informed Consent Form | Version 1.0\\\", \\\"icf_v2.0.pdf: Consent Version\\\", \\\"icf_v2.0.pdf: Version Date\\\", \\\"icf_v2.0.pdf: What is new in this version?\\\", \\\"icf_v2.0.pdf: This version corrects typographical and formatting errors. The study visits, risks and procedures are unchanged. If\\\", \\\"icf_v2.0.pdf: you already signed an earlier version, the study team will tell you about this version at your next visit.\\\", \\\"icf_v2.0.pdf: HTX-296-04 | Informed Consent Form | Version 2.0\\\", \\\"icf_v2.0.pdf: HTX-296-04 | Informed Consent Form | Version 2.0\\\", \\\"icf_v2.0.pdf: HTX-296-04 | Informed Consent Form | Version 2.0\\\", \\\"icf_v2.0.pdf: HTX-296-04 | In",
+   "latency_s": 0.11,
+   "result_chars": 2269,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "irb_Continuing_Review_Approval_2026-08-10.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[irb_Continuing_Review_Approval_2026-08-10.pdf page 1 of 1]\\n--- page 1 ---\\nNorthstar Independent Review Board\\n1200 Commerce Way, Suite 400, Columbia, MD 21046\\nDate\\n08/10/2026\\nInvestigator\\nKaren H. Harrison, MD\\nInstitution\\nDurham Regional Health Clinical Trials Office\\nProtocol\\nHTX-296-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of HTX-301 in\\nAdults with Moderate-to-severe plaque psoriasis\\nSponsor\\nKestrel Biosciences\\nNOTICE OF CONTINUING REVIEW APPROVAL\\nThe IRB conducted continuing review and approved it on 08/10/2026. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nInvestigator's Brochure\\nEdition 8 acknowledged\\nApproval Date\\n08/10/2026\\nApproval Expires / Continuing\\nReview Due\\n08/09/2027\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nElectronically signed by IRB Chair on 08/10/2026 (Signature ID 52A08AA8)\\nDate\\n08/10/2026\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 1389
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Recruitment_Web_posting_v1.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Recruitment_Web_posting_v1.0.pdf page 1 of 1]\\n--- page 1 ---\\nNORTHSTAR INDEPENDENT REVIEW BOARD APPROVED 09/05/2025\\nRESEARCH STUDY: MODERATE-TO-SEVERE PLAQUE PSORIASIS\\nDurham Regional Health Clinical Trials Office is looking for adults with moderate-to-severe plaque psoriasis to take\\npart in a research study of an investigational medicine.\\nYou may be able to take part if you are 18 or older and have this condition. Study visits and study related tests are\\nprovided as described in the consent form.\\nTo learn more, call\\n(919) 555-3562\\nSite\\nDurham Regional Health Clinical Trials Office\\n911 Kimberly Islands, Durham, NC 27710\\nWeb posting, version 1.0, dated 08/19/2025. Protocol HTX-296-04.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 751
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "Expiration Date|Expires"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Harrison.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: May 11, 2026. See OMB Statement on Reverse.\\\", \\\"1572_Harrison_blank_template.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: May 11, 2026. See OMB Statement on Reverse.\\\", \\\"Covalent_Central_Laboratories_CLIA.pdf: Expiration Date\\\", \\\"Durham_Medical_Center_Clinical_Laboratory_CLIA.pdf: Expiration Date\\\", \\\"Durham_Regional_Health_Clinical_Trials_Office_Point_of_Care_Testing_CLIA.pdf: Expiration Date\\\", \\\"Evans_Heather_gcp_cert.pdf: Expiration Date\\\", \\\"Hancock_Karen_gcp_cert.pdf: Expiration Date\\\", \\\"Hancock_Karen_license.pdf: Expiration Date\\\", \\\"Harrison_Karen_gcp_cert.pdf: Expiration Date\\\", \\\"Harrison_Karen_license.pdf: Expiration Date\\\", \\\"Johnson_Karen_gcp_cert.pdf: Expiration Date\\\", \\\"Knight_Chelsea_gcp_cert.pdf: Expiration Date\\\", \\\"Knight_Chelsea_license.pdf: Expiration Date\\\", \\\"Lewis_Thomas_license.pdf: Expiration Date\\\", \\\"White_John_gcp_cert.pdf: Expiration Date\\\", \\\"irb_Amendment_Approval_2026-03-30.pdf: This approval does not change the expiration date of the study's current approval period.\\\", \\\"irb_Continuing_Review_Approval_2026-08-10.pdf: Approval Expires / Continuing\\\", \\\"irb_Continuing_Review_Approval_2026-08-10.pdf: Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\\", \\\"irb_Initial_Approval_2025-09-05.pdf: Approval Expires / Continuing\\\", \\\"irb_Initial_Approval_2025-09-05.pdf: Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\\"]\"}]",
+   "latency_s": 0.12,
+   "result_chars": 1610
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Harrison_Karen_license.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"medical_license\\\", \\\"person_name\\\": \\\"Karen H. Harrison, MD\\\", \\\"license_number\\\": \\\"NC-383310\\\", \\\"state\\\": \\\"NC\\\", \\\"status\\\": \\\"Active\\\", \\\"issue_date\\\": \\\"2012-08-07\\\", \\\"expiration_date\\\": \\\"2027-08-04\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 256
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Hancock_Karen_license.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"medical_license\\\", \\\"person_name\\\": \\\"HANCOCK, KAREN S\\\", \\\"license_number\\\": \\\"NC-983818\\\", \\\"state\\\": \\\"NC\\\", \\\"status\\\": \\\"Active\\\", \\\"issue_date\\\": \\\"2017-07-30\\\", \\\"expiration_date\\\": \\\"2028-07-27\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 251
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Knight_Chelsea_license.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"medical_license\\\", \\\"person_name\\\": \\\"Chelsea D. Knight, MD\\\", \\\"license_number\\\": \\\"NC-363983\\\", \\\"state\\\": \\\"NC\\\", \\\"status\\\": \\\"Active\\\", \\\"issue_date\\\": \\\"2009-07-08\\\", \\\"expiration_date\\\": \\\"2028-07-03\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 256
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Lewis_Thomas_license.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"medical_license\\\", \\\"person_name\\\": \\\"Thomas A. Lewis, MD\\\", \\\"license_number\\\": \\\"NC-212344\\\", \\\"state\\\": \\\"NC\\\", \\\"status\\\": \\\"Active\\\", \\\"issue_date\\\": \\\"2008-07-24\\\", \\\"expiration_date\\\": \\\"2028-07-19\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 254
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Johnson_Karen_gcp_cert.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"gcp_certificate\\\", \\\"person_name\\\": \\\"Karen Johnson\\\", \\\"course\\\": \\\"Good Clinical Practice (ICH E6(R2)) - Basic\\\", \\\"provider\\\": \\\"CITI Program\\\", \\\"completion_date\\\": \\\"2025-07-21\\\", \\\"expiration_date\\\": \\\"2028-07-20\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 268
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "White_John_gcp_cert.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"gcp_certificate\\\", \\\"person_name\\\": \\\"John White\\\", \\\"course\\\": \\\"GCP Refresher Course\\\", \\\"provider\\\": \\\"CITI Program\\\", \\\"completion_date\\\": \\\"2024-08-10\\\", \\\"expiration_date\\\": \\\"2027-08-10\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 242
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Evans_Heather_gcp_cert.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"gcp_certificate\\\", \\\"person_name\\\": \\\"Heather Evans\\\", \\\"course\\\": \\\"GCP Refresher Course\\\", \\\"provider\\\": \\\"CITI Program\\\", \\\"completion_date\\\": \\\"2025-12-03\\\", \\\"expiration_date\\\": \\\"2028-12-02\\\"}\"}]",
+   "latency_s": 0.02,
+   "result_chars": 245
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Hancock_Karen_gcp_cert.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"gcp_certificate\\\", \\\"person_name\\\": \\\"Karen Hancock\\\", \\\"course\\\": \\\"GCP Refresher Course\\\", \\\"provider\\\": \\\"CITI Program\\\", \\\"completion_date\\\": \\\"2026-01-27\\\", \\\"expiration_date\\\": \\\"2029-01-26\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 245
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Knight_Chelsea_gcp_cert.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"gcp_certificate\\\", \\\"person_name\\\": \\\"Chelsea Knight\\\", \\\"course\\\": \\\"Good Clinical Practice (ICH E6) - Basic\\\", \\\"provider\\\": \\\"CITI Program\\\", \\\"completion_date\\\": \\\"2025-02-10\\\", \\\"expiration_date\\\": \\\"2028-02-10\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 265
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Harrison_Karen_gcp_cert.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"gcp_certificate\\\", \\\"person_name\\\": \\\"Karen Harrison\\\", \\\"course\\\": \\\"GCP Refresher Course\\\", \\\"provider\\\": \\\"CITI Program\\\", \\\"completion_date\\\": \\\"2026-03-16\\\", \\\"expiration_date\\\": \\\"2029-03-15\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 246
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "PI_sig_page_v2.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"protocol_signature_page\\\", \\\"protocol_number\\\": \\\"HTX-296-04\\\", \\\"protocol_version\\\": \\\"2.0\\\", \\\"investigator_name\\\": \\\"Karen H. Harrison, MD\\\", \\\"signature\\\": {\\\"signed\\\": true, \\\"signer\\\": \\\"Karen Harrison\\\", \\\"signed_date\\\": \\\"2026-03-08\\\"}}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 291
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "1572_Harrison.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"form_1572\\\", \\\"investigator_name\\\": \\\"Karen H. Harrison, MD\\\", \\\"investigator_address\\\": {\\\"line\\\": \\\"911 Kimberly Islands\\\", \\\"city\\\": \\\"Durham\\\", \\\"state\\\": \\\"NC\\\", \\\"zip\\\": \\\"27710\\\"}, \\\"facility\\\": {\\\"name\\\": \\\"Durham Regional Health Clinical Trials Office\\\", \\\"address\\\": {\\\"line\\\": \\\"911 Kimberly Islands\\\", \\\"city\\\": \\\"Durham\\\", \\\"state\\\": \\\"NC\\\", \\\"zip\\\": \\\"27710\\\"}}, \\\"laboratories\\\": [{\\\"name\\\": \\\"Durham Medical Center Clinical Laboratory\\\", \\\"address\\\": {\\\"line\\\": \\\"1953 Jennifer Manor\\\", \\\"city\\\": \\\"Durham\\\", \\\"state\\\": \\\"NC\\\", \\\"zip\\\": \\\"27710\\\"}}, {\\\"name\\\": \\\"Covalent Central Laboratories\\\", \\\"address\\\": {\\\"line\\\": \\\"2400 Ellis Road\\\", \\\"city\\\": \\\"Durham\\\", \\\"state\\\": \\\"NC\\\", \\\"zip\\\": \\\"27703\\\"}}, {\\\"name\\\": \\\"Durham Regional Health Clinical Trials Office Point-of-Care Testing\\\", \\\"address\\\": {\\\"line\\\": \\\"911 Kimberly Islands\\\", \\\"city\\\": \\\"Durham\\\", \\\"state\\\": \\\"NC\\\", \\\"zip\\\": \\\"27710\\\"}}], \\\"irb\\\": {\\\"name\\\": \\\"Northstar Independent Review Board\\\", \\\"address\\\": {\\\"line\\\": \\\"1200 Commerce Way, Suite 400\\\", \\\"city\\\": \\\"Columbia\\\", \\\"state\\\": \\\"MD\\\", \\\"zip\\\": \\\"21046\\\"}}, \\\"sub_investigators\\\": [\\\"Karen S. Hancock, MD\\\", \\\"Chelsea D. Knight, MD\\\", \\\"Thomas A. Lewis, MD\\\"], \\\"protocol_number\\\": \\\"HTX-296-04\\\", \\\"signature\\\": {\\\"signed\\\": true, \\\"signer\\\": \\\"Karen Harrison\\\", \\\"signed_date\\\": \\\"2026-04-04\\\"}}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 1387
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Durham_Medical_Center_Clinical_Laboratory_CLIA.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"lab_certificate\\\", \\\"laboratory\\\": {\\\"name\\\": \\\"Durham Medical Center Clinical Laboratory, Inc.\\\", \\\"address\\\": {\\\"line\\\": \\\"1953 Jennifer Manor\\\", \\\"city\\\": \\\"Durham\\\", \\\"state\\\": \\\"NC\\\", \\\"zip\\\": \\\"27710\\\"}}, \\\"certifier\\\": \\\"CLIA\\\", \\\"certificate_type\\\": \\\"accreditation\\\", \\\"certificate_number\\\": \\\"34D1230884\\\", \\\"effective_date\\\": \\\"2026-03-29\\\", \\\"expiration_date\\\": \\\"2028-03-27\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 436
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Covalent_Central_Laboratories_CLIA.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"lab_certificate\\\", \\\"laboratory\\\": {\\\"name\\\": \\\"Covalent Central Laboratories\\\", \\\"address\\\": {\\\"line\\\": \\\"2400 Ellis Road\\\", \\\"city\\\": \\\"Durham\\\", \\\"state\\\": \\\"NC\\\", \\\"zip\\\": \\\"27703\\\"}}, \\\"certifier\\\": \\\"CLIA\\\", \\\"certificate_type\\\": \\\"compliance\\\", \\\"certificate_number\\\": \\\"34D5477323\\\", \\\"effective_date\\\": \\\"2026-05-29\\\", \\\"expiration_date\\\": \\\"2028-05-27\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 411
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Durham_Regional_Health_Clinical_Trials_Office_Point_of_Care_Testing_CLIA.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"lab_certificate\\\", \\\"laboratory\\\": {\\\"name\\\": \\\"Durham Regional Health Clinical Trials Office Point-of-Care Testing\\\", \\\"address\\\": {\\\"line\\\": \\\"911 Kimberly Islands\\\", \\\"city\\\": \\\"Durham\\\", \\\"state\\\": \\\"NC\\\", \\\"zip\\\": \\\"27710\\\"}}, \\\"certifier\\\": \\\"CLIA\\\", \\\"certificate_type\\\": \\\"waiver\\\", \\\"certificate_number\\\": \\\"34D1230885\\\", \\\"effective_date\\\": \\\"2026-03-29\\\", \\\"expiration_date\\\": \\\"2028-03-27\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 450
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Durham_Medical_Center_Clinical_Laboratory_CAP.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"lab_certificate\\\", \\\"laboratory\\\": {\\\"name\\\": \\\"Durham Medical Center Clinical Laboratory, Inc.\\\", \\\"address\\\": {\\\"line\\\": \\\"1953 Jennifer Manor\\\", \\\"city\\\": \\\"Durham\\\", \\\"state\\\": \\\"NC\\\", \\\"zip\\\": \\\"27710\\\"}}, \\\"certifier\\\": \\\"CAP\\\", \\\"certificate_type\\\": null, \\\"certificate_number\\\": \\\"2803233\\\", \\\"effective_date\\\": \\\"2026-04-28\\\", \\\"expiration_date\\\": null}\"}]",
+   "latency_s": 0.02,
+   "result_chars": 409
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "irb_Amendment_Approval_2026-03-30.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"irb_letter\\\", \\\"irb_name\\\": \\\"Northstar Independent Review Board\\\", \\\"determination\\\": \\\"approved\\\", \\\"review\\\": \\\"amendment\\\", \\\"protocol_number\\\": \\\"HTX-296-04\\\", \\\"approved_protocol_version\\\": \\\"2.0\\\", \\\"approved_consent_versions\\\": [\\\"2.0\\\"], \\\"investigator_name\\\": \\\"Karen H. Harrison, MD\\\", \\\"site_name\\\": \\\"Durham Regional Health Clinical Trials Office\\\", \\\"letter_date\\\": \\\"2026-03-30\\\", \\\"approval_date\\\": \\\"2026-03-30\\\", \\\"expiration_date\\\": null, \\\"signature\\\": {\\\"signed\\\": false, \\\"signer\\\": null, \\\"signed_date\\\": null}}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 581
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "irb_Amendment_Approval_2026-03-30.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[irb_Amendment_Approval_2026-03-30.pdf page 1 of 1]\\n--- page 1 ---\\nNorthstar Independent Review Board\\n1200 Commerce Way, Suite 400, Columbia, MD 21046\\nDate\\n03/30/2026\\nInvestigator\\nKaren H. Harrison, MD\\nInstitution\\nDurham Regional Health Clinical Trials Office\\nProtocol\\nHTX-296-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of HTX-301 in\\nAdults with Moderate-to-severe plaque psoriasis\\nSponsor\\nKestrel Biosciences\\nNOTICE OF APPROVAL: MODIFICATION\\nThe IRB reviewed the requested modification and approved it on 03/30/2026. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nInvestigator's Brochure\\nEdition 8 acknowledged\\nApproval Date\\n03/30/2026\\nThis approval does not change the expiration date of the study's current approval period.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nIRB Chair\\nDate\\n03/30/2026\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1221
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "irb_Initial_Approval_2025-09-05.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[irb_Initial_Approval_2025-09-05.pdf page 1 of 1]\\n--- page 1 ---\\nNorthstar Independent Review Board\\n1200 Commerce Way, Suite 400, Columbia, MD 21046\\nDate\\n09/05/2025\\nInvestigator\\nKaren H. Harrison, MD\\nInstitution\\nDurham Regional Health Clinical Trials Office\\nProtocol\\nHTX-296-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of HTX-301 in\\nAdults with Moderate-to-severe plaque psoriasis\\nSponsor\\nKestrel Biosciences\\nNOTICE OF INITIAL APPROVAL\\nThe IRB conducted initial review of this research and approved it on 09/05/2025. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n1.0\\nInformed Consent Form\\n1.0\\nInvestigator's Brochure\\nEdition 8 acknowledged\\nParticipant instructions: taking and storing the study drug\\n1.0\\nSymptom questionnaire\\n1.0\\nRecruitment Web posting\\n1.0\\nApproval Date\\n09/05/2025\\nApproval Expires / Continuing\\nReview Due\\n09/04/2026\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nIRB Chair\\nDate\\n09/05/2025\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1444
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Richard Gill"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"delegate\\\", \\\"subject\\\": \\\"person:richard-gill\\\", \\\"name\\\": \\\"Richard A. Gill, PharmD\\\", \\\"authorized\\\": true, \\\"pending\\\": true, \\\"authorized_on\\\": \\\"2026-11-18\\\", \\\"start\\\": \\\"2026-11-18\\\", \\\"investigator\\\": false, \\\"role\\\": \\\"pharmacist\\\", \\\"path\\\": \\\"DOA_log.pdf\\\"}, {\\\"kind\\\": \\\"gcp\\\", \\\"subject\\\": \\\"person:richard-gill\\\", \\\"name\\\": \\\"Richard A. Gill, PharmD\\\", \\\"path\\\": \\\"Gill_Richard_gcp_cert.pdf\\\"}, {\\\"kind\\\": \\\"training_history\\\", \\\"subject\\\": \\\"person:richard-gill\\\", \\\"paths\\\": \\\"('training_log.pdf',)\\\", \\\"versions\\\": \\\"v2.0\\\", \\\"first_trained\\\": \\\"2026-11-17\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:richard-gill\\\", \\\"version\\\": \\\"2\\\", \\\"trained_on\\\": \\\"2026-11-17\\\", \\\"path\\\": \\\"training_log.pdf\\\"}, {\\\"kind\\\": \\\"system_duty\\\", \\\"subject\\\": \\\"person:richard-gill\\\", \\\"name\\\": \\\"Richard A. Gill, PharmD\\\", \\\"system\\\": \\\"IRT\\\"}, {\\\"kind\\\": \\\"system_training\\\", \\\"subject\\\": \\\"person:richard-gill\\\", \\\"name\\\": \\\"Richard Gill\\\", \\\"system\\\": \\\"IRT\\\", \\\"trained_on\\\": \\\"2026-11-17\\\", \\\"access\\\": \\\"2026-11-18\\\", \\\"path\\\": \\\"System_Training_Log.pdf\\\"}], \\\"findings\\\": []}\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1149
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Kimberly Carter"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"delegate\\\", \\\"subject\\\": \\\"person:kimberly-carter\\\", \\\"name\\\": \\\"Kimberly F. Carter, MLS(ASCP)\\\", \\\"authorized\\\": true, \\\"pending\\\": true, \\\"authorized_on\\\": \\\"2026-11-19\\\", \\\"start\\\": \\\"2026-11-19\\\", \\\"investigator\\\": false, \\\"role\\\": \\\"lab_technician\\\", \\\"path\\\": \\\"DOA_log.pdf\\\"}, {\\\"kind\\\": \\\"gcp\\\", \\\"subject\\\": \\\"person:kimberly-carter\\\", \\\"name\\\": \\\"Kimberly F. Carter, MLS(ASCP)\\\", \\\"expires\\\": \\\"2028-05-05\\\", \\\"path\\\": \\\"Carter_Kimberly_gcp_cert.pdf\\\"}, {\\\"kind\\\": \\\"training_history\\\", \\\"subject\\\": \\\"person:kimberly-carter\\\", \\\"paths\\\": \\\"('training_log.pdf',)\\\", \\\"versions\\\": \\\"v2.0\\\", \\\"first_trained\\\": \\\"2026-11-17\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:kimberly-carter\\\", \\\"version\\\": \\\"2\\\", \\\"trained_on\\\": \\\"2026-11-17\\\", \\\"path\\\": \\\"training_log.pdf\\\"}], \\\"findings\\\": []}\"}]",
+   "latency_s": 0.02,
+   "result_chars": 863
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Karen Hancock"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"form_listing\\\", \\\"subject\\\": \\\"person:karen-hancock\\\", \\\"path\\\": \\\"1572_Harrison.pdf\\\"}, {\\\"kind\\\": \\\"investigator\\\", \\\"subject\\\": \\\"person:karen-hancock\\\", \\\"name\\\": \\\"Karen S. Hancock, MD\\\", \\\"subinvestigator\\\": true, \\\"delegation\\\": \\\"('DOA_log.pdf',)\\\"}, {\\\"kind\\\": \\\"cv\\\", \\\"subject\\\": \\\"person:karen-hancock\\\", \\\"name\\\": \\\"Karen S. Hancock, MD\\\", \\\"signed_on\\\": \\\"2026-03-04\\\", \\\"signed\\\": true, \\\"path\\\": \\\"Hancock_Karen_cv.pdf\\\"}, {\\\"kind\\\": \\\"license\\\", \\\"subject\\\": \\\"person:karen-hancock\\\", \\\"name\\\": \\\"Karen S. Hancock, MD\\\", \\\"states\\\": \\\"NC\\\", \\\"paths\\\": \\\"('Hancock_Karen_license.pdf',)\\\"}, {\\\"kind\\\": \\\"local_license\\\", \\\"subject\\\": \\\"person:karen-hancock\\\", \\\"name\\\": \\\"Karen S. Hancock, MD\\\", \\\"path\\\": \\\"Hancock_Karen_license.pdf\\\", \\\"expires\\\": \\\"2028-07-27\\\"}, {\\\"kind\\\": \\\"disclosure\\\", \\\"subject\\\": \\\"person:karen-hancock\\\", \\\"path\\\": \\\"Hancock_Karen_financial_disclosure.pdf\\\"}, {\\\"kind\\\": \\\"delegate\\\", \\\"subject\\\": \\\"person:karen-hancock\\\", \\\"name\\\": \\\"Karen S. Hancock, MD\\\", \\\"authorized\\\": true, \\\"pending\\\": true, \\\"authorized_on\\\": \\\"2026-11-17\\\", \\\"start\\\": \\\"2026-11-17\\\", \\\"investigator\\\": true, \\\"role\\\": \\\"sub_investigator\\\", \\\"path\\\": \\\"DOA_log.pdf\\\"}, {\\\"kind\\\": \\\"investigator_tasks\\\", \\\"subject\\\": \\\"person:karen-hancock\\\", \\\"tasks\\\": \\\"D, E\\\"}, {\\\"kind\\\": \\\"gcp\\\", \\\"subject\\\": \\\"person:karen-hancock\\\", \\\"name\\\": \\\"Karen S. Hancock, MD\\\", \\\"expires\\\": \\\"2029-01-26\\\", \\\"path\\\": \\\"Hancock_Karen_gcp_cert.pdf\\\"}, {\\\"kind\\\": \\\"training_history\\\", \\\"subject\\\": \\\"person:karen-hancock\\\", \\\"paths\\\": \\\"('training_log.pdf',)\\\", \\\"versions\\\": \\\"v2.0\\\", \\\"first_trained\\\": \\\"2026-11-17\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:karen-hancock\\\", \\\"version\\\": \\\"2\\\", \\\"trained_on\\\": \\\"2026-11-17\\\", \\\"path\\\": \\\"training_log.pdf\\\"}], \\\"findings\\\": []}\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1848
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "DOA_log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[DOA_log.pdf page 1 of 1]\\n--- page 1 ---\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nHTX-296-04\\nSite\\nDurham Regional Health Clinical Trials Office\\n911 Kimberly Islands, Durham, NC 27710\\nPrincipal Investigator\\nKaren H. Harrison, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nKaren H. Harrison, MD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\n11/17/2026\\nKaren H.\\nHarrison\\nKHH 11/17/2026\\nKaren S. Hancock, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n11/17/2026\\nKaren S.\\nHancock\\nKHH 11/17/2026\\nChelsea D. Knight, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n11/18/2026\\nChelsea D.\\nKnight\\nKHH 11/18/2026\\nThomas A. Lewis, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n11/17/2026\\nThomas A.\\nLewis\\nKHH 11/17/2026\\nHeather J. Evans,\\nCCRC\\nCoordinator\\nA, G, H, I\\n11/17/2026\\nHeather J.\\nEvans\\nKHH 11/17/2026\\nJohn J. White, CCRC\\nCoordinator\\nA, G, H, I\\n11/18/2026\\nJohn J. White\\nKHH 11/18/2026\\nKaren E. Johnson, RN\\nNurse\\nJ, K, L\\n11/18/2026\\nKaren E.\\nJohnson\\nKHH 11/18/2026\\nBarbara C. Schneider,\\nRN\\nNurse\\nJ, K, L\\n11/19/2026\\nBarbara C.\\nSchneider\\nKHH 11/19/2026\\nRichard A. Gill, PharmD\\nPharmacist\\nM, N\\n11/18/2026\\nRichard A. Gill\\nKHH 11/18/2026\\nKimberly F. Carter,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n11/19/2026\\nKimberly F.\\nCarter\\nKHH 11/19/2026\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe study drug; F = Review lab and ECG results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs\\nand bedside measurements; K = Specimen collection, processing and storage; L = Study drug administration; M = IP receipt, storage and\\naccountability; N = Randomization / IWRS; O = Specimen shipping\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1862
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Chelsea Knight"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"form_listing\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"path\\\": \\\"1572_Harrison.pdf\\\"}, {\\\"kind\\\": \\\"investigator\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"name\\\": \\\"Chelsea D. Knight, MD\\\", \\\"subinvestigator\\\": true, \\\"delegation\\\": \\\"('DOA_log.pdf',)\\\"}, {\\\"kind\\\": \\\"cv\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"name\\\": \\\"Chelsea D. Knight, MD\\\", \\\"signed\\\": false, \\\"path\\\": \\\"Knight_Chelsea_cv.pdf\\\"}, {\\\"kind\\\": \\\"license\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"name\\\": \\\"Chelsea D. Knight, MD\\\", \\\"states\\\": \\\"NC\\\", \\\"paths\\\": \\\"('Knight_Chelsea_license.pdf',)\\\"}, {\\\"kind\\\": \\\"local_license\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"name\\\": \\\"Chelsea D. Knight, MD\\\", \\\"path\\\": \\\"Knight_Chelsea_license.pdf\\\", \\\"expires\\\": \\\"2028-07-03\\\"}, {\\\"kind\\\": \\\"disclosure\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"path\\\": \\\"Knight_Chelsea_financial_disclosure.pdf\\\"}, {\\\"kind\\\": \\\"delegate\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"name\\\": \\\"Chelsea D. Knight, MD\\\", \\\"authorized\\\": true, \\\"pending\\\": true, \\\"authorized_on\\\": \\\"2026-11-18\\\", \\\"start\\\": \\\"2026-11-18\\\", \\\"investigator\\\": true, \\\"role\\\": \\\"sub_investigator\\\", \\\"path\\\": \\\"DOA_log.pdf\\\"}, {\\\"kind\\\": \\\"investigator_tasks\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"tasks\\\": \\\"D, E\\\"}, {\\\"kind\\\": \\\"gcp\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"name\\\": \\\"Chelsea D. Knight, MD\\\", \\\"expires\\\": \\\"2028-02-10\\\", \\\"path\\\": \\\"Knight_Chelsea_gcp_cert.pdf\\\"}, {\\\"kind\\\": \\\"training_history\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"paths\\\": \\\"('training_log.pdf',)\\\", \\\"versions\\\": \\\"v2.0\\\", \\\"first_trained\\\": \\\"2026-11-17\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"version\\\": \\\"2\\\", \\\"trained_on\\\": \\\"2026-11-17\\\", \\\"path\\\": \\\"training_log.pdf\\\"}], \\\"findings\\\": [\\\"CV for Chelsea D. Knight, MD is missing a signature or date\\\"]}\"}]",
+   "latency_s": 0.03,
+   "result_chars": 1903
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Thomas Lewis"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"form_listing\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"path\\\": \\\"1572_Harrison.pdf\\\"}, {\\\"kind\\\": \\\"investigator\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"name\\\": \\\"Thomas A. Lewis, MD\\\", \\\"subinvestigator\\\": true, \\\"delegation\\\": \\\"('DOA_log.pdf',)\\\"}, {\\\"kind\\\": \\\"cv\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"name\\\": \\\"Thomas A. Lewis, MD\\\", \\\"signed\\\": false, \\\"path\\\": \\\"Lewis_Thomas_cv.pdf\\\"}, {\\\"kind\\\": \\\"license\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"name\\\": \\\"Thomas A. Lewis, MD\\\", \\\"states\\\": \\\"NC\\\", \\\"paths\\\": \\\"('Lewis_Thomas_license.pdf',)\\\"}, {\\\"kind\\\": \\\"local_license\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"name\\\": \\\"Thomas A. Lewis, MD\\\", \\\"path\\\": \\\"Lewis_Thomas_license.pdf\\\", \\\"expires\\\": \\\"2028-07-19\\\"}, {\\\"kind\\\": \\\"disclosure\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"path\\\": \\\"Lewis_Thomas_financial_disclosure.pdf\\\"}, {\\\"kind\\\": \\\"delegate\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"name\\\": \\\"Thomas A. Lewis, MD\\\", \\\"authorized\\\": true, \\\"pending\\\": true, \\\"authorized_on\\\": \\\"2026-11-17\\\", \\\"start\\\": \\\"2026-11-17\\\", \\\"investigator\\\": true, \\\"role\\\": \\\"sub_investigator\\\", \\\"path\\\": \\\"DOA_log.pdf\\\"}, {\\\"kind\\\": \\\"investigator_tasks\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"tasks\\\": \\\"D, E\\\"}, {\\\"kind\\\": \\\"gcp\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"name\\\": \\\"Thomas A. Lewis, MD\\\", \\\"expires\\\": \\\"2029-01-07\\\", \\\"path\\\": \\\"Lewis_Thomas_gcp_cert.pdf\\\"}, {\\\"kind\\\": \\\"training_history\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"paths\\\": \\\"('training_log.pdf',)\\\", \\\"versions\\\": \\\"v2.0\\\", \\\"first_trained\\\": \\\"2026-11-17\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"version\\\": \\\"2\\\", \\\"trained_on\\\": \\\"2026-11-17\\\", \\\"path\\\": \\\"training_log.pdf\\\"}], \\\"findings\\\": [\\\"CV for Thomas A. Lewis, MD is missing a signature or date\\\"]}\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1857
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Clinical_Trial_Insurance_Certificate.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"insurance_statement\\\", \\\"protocol_number\\\": \\\"HTX-296-04\\\", \\\"insured\\\": \\\"Kestrel Biosciences\\\", \\\"insurer\\\": \\\"Hartwell Specialty Insurance\\\", \\\"policy_number\\\": \\\"POL-3258964\\\", \\\"issued_date\\\": \\\"2025-07-03\\\", \\\"coverage_start\\\": \\\"2025-08-01\\\", \\\"coverage_end\\\": \\\"2028-05-30\\\", \\\"per_occurrence_limit_usd\\\": 5000000}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 369
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Certificate_of_Analysis.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"certificate_of_analysis\\\", \\\"lot\\\": \\\"LOT-60854\\\", \\\"release_date\\\": \\\"2026-10-01\\\", \\\"expiry_date\\\": \\\"2028-05-07\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 164
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "IRB_Membership_Roster.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"irb_roster\\\", \\\"irb_name\\\": \\\"Northstar Independent Review Board\\\", \\\"effective_date\\\": \\\"2025-06-08\\\", \\\"members\\\": [{\\\"name\\\": \\\"Brandon Ellis\\\", \\\"degrees\\\": \\\"MD\\\", \\\"capacity\\\": \\\"Chair\\\", \\\"scientific\\\": true, \\\"affiliated\\\": true, \\\"voting\\\": true}, {\\\"name\\\": \\\"Matthew Peterson\\\", \\\"degrees\\\": \\\"PhD\\\", \\\"capacity\\\": \\\"Vice Chair\\\", \\\"scientific\\\": true, \\\"affiliated\\\": true, \\\"voting\\\": true}, {\\\"name\\\": \\\"John Jackson\\\", \\\"degrees\\\": \\\"MD\\\", \\\"capacity\\\": \\\"Physician\\\", \\\"scientific\\\": true, \\\"affiliated\\\": false, \\\"voting\\\": true}, {\\\"name\\\": \\\"Shane Mathews\\\", \\\"degrees\\\": \\\"MD\\\", \\\"capacity\\\": \\\"Physician\\\", \\\"scientific\\\": true, \\\"affiliated\\\": true, \\\"voting\\\": true}, {\\\"name\\\": \\\"Jennifer Coleman\\\", \\\"degrees\\\": \\\"PharmD\\\", \\\"capacity\\\": \\\"Pharmacist\\\", \\\"scientific\\\": true, \\\"affiliated\\\": true, \\\"voting\\\": true}, {\\\"name\\\": \\\"James Morales\\\", \\\"degrees\\\": \\\"RN\\\", \\\"capacity\\\": \\\"Nurse\\\", \\\"scientific\\\": true, \\\"affiliated\\\": false, \\\"voting\\\": true}, {\\\"name\\\": \\\"Mathew Williams\\\", \\\"degrees\\\": null, \\\"capacity\\\": \\\"Community member\\\", \\\"scientific\\\": false, \\\"affiliated\\\": false, \\\"voting\\\": true}, {\\\"name\\\": \\\"Marie Hartman\\\", \\\"degrees\\\": \\\"JD\\\", \\\"capacity\\\": \\\"Attorney\\\", \\\"scientific\\\": false, \\\"affiliated\\\": false, \\\"voting\\\": true}, {\\\"name\\\": \\\"William Kirby\\\", \\\"degrees\\\": \\\"MDiv\\\", \\\"capacity\\\": \\\"Chaplain\\\", \\\"scientific\\\": false, \\\"affiliated\\\": true, \\\"voting\\\": true}, {\\\"name\\\": \\\"Ronald Hernandez\\\", \\\"degrees\\\": \\\"MD\\\", \\\"capacity\\\": \\\"Alternate physician\\\", \\\"scientific\\\": true, \\\"affiliated\\\": true, \\\"voting\\\": false}]}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 1627
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "FDA_IND_Acknowledgment.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"ind_acknowledgment\\\", \\\"ind_number\\\": \\\"103,521\\\", \\\"received_date\\\": \\\"2025-05-22\\\", \\\"letter_date\\\": \\\"2025-06-05\\\", \\\"may_proceed_date\\\": \\\"2025-06-21\\\"}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 203
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "excursion|out of range|overdue|pending|not completed|missing"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"IP_Shipment_Receipt.pdf: Temperature monitor: within range. Receipt confirmed in the IRT on 11/19/2026. Held in quarantine pending the site\\\", \\\"protocol_HTX-296-04_v1.0.pdf: missing data and dropouts using appropriate imputation methods. The interpretation of results will focus on the\\\", \\\"protocol_HTX-296-04_v1.0.pdf: on-site inspections or remote review of records, depending on the risk assessment associated with each site. The\\\", \\\"protocol_HTX-296-04_v2.0.pdf: missing data and dropouts using appropriate imputation methods. The interpretation of results will focus on the\\\", \\\"protocol_HTX-296-04_v2.0.pdf: on-site inspections or remote review of records, depending on the risk assessment associated with each site. The\\\"]\"}]",
+   "latency_s": 0.13,
+   "result_chars": 765
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "IP_Shipment_Receipt.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[IP_Shipment_Receipt.pdf page 1 of 1]\\n--- page 1 ---\\nKestrel Biosciences\\nINVESTIGATIONAL PRODUCT SHIPMENT AND RECEIPT RECORD\\nShipment ID\\nSHP-225403\\nProtocol\\nHTX-296-04\\nCarrier\\nWorld Courier\\nShipped\\n11/18/2026\\nReceived\\n11/19/2026\\nReceived by\\nRichard A. Gill, PharmD\\nItem\\nLot\\nQuantity\\nExpiry\\nStudy drug kits\\nLOT-60854\\n36\\n05/07/2028\\nTemperature monitor: within range. Receipt confirmed in the IRT on 11/19/2026. Held in quarantine pending the site\\nactivation notice.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 533
+  }
+ ],
+ "model_calls": [
+  {
+   "index": 0,
+   "message_id": "msg_011Ci12eFvrdZsWx1orpQm5b",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__run_checks"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 0,
+   "cache_write_tokens": 2619,
+   "stop_reason": null,
+   "latency_s": 1.63
+  },
+  {
+   "index": 1,
+   "message_id": "msg_011Ci12eKZdjG6erYSwqLkL3",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__list_documents",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 2619,
+   "cache_write_tokens": 499,
+   "stop_reason": null,
+   "latency_s": 1.23
+  },
+  {
+   "index": 2,
+   "message_id": "msg_011Ci12eQu7DZZYsREETdQAq",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 3118,
+   "cache_write_tokens": 2466,
+   "stop_reason": null,
+   "latency_s": 1.23
+  },
+  {
+   "index": 3,
+   "message_id": "msg_011Ci12eWC73d6a4xyNUDg4p",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__search_documents",
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 7,
+   "cache_read_tokens": 5584,
+   "cache_write_tokens": 3023,
+   "stop_reason": null,
+   "latency_s": 3.24
+  },
+  {
+   "index": 4,
+   "message_id": "msg_011Ci12ekW57t2y8om62gRzF",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 8607,
+   "cache_write_tokens": 3078,
+   "stop_reason": null,
+   "latency_s": 2.13
+  },
+  {
+   "index": 5,
+   "message_id": "msg_011Ci12evAFTkcttyTjSUwxd",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 7,
+   "cache_read_tokens": 11685,
+   "cache_write_tokens": 2204,
+   "stop_reason": null,
+   "latency_s": 2.71
+  },
+  {
+   "index": 6,
+   "message_id": "msg_011Ci12f7shhyptmktKxEUJe",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 13889,
+   "cache_write_tokens": 1456,
+   "stop_reason": null,
+   "latency_s": 2.7
+  },
+  {
+   "index": 7,
+   "message_id": "msg_011Ci12fKRjE2eAhHhALepqa",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 15345,
+   "cache_write_tokens": 1909,
+   "stop_reason": null,
+   "latency_s": 2.13
+  },
+  {
+   "index": 8,
+   "message_id": "msg_011Ci12fUgLq1srRDpRS8ocN",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 6,
+   "cache_read_tokens": 17254,
+   "cache_write_tokens": 1602,
+   "stop_reason": null,
+   "latency_s": 1.29
+  },
+  {
+   "index": 9,
+   "message_id": "msg_011Ci12faAk5gtqRLSSsJFkA",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__inspect_entity",
+    "mcp__oracle__inspect_entity",
+    "mcp__oracle__inspect_entity"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 18856,
+   "cache_write_tokens": 1442,
+   "stop_reason": null,
+   "latency_s": 3.14
+  },
+  {
+   "index": 10,
+   "message_id": "msg_011Ci12fogbcsSsBNpQ1nJST",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__inspect_entity",
+    "mcp__oracle__inspect_entity"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 5,
+   "cache_read_tokens": 20298,
+   "cache_write_tokens": 2398,
+   "stop_reason": null,
+   "latency_s": 1.3
+  },
+  {
+   "index": 11,
+   "message_id": "msg_011Ci12fuJgMTJcbcEjVF8U2",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 2,
+   "cache_read_tokens": 22696,
+   "cache_write_tokens": 2967,
+   "stop_reason": null,
+   "latency_s": 5.49
+  },
+  {
+   "index": 12,
+   "message_id": "msg_011Ci12gJpYSGAsuG57PKWuJ",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 25663,
+   "cache_write_tokens": 2252,
+   "stop_reason": null,
+   "latency_s": 1.52
+  },
+  {
+   "index": 13,
+   "message_id": "msg_011Ci12gS9Kxihx2XP9p2DXW",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 4,
+   "cache_read_tokens": 27915,
+   "cache_write_tokens": 559,
+   "stop_reason": null,
+   "latency_s": 0.9
+  },
+  {
+   "index": 14,
+   "message_id": "msg_011Ci12gVoqmsnisugJyHLQo",
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "",
+   "thinking": "",
+   "structured": {
+    "issues": [
+     {
+      "title": "Recruitment web posting version 1.0 (approved 09/05/2025) is not covered by the 08/10/2026 continuing review, which approved protocol and ICF version 2.0 and does not list the advertisement.",
+      "severity": "important",
+      "documents": [
+       "Recruitment_Web_posting_v1.0.pdf",
+       "irb_Initial_Approval_2025-09-05.pdf",
+       "irb_Continuing_Review_Approval_2026-08-10.pdf",
+       "protocol_HTX-296-04_v2.0.pdf"
+      ]
+     },
+     {
+      "title": "Form 1572 for Karen H. Harrison, MD carries an OMB expiration date of May 11, 2026, which has passed as of the activation planning date.",
+      "severity": "warning",
+      "documents": [
+       "1572_Harrison.pdf",
+       "1572_Harrison_blank_template.pdf"
+      ]
+     },
+     {
+      "title": "The IRB amendment approval for protocol version 2.0 and ICF version 2.0 (03/30/2026) shows no signature from the IRB Chair.",
+      "severity": "warning",
+      "documents": [
+       "irb_Amendment_Approval_2026-03-30.pdf",
+       "irb_Continuing_Review_Approval_2026-08-10.pdf"
+      ]
+     },
+     {
+      "title": "An unsigned draft of the clinical trial agreement (Redline) remains in the binder alongside the executed copy signed 07/03/2025 by both parties.",
+      "severity": "warning",
+      "documents": [
+       "Clinical_Trial_Agreement_DRAFT_redline.pdf",
+       "Clinical_Trial_Agreement_Executed.pdf"
+      ]
+     }
+    ]
+   },
+   "input_tokens": 2,
+   "output_tokens": 2,
+   "cache_read_tokens": 28474,
+   "cache_write_tokens": 439,
+   "stop_reason": null,
+   "latency_s": 8.91
+  }
+ ],
+ "num_turns": 47,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1386,
+   "outputTokens": 8180,
+   "cacheReadInputTokens": 222003,
+   "cacheCreationInputTokens": 28913,
+   "webSearchRequests": 0,
+   "costUSD": 0.012231230000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 4455,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 28913,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.012231230000000001,
+ "claude_session_id": "d3045bc1-ef68-4b75-9307-1294eb39d344",
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-9_alp983/binder\", \"--as-of\", \"2026-12-07\", \"--activation\", \"2027-01-10\", \"--profile\", \"us-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-ps3xv469/meter.json\", \"--corrections-file\", \"/tmp/oracle-agent-ps3xv469/corrections.json\", \"--version\", \"v1\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.",
+  "--model",
+  "claude-haiku-5-5",
+  "--effort",
+  "medium",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Issue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected\", \"title\": \"Title\", \"type\": \"string\"}, \"severity\": {\"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"], \"title\": \"Severity\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}}, \"required\": [\"title\", \"severity\", \"documents\"], \"title\": \"Issue\", \"type\": \"object\"}}, \"properties\": {\"issues\": {\"items\": {\"$ref\": \"#/$defs/Issue\"}, \"maxItems\": 10, \"title\": \"Issues\", \"type\": \"array\"}}, \"required\": [\"issues\"], \"title\": \"Answer\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "0.75",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document"
+ ],
+ "extraction_full_usd": 0.0543,
+ "extraction_full_seconds": null,
+ "findings_returned": 4
+}

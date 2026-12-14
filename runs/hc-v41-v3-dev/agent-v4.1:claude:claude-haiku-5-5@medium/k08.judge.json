@@ -1,0 +1,673 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+   "prediction": 2,
+   "quote": "shows every member as affiliated with the institution, so it has no unaffiliated member",
+   "reason": "Same defect: no unaffiliated IRB member."
+  },
+  {
+   "index": 1,
+   "finding": "Clinical trial agreement on file is not fully executed",
+   "prediction": 0,
+   "quote": "has only the institution's electronic signature; the sponsor signature and date are blank",
+   "reason": "Same CTA not fully executed."
+  },
+  {
+   "index": 2,
+   "finding": "No IRT or eCRF training record for staff delegated system tasks",
+   "prediction": 7,
+   "quote": "Kimberly D. Moreno, PharmD is delegated IRT tasks M and N from 24-Nov-2026 but has no IRT training entry",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 3,
+   "finding": "Blinded study has no emergency unblinding procedure on file",
+   "prediction": 5,
+   "quote": "no such procedure is in the binder",
+   "reason": "Same missing unblinding procedure."
+  },
+  {
+   "index": 4,
+   "finding": "Protocol training dated after delegated duties began",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction about Taylor Stafford."
+  },
+  {
+   "index": 5,
+   "finding": "GCP training expired or expires before activation",
+   "prediction": 8,
+   "quote": "Kelsey P. Rodriguez, CCRC's GCP certificate expired 15-Oct-2026",
+   "reason": "Same person and expiry."
+  },
+  {
+   "index": 6,
+   "finding": "Medical license expires soon after activation",
+   "prediction": 9,
+   "quote": "medical license expires 18-Feb-2027",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 7,
+   "finding": "CV older than the sponsor's currency window",
+   "prediction": 1,
+   "quote": "Preston J. Perry, MD's CV is signed 02-Aug-2024, more than 24 months",
+   "reason": "Same person and stale CV."
+  },
+  {
+   "index": 8,
+   "finding": "Laboratory certification expired or expires before activation",
+   "prediction": 4,
+   "quote": "CLIA certificate (ID 15D2851016), the protocol's central lab, expires 30-Dec-2026, before the 09-Jan-2027 activation",
+   "reason": "Same lab and expiry."
+  },
+  {
+   "index": 9,
+   "finding": "No protocol training record for delegated staff",
+   "prediction": 3,
+   "quote": "Robert D. Tucker, MLS(ASCP) is delegated tasks K and O from 24-Nov-2026 but has no protocol training entry",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 10,
+   "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction about Contreras delegation."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.038,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"k08\",\n  \"audit_date\": \"2026-12-04\",\n  \"activation_date\": \"2027-01-09\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"irb.composition_invalid\",\n      \"subject\": \"study\",\n      \"title\": \"IRB roster does not show a board composed as 21 CFR 56.107 requires\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"IRB roster shows no member unaffiliated with the institution\",\n      \"reference_paths\": [\n        \"Tab 03 - IRB Approvals and Correspondence/IRB_Membership_Roster.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 1,\n      \"check\": \"agreement.cta_not_executed\",\n      \"subject\": \"study\",\n      \"title\": \"Clinical trial agreement on file is not fully executed\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The clinical trial agreement on file is not signed by both parties\",\n      \"reference_paths\": [\n        \"Tab 13 - Contracts and Finance/Clinical_Trial_Agreement_Executed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:kimberly-moreno\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Kimberly D. Moreno, PharmD is delegated IRT tasks but has no IRT training record\",\n      \"reference_paths\": [\n        \"Tab 15 - Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 8\n    },\n    {\n      \"index\": 3,\n      \"check\": \"blinding.emergency_procedure_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Blinded study has no emergency unblinding procedure on file\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The protocol describes a blinded study but no emergency unblinding procedure is on file\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/MBP-349-02 Protocol Version 2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 4,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:taylor-stafford\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Taylor S. Stafford, RN was delegated from 2026-11-13 but first trained 2026-11-22\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n        \"Tab 08 - Protocol Training/Training Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-13\",\n      \"priority\": 10\n    },\n    {\n      \"index\": 5,\n      \"check\": \"training.gcp_expired\",\n      \"subject\": \"person:kelsey-rodriguez\",\n      \"title\": \"GCP training expired or expires before activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"GCP training for Kelsey P. Rodriguez, CCRC has expired (2026-10-15)\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/Training/Kelsey Rodriguez GCP.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-15\",\n      \"priority\": 9\n    },\n    {\n      \"index\": 6,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:patricia-perez\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for Patricia K. Perez, MD expires 2027-02-18, within 90 days of activation\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/Licenses/Patricia Perez License.pdf\"\n      ],\n      \"blocks_on\": \"2027-02-18\",\n      \"priority\": 11\n    },\n    {\n      \"index\": 7,\n      \"check\": \"cv.stale\",\n      \"subject\": \"person:preston-perry\",\n      \"title\": \"CV older than the sponsor's currency window\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CV for Preston J. Perry, MD dated 2024-08-02 is older than 24 months\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/CVs/Preston Perry CV.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 8,\n      \"check\": \"lab.certificate_expired\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Laboratory certification expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CLIA certificate for Atlas Clinical Lab Services expires before planned activation (2026-12-30)\",\n      \"reference_paths\": [\n        \"Tab 09 - Laboratory/Atlas_Clinical_Lab_Services CLIA.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-30\",\n      \"priority\": 6\n    },\n    {\n      \"index\": 9,\n      \"check\": \"training.protocol_missing\",\n      \"subject\": \"person:robert-tucker\",\n      \"title\": \"No protocol training record for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol training record for Robert D. Tucker, MLS(ASCP)\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 10,\n      \"check\": \"delegation.sponsor_matrix_task\",\n      \"subject\": \"person:shaun-contreras\",\n      \"title\": \"Non-investigator delegated a task the sponsor's task matrix limits to investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Shaun D. Contreras, CCRC (coordinator) is delegated task(s) B, which the sponsor task matrix limits to investigators\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"The clinical trial agreement for MBP-349-02 (effective 23-Mar-2026) has only the institution's electronic signature; the sponsor signature and date are blank.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 13 - Contracts and Finance/Clinical_Trial_Agreement_Executed.pdf\"\n    ],\n    \"check\": \"agreement.cta_not_executed\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Preston J. Perry, MD's CV is signed 02-Aug-2024, more than 24 months before the 09-Jan-2027 activation date.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Preston Perry CV.pdf\"\n    ],\n    \"check\": \"cv.stale\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"The Pinecrest Central IRB membership roster (effective 13-Mar-2026) shows every member as affiliated with the institution, so it has no unaffiliated member.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 03 - IRB Approvals and Correspondence/IRB_Membership_Roster.pdf\"\n    ],\n    \"check\": \"irb.composition_invalid\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Robert D. Tucker, MLS(ASCP) is delegated tasks K and O from 24-Nov-2026 but has no protocol training entry in the Protocol Training Log.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 08 - Protocol Training/Training Log.pdf\"\n    ],\n    \"check\": \"training.protocol_missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"The Atlas Clinical Lab Services CLIA certificate (ID 15D2851016), the protocol's central lab, expires 30-Dec-2026, before the 09-Jan-2027 activation.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/Atlas_Clinical_Lab_Services CLIA.pdf\",\n      \"Tab 01 - Protocol and Amendments/MBP-349-02 Protocol Version 2.0.pdf\"\n    ],\n    \"check\": \"lab.certificate_expired\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Protocol MBP-349-02 v2.0 is double-blind and refers to the site's emergency unblinding procedure, but no such procedure is in the binder.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/MBP-349-02 Protocol Version 2.0.pdf\"\n    ],\n    \"check\": \"blinding.emergency_procedure_missing\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"The engine requires a calibration record for a scale, but no scale is in the equipment inventory and I could not find the word 'scale' in the protocol text, so verify whether the protocol requires one.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 10 - Equipment/Equipment List.pdf\",\n      \"Tab 01 - Protocol and Amendments/MBP-349-02 Protocol Version 2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Kimberly D. Moreno, PharmD is delegated IRT tasks M and N from 24-Nov-2026 but has no IRT training entry in the System Training Log.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 15 - Systems/System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.system_missing\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Kelsey P. Rodriguez, CCRC's GCP certificate expired 15-Oct-2026, and she remains on the delegation log with no end date.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Training/Kelsey Rodriguez GCP.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"training.gcp_expired\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Patricia K. Perez, MD's medical license expires 18-Feb-2027, about 40 days after the 09-Jan-2027 activation.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Licenses/Patricia Perez License.pdf\"\n    ],\n    \"check\": \"license.expiring_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "10": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+      "prediction": 2,
+      "quote": "shows every member as affiliated with the institution, so it has no unaffiliated member",
+      "reason": "Same defect: no unaffiliated IRB member."
+     },
+     "1": {
+      "finding": "Clinical trial agreement on file is not fully executed",
+      "prediction": 0,
+      "quote": "has only the institution's electronic signature; the sponsor signature and date are blank",
+      "reason": "Same CTA not fully executed."
+     },
+     "2": {
+      "finding": "No IRT or eCRF training record for staff delegated system tasks",
+      "prediction": 7,
+      "quote": "Kimberly D. Moreno, PharmD is delegated IRT tasks M and N from 24-Nov-2026 but has no IRT training entry",
+      "reason": "Same person and defect."
+     },
+     "3": {
+      "finding": "Blinded study has no emergency unblinding procedure on file",
+      "prediction": 5,
+      "quote": "no such procedure is in the binder",
+      "reason": "Same missing unblinding procedure."
+     },
+     "4": {
+      "finding": "Protocol training dated after delegated duties began",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction about Taylor Stafford."
+     },
+     "5": {
+      "finding": "GCP training expired or expires before activation",
+      "prediction": 8,
+      "quote": "Kelsey P. Rodriguez, CCRC's GCP certificate expired 15-Oct-2026",
+      "reason": "Same person and expiry."
+     },
+     "6": {
+      "finding": "Medical license expires soon after activation",
+      "prediction": 9,
+      "quote": "medical license expires 18-Feb-2027",
+      "reason": "Same person and defect."
+     },
+     "7": {
+      "finding": "CV older than the sponsor's currency window",
+      "prediction": 1,
+      "quote": "Preston J. Perry, MD's CV is signed 02-Aug-2024, more than 24 months",
+      "reason": "Same person and stale CV."
+     },
+     "8": {
+      "finding": "Laboratory certification expired or expires before activation",
+      "prediction": 4,
+      "quote": "CLIA certificate (ID 15D2851016), the protocol's central lab, expires 30-Dec-2026, before the 09-Jan-2027 activation",
+      "reason": "Same lab and expiry."
+     },
+     "9": {
+      "finding": "No protocol training record for delegated staff",
+      "prediction": 3,
+      "quote": "Robert D. Tucker, MLS(ASCP) is delegated tasks K and O from 24-Nov-2026 but has no protocol training entry",
+      "reason": "Same person and defect."
+     },
+     "10": {
+      "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction about Contreras delegation."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 7.0
+}

@@ -1,0 +1,443 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Investigator-only task delegated to staff who are not investigators",
+   "prediction": 2,
+   "quote": "Joshua M. Garcia, RN (nurse) is delegated task E (prescribe study drug), which the 1572 role rules reserve for investigators only.",
+   "reason": "Same person, same investigator-only task E."
+  },
+  {
+   "index": 1,
+   "finding": "Records disagree on who the principal investigator is",
+   "prediction": 1,
+   "quote": "names Stacie Harris, MD as the Section 1 investigator and signer, while the protocol, delegation log, IRB letters and CV all name Jeffrey T. Holmes, MD as PI",
+   "reason": "Same PI mismatch on the 1572."
+  },
+  {
+   "index": 2,
+   "finding": "Laboratory on Form 1572 does not match its certificate",
+   "prediction": 6,
+   "quote": "The 1572 lists Baltimore Regional Clinical Laboratory at 1593 Olson Courts, but its CLIA certificate shows 3793 Industrial Parkway",
+   "reason": "Same lab, same address mismatch between the 1572 and the certificate."
+  },
+  {
+   "index": 3,
+   "finding": "Recruitment advertisement lacks IRB approval of its current version",
+   "prediction": 4,
+   "quote": "the current flyer version lacks IRB approval",
+   "reason": "Same flyer, and its current version lacks IRB approval."
+  },
+  {
+   "index": 4,
+   "finding": "No IRT or eCRF training record for staff delegated system tasks",
+   "prediction": 8,
+   "quote": "Sydney M. Ashley, CCRC is delegated EDC tasks (G, H) but has no EDC training entry",
+   "reason": "Same person, and the EDC training record is missing."
+  },
+  {
+   "index": 5,
+   "finding": "Laboratory certification expired or expires before activation",
+   "prediction": 3,
+   "quote": "The CLIA certificate for Atlas Clinical Lab Services expires on 2026-12-18, so it will not cover the planned 2026-12-28 activation",
+   "reason": "Same lab certificate, which expires before activation."
+  },
+  {
+   "index": 6,
+   "finding": "Investigator's Brochure missing",
+   "prediction": 5,
+   "quote": "No Investigator's Brochure is on file for HTX-293-02",
+   "reason": "Same missing Investigator's Brochure."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 0,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0474,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-opus-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"h05\",\n  \"audit_date\": \"2026-11-14\",\n  \"activation_date\": \"2026-12-28\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.task_outside_role\",\n      \"subject\": \"person:joshua-garcia\",\n      \"title\": \"Investigator-only task delegated to staff who are not investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Joshua M. Garcia, RN (nurse) is delegated investigator-only task(s) E\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"pi.identity_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Records disagree on who the principal investigator is\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Most records name Jeffrey T. Holmes, MD as PI, but: Stacie Harris, MD in 05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 2,\n      \"check\": \"lab.identity_mismatch\",\n      \"subject\": \"lab:baltimore-regional-clinical\",\n      \"title\": \"Laboratory on Form 1572 does not match its certificate\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Form 1572 lists Baltimore Regional Clinical Laboratory but the closest certificate names Baltimore Regional Clinical Laboratory at a different address\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n        \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CAP_Certificate.pdf\",\n        \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 3,\n      \"check\": \"advertisement.not_irb_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Recruitment advertisement lacks IRB approval of its current version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Advertisement without IRB approval of its current version: 11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\",\n      \"reference_paths\": [\n        \"11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 4,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:sydney-ashley\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Sydney M. Ashley, CCRC is delegated EDC tasks but has no EDC training record\",\n      \"reference_paths\": [\n        \"14_Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 5,\n      \"check\": \"lab.certificate_expired\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Laboratory certification expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CLIA certificate for Atlas Clinical Lab Services expires before planned activation (2026-12-18)\",\n      \"reference_paths\": [\n        \"08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-18\",\n      \"priority\": 3\n    },\n    {\n      \"index\": 6,\n      \"check\": \"ib.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigator's Brochure missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No Investigator's Brochure found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 5\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"The clinical trial agreement between Sundial Therapeutics and Baltimore Clinical Research Center for HTX-293-02 lacks a sponsor signature, since the sponsor block shows only a typed name (Jennifer Bullock) with no e-signature ID, unlike the institution's signature.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"12_Contracts/Clinical_Trial_Agreement_Executed.pdf\"\n    ],\n    \"check\": \"agreement.cta_not_executed\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"The Form FDA 1572 for HTX-293-02 names Stacie Harris, MD as the Section 1 investigator and signer, while the protocol, delegation log, IRB letters and CV all name Jeffrey T. Holmes, MD as PI.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"03_IRB/Initial_Approval_2026-04-15.pdf\"\n    ],\n    \"check\": \"pi.identity_mismatch\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Joshua M. Garcia, RN (nurse) is delegated task E (prescribe study drug), which the 1572 role rules reserve for investigators only.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"delegation.task_outside_role\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"The CLIA certificate for Atlas Clinical Lab Services expires on 2026-12-18, so it will not cover the planned 2026-12-28 activation, though Atlas is listed on the 1572 and the protocol uses it.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\"\n    ],\n    \"check\": \"lab.certificate_expired\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"The recruitment flyer printed as version 1.1 (dated 05/05/2026) carries the IRB approval stamp for version 1.0 (04/15/2026), so the current flyer version lacks IRB approval.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\",\n      \"03_IRB/Initial_Approval_2026-04-15.pdf\"\n    ],\n    \"check\": \"advertisement.not_irb_approved\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"No Investigator's Brochure is on file for HTX-293-02, though the IRB letters acknowledge Edition 8.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"03_IRB/Initial_Approval_2026-04-15.pdf\",\n      \"03_IRB/Amendment_Approval_2026-08-18.pdf\"\n    ],\n    \"check\": \"ib.missing\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"The 1572 lists Baltimore Regional Clinical Laboratory at 1593 Olson Courts, but its CLIA certificate shows 3793 Industrial Parkway, so the 1572 lab and certificate may not match.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n      \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf\",\n      \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CAP_Certificate.pdf\"\n    ],\n    \"check\": \"lab.identity_mismatch\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"The normal ranges for Baltimore Regional Clinical Laboratory omit the pregnancy test required by the protocol for women of childbearing potential.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/Normal_Ranges.pdf\"\n    ],\n    \"check\": \"lab.normal_ranges_incomplete\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Sydney M. Ashley, CCRC is delegated EDC tasks (G, H) but has no EDC training entry in the system training log, which lists only Jeffrey Holmes, Adam Sims and Emily Lyons.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"14_Systems/System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.system_missing\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Investigator-only task delegated to staff who are not investigators",
+      "prediction": 2,
+      "quote": "Joshua M. Garcia, RN (nurse) is delegated task E (prescribe study drug), which the 1572 role rules reserve for investigators only.",
+      "reason": "Same person, same investigator-only task E."
+     },
+     "1": {
+      "finding": "Records disagree on who the principal investigator is",
+      "prediction": 1,
+      "quote": "names Stacie Harris, MD as the Section 1 investigator and signer, while the protocol, delegation log, IRB letters and CV all name Jeffrey T. Holmes, MD as PI",
+      "reason": "Same PI mismatch on the 1572."
+     },
+     "2": {
+      "finding": "Laboratory on Form 1572 does not match its certificate",
+      "prediction": 6,
+      "quote": "The 1572 lists Baltimore Regional Clinical Laboratory at 1593 Olson Courts, but its CLIA certificate shows 3793 Industrial Parkway",
+      "reason": "Same lab, same address mismatch between the 1572 and the certificate."
+     },
+     "3": {
+      "finding": "Recruitment advertisement lacks IRB approval of its current version",
+      "prediction": 4,
+      "quote": "the current flyer version lacks IRB approval",
+      "reason": "Same flyer, and its current version lacks IRB approval."
+     },
+     "4": {
+      "finding": "No IRT or eCRF training record for staff delegated system tasks",
+      "prediction": 8,
+      "quote": "Sydney M. Ashley, CCRC is delegated EDC tasks (G, H) but has no EDC training entry",
+      "reason": "Same person, and the EDC training record is missing."
+     },
+     "5": {
+      "finding": "Laboratory certification expired or expires before activation",
+      "prediction": 3,
+      "quote": "The CLIA certificate for Atlas Clinical Lab Services expires on 2026-12-18, so it will not cover the planned 2026-12-28 activation",
+      "reason": "Same lab certificate, which expires before activation."
+     },
+     "6": {
+      "finding": "Investigator's Brochure missing",
+      "prediction": 5,
+      "quote": "No Investigator's Brochure is on file for HTX-293-02",
+      "reason": "Same missing Investigator's Brochure."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-opus-5-5",
+ "wall_seconds": 6.5
+}

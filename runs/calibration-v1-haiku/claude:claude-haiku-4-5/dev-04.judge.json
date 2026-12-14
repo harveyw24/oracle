@@ -1,0 +1,125 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 0,
+   "quote": "contains blank signature and date fields at section 10",
+   "reason": "Prediction 0 reports the same defect: Form 1572 for the PI lacks signature and date."
+  },
+  {
+   "index": 1,
+   "prediction": 1,
+   "quote": "The CLIA certificate for Covalent Central Laboratories (which handles required pharmacokinetic and biomarker samples per protocol section 8) expires 12/26/2026.",
+   "reason": "Prediction 1 identifies the same Covalent Central CLIA certificate expiring 12/26/2026, before activation."
+  }
+ ],
+ "unmatched": [],
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index. The expected list is in priority order and each item has a stable index.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-04\",\n  \"audit_date\": \"2026-12-10\",\n  \"activation_date\": \"2027-01-05\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.unsigned\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 not signed or not dated\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Form FDA 1572 is missing the investigator signature or date\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Smith_FINAL_signed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"lab.certificate_expired\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory certification expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CLIA certificate for Covalent Central Laboratories expires before planned activation (2026-12-26)\",\n      \"reference_paths\": [\n        \"08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-26\",\n      \"priority\": 2\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"FDA Form 1572 Not Signed\",\n    \"description\": \"The FDA Statement of Investigator (Form 1572) for PI Jennifer L. Smith, MD contains blank signature and date fields at section 10, despite the filename indicating \\\"FINAL_signed.\\\" This is a required regulatory document for an IND and must be signed by the investigator to be valid.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Smith_FINAL_signed.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Covalent Central Laboratories CLIA Certificate Expires Before Site Activation\",\n    \"description\": \"The CLIA certificate for Covalent Central Laboratories (which handles required pharmacokinetic and biomarker samples per protocol section 8) expires 12/26/2026. This is 10 days before the planned site activation date of 2027-01-05, leaving no valid laboratory certification for central lab testing at the time of enrollment. Per FDA regulations, clinical laboratories must maintain current CLIA certification.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 0,
+      "quote": "contains blank signature and date fields at section 10",
+      "reason": "Prediction 0 reports the same defect: Form 1572 for the PI lacks signature and date."
+     },
+     "1": {
+      "prediction": 1,
+      "quote": "The CLIA certificate for Covalent Central Laboratories (which handles required pharmacokinetic and biomarker samples per protocol section 8) expires 12/26/2026.",
+      "reason": "Prediction 1 identifies the same Covalent Central CLIA certificate expiring 12/26/2026, before activation."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.9
+}

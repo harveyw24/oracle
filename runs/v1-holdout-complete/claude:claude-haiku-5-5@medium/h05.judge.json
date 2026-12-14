@@ -1,0 +1,599 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Investigator-only task delegated to staff who are not investigators",
+   "prediction": 3,
+   "quote": "Joshua M. Garcia, RN is delegated task E (prescribe study drug), but the pharmacy manual allows dispensing only on an investigator's prescription.",
+   "reason": "Same person and same investigator-only task delegated to a nurse."
+  },
+  {
+   "index": 1,
+   "finding": "Records disagree on who the principal investigator is",
+   "prediction": 0,
+   "quote": "The FDA 1572 dated 08/23/2026 names Stacie Harris, MD as the investigator and is signed by Stacie Harris, so PI Jeffrey T. Holmes, MD has no signed 1572 on file.",
+   "reason": "Identifies the 1572 naming Stacie Harris instead of PI Holmes."
+  },
+  {
+   "index": 2,
+   "finding": "Laboratory on Form 1572 does not match its certificate",
+   "prediction": 5,
+   "quote": "The FDA 1572 lists Baltimore Regional Clinical Laboratory at 1593 Olson Courts, Baltimore, MD 21287, but that laboratory's CLIA and CAP certificates give 3793 Industrial Parkway, Baltimore, MD 21294.",
+   "reason": "Same lab and the same address mismatch between the 1572 and the certificates."
+  },
+  {
+   "index": 3,
+   "finding": "Recruitment advertisement lacks IRB approval of its current version",
+   "prediction": 4,
+   "quote": "no IRB approval for v1.1 is in the binder",
+   "reason": "Same flyer file, with no IRB approval of its current version."
+  },
+  {
+   "index": 4,
+   "finding": "No IRT or eCRF training record for staff delegated system tasks",
+   "prediction": 6,
+   "quote": "the system training and access log has no EDC training or account entry for her",
+   "reason": "Same person, Sydney Ashley, delegated EDC tasks with no EDC training record."
+  },
+  {
+   "index": 5,
+   "finding": "Laboratory certification expired or expires before activation",
+   "prediction": 1,
+   "quote": "Atlas Clinical Lab Services' CLIA certificate (CLIA ID 15D5647792) expires 12/18/2026, ten days before the 12/28/2026 activation",
+   "reason": "Same lab, same certificate and same expiry date before activation."
+  },
+  {
+   "index": 6,
+   "finding": "Investigator's Brochure missing",
+   "prediction": 11,
+   "quote": "Investigator's Brochure Edition 8, which the IRB acknowledged on 04/15/2026 and 08/18/2026, is not in the binder.",
+   "reason": "Same defect: the IB is missing from the binder."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 8,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 9,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 10,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 12,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 13,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 14,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 15,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 16,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 17,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 18,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 19,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 20,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 21,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0354,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"h05\",\n  \"audit_date\": \"2026-11-14\",\n  \"activation_date\": \"2026-12-28\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.task_outside_role\",\n      \"subject\": \"person:joshua-garcia\",\n      \"title\": \"Investigator-only task delegated to staff who are not investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Joshua M. Garcia, RN (nurse) is delegated investigator-only task(s) E\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"pi.identity_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Records disagree on who the principal investigator is\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Most records name Jeffrey T. Holmes, MD as PI, but: Stacie Harris, MD in 05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 2,\n      \"check\": \"lab.identity_mismatch\",\n      \"subject\": \"lab:baltimore-regional-clinical\",\n      \"title\": \"Laboratory on Form 1572 does not match its certificate\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Form 1572 lists Baltimore Regional Clinical Laboratory but the closest certificate names Baltimore Regional Clinical Laboratory at a different address\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n        \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CAP_Certificate.pdf\",\n        \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 3,\n      \"check\": \"advertisement.not_irb_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Recruitment advertisement lacks IRB approval of its current version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Advertisement without IRB approval of its current version: 11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\",\n      \"reference_paths\": [\n        \"11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 4,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:sydney-ashley\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Sydney M. Ashley, CCRC is delegated EDC tasks but has no EDC training record\",\n      \"reference_paths\": [\n        \"14_Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 5,\n      \"check\": \"lab.certificate_expired\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Laboratory certification expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CLIA certificate for Atlas Clinical Lab Services expires before planned activation (2026-12-18)\",\n      \"reference_paths\": [\n        \"08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-18\",\n      \"priority\": 3\n    },\n    {\n      \"index\": 6,\n      \"check\": \"ib.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigator's Brochure missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No Investigator's Brochure found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 5\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"The FDA 1572 dated 08/23/2026 names Stacie Harris, MD as the investigator and is signed by Stacie Harris, so PI Jeffrey T. Holmes, MD has no signed 1572 on file.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n      \"01_Protocol/Protocol_HTX-293-02_v2.0.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Atlas Clinical Lab Services' CLIA certificate (CLIA ID 15D5647792) expires 12/18/2026, ten days before the 12/28/2026 activation, yet Atlas is the protocol v2.0 central lab for HbA1c and PK samples.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf\",\n      \"01_Protocol/Protocol_HTX-293-02_v2.0.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"IP shipment SHP-238511 (LOT-64569, 24 kits) was shipped 11/08/2026 before the regulatory binder was complete, which the sponsor's activation requirements forbid.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf\",\n      \"10_Correspondence/Sponsor_Site_Activation_Requirements.pdf\",\n      \"10_Correspondence/Study_Welcome_Letter.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Joshua M. Garcia, RN is delegated task E (prescribe study drug), but the pharmacy manual allows dispensing only on an investigator's prescription.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"13_Pharmacy/Pharmacy_Manual.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"The recruitment flyer filed as v1.0 is actually version 1.1 (dated 05/05/2026) but carries the IRB approval stamp for v1.0 dated 04/15/2026, and no IRB approval for v1.1 is in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\",\n      \"03_IRB/Initial_Approval_2026-04-15.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The FDA 1572 lists Baltimore Regional Clinical Laboratory at 1593 Olson Courts, Baltimore, MD 21287, but that laboratory's CLIA and CAP certificates give 3793 Industrial Parkway, Baltimore, MD 21294.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n      \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf\",\n      \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CAP_Certificate.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Sydney M. Ashley, CCRC is delegated CRF completion (G) and query resolution (H), but the system training and access log has no EDC training or account entry for her.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"14_Systems/System_Training_Log.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"No investigator (Jeffrey T. Holmes, Corey J. Perez or Teresa F. Harris) has IRT training or access recorded, though the emergency unblinding procedure requires an investigator to log into the IRT.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"14_Systems/System_Training_Log.pdf\",\n      \"13_Pharmacy/Emergency_Unblinding_Procedure.pdf\",\n      \"14_Systems/IRT_User_Manual.pdf\"\n    ]\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Study drug dispensing to participants (protocol v2.0 Section 9, Day 1 through Wk 16) is not a delegated task for anyone; Emily A. Lyons, PharmD holds only tasks M and N.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"01_Protocol/Protocol_HTX-293-02_v2.0.pdf\",\n      \"13_Pharmacy/Pharmacy_Manual.pdf\"\n    ]\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Holmes, Perez, Harris, Ashley and Sims are delegated informed consent (task A), but no training record exists for ICF v2.0, which the IRB approved 08/18/2026; the protocol training log covers protocol v2.0 only.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Protocol_Training_Log.pdf\",\n      \"04_Informed_Consent/ICF_v2.0.pdf\",\n      \"03_IRB/Amendment_Approval_2026-08-18.pdf\"\n    ]\n  },\n  {\n    \"index\": 10,\n    \"title\": \"HTX-301 lot LOT-64569 has been on site in quarantine since 11/09/2026, but the binder holds no 15-25 \\u00b0C storage temperature log or accountability record for it.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf\",\n      \"13_Pharmacy/Pharmacy_Manual.pdf\"\n    ]\n  },\n  {\n    \"index\": 11,\n    \"title\": \"Investigator's Brochure Edition 8, which the IRB acknowledged on 04/15/2026 and 08/18/2026, is not in the binder.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"03_IRB/Initial_Approval_2026-04-15.pdf\",\n      \"03_IRB/Amendment_Approval_2026-08-18.pdf\"\n    ]\n  },\n  {\n    \"index\": 12,\n    \"title\": \"The symptom questionnaire (IRB-approved as v1.0) is labeled as matching protocol v1.0, although protocol v2.0 has been in effect since 08/18/2026; its schedule is unchanged from v1.0.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"11_Study_Materials/Data_Collection/Sample_Symptom_Questionnaire.pdf\",\n      \"01_Protocol/Protocol_HTX-293-02_v2.0.pdf\",\n      \"01_Protocol/Protocol_HTX-293-02_v1.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 13,\n    \"title\": \"The Atlas laboratory manual, which protocol v2.0 Section 8 requires for HbA1c and PK sample analysis, is not in the binder.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"01_Protocol/Protocol_HTX-293-02_v2.0.pdf\",\n      \"08_Laboratory/Atlas_Clinical_Lab_Services/Normal_Ranges.pdf\"\n    ]\n  },\n  {\n    \"index\": 14,\n    \"title\": \"The freezer FRZ-407 temperature log has no entries for 11/07/2026, 11/08/2026 or 11/14/2026; weekend readings are said to come from continuous monitoring, which is not in the binder.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"10_Correspondence/Freezer_Temperature_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 15,\n    \"title\": \"Kevin Davis, a former research assistant not on the delegation log, has his CV and an expired CITI GCP certificate (expired 11/14/2025) filed in Jeffrey T. Holmes' staff folder.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Holmes_Jeffrey/Davis_Kevin_CV_archive.pdf\",\n      \"06_Staff/Holmes_Jeffrey/Davis_Kevin_GCP_2022.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 16,\n    \"title\": \"No license verification is on file for Joshua M. Garcia, RN, Catherine M. Torres, RN, Emily A. Lyons, PharmD or Wanda A. Diaz, MLS(ASCP), although Garcia is delegated prescribing.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Garcia_Joshua/CV_Garcia.pdf\",\n      \"06_Staff/Torres_Catherine/CV_Torres.pdf\",\n      \"06_Staff/Lyons_Emily/CV_Lyons.pdf\",\n      \"06_Staff/Diaz_Wanda/CV_Diaz.pdf\"\n    ]\n  },\n  {\n    \"index\": 17,\n    \"title\": \"Sydney M. Ashley, CCRC signed for supply shipment SHP-946732, but receipt of supplies is not one of her delegated tasks (A, G, H, I).\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"13_Pharmacy/Shipping/Study_Supplies_Shipment_Receipt.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 18,\n    \"title\": \"The 04/01/2026 conditional approval was signed by an IRB Analyst, there is no written IRB confirmation that the required modifications were accepted, and the 04/15 and 08/18 approval letters are signed only as 'IRB Chair' with no name.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"03_IRB/Initial_Conditional_Approval_2026-04-01.pdf\",\n      \"03_IRB/Initial_Approval_2026-04-15.pdf\",\n      \"03_IRB/Amendment_Approval_2026-08-18.pdf\"\n    ]\n  },\n  {\n    \"index\": 19,\n    \"title\": \"IRB approval of the study expires 04/14/2027, so continuing review materials are due by 02/28/2027 (45 days before expiry).\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"03_IRB/Initial_Approval_2026-04-15.pdf\"\n    ]\n  },\n  {\n    \"index\": 20,\n    \"title\": \"Jeffrey T. Holmes, MD's protocol v2.0 investigator agreement (08/04/2026) carries a typed name with no e-signature ID, unlike the v1.0 agreement, which was electronically signed with an ID.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"01_Protocol/Protocol_Signature_Page_v2.0.pdf\",\n      \"01_Protocol/Protocol_Signature_Page_v1.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 21,\n    \"title\": \"Corey J. Perez, MD's CV (06/29/2024) is signed '/s/ Corey Perez', a typed conformed signature; the Lyons and Torres CVs are also '/s/' signed, and the wet-ink originals should be located.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Perez_Corey/CV_Perez.pdf\",\n      \"06_Staff/Lyons_Emily/CV_Lyons.pdf\",\n      \"06_Staff/Torres_Catherine/CV_Torres.pdf\",\n      \"10_Correspondence/Note_to_File_-_Electronic_Records.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Investigator-only task delegated to staff who are not investigators",
+      "prediction": 3,
+      "quote": "Joshua M. Garcia, RN is delegated task E (prescribe study drug), but the pharmacy manual allows dispensing only on an investigator's prescription.",
+      "reason": "Same person and same investigator-only task delegated to a nurse."
+     },
+     "1": {
+      "finding": "Records disagree on who the principal investigator is",
+      "prediction": 0,
+      "quote": "The FDA 1572 dated 08/23/2026 names Stacie Harris, MD as the investigator and is signed by Stacie Harris, so PI Jeffrey T. Holmes, MD has no signed 1572 on file.",
+      "reason": "Identifies the 1572 naming Stacie Harris instead of PI Holmes."
+     },
+     "2": {
+      "finding": "Laboratory on Form 1572 does not match its certificate",
+      "prediction": 5,
+      "quote": "The FDA 1572 lists Baltimore Regional Clinical Laboratory at 1593 Olson Courts, Baltimore, MD 21287, but that laboratory's CLIA and CAP certificates give 3793 Industrial Parkway, Baltimore, MD 21294.",
+      "reason": "Same lab and the same address mismatch between the 1572 and the certificates."
+     },
+     "3": {
+      "finding": "Recruitment advertisement lacks IRB approval of its current version",
+      "prediction": 4,
+      "quote": "no IRB approval for v1.1 is in the binder",
+      "reason": "Same flyer file, with no IRB approval of its current version."
+     },
+     "4": {
+      "finding": "No IRT or eCRF training record for staff delegated system tasks",
+      "prediction": 6,
+      "quote": "the system training and access log has no EDC training or account entry for her",
+      "reason": "Same person, Sydney Ashley, delegated EDC tasks with no EDC training record."
+     },
+     "5": {
+      "finding": "Laboratory certification expired or expires before activation",
+      "prediction": 1,
+      "quote": "Atlas Clinical Lab Services' CLIA certificate (CLIA ID 15D5647792) expires 12/18/2026, ten days before the 12/28/2026 activation",
+      "reason": "Same lab, same certificate and same expiry date before activation."
+     },
+     "6": {
+      "finding": "Investigator's Brochure missing",
+      "prediction": 11,
+      "quote": "Investigator's Brochure Edition 8, which the IRB acknowledged on 04/15/2026 and 08/18/2026, is not in the binder.",
+      "reason": "Same defect: the IB is missing from the binder."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 6.4
+}

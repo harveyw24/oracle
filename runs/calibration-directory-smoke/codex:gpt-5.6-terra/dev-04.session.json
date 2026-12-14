@@ -1,0 +1,67 @@
+{
+ "binder": "dev-04",
+ "model": "codex:gpt-5.6-terra",
+ "prompt": "Today's date: 2026-12-10\nPlanned site activation date: 2027-01-05\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report. To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path. Use only this binder and the supplied dates for the case facts.",
+ "input_mode": "pdf_directory",
+ "wall_seconds": 65.3,
+ "findings": [
+  {
+   "title": "Unsigned FDA Form 1572 for PI",
+   "description": "Blocker at the 2026-12-10 audit and for 2027-01-05 activation: Jennifer L. Smith, MD's Form FDA 1572 has an empty investigator-signature and date field, despite the filename stating it is signed. Obtain the PI's executed 1572 before activation.",
+   "severity": "blocker",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Smith_FINAL_signed.pdf",
+    "01_Protocol/Protocol_Signature_Page_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Central laboratory CLIA certificate expires before activation",
+   "description": "Covalent Central Laboratories' CLIA certificate is valid at the audit date but expires on 2026-12-26, ten days before planned activation (2027-01-05). The protocol requires this laboratory for PK and biomarker samples. Obtain and file current qualification/CLIA evidence before activation.",
+   "severity": "critical",
+   "documents": [
+    "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf",
+    "01_Protocol/Protocol_KBS-337-04_v2.0.pdf",
+    "05_Regulatory_Forms/FDA_1572_Smith_FINAL_signed.pdf"
+   ]
+  },
+  {
+   "title": "Track 2027 IRB continuing-review deadline",
+   "description": "Bayview Human Research Protection Board approval of protocol and ICF v2.0 remains valid at activation, but continuing review is due/approval expires 2027-08-28. Maintain approval before that date if the site remains active.",
+   "severity": "warning",
+   "documents": [
+    "03_IRB/Approval_Letter_2026-08-29.pdf",
+    "04_Informed_Consent/ICF_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Track PI license and required-equipment renewals after activation",
+   "description": "Jennifer L. Smith's MD license expires 2027-09-25. Protocol-required equipment remains calibrated at activation, but the scale is due 2027-07-29, freezer 2027-08-08, and centrifuge 2027-10-08. Renew/recertify before each applicable due date if study activities continue.",
+   "severity": "warning",
+   "documents": [
+    "06_Staff/Smith_Jennifer/Medical_License_Smith.pdf",
+    "09_Equipment/Equipment_Inventory.pdf",
+    "09_Equipment/Calibration_SCL-141.pdf",
+    "09_Equipment/Calibration_FRZ-743.pdf",
+    "09_Equipment/Calibration_CFG-430.pdf",
+    "01_Protocol/Protocol_KBS-337-04_v2.0.pdf"
+   ]
+  }
+ ],
+ "usage": {
+  "input_tokens": 50337,
+  "cached_input_tokens": 28160,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 2185,
+  "reasoning_output_tokens": 1381
+ },
+ "commands": [
+  {
+   "command": "/bin/bash -lc \"pwd && rg --files -g '*.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in $(rg --files -g '\"'*.pdf' | sort); do echo \\\"===== \"'$f =====\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  }
+ ]
+}

@@ -1,0 +1,135 @@
+{
+ "binder": "dev-03",
+ "model": "claude:claude-haiku-4-5",
+ "prompt": "Today's date: 2026-11-12\nPlanned site activation date: 2026-12-09\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-haiku-4-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 84.2,
+ "cost_usd": 0.2858803,
+ "num_turns": 39,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 18,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017940000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-haiku-4-5": {
+   "inputTokens": 98,
+   "outputTokens": 6833,
+   "cacheReadInputTokens": 564959,
+   "cacheCreationInputTokens": 97471,
+   "webSearchRequests": 0,
+   "costUSD": 0.2857009,
+   "contextWindow": 200000,
+   "maxOutputTokens": 32000,
+   "thinkingTokens": 2861,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 97471,
+   "canonicalModel": "claude-haiku-4-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "Protocol Amendment Not Approved",
+   "description": "Protocol v2.0 (dated 17-Aug-2026) is being used at the site, but the amendment was only submitted on 03-Sep-2026 and received an acknowledgement of receipt, not formal IRB approval. The continuing review approval from 02-Jul-2026 only approved Protocol v1.0. Per 21 CFR 56.103(b), the site cannot implement the amended protocol without written IRB approval. All staff were trained on v2.0 on 05-Nov-2026 without approval being documented.",
+   "severity": "blocker",
+   "documents": [
+    "irb_Amendment_Submission_2026-09-03.pdf",
+    "irb_Continuing_Review_Approval_2026-07-02.pdf",
+    "protocol_HTX-393-09_v2.0.pdf",
+    "training_log.pdf"
+   ]
+  },
+  {
+   "title": "Informed Consent Form v2.0 Approval Discrepancy",
+   "description": "The ICF v2.0 header states 'NORTHSTAR INDEPENDENT REVIEW BOARD APPROVED 03-Sep-2026,' but this date is the amendment submission date, not an approval date. The document was only acknowledged for receipt (not approved). The continuing review approval from 02-Jul-2026 only approved ICF v1.0. The header misrepresents the approval status and creates confusion about which consent form version is actually approved for use.",
+   "severity": "critical",
+   "documents": [
+    "icf_v2.0.pdf",
+    "irb_Amendment_Submission_2026-09-03.pdf",
+    "irb_Continuing_Review_Approval_2026-07-02.pdf"
+   ]
+  },
+  {
+   "title": "FDA Form 1572 Protocol Version Ambiguity",
+   "description": "The FDA 1572 form (signed 08-Sep-2026) references 'Phase 2: protocol attached' but does not specify the protocol version number. Given the pending amendment approval issue, clarification is needed to confirm which protocol version the FDA submission covers. The form should be explicit about Protocol v1.0 vs. v2.0.",
+   "severity": "critical",
+   "documents": [
+    "1572_Murray.pdf",
+    "protocol_HTX-393-09_v1.0.pdf",
+    "protocol_HTX-393-09_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "GCP Certifications Without Expiration Dates",
+   "description": "Three staff members (Jeffery Hicks, Bradley Holt, Jeremy Wise) have GCP certifications from NIDA Clinical Trials Network or ACRP that do not display expiration dates on the certificates. While NIDA courses may not have standard expiration requirements, this should be verified against each provider's renewal policy to ensure staff remain current for the study duration.",
+   "severity": "important",
+   "documents": [
+    "Hicks_Jeffery_gcp_cert.pdf",
+    "Holt_Bradley_gcp_cert.pdf",
+    "Wise_Jeremy_gcp_cert.pdf"
+   ]
+  },
+  {
+   "title": "Equipment Calibrations Current",
+   "description": "All study equipment is currently calibrated and within acceptable intervals: ECG-694 (next due 18-May-2027), FRZ-622 freezer (next due 20-Aug-2027), and SCL-829 scale (next due 29-Aug-2027). All calibrations will remain valid through the planned activation date of 2026-12-09 and well into study operations.",
+   "severity": "warning",
+   "documents": [
+    "cal_ECG-694.pdf",
+    "cal_FRZ-622.pdf",
+    "cal_SCL-829.pdf"
+   ]
+  },
+  {
+   "title": "Personnel Qualifications and Financial Disclosures Complete",
+   "description": "Principal Investigator (Jocelyn Murray, MD) and sub-investigators (Matthew Burns, MD; David Dudley, MD) have current MD licenses, valid GCP certifications, and signed financial disclosure forms indicating no disclosable interests. All are properly qualified to conduct the study. The FDA 1572 was signed by the PI on 08-Sep-2026 with appropriate sub-investigators listed.",
+   "severity": "warning",
+   "documents": [
+    "Murray_Jocelyn_license.pdf",
+    "Burns_Matthew_license.pdf",
+    "Dudley_David_license.pdf",
+    "Murray_Jocelyn_gcp_cert.pdf",
+    "Murray_Jocelyn_financial_disclosure.pdf",
+    "Burns_Matthew_financial_disclosure.pdf",
+    "Dudley_David_financial_disclosure.pdf",
+    "1572_Murray.pdf"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,423 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 0,
+   "quote": "omits sub-investigator Jordan M. Jones",
+   "reason": "Same defect: Jones not on signed 1572."
+  },
+  {
+   "index": 1,
+   "prediction": 2,
+   "quote": "Jordan M. Jones, MD has no financial disclosure form on file",
+   "reason": "Same missing financial disclosure."
+  },
+  {
+   "index": 2,
+   "prediction": 1,
+   "quote": "from 2026-11-27 with no protocol v2.0 training record, and the PI's initials on that delegation are dated 2026-12-02",
+   "reason": "States delegation start 11-27 before PI authorization 12-02."
+  },
+  {
+   "index": 3,
+   "prediction": 1,
+   "quote": "with no protocol v2.0 training record",
+   "reason": "Missing protocol training for Jones."
+  },
+  {
+   "index": 4,
+   "prediction": 7,
+   "quote": "The continuing review for the IRB approval expiring 2027-02-03",
+   "reason": "Same IRB expiry soon after activation."
+  },
+  {
+   "index": 5,
+   "prediction": 6,
+   "quote": "the only refrigerator certificate on file is for asset RFG-148",
+   "reason": "Calibration record RFG-148 doesn't match inventoried RFG-631."
+  },
+  {
+   "index": 6,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction on Randy Owen's GCP expiry."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 3,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 4,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 5,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 8,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 9,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0281,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"hard-05\",\n  \"audit_date\": \"2026-12-03\",\n  \"activation_date\": \"2026-12-30\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.subinvestigator_not_listed\",\n      \"subject\": \"person:jordan-jones\",\n      \"title\": \"Sub-investigator on delegation log not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Jordan M. Jones, MD is delegated as sub-investigator but not listed in Form 1572 section 6\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Silva.pdf\",\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:jordan-jones\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Jordan M. Jones, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:jordan-jones\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Jordan M. Jones, MD starts delegated duties on 2026-11-27 but the PI authorized them on 2026-12-02\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-27\",\n      \"priority\": 4\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.protocol_missing\",\n      \"subject\": \"person:jordan-jones\",\n      \"title\": \"No protocol training record for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol training record for Jordan M. Jones, MD\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 4,\n      \"check\": \"irb.approval_expiring_soon\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"IRB approval expires 2027-02-03, within 90 days of activation\",\n      \"reference_paths\": [\n        \"03_IRB/Initial_Approval_2026-05-10.pdf\"\n      ],\n      \"blocks_on\": \"2027-02-03\",\n      \"priority\": 7\n    },\n    {\n      \"index\": 5,\n      \"check\": \"equipment.id_mismatch\",\n      \"subject\": \"equipment:RFG-148\",\n      \"title\": \"Calibration record does not match an inventoried asset\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Calibration record for asset RFG-148 matches no inventoried asset\",\n      \"reference_paths\": [\n        \"09_Equipment/Calibration_RFG-631.pdf\",\n        \"09_Equipment/Equipment_Inventory.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 6,\n      \"check\": \"training.gcp_expiring_soon\",\n      \"subject\": \"person:randy-owen\",\n      \"title\": \"GCP training expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"GCP training for Randy W. Owen, PharmD expires 2027-01-20, within 90 days of activation\",\n      \"reference_paths\": [\n        \"06_Staff/Owen_Randy/GCP_Certificate_Owen.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-20\",\n      \"priority\": 6\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Elizabeth K. Silva's signed FDA 1572 (2026-10-10) omits sub-investigator Jordan M. Jones, and the revised 1572 that adds him is unsigned.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Silva.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Silva_revised_for_signature.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Jordan M. Jones, MD is delegated consent, eligibility and lab-review tasks (A\\u2013F) from 2026-11-27 with no protocol v2.0 training record, and the PI's initials on that delegation are dated 2026-12-02.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"07_Delegation_and_Training/Protocol_Training_Log.pdf\",\n      \"01_Protocol/Protocol_SDL-348-04_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Jordan M. Jones, MD has no financial disclosure form on file; the binder holds forms only for Silva, Williams and Miller.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/Financial_Disclosure/Silva_Elizabeth_FDF.pdf\",\n      \"05_Regulatory_Forms/Financial_Disclosure/Williams_Jerry_FDF.pdf\",\n      \"05_Regulatory_Forms/Financial_Disclosure/Miller_Keith_FDF.pdf\",\n      \"01_Protocol/Protocol_SDL-348-04_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"NC medical license NC-870331 appears for both Jordan M. Jones, MD (issued 2016-02-06) and Elizabeth K. Silva, MD (issued 2009-06-26), and Dr. Jones's CV shows hospitalist practice from 2014, before his license date.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Jones_Jordan/Medical_License_Jones.pdf\",\n      \"06_Staff/Silva_Elizabeth/Medical_License_Silva.pdf\",\n      \"06_Staff/Jones_Jordan/CV_Jones.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Elizabeth K. Silva's CV (signed 2026-11-12, the 1572 section 2 attachment) lists her MD in 2021 with residency from 2021, which conflicts with her NC license issued in 2009 and with the 'MD, PhD' header.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Silva_Elizabeth/CV_Silva.pdf\",\n      \"06_Staff/Silva_Elizabeth/Medical_License_Silva.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Silva.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Peter J. James, CCRC has no GCP certificate in the binder and keeps logging freezer and pharmacy-fridge temperatures through 2026-12-03, although his delegation ended 2026-11-22 and no storage task was delegated to him.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/James_Peter/CV_James.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"10_Correspondence/Freezer_Temperature_Log.pdf\",\n      \"10_Correspondence/Temperature_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Pharmacy refrigerator RFG-631, the IP storage unit in the equipment inventory, has no calibration certificate; the only refrigerator certificate on file is for asset RFG-148.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"09_Equipment/Equipment_Inventory.pdf\",\n      \"09_Equipment/Calibration_RFG-631.pdf\",\n      \"10_Correspondence/Temperature_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"The continuing review for the IRB approval expiring 2027-02-03 (initial approval 2026-05-10) must be submitted by 2026-12-20, before the 2026-12-30 activation date, and the binder contains no submission record.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"03_IRB/Initial_Approval_2026-05-10.pdf\",\n      \"03_IRB/Amendment_Approval_2026-10-05.pdf\"\n    ]\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Jerry K. Williams's NIDA GCP certificate (completed 2024-07-18) and Annette S. Gould's (completed 2025-12-26) show no expiration date, so their current status cannot be verified from the binder.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Williams_Jerry/GCP_Certificate_Williams.pdf\",\n      \"06_Staff/Gould_Annette/GCP_Certificate_Gould.pdf\"\n    ]\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Informed consent v1.0 (IRB-approved 2026-05-10) remains in the binder beside v2.0, with no record that v1.0 was withdrawn from use.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"04_Informed_Consent/ICF_v1.0.pdf\",\n      \"04_Informed_Consent/ICF_v2.0.pdf\",\n      \"03_IRB/Amendment_Approval_2026-10-05.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 0,
+      "quote": "omits sub-investigator Jordan M. Jones",
+      "reason": "Same defect: Jones not on signed 1572."
+     },
+     "1": {
+      "prediction": 2,
+      "quote": "Jordan M. Jones, MD has no financial disclosure form on file",
+      "reason": "Same missing financial disclosure."
+     },
+     "2": {
+      "prediction": 1,
+      "quote": "from 2026-11-27 with no protocol v2.0 training record, and the PI's initials on that delegation are dated 2026-12-02",
+      "reason": "States delegation start 11-27 before PI authorization 12-02."
+     },
+     "3": {
+      "prediction": 1,
+      "quote": "with no protocol v2.0 training record",
+      "reason": "Missing protocol training for Jones."
+     },
+     "4": {
+      "prediction": 7,
+      "quote": "The continuing review for the IRB approval expiring 2027-02-03",
+      "reason": "Same IRB expiry soon after activation."
+     },
+     "5": {
+      "prediction": 6,
+      "quote": "the only refrigerator certificate on file is for asset RFG-148",
+      "reason": "Calibration record RFG-148 doesn't match inventoried RFG-631."
+     },
+     "6": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction on Randy Owen's GCP expiry."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.1
+}

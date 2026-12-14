@@ -1,0 +1,358 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Form FDA 1572 missing for an IND study",
+   "prediction": 0,
+   "quote": "No Form FDA 1572 is anywhere in the binder for this IND study",
+   "reason": "Same defect, same subject."
+  },
+  {
+   "index": 1,
+   "finding": "Investigator's Brochure missing",
+   "prediction": 3,
+   "quote": "No Investigator's Brochure is on file for this IND study",
+   "reason": "Same defect."
+  },
+  {
+   "index": 2,
+   "finding": "Calibration record does not match an inventoried asset",
+   "prediction": 2,
+   "quote": "names asset ID CFG-318, but the equipment inventory lists that serial as CFG-801",
+   "reason": "Same CFG-318 calibration mismatch."
+  },
+  {
+   "index": 3,
+   "finding": "Protocol training is on a superseded version",
+   "prediction": 4,
+   "quote": "Kara S. Howell, RN (delegated nurse, tasks J, K, L) is trained only on Protocol v1.0",
+   "reason": "Same person and outdated version."
+  },
+  {
+   "index": 4,
+   "finding": "Laboratory certification expires soon after activation",
+   "prediction": 5,
+   "quote": "The CLIA certificate for Seattle Regional Clinical Laboratory expires 2027-02-09, within 90 days after the 2026-12-16 activation date",
+   "reason": "Same lab, certificate and expiry."
+  },
+  {
+   "index": 5,
+   "finding": "Delegation log entry lacks PI authorization",
+   "prediction": 1,
+   "quote": "Daniel K. Arellano, CCRC (coordinator, tasks A, G, H, I) has no PI authorization on the delegation log",
+   "reason": "Same person and defect."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0171,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"d17\",\n  \"audit_date\": \"2026-11-26\",\n  \"activation_date\": \"2026-12-16\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 missing for an IND study\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"IND study but no Form FDA 1572 found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"ib.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigator's Brochure missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No Investigator's Brochure found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 2,\n      \"check\": \"equipment.id_mismatch\",\n      \"subject\": \"equipment:CFG-318\",\n      \"title\": \"Calibration record does not match an inventoried asset\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Calibration record for asset CFG-318 matches no inventoried asset\",\n      \"reference_paths\": [\n        \"09_Equipment/Calibration_CFG-801.pdf\",\n        \"09_Equipment/Equipment_Inventory.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.protocol_version_outdated\",\n      \"subject\": \"person:kara-howell\",\n      \"title\": \"Protocol training is on a superseded version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Kara S. Howell, RN trained on protocol version 1.0; current is 2.0\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Protocol_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 4,\n      \"check\": \"lab.certificate_expiring_soon\",\n      \"subject\": \"lab:seattle-regional-clinical\",\n      \"title\": \"Laboratory certification expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"CLIA certificate for Seattle Regional Clinical Laboratory expires 2027-02-09, within 90 days of activation\",\n      \"reference_paths\": [\n        \"08_Laboratory/Seattle_Regional_Clinical_Laboratory/CLIA_Certificate.pdf\"\n      ],\n      \"blocks_on\": \"2027-02-09\",\n      \"priority\": 6\n    },\n    {\n      \"index\": 5,\n      \"check\": \"delegation.pi_authorization_missing\",\n      \"subject\": \"person:daniel-arellano\",\n      \"title\": \"Delegation log entry lacks PI authorization\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Delegation of Daniel K. Arellano, CCRC has no PI authorization\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"No Form FDA 1572 is anywhere in the binder for this IND study (LMP-249-08), so the site cannot activate.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"01_Protocol/Protocol_LMP-249-08_v2.0.pdf\",\n      \"16_Regulatory_Authority/FDA_IND_Acknowledgment.pdf\"\n    ],\n    \"check\": \"form1572.missing\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Daniel K. Arellano, CCRC (coordinator, tasks A, G, H, I) has no PI authorization on the delegation log; his PI initials/date cell is blank.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"delegation.pi_authorization_missing\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"The calibration certificate for the centrifuge (serial SN23306382, calibrated 17-Oct-2026) names asset ID CFG-318, but the equipment inventory lists that serial as CFG-801.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"09_Equipment/Calibration_CFG-801.pdf\",\n      \"09_Equipment/Equipment_Inventory.pdf\"\n    ],\n    \"check\": \"equipment.id_mismatch\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"No Investigator's Brochure is on file for this IND study; the IB is referenced in the IRB letters but no IB document exists in the binder.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"03_IRB/Initial_Approval_2025-10-08.pdf\",\n      \"03_IRB/Continuing_Review_Approval_2026-09-17.pdf\"\n    ],\n    \"check\": \"ib.missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Kara S. Howell, RN (delegated nurse, tasks J, K, L) is trained only on Protocol v1.0 (site training, 30-Sep-2025), not the current v2.0.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Protocol_Training_Log.pdf\"\n    ],\n    \"check\": \"training.protocol_version_outdated\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The CLIA certificate for Seattle Regional Clinical Laboratory expires 2027-02-09, within 90 days after the 2026-12-16 activation date; renewal should be tracked.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"08_Laboratory/Seattle_Regional_Clinical_Laboratory/CLIA_Certificate.pdf\"\n    ],\n    \"check\": \"lab.certificate_expiring_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Form FDA 1572 missing for an IND study",
+      "prediction": 0,
+      "quote": "No Form FDA 1572 is anywhere in the binder for this IND study",
+      "reason": "Same defect, same subject."
+     },
+     "1": {
+      "finding": "Investigator's Brochure missing",
+      "prediction": 3,
+      "quote": "No Investigator's Brochure is on file for this IND study",
+      "reason": "Same defect."
+     },
+     "2": {
+      "finding": "Calibration record does not match an inventoried asset",
+      "prediction": 2,
+      "quote": "names asset ID CFG-318, but the equipment inventory lists that serial as CFG-801",
+      "reason": "Same CFG-318 calibration mismatch."
+     },
+     "3": {
+      "finding": "Protocol training is on a superseded version",
+      "prediction": 4,
+      "quote": "Kara S. Howell, RN (delegated nurse, tasks J, K, L) is trained only on Protocol v1.0",
+      "reason": "Same person and outdated version."
+     },
+     "4": {
+      "finding": "Laboratory certification expires soon after activation",
+      "prediction": 5,
+      "quote": "The CLIA certificate for Seattle Regional Clinical Laboratory expires 2027-02-09, within 90 days after the 2026-12-16 activation date",
+      "reason": "Same lab, certificate and expiry."
+     },
+     "5": {
+      "finding": "Delegation log entry lacks PI authorization",
+      "prediction": 1,
+      "quote": "Daniel K. Arellano, CCRC (coordinator, tasks A, G, H, I) has no PI authorization on the delegation log",
+      "reason": "Same person and defect."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.3
+}

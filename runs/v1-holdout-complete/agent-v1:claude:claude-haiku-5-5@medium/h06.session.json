@@ -1,0 +1,1110 @@
+{
+ "binder": "h06",
+ "model": "agent-v1:claude:claude-haiku-5-5@medium",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-12-11\nPlanned site activation date: 2026-12-30\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 10 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent",
+ "agent_version": "v1",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 41.9,
+ "tool_cost_usd": 0.0,
+ "tool_seconds": 0.2,
+ "cost_usd": 0.0125,
+ "findings": [
+  {
+   "title": "The Bayview IRB roster (effective 2026-03-20) lists only 4 voting members, all scientific, with no nonscientific member, so the IRB that approved LMP-342-02 on 2026-06-28 does not appear to be properly constituted.",
+   "severity": "critical",
+   "documents": [
+    "03_IRB/IRB_Membership_Roster.pdf",
+    "03_IRB/Initial_Approval_2026-06-28.pdf"
+   ],
+   "check": "irb.composition_invalid"
+  },
+  {
+   "title": "Scale SCL-620 (Seca 874, SN72046407) has its calibration due 2026-12-18, which is before the 2026-12-30 activation, so it must be recalibrated before it is used for study weights.",
+   "severity": "important",
+   "documents": [
+    "09_Equipment/Calibration_SCL-620.pdf",
+    "09_Equipment/Equipment_Inventory.pdf",
+    "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+   ],
+   "check": "equipment.calibration_overdue"
+  },
+  {
+   "title": "Covalent Central Laboratories, the protocol's central lab, has no normal reference ranges on file, since the only ranges filed under its folder belong to a different lab (Atlas).",
+   "severity": "important",
+   "documents": [
+    "01_Protocol/Protocol_LMP-342-02_v2.0.pdf",
+    "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+    "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+   ],
+   "check": "lab.normal_ranges_missing"
+  },
+  {
+   "title": "The normal ranges filed in the Covalent Central Laboratories folder are issued by Atlas Clinical Lab Services (effective 2026-11-28), a lab no other binder record names, and must be replaced or explained.",
+   "severity": "important",
+   "documents": [
+    "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf"
+   ],
+   "check": "lab.normal_ranges_wrong_lab"
+  },
+  {
+   "title": "Alexander A. Roth, MLS(ASCP) was delegated tasks K and O on 2026-11-23, but his only protocol v2.0 training is dated 2026-12-02, so he was delegated before he was trained.",
+   "severity": "important",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+   ],
+   "check": null
+  },
+  {
+   "title": "The IRB approval for LMP-342-02 expires 2027-02-03, about 35 days after activation, so continuing review materials must be submitted by about 2026-12-20 (45 days before expiry).",
+   "severity": "warning",
+   "documents": [
+    "03_IRB/Initial_Approval_2026-06-28.pdf"
+   ],
+   "check": "irb.approval_expiring_soon"
+  },
+  {
+   "title": "Alison D. Lee, MD's sub-investigator delegation starts 2026-12-02, but the PI initialed it on 2026-12-08, so the delegation was not authorized in writing before its start date.",
+   "severity": "warning",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ],
+   "check": null
+  },
+  {
+   "title": "The GCP training certificates for Teresa J. Green, MD (2024-12-10), Craig S. Horton, RN (2025-02-12), Alexander A. Roth (2024-09-05) and Shawna M. Stewart, RN (2025-08-25) show no expiration date, so their currency cannot be confirmed from the binder.",
+   "severity": "warning",
+   "documents": [
+    "06_Staff/Green_Teresa/GCP_Certificate_Green.pdf",
+    "06_Staff/Horton_Craig/GCP_Certificate_Horton.pdf",
+    "06_Staff/Roth_Alexander/GCP_Certificate_Roth.pdf",
+    "06_Staff/Stewart_Shawna/GCP_Certificate_Stewart.pdf"
+   ],
+   "check": null
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "irb.composition_invalid",
+   "severity": "critical",
+   "subject": "study",
+   "message": "IRB roster shows 4 voting members, fewer than 5; no nonscientific member",
+   "blocks_on": null,
+   "documents": [
+    "03_IRB/IRB_Membership_Roster.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "equipment.calibration_missing",
+   "severity": "important",
+   "subject": "equipment:bp_monitor",
+   "message": "Protocol requires bp_monitor. No associated calibration record was found",
+   "blocks_on": null,
+   "documents": [
+    "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+   ]
+  },
+  {
+   "rank": 3,
+   "check": "lab.normal_ranges_missing",
+   "severity": "important",
+   "subject": "lab:covalent-central",
+   "message": "No normal ranges for Covalent Central Laboratories",
+   "blocks_on": null,
+   "documents": [
+    "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+   ]
+  },
+  {
+   "rank": 4,
+   "check": "lab.normal_ranges_wrong_lab",
+   "severity": "important",
+   "subject": "lab:atlas-clinical-services",
+   "message": "Normal ranges are for Atlas Clinical Lab Services, which no other record in the binder names",
+   "blocks_on": null,
+   "documents": [
+    "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf"
+   ]
+  },
+  {
+   "rank": 5,
+   "check": "equipment.calibration_overdue",
+   "severity": "important",
+   "subject": "equipment:SCL-620",
+   "message": "Calibration of scale SCL-620 expires on 2026-12-18, before planned activation on 2026-12-30",
+   "blocks_on": "2026-12-18",
+   "documents": [
+    "01_Protocol/Protocol_LMP-342-02_v2.0.pdf",
+    "09_Equipment/Calibration_SCL-620.pdf"
+   ]
+  },
+  {
+   "rank": 6,
+   "check": "irb.approval_expiring_soon",
+   "severity": "warning",
+   "subject": "study",
+   "message": "IRB approval expires on 2027-02-03, within 90 days of activation",
+   "blocks_on": "2027-02-03",
+   "documents": [
+    "03_IRB/Initial_Approval_2026-06-28.pdf"
+   ]
+  }
+ ],
+ "extraction": {
+  "calls": 0,
+  "cost_usd": 0.0,
+  "seconds": 0.2,
+  "full_usd": 0.0,
+  "unpriced_hits": 146
+ },
+ "system_prompt": "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.",
+ "tool_definitions": [
+  {
+   "name": "run_checks",
+   "description": "Extract every document and run the deterministic activation checks. Findings come ranked, most urgent first.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_facts",
+   "description": "Return the facts extracted from one document, to compare against its text.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "inspect_entity",
+   "description": "Everything the extracted binder records about one person, lab or equipment item, and its findings.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_requirements",
+   "description": "Requirements for a site role (e.g. sub_investigator, nurse) or a topic word (e.g. IRB, calibration).",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "topic": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "topic"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "search_documents",
+   "description": "Search every PDF's text for a case-insensitive regular expression. Returns file: matching line.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "pattern": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "pattern"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_documents",
+   "description": "List every PDF in the binder, relative to its root.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "read_document",
+   "description": "Read one PDF's text, 8000 characters per page. Pages count from 1.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "page": {
+      "default": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  }
+ ],
+ "answer_schema": {
+  "$defs": {
+   "Issue": {
+    "properties": {
+     "title": {
+      "description": "One sentence naming the person, record or version affected",
+      "title": "Title",
+      "type": "string"
+     },
+     "severity": {
+      "enum": [
+       "blocker",
+       "critical",
+       "important",
+       "warning"
+      ],
+      "title": "Severity",
+      "type": "string"
+     },
+     "documents": {
+      "description": "Binder files that show the issue",
+      "items": {
+       "type": "string"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "check": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Check id from run_checks, if the issue came from it",
+      "title": "Check"
+     }
+    },
+    "required": [
+     "title",
+     "severity",
+     "documents"
+    ],
+    "title": "Issue",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "issues": {
+    "items": {
+     "$ref": "#/$defs/Issue"
+    },
+    "maxItems": 10,
+    "title": "Issues",
+    "type": "array"
+   }
+  },
+  "required": [
+   "issues"
+  ],
+  "title": "Answer",
+  "type": "object"
+ },
+ "error": null,
+ "reply": null,
+ "raw_output": {
+  "issues": [
+   {
+    "check": "irb.composition_invalid",
+    "severity": "blocker",
+    "title": "The Bayview IRB roster (effective 2026-03-20) lists only 4 voting members, all scientific, with no nonscientific member, so the IRB that approved LMP-342-02 on 2026-06-28 does not appear to be properly constituted.",
+    "documents": [
+     "03_IRB/IRB_Membership_Roster.pdf",
+     "03_IRB/Initial_Approval_2026-06-28.pdf"
+    ]
+   },
+   {
+    "check": "equipment.calibration_overdue",
+    "severity": "critical",
+    "title": "Scale SCL-620 (Seca 874, SN72046407) has its calibration due 2026-12-18, which is before the 2026-12-30 activation, so it must be recalibrated before it is used for study weights.",
+    "documents": [
+     "09_Equipment/Calibration_SCL-620.pdf",
+     "09_Equipment/Equipment_Inventory.pdf",
+     "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+    ]
+   },
+   {
+    "check": "lab.normal_ranges_missing",
+    "severity": "important",
+    "title": "Covalent Central Laboratories, the protocol's central lab, has no normal reference ranges on file, since the only ranges filed under its folder belong to a different lab (Atlas).",
+    "documents": [
+     "01_Protocol/Protocol_LMP-342-02_v2.0.pdf",
+     "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+     "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+    ]
+   },
+   {
+    "check": "lab.normal_ranges_wrong_lab",
+    "severity": "important",
+    "title": "The normal ranges filed in the Covalent Central Laboratories folder are issued by Atlas Clinical Lab Services (effective 2026-11-28), a lab no other binder record names, and must be replaced or explained.",
+    "documents": [
+     "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf"
+    ]
+   },
+   {
+    "check": null,
+    "severity": "important",
+    "title": "Alexander A. Roth, MLS(ASCP) was delegated tasks K and O on 2026-11-23, but his only protocol v2.0 training is dated 2026-12-02, so he was delegated before he was trained.",
+    "documents": [
+     "07_Delegation_and_Training/Delegation_Log.pdf",
+     "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+    ]
+   },
+   {
+    "check": "irb.approval_expiring_soon",
+    "severity": "warning",
+    "title": "The IRB approval for LMP-342-02 expires 2027-02-03, about 35 days after activation, so continuing review materials must be submitted by about 2026-12-20 (45 days before expiry).",
+    "documents": [
+     "03_IRB/Initial_Approval_2026-06-28.pdf"
+    ]
+   },
+   {
+    "check": null,
+    "severity": "warning",
+    "title": "Alison D. Lee, MD's sub-investigator delegation starts 2026-12-02, but the PI initialed it on 2026-12-08, so the delegation was not authorized in writing before its start date.",
+    "documents": [
+     "07_Delegation_and_Training/Delegation_Log.pdf"
+    ]
+   },
+   {
+    "check": null,
+    "severity": "warning",
+    "title": "The GCP training certificates for Teresa J. Green, MD (2024-12-10), Craig S. Horton, RN (2025-02-12), Alexander A. Roth (2024-09-05) and Shawna M. Stewart, RN (2025-08-25) show no expiration date, so their currency cannot be confirmed from the binder.",
+    "documents": [
+     "06_Staff/Green_Teresa/GCP_Certificate_Green.pdf",
+     "06_Staff/Horton_Craig/GCP_Certificate_Horton.pdf",
+     "06_Staff/Roth_Alexander/GCP_Certificate_Roth.pdf",
+     "06_Staff/Stewart_Shawna/GCP_Certificate_Stewart.pdf"
+    ]
+   }
+  ]
+ },
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"irb.composition_invalid\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"IRB roster shows 4 voting members, fewer than 5; no nonscientific member\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"03_IRB/IRB_Membership_Roster.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"equipment.calibration_missing\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"equipment:bp_monitor\\\", \\\"message\\\": \\\"Protocol requires bp_monitor. No associated calibration record was found\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\\\"]}, {\\\"rank\\\": 3, \\\"check\\\": \\\"lab.normal_ranges_missing\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"lab:covalent-central\\\", \\\"message\\\": \\\"No normal ranges for Covalent Central Laboratories\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\\\"]}, {\\\"rank\\\": 4, \\\"check\\\": \\\"lab.normal_ranges_wrong_lab\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"lab:atlas-clinical-services\\\", \\\"message\\\": \\\"Normal ranges are for Atlas Clinical Lab Services, which no other record in the binder names\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf\\\"]}, {\\\"rank\\\": 5, \\\"check\\\": \\\"equipment.calibration_overdue\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"equipment:SCL-620\\\", \\\"message\\\": \\\"Calibration of scale SCL-620 expires on 2026-12-18, before planned activation on 2026-12-30\\\", \\\"blocks_on\\\": \\\"2026-12-18\\\", \\\"documents\\\": [\\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\\\", \\\"09_Equipment/Calibration_SCL-620.pdf\\\"]}, {\\\"rank\\\": 6, \\\"check\\\": \\\"irb.approval_expiring_soon\\\", \\\"severity\\\": \\\"warning\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"IRB approval expires on 2027-02-03, within 90 days of activation\\\", \\\"blocks_on\\\": \\\"2027-02-03\\\", \\\"documents\\\": [\\\"03_IRB/Initial_Approval_2026-06-28.pdf\\\"]}]\"}]",
+   "latency_s": 0.23,
+   "result_chars": 1892
+  },
+  {
+   "tool": "list_documents",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\\\", \\\"01_Protocol/Protocol_Signature_Page_v1.0.pdf\\\", \\\"01_Protocol/Protocol_Signature_Page_v2.0.pdf\\\", \\\"03_IRB/Amendment_Approval_2026-09-19.pdf\\\", \\\"03_IRB/IRB_Membership_Roster.pdf\\\", \\\"03_IRB/Initial_Approval_2026-06-28.pdf\\\", \\\"04_Informed_Consent/ICF_v1.0.pdf\\\", \\\"04_Informed_Consent/ICF_v2.0.pdf\\\", \\\"06_Staff/Coleman_Dawn/CV_Coleman.pdf\\\", \\\"06_Staff/Coleman_Dawn/GCP_Certificate_Coleman.pdf\\\", \\\"06_Staff/Green_Teresa/CV_Green.pdf\\\", \\\"06_Staff/Green_Teresa/GCP_Certificate_Green.pdf\\\", \\\"06_Staff/Green_Teresa/Medical_License_Green.pdf\\\", \\\"06_Staff/Horton_Craig/CV_Horton.pdf\\\", \\\"06_Staff/Horton_Craig/GCP_Certificate_Horton.pdf\\\", \\\"06_Staff/Lee_Alison/CV_Lee.pdf\\\", \\\"06_Staff/Lee_Alison/GCP_Certificate_Lee.pdf\\\", \\\"06_Staff/Lee_Alison/Medical_License_Lee.pdf\\\", \\\"06_Staff/Lopez_Elizabeth/CV_Lopez.pdf\\\", \\\"06_Staff/Lopez_Elizabeth/GCP_Certificate_Lopez.pdf\\\", \\\"06_Staff/Roth_Alexander/CV_Roth.pdf\\\", \\\"06_Staff/Roth_Alexander/GCP_Certificate_Roth.pdf\\\", \\\"06_Staff/Shelton_Judy/CV_Shelton.pdf\\\", \\\"06_Staff/Shelton_Judy/GCP_Certificate_Shelton.pdf\\\", \\\"06_Staff/Shelton_Judy/Medical_License_Shelton.pdf\\\", \\\"06_Staff/Stewart_Shawna/CV_Stewart.pdf\\\", \\\"06_Staff/Stewart_Shawna/GCP_Certificate_Stewart.pdf\\\", \\\"06_Staff/Turner_Gabrielle/CV_Turner.pdf\\\", \\\"06_Staff/Turner_Gabrielle/GCP_Certificate_Turner.pdf\\\", \\\"07_Delegation_and_Training/Delegation_Log.pdf\\\", \\\"07_Delegation_and_Training/Protocol_Training_Log.pdf\\\", \\\"08_Laboratory/Ann_Arbor_Outpatient_Clinic_Point_of_Care_Testing/CLIA_Certificate.pdf\\\", \\\"08_Laboratory/Ann_Arbor_Outpatient_Clinic_Point_of_Care_Testing/Normal_Ranges.pdf\\\", \\\"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/CAP_Certificate.pdf\\\", \\\"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/CLIA_Certificate.pdf\\\", \\\"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf\\\", \\\"",
+   "latency_s": 0.01,
+   "result_chars": 3825,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "03_IRB/IRB_Membership_Roster.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[03_IRB/IRB_Membership_Roster.pdf page 1 of 1]\\n--- page 1 ---\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nIRB MEMBERSHIP ROSTER\\nEffective date\\n2026-03-20\\nMember\\nDegrees\\nRepresentative\\ncapacity\\nPrimary concerns\\nAffiliated with IRB\\ninstitution\\nStatus\\nRebecca Singh\\nMD\\nChair\\nScientific\\nYes\\nVoting\\nKristin Brown\\nPhD\\nVice Chair\\nScientific\\nYes\\nVoting\\nLaura Stark\\nMD\\nPhysician\\nScientific\\nNo\\nVoting\\nBrad Harrison\\nMD\\nPhysician\\nScientific\\nYes\\nVoting\\nAlternate members vote only when they substitute for an absent member of the same capacity.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 646
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "09_Equipment/Calibration_SCL-620.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[09_Equipment/Calibration_SCL-620.pdf page 1 of 1]\\n--- page 1 ---\\nMedTech Calibration Group\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nUniversity Hospital of Ann Arbor\\nAsset ID\\nSCL-620\\nEquipment Type\\nscale\\nSerial Number\\nSN72046407\\nCalibration Date\\n2025-12-18\\nNext Calibration Due\\n2026-12-18\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nRyan Ingram\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 460
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf page 1 of 1]\\n--- page 1 ---\\nAtlas Clinical Lab Services\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\n2026-11-28\\nAnalyte\\nUnits\\nReference Range\\nHbA1c\\n%\\n4.0-5.6\\nLipid panel\\nmg/dL\\nsee report\\nhs-CRP\\nmg/L\\n<3.0\\nPK plasma concentration\\nng/mL\\nassay LLOQ 0.5\\nAnti-drug antibodies\\ntiter\\nnegative\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 422
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "03_IRB/Initial_Approval_2026-06-28.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[03_IRB/Initial_Approval_2026-06-28.pdf page 1 of 1]\\n--- page 1 ---\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n2026-06-28\\nInvestigator\\nTeresa J. Green, MD\\nInstitution\\nUniversity Hospital of Ann Arbor\\nProtocol\\nLMP-342-02: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of LMP-610 in\\nAdults with Heart failure with preserved ejection fraction\\nSponsor\\nMeridian Biopharma\\nNOTICE OF INITIAL APPROVAL\\nThe IRB conducted initial review of this research and approved it on 2026-06-28. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n1.0\\nInformed Consent Form\\n1.0\\nParticipant instructions: taking and storing the study drug\\n1.0\\nSymptom questionnaire\\n1.0\\nRecruitment Web posting\\n1.0\\nApproval Date\\n2026-06-28\\nApproval Expires / Continuing\\nReview Due\\n2027-02-03\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\n/s/ IRB Chair\\nDate\\n2026-06-28\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 1388
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "bp.?monitor|calibrat|Atlas|normal range"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf: Body weight is measured without shoes and in light clothing on the same calibrated scale at every visit, and is used to\\\", \\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf: Equipment used for study assessments is maintained and calibrated according to the manufacturer's instructions.\\\", \\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf: Maintenance and calibration records are filed in the investigator site file.\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: Body weight is measured without shoes and in light clothing on the same calibrated scale at every visit, and is used to\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: Equipment used for study assessments is maintained and calibrated according to the manufacturer's instructions.\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: Maintenance and calibration records are filed in the investigator site file.\\\", \\\"08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf: Atlas Clinical Lab Services\\\", \\\"09_Equipment/Calibration_BPM-304.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"09_Equipment/Calibration_BPM-304.pdf: bp_monitor\\\", \\\"09_Equipment/Calibration_BPM-304.pdf: Calibration Date\\\", \\\"09_Equipment/Calibration_BPM-304.pdf: Next Calibration Due\\\", \\\"09_Equipment/Calibration_BPM-304.pdf: Calibration performed with NIST-traceable standards.\\\", \\\"09_Equipment/Calibration_CFG-145.pdf: MedTech Calibration Group\\\", \\\"09_Equipment/Calibration_CFG-145.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"09_Equipment/Calibration_CFG-145.pdf: Calibration Date\\\", \\\"09_Equipment/Calibration_CFG-145.pdf: Next Calibration Due\\\", \\\"09_Equipment/Calibration_CFG-145.pdf: Calibration performed with NIST-traceable standards.\\\", \\\"09_Equipment/Calibration_ECG-672.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"09_Equipment/Calibration_ECG-672.pdf: Calibration Date\\\", \\\"09_Equipment/Calibration_ECG-672.pdf: Next Calibration Due\\\", \\\"09_Equipment/Calibration_ECG-672.pdf: Calibration performed with NIST-traceab",
+   "latency_s": 0.1,
+   "result_chars": 3012,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "09_Equipment/Calibration_BPM-304.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[09_Equipment/Calibration_BPM-304.pdf page 1 of 1]\\n--- page 1 ---\\nPrecision Metrology Inc.\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nUniversity Hospital of Ann Arbor\\nAsset ID\\nBPM-304\\nEquipment Type\\nbp_monitor\\nSerial Number\\nSN11567869\\nCalibration Date\\n2026-08-19\\nNext Calibration Due\\n2027-08-19\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nBrian Flores\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 465
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "09_Equipment/Equipment_Inventory.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[09_Equipment/Equipment_Inventory.pdf page 1 of 1]\\n--- page 1 ---\\nSTUDY EQUIPMENT INVENTORY\\nUniversity Hospital of Ann Arbor\\nAsset ID\\nDescription\\nSerial\\nType\\nLocation\\nFRZ-862\\nThermo TSX -80C\\nultra-low freezer\\nSN99361727\\nfreezer\\nResearch clinic\\nSCL-620\\nSeca 874 digital patient\\nscale\\nSN72046407\\nscale\\nResearch clinic\\nRFG-197\\nHelmer i.Series\\npharmacy refrigerator\\nSN11760785\\nrefrigerator\\nResearch clinic\\nECG-672\\nGE MAC 2000 12-lead\\nECG\\nSN79224197\\necg\\nResearch clinic\\nBPM-304\\nWelch Allyn Connex\\nvital signs monitor\\nSN11567869\\nbp monitor\\nResearch clinic\\nCFG-145\\nEppendorf 5810R\\nrefrigerated centrifuge\\nSN50130174\\ncentrifuge\\nResearch clinic\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 724
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "03_IRB/Amendment_Approval_2026-09-19.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[03_IRB/Amendment_Approval_2026-09-19.pdf page 1 of 1]\\n--- page 1 ---\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n2026-09-19\\nInvestigator\\nTeresa J. Green, MD\\nInstitution\\nUniversity Hospital of Ann Arbor\\nProtocol\\nLMP-342-02: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of LMP-610 in\\nAdults with Heart failure with preserved ejection fraction\\nSponsor\\nMeridian Biopharma\\nNOTICE OF APPROVAL: MODIFICATION\\nThe IRB reviewed the requested modification and approved it on 2026-09-19. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nApproval Date\\n2026-09-19\\nThis approval does not change the expiration date of the study's current approval period.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\n/s/ IRB Chair\\nDate\\n2026-09-19\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 1165
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf page 1 of 1]\\n--- page 1 ---\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF COMPLIANCE\\nLaboratory Name and Address\\nCovalent Central Laboratories\\n2400 Ellis Road, Durham, NC 27703\\nCLIA ID Number\\n34D6082090\\nEffective Date\\n2026-07-31\\nExpiration Date\\n2028-07-29\\nLaboratory Director\\nWhitney Wilson, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 619
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Covalent Central Laboratories"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"protocol_lab\\\", \\\"subject\\\": \\\"lab:covalent-central\\\", \\\"name\\\": \\\"Covalent Central Laboratories\\\", \\\"path\\\": \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\\\"}, {\\\"kind\\\": \\\"listed_lab\\\", \\\"lab\\\": 0, \\\"subject\\\": \\\"lab:covalent-central\\\", \\\"name\\\": \\\"Covalent Central Laboratories\\\", \\\"path\\\": \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\\\"}, {\\\"kind\\\": \\\"lab_candidate\\\", \\\"lab\\\": 0, \\\"paths\\\": \\\"('08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf',)\\\", \\\"name\\\": \\\"Covalent Central Laboratories\\\", \\\"mismatch\\\": \\\"address\\\"}, {\\\"kind\\\": \\\"lab_certificate\\\", \\\"lab\\\": 0, \\\"subject\\\": \\\"lab:covalent-central\\\", \\\"name\\\": \\\"Covalent Central Laboratories\\\", \\\"certifier\\\": \\\"CLIA\\\", \\\"expires\\\": \\\"2028-07-29\\\", \\\"path\\\": \\\"08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf\\\"}], \\\"findings\\\": []}\"}]",
+   "latency_s": 0.02,
+   "result_chars": 877
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "Covalent|Atlas|Ann Arbor University Hospital Clinical|central lab|bp monitor|blood pressure"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf: 7. Blood pressure of 160/100 mmHg or higher on both screening readings.\\\", \\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf: plasma concentration are analyzed by the central laboratory, Covalent Central Laboratories, according to the\\\", \\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf: Seated blood pressure and pulse are measured with a validated automated monitor after the participant has rested\\\", \\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf: blood pressure is 160/100 mmHg or higher on both readings is not eligible.\\\", \\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf: Samples for the central laboratory are labeled with kit barcodes and shipped to Covalent Central Laboratories on\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: 7. Blood pressure of 160/100 mmHg or higher on both screening readings.\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: plasma concentration are analyzed by the central laboratory, Covalent Central Laboratories, according to the\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: Seated blood pressure and pulse are measured with a validated automated monitor after the participant has rested\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: blood pressure is 160/100 mmHg or higher on both readings is not eligible.\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: Samples for the central laboratory are labeled with kit barcodes and shipped to Covalent Central Laboratories on\\\", \\\"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/CAP_Certificate.pdf: Ann Arbor University Hospital Clinical Laboratory\\\", \\\"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/CLIA_Certificate.pdf: Ann Arbor University Hospital Clinical Laboratory\\\", \\\"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf: Ann Arbor University Hospital Clinical Laboratory\\\", \\\"08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf: Covalent Central Laboratories\\\", \\\"08_Laboratory/Co",
+   "latency_s": 0.11,
+   "result_chars": 2134,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf page 1 of 1]\\n--- page 1 ---\\nAnn Arbor University Hospital Clinical Laboratory\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\n2026-02-26\\nAnalyte\\nUnits\\nReference Range\\nHemoglobin\\ng/dL\\n12.0-15.5 (F); 13.5-17.5 (M)\\nHematocrit\\n%\\n36-46 (F); 41-53 (M)\\nWBC\\n10^3/uL\\n4.5-11.0\\nPlatelets\\n10^3/uL\\n150-400\\nSodium\\nmmol/L\\n136-145\\nPotassium\\nmmol/L\\n3.5-5.1\\nCreatinine\\nmg/dL\\n0.6-1.2\\nALT\\nU/L\\n7-56\\nAST\\nU/L\\n10-40\\nTotal bilirubin\\nmg/dL\\n0.1-1.2\\nGlucose\\nmg/dL\\n70-99\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 614
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "01_Protocol/Protocol_Signature_Page_v2.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[01_Protocol/Protocol_Signature_Page_v2.0.pdf page 1 of 1]\\n--- page 1 ---\\nINVESTIGATOR'S AGREEMENT\\nProtocol Number\\nLMP-342-02\\nProtocol Version\\n2.0\\nI have read this protocol and agree to conduct the study as outlined herein, in accordance with ICH E6 Good Clinical\\nPractice and all applicable regulatory requirements.\\nInvestigator Name\\nTeresa J. Green, MD\\nInvestigator Signature\\nElectronically signed by Teresa Green on 2026-09-04 (Signature ID B4AACA20)\\nDate\\n2026-09-04\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 528
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "07_Delegation_and_Training/Delegation_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[07_Delegation_and_Training/Delegation_Log.pdf page 1 of 1]\\n--- page 1 ---\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nLMP-342-02\\nSite\\nUniversity Hospital of Ann Arbor\\n780 Megan Forges, Ann Arbor, MI 48109\\nPrincipal Investigator\\nTeresa J. Green, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nTeresa J. Green, MD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\n2026-12-04\\nTeresa J. Green\\nTJG 2026-12-04\\nAlison D. Lee, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-12-02\\nAlison D. Lee\\nTJG 2026-12-08\\nJudy J. Shelton, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-12-02\\nJudy J. Shelton\\nTJG 2026-12-02\\nDawn K. Coleman,\\nCCRC\\nCoordinator\\nA, G, H, I\\n2026-12-03\\nDawn K.\\nColeman\\nTJG 2026-12-03\\nGabrielle A. Turner,\\nCCRC\\nCoordinator\\nA, G, H, I\\n2026-12-04\\nGabrielle A.\\nTurner\\nTJG 2026-12-04\\nShawna M. Stewart, RN\\nNurse\\nJ, K, L\\n2026-12-02\\nShawna M.\\nStewart\\nTJG 2026-12-02\\nCraig S. Horton, RN\\nNurse\\nJ, K, L\\n2026-12-04\\nCraig S. Horton\\nTJG 2026-12-04\\nElizabeth W. Lopez,\\nPharmD\\nPharmacist\\nM, N\\n2026-12-02\\nElizabeth W.\\nLopez\\nTJG 2026-12-02\\nAlexander A. Roth,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n2026-11-23\\nAlexander A.\\nRoth\\nTJG 2026-11-23\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe study drug; F = Review lab and ECG results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs\\nand bedside measurements; K = Specimen collection, processing and storage; L = Study drug administration; M = IP receipt, storage and\\naccountability; N = Randomization / IWRS; O = Specimen shipping\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 1766
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[07_Delegation_and_Training/Protocol_Training_Log.pdf page 1 of 1]\\n--- page 1 ---\\nPROTOCOL TRAINING LOG\\nProtocol\\nLMP-342-02\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nTeresa Green\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nTeresa Green\\nAlison Lee\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nAlison Lee\\nJudy Shelton\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nJudy Shelton\\nDawn K. Coleman, CCRC\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nDawn K. Coleman, CCRC\\nGabrielle Turner\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nGabrielle Turner\\nShawna Stewart\\nProtocol v2.0 training (site\\ntraining)\\n2026-09-19\\nShawna Stewart\\nCraig Horton\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nCraig Horton\\nElizabeth Lopez\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nElizabeth Lopez\\nAlexander Roth\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nAlexander Roth\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 899
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "expir|valid through|expires"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"03_IRB/Amendment_Approval_2026-09-19.pdf: This approval does not change the expiration date of the study's current approval period.\\\", \\\"03_IRB/Initial_Approval_2026-06-28.pdf: Approval Expires / Continuing\\\", \\\"03_IRB/Initial_Approval_2026-06-28.pdf: Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\\", \\\"06_Staff/Coleman_Dawn/GCP_Certificate_Coleman.pdf: Expiration Date\\\", \\\"06_Staff/Green_Teresa/Medical_License_Green.pdf: Expiration Date\\\", \\\"06_Staff/Lee_Alison/GCP_Certificate_Lee.pdf: Expiration Date\\\", \\\"06_Staff/Lee_Alison/Medical_License_Lee.pdf: Expiration Date\\\", \\\"06_Staff/Lopez_Elizabeth/GCP_Certificate_Lopez.pdf: Expiration Date\\\", \\\"06_Staff/Shelton_Judy/GCP_Certificate_Shelton.pdf: Expiration Date\\\", \\\"06_Staff/Shelton_Judy/Medical_License_Shelton.pdf: Expiration Date\\\", \\\"06_Staff/Turner_Gabrielle/GCP_Certificate_Turner.pdf: Expiration Date\\\", \\\"08_Laboratory/Ann_Arbor_Outpatient_Clinic_Point_of_Care_Testing/CLIA_Certificate.pdf: Expiration Date\\\", \\\"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/CLIA_Certificate.pdf: Expiration Date\\\", \\\"08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf: Expiration Date\\\", \\\"13_Pharmacy/Shipping/Certificate_of_Analysis.pdf: Retest or expiry\\\", \\\"13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf: Expiry\\\", \\\"13_Pharmacy/Shipping/Study_Supplies_Shipment_Receipt.pdf: Expiry\\\"]\"}]",
+   "latency_s": 0.12,
+   "result_chars": 1467
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Green_Teresa/Medical_License_Green.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Green_Teresa/Medical_License_Green.pdf page 1 of 1]\\n--- page 1 ---\\nSTATE OF MI \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nTeresa J. Green, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nMI-485483\\nLicense State\\nMI\\nStatus\\nActive\\nOriginal Issue Date\\n2015-07-01\\nExpiration Date\\n2028-06-27\\nDisciplinary Actions\\nNone on record\\nVerification generated 2026-12-11 from the Board's online licensee lookup.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 493
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Lee_Alison/Medical_License_Lee.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Lee_Alison/Medical_License_Lee.pdf page 1 of 1]\\n--- page 1 ---\\nSTATE OF MI \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nAlison D. Lee, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nMI-504957\\nLicense State\\nMI\\nStatus\\nActive\\nOriginal Issue Date\\n2015-09-14\\nExpiration Date\\n2028-09-10\\nDisciplinary Actions\\nNone on record\\nVerification generated 2026-12-11 from the Board's online licensee lookup.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 487
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Shelton_Judy/Medical_License_Shelton.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Shelton_Judy/Medical_License_Shelton.pdf page 1 of 1]\\n--- page 1 ---\\nSTATE OF MI \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nJudy J. Shelton, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nMI-875248\\nLicense State\\nMI\\nStatus\\nActive\\nOriginal Issue Date\\n2010-09-20\\nExpiration Date\\n2027-09-16\\nDisciplinary Actions\\nNone on record\\nVerification generated 2026-12-11 from the Board's online licensee lookup.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 495
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Lee_Alison/GCP_Certificate_Lee.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Lee_Alison/GCP_Certificate_Lee.pdf page 1 of 1]\\n--- page 1 ---\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nAlison Lee\\nCourse\\nGCP Refresher Course\\nProvider\\nCITI Program\\nCompletion Date\\n2026-04-21\\nExpiration Date\\n2029-04-20\\nRecord ID 83764465. Verify at the provider's website.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 429
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Shelton_Judy/GCP_Certificate_Shelton.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Shelton_Judy/GCP_Certificate_Shelton.pdf page 1 of 1]\\n--- page 1 ---\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nJudy Shelton\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2026-05-30\\nExpiration Date\\n2029-05-29\\nRecord ID 37420388. Verify at the provider's website.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 456
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Coleman_Dawn/GCP_Certificate_Coleman.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Coleman_Dawn/GCP_Certificate_Coleman.pdf page 1 of 1]\\n--- page 1 ---\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nCOLEMAN, DAWN K\\nCourse\\nGCP Refresher Course\\nProvider\\nCITI Program\\nCompletion Date\\n2026-06-23\\nExpiration Date\\n2029-06-22\\nRecord ID 35894185. Verify at the provider's website.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 440
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Turner_Gabrielle/GCP_Certificate_Turner.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Turner_Gabrielle/GCP_Certificate_Turner.pdf page 1 of 1]\\n--- page 1 ---\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nGabrielle Turner\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2024-12-08\\nExpiration Date\\n2027-12-08\\nRecord ID 67722621. Verify at the provider's website.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 463
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Lopez_Elizabeth/GCP_Certificate_Lopez.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Lopez_Elizabeth/GCP_Certificate_Lopez.pdf page 1 of 1]\\n--- page 1 ---\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nElizabeth Lopez\\nCourse\\nGCP Refresher Course\\nProvider\\nCITI Program\\nCompletion Date\\n2025-11-14\\nExpiration Date\\n2028-11-13\\nRecord ID 16032485. Verify at the provider's website.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 441
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Green_Teresa/GCP_Certificate_Green.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Green_Teresa/GCP_Certificate_Green.pdf page 1 of 1]\\n--- page 1 ---\\nNIDA Clinical Trials Network\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nTeresa Green\\nCourse\\nGood Clinical Practice\\nProvider\\nNIDA Clinical Trials Network\\nCompletion Date\\n2024-12-10\\nRecord ID 93893751. Verify at the provider's website.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 440
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Horton_Craig/GCP_Certificate_Horton.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Horton_Craig/GCP_Certificate_Horton.pdf page 1 of 1]\\n--- page 1 ---\\nNIDA Clinical Trials Network\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nCraig Horton\\nCourse\\nGood Clinical Practice\\nProvider\\nNIDA Clinical Trials Network\\nCompletion Date\\n2025-02-12\\nRecord ID 84540892. Verify at the provider's website.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 441
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Roth_Alexander/GCP_Certificate_Roth.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Roth_Alexander/GCP_Certificate_Roth.pdf page 1 of 1]\\n--- page 1 ---\\nACRP\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nAlexander Roth\\nCourse\\nIntroduction to ICH GCP E6(R3)\\nProvider\\nACRP\\nCompletion Date\\n2024-09-05\\nRecord ID 87658760. Verify at the provider's website.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 403
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Stewart_Shawna/GCP_Certificate_Stewart.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Stewart_Shawna/GCP_Certificate_Stewart.pdf page 1 of 1]\\n--- page 1 ---\\nACRP\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nShawna Stewart\\nCourse\\nIntroduction to ICH GCP E6(R3)\\nProvider\\nACRP\\nCompletion Date\\n2025-08-25\\nRecord ID 86087372. Verify at the provider's website.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 406
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "10_Correspondence/Freezer_Temperature_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[10_Correspondence/Freezer_Temperature_Log.pdf page 1 of 1]\\n--- page 1 ---\\nTEMPERATURE LOG: ULTRA-LOW FREEZER (-70 \\u00b0C OR COLDER)\\nAsset ID\\nFRZ-862\\nEquipment\\nThermo TSX -80C ultra-low freezer\\nSerial number\\nSN99361727\\nDate\\nCurrent\\nMin\\nMax\\nStatus\\nInitials\\n2026-11-23\\n-77.0 \\u00b0C\\n-77.6 \\u00b0C\\n-76.1 \\u00b0C\\nOK\\nAAR\\n2026-11-24\\n-78.9 \\u00b0C\\n-79.5 \\u00b0C\\n-78.0 \\u00b0C\\nOK\\nAAR\\n2026-11-25\\n-77.8 \\u00b0C\\n-78.4 \\u00b0C\\n-76.9 \\u00b0C\\nOK\\nAAR\\n2026-11-26\\n-76.7 \\u00b0C\\n-77.3 \\u00b0C\\n-75.8 \\u00b0C\\nOK\\nAAR\\n2026-11-27\\n-76.4 \\u00b0C\\n-77.0 \\u00b0C\\n-75.5 \\u00b0C\\nOK\\nAAR\\n2026-11-30\\n-79.6 \\u00b0C\\n-80.2 \\u00b0C\\n-78.7 \\u00b0C\\nOK\\nAAR\\n2026-12-01\\n-78.2 \\u00b0C\\n-78.8 \\u00b0C\\n-77.3 \\u00b0C\\nOK\\nAAR\\n2026-12-02\\n-78.6 \\u00b0C\\n-79.2 \\u00b0C\\n-77.7 \\u00b0C\\nOK\\nSMS\\n2026-12-03\\n-76.8 \\u00b0C\\n-77.4 \\u00b0C\\n-75.9 \\u00b0C\\nOK\\nAAR\\n2026-12-04\\n-80.0 \\u00b0C\\n-80.6 \\u00b0C\\n-79.1 \\u00b0C\\nOK\\nAAR\\n2026-12-07\\n-80.5 \\u00b0C\\n-81.1 \\u00b0C\\n-79.6 \\u00b0C\\nOK\\nSMS\\n2026-12-08\\n-78.5 \\u00b0C\\n-79.1 \\u00b0C\\n-77.6 \\u00b0C\\nOK\\nSMS\\n2026-12-09\\n-76.7 \\u00b0C\\n-77.3 \\u00b0C\\n-75.8 \\u00b0C\\nOK\\nSMS\\n2026-12-10\\n-78.6 \\u00b0C\\n-79.2 \\u00b0C\\n-77.7 \\u00b0C\\nOK\\nSMS\\n2026-12-11\\n-80.9 \\u00b0C\\n-81.5 \\u00b0C\\n-80.0 \\u00b0C\\nOK\\nSMS\\nWeekend and holiday temperatures are captured by the continuous monitoring system.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 1389
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "10_Correspondence/Temperature_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[10_Correspondence/Temperature_Log.pdf page 1 of 1]\\n--- page 1 ---\\nTEMPERATURE LOG: PHARMACY REFRIGERATOR (2-8 \\u00b0C)\\nAsset ID\\nRFG-197\\nEquipment\\nHelmer i.Series pharmacy refrigerator\\nSerial number\\nSN11760785\\nDate\\nCurrent\\nMin\\nMax\\nStatus\\nInitials\\n2026-12-02\\n5.2 \\u00b0C\\n4.6 \\u00b0C\\n6.1 \\u00b0C\\nOK\\nEWL\\n2026-12-03\\n3.5 \\u00b0C\\n2.9 \\u00b0C\\n4.4 \\u00b0C\\nOK\\nEWL\\n2026-12-04\\n4.5 \\u00b0C\\n3.9 \\u00b0C\\n5.4 \\u00b0C\\nOK\\nEWL\\n2026-12-07\\n5.2 \\u00b0C\\n4.6 \\u00b0C\\n6.1 \\u00b0C\\nOK\\nEWL\\n2026-12-08\\n3.2 \\u00b0C\\n2.6 \\u00b0C\\n4.1 \\u00b0C\\nOK\\nEWL\\n2026-12-09\\n3.7 \\u00b0C\\n3.1 \\u00b0C\\n4.6 \\u00b0C\\nOK\\nEWL\\n2026-12-10\\n3.9 \\u00b0C\\n3.3 \\u00b0C\\n4.8 \\u00b0C\\nOK\\nEWL\\n2026-12-11\\n5.5 \\u00b0C\\n4.9 \\u00b0C\\n6.4 \\u00b0C\\nOK\\nEWL\\nWeekend and holiday temperatures are captured by the continuous monitoring system.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 869
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "11_Study_Materials/Participant_Information/Participant_Study_Drug_Instructions.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[11_Study_Materials/Participant_Information/Participant_Study_Drug_Instructions.pdf page 1 of 1]\\n--- page 1 ---\\nBAYVIEW HUMAN RESEARCH PROTECTION BOARD APPROVED 2026-06-28\\nINSTRUCTIONS FOR TAKING AND STORING YOUR STUDY DRUG\\nProtocol\\nLMP-342-02\\nVersion\\n1.0\\nVersion date\\n2026-06-11\\nKeep your study drug in its original package and store it as the label says.\\nTake the study drug exactly as the study team shows you. Do not share it with anyone.\\nBring all study drug packages, used and unused, to every study visit.\\nIf you have a problem or a question about your study drug, call the study team at (734) 555-7705.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 668
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "11_Study_Materials/Data_Collection/Sample_Symptom_Questionnaire.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[11_Study_Materials/Data_Collection/Sample_Symptom_Questionnaire.pdf page 1 of 1]\\n--- page 1 ---\\nMeridian Biopharma\\nSAMPLE PARTICIPANT QUESTIONNAIRE\\nProtocol\\nLMP-342-02\\nMatches protocol version\\n1.0\\nVersion\\n1.0\\nVersion date\\n2026-06-11\\nForm\\nCollected\\nMethod\\nSymptom questionnaire\\nDay 1, Wk 4, Wk 12, Wk 24, EOS\\nCompleted by the participant\\nSample pages only. Blank forms; no participant data.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 453
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "04_Informed_Consent/ICF_v2.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[04_Informed_Consent/ICF_v2.0.pdf page 1 of 2]\\n--- page 1 ---\\nBAYVIEW HUMAN RESEARCH PROTECTION BOARD APPROVED 2026-09-19\\nCONSENT TO PARTICIPATE IN A RESEARCH STUDY\\nStudy Title\\nA Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of LMP-610 in Adults with\\nHeart failure with preserved ejection fraction\\nProtocol\\nLMP-342-02\\nSponsor\\nMeridian Biopharma\\nConsent Version\\n2.0\\nVersion Date\\n2026-09-04\\nWhy is this study being done?\\nThis study is being done to learn more about a new treatment called LMP-610 for adults who\\nhave heart failure with preserved ejection fraction. Your doctor thinks you might be able to join\\nthis study because you have been diagnosed with this specific type of heart problem. The main\\ngoal is to see if taking LMP-610 helps your heart work better and makes you feel stronger over\\ntime. We want to find out if this new treatment can help lower the risk of serious problems like\\nhospital stays or needing a heart transplant.\\nIf you join, you will need to come back to the clinic many times for check-ups. During these visits,\\nwe will ask you questions about how you are feeling and measure your vital signs. You will also\\ntake LMP-610 exactly as your doctor tells you to do. Some of your regular medicines might need\\nto be changed or stopped while you are in the study, so it is very important that you tell us right\\naway if you have any side effects or if you feel sick. You must follow all the rules about when and\\nhow much LMP-610 to take.\\nBefore you decide to join, we want you to know that you can stop taking part at any time for any\\nreason. If you choose to leave the study, your doctor will still help you take care of your health\\nneeds. We will explain everything in simple words so you understand what is happening. Your\\nprivacy is very important to us, and we will keep all your personal information safe. Please ask us\\nany questions you have before you sign this paper.\\nWhat will happen if I take pa",
+   "latency_s": 0.01,
+   "result_chars": 8190,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "11_Study_Materials/Recruitment/Recruitment_Web_posting_v1.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[11_Study_Materials/Recruitment/Recruitment_Web_posting_v1.0.pdf page 1 of 1]\\n--- page 1 ---\\nBAYVIEW HUMAN RESEARCH PROTECTION BOARD APPROVED 2026-06-28\\nRESEARCH STUDY: HEART FAILURE WITH PRESERVED EJECTION\\nFRACTION\\nUniversity Hospital of Ann Arbor is looking for adults with heart failure with preserved ejection fraction to take part in a\\nresearch study of an investigational medicine.\\nYou may be able to take part if you are 18 or older and have this condition. Study visits and study related tests are\\nprovided as described in the consent form.\\nTo learn more, call\\n(734) 555-7705\\nSite\\nUniversity Hospital of Ann Arbor\\n780 Megan Forges, Ann Arbor, MI 48109\\nWeb posting, version 1.0, dated 2026-06-06. Protocol LMP-342-02.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 783
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "version 2|summary of change|amendment|questionnaire|Atlas|Ann Arbor Outpatient"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf: questionnaire\\\", \\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf: The protocol, informed consent form and any amendments are reviewed and approved by the IRB before\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: 2.0 (Amendment 1)\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: LMP-342-02 | Clinical Study Protocol | Version 2.0\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: LMP-342-02 | Clinical Study Protocol | Version 2.0\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: Summary of Changes\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: LMP-342-02 | Clinical Study Protocol | Version 2.0\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: LMP-342-02 | Clinical Study Protocol | Version 2.0\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: LMP-342-02 | Clinical Study Protocol | Version 2.0\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: LMP-342-02 | Clinical Study Protocol | Version 2.0\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: questionnaire\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: LMP-342-02 | Clinical Study Protocol | Version 2.0\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: The protocol, informed consent form and any amendments are reviewed and approved by the IRB before\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: LMP-342-02 | Clinical Study Protocol | Version 2.0\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: LMP-342-02 | Clinical Study Protocol | Version 2.0\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: LMP-342-02 | Clinical Study Protocol | Version 2.0\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf: LMP-342-02 | Clinical Study Protocol | Version 2.0\\\", \\\"03_IRB/Initial_Approval_2026-06-28.pdf: Symptom questionnaire\\\", \\\"04_Informed_Consent/ICF_v1.0.pdf: physical examination and questionnaires about your symptoms.\\\", \\\"04_Informed_Consent/ICF_v2.0.pdf: physical examination and questionnaires about your symptoms.\\\", \\\"04_Informed_Consent/ICF_v2.0.pdf: LMP-342-02 | Informed Consent Form | Version 2",
+   "latency_s": 0.11,
+   "result_chars": 3486,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[01_Protocol/Protocol_LMP-342-02_v2.0.pdf page 1 of 5]\\n--- page 1 ---\\nMeridian Biopharma\\nCLINICAL STUDY PROTOCOL\\nA Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of LMP-610 in Adults\\nwith Heart failure with preserved ejection fraction\\nProtocol Number\\nLMP-342-02\\nVersion\\n2.0 (Amendment 1)\\nVersion Date\\n2026-08-28\\nInvestigational Product\\nLMP-610\\nPhase\\n2\\nIND Number\\nNot applicable (study not conducted under an IND)\\nSponsor\\nMeridian Biopharma\\nCONFIDENTIAL: This document contains confidential information belonging to the sponsor.\\nPage 1 of 11\\nLMP-342-02 | Clinical Study Protocol | Version 2.0\\n\\n--- page 2 ---\\nTable of Contents\\nSection\\nTitle\\n1\\nBackground\\n2\\nRationale\\n3\\nObjectives and Endpoints\\n4\\nStudy Design\\n5\\nStudy Population\\n6\\nStudy Treatment\\n7\\nConcomitant Therapy\\n8\\nStudy Procedures\\n9\\nSchedule of Assessments\\n10\\nSafety Reporting\\n11\\nStatistical Considerations\\n12\\nData Handling and Record Keeping\\n13\\nEthics and Regulatory Considerations\\n14\\nBenefit-Risk Assessment\\n15\\nParticipant Discontinuation\\n16\\nContraception and Pregnancy\\n17\\nBlinding and Unblinding\\n18\\nQuality Assurance and Quality Control\\n19\\nEthical Conduct of the Study\\n20\\nPublication Policy\\nA\\nSample Handling and Shipment\\nList of Abbreviations\\nAbbreviation\\nMeaning\\nAE\\nAdverse event\\nALT / AST\\nAlanine / aspartate aminotransferase\\nCRF\\nCase report form\\nEOS\\nEnd of study\\nGCP\\nGood Clinical Practice\\nIB\\nInvestigator's Brochure\\nICF\\nInformed consent form\\nIP\\nInvestigational product\\nSAE\\nSerious adverse event\\nWOCBP\\nWomen of childbearing potential\\nPage 2 of 11\\nLMP-342-02 | Clinical Study Protocol | Version 2.0\\n\\n--- page 3 ---\\nSummary of Changes\\nSection\\nChange\\nRationale\\nThroughout\\nCorrected typographical and formatting\\nerrors\\nAdministrative\\n13\\nAdded the principal investigator's oversight\\nof sub-investigators\\nSponsor request\\nPage 3 of 11\\nLMP-342-02 | Clinical Study Protocol | Version 2.0\\n\\n--- pag",
+   "latency_s": 0.02,
+   "result_chars": 8268,
+   "in_sidecar": true
+  }
+ ],
+ "model_calls": [
+  {
+   "index": 0,
+   "message_id": "msg_011Ci12hSvymJKsDN9r1Rfyc",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__run_checks"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 1771,
+   "cache_write_tokens": 845,
+   "stop_reason": null,
+   "latency_s": 1.65
+  },
+  {
+   "index": 1,
+   "message_id": "msg_011Ci12hWWHNywywSvPHkN2C",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__list_documents",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 2616,
+   "cache_write_tokens": 879,
+   "stop_reason": null,
+   "latency_s": 1.88
+  },
+  {
+   "index": 2,
+   "message_id": "msg_011Ci12hezWmEFMeeopGAdai",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__inspect_entity"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 3495,
+   "cache_write_tokens": 5591,
+   "stop_reason": null,
+   "latency_s": 3.25
+  },
+  {
+   "index": 3,
+   "message_id": "msg_011Ci12htzPTywM7X26a72CZ",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 7,
+   "cache_read_tokens": 9086,
+   "cache_write_tokens": 2740,
+   "stop_reason": null,
+   "latency_s": 5.11
+  },
+  {
+   "index": 4,
+   "message_id": "msg_011Ci12iGt1vKQMh24aFy2QL",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 6,
+   "cache_read_tokens": 11826,
+   "cache_write_tokens": 2456,
+   "stop_reason": null,
+   "latency_s": 2.73
+  },
+  {
+   "index": 5,
+   "message_id": "msg_011Ci12iV5z9cLXQpbq17m9d",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 14282,
+   "cache_write_tokens": 3107,
+   "stop_reason": null,
+   "latency_s": 4.36
+  },
+  {
+   "index": 6,
+   "message_id": "msg_011Ci12iojegXbbBkz8Gm2GJ",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 17389,
+   "cache_write_tokens": 2981,
+   "stop_reason": null,
+   "latency_s": 2.98
+  },
+  {
+   "index": 7,
+   "message_id": "msg_011Ci12j2WrUM5aBUd1wdYgR",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 20370,
+   "cache_write_tokens": 2942,
+   "stop_reason": null,
+   "latency_s": 2.94
+  },
+  {
+   "index": 8,
+   "message_id": "msg_011Ci12jFCbWWdQ9YByk8kst",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 23312,
+   "cache_write_tokens": 4118,
+   "stop_reason": null,
+   "latency_s": 2.49
+  },
+  {
+   "index": 9,
+   "message_id": "msg_011Ci12jSP3TfkoSUXv3Zwp9",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 27430,
+   "cache_write_tokens": 2345,
+   "stop_reason": null,
+   "latency_s": 1.02
+  },
+  {
+   "index": 10,
+   "message_id": "msg_011Ci12jWowpPZdjrQ2tjUTd",
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "",
+   "thinking": "",
+   "structured": {
+    "issues": [
+     {
+      "check": "irb.composition_invalid",
+      "severity": "blocker",
+      "title": "The Bayview IRB roster (effective 2026-03-20) lists only 4 voting members, all scientific, with no nonscientific member, so the IRB that approved LMP-342-02 on 2026-06-28 does not appear to be properly constituted.",
+      "documents": [
+       "03_IRB/IRB_Membership_Roster.pdf",
+       "03_IRB/Initial_Approval_2026-06-28.pdf"
+      ]
+     },
+     {
+      "check": "equipment.calibration_overdue",
+      "severity": "critical",
+      "title": "Scale SCL-620 (Seca 874, SN72046407) has its calibration due 2026-12-18, which is before the 2026-12-30 activation, so it must be recalibrated before it is used for study weights.",
+      "documents": [
+       "09_Equipment/Calibration_SCL-620.pdf",
+       "09_Equipment/Equipment_Inventory.pdf",
+       "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+      ]
+     },
+     {
+      "check": "lab.normal_ranges_missing",
+      "severity": "important",
+      "title": "Covalent Central Laboratories, the protocol's central lab, has no normal reference ranges on file, since the only ranges filed under its folder belong to a different lab (Atlas).",
+      "documents": [
+       "01_Protocol/Protocol_LMP-342-02_v2.0.pdf",
+       "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+       "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+      ]
+     },
+     {
+      "check": "lab.normal_ranges_wrong_lab",
+      "severity": "important",
+      "title": "The normal ranges filed in the Covalent Central Laboratories folder are issued by Atlas Clinical Lab Services (effective 2026-11-28), a lab no other binder record names, and must be replaced or explained.",
+      "documents": [
+       "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf"
+      ]
+     },
+     {
+      "check": null,
+      "severity": "important",
+      "title": "Alexander A. Roth, MLS(ASCP) was delegated tasks K and O on 2026-11-23, but his only protocol v2.0 training is dated 2026-12-02, so he was delegated before he was trained.",
+      "documents": [
+       "07_Delegation_and_Training/Delegation_Log.pdf",
+       "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+      ]
+     },
+     {
+      "check": "irb.approval_expiring_soon",
+      "severity": "warning",
+      "title": "The IRB approval for LMP-342-02 expires 2027-02-03, about 35 days after activation, so continuing review materials must be submitted by about 2026-12-20 (45 days before expiry).",
+      "documents": [
+       "03_IRB/Initial_Approval_2026-06-28.pdf"
+      ]
+     },
+     {
+      "check": null,
+      "severity": "warning",
+      "title": "Alison D. Lee, MD's sub-investigator delegation starts 2026-12-02, but the PI initialed it on 2026-12-08, so the delegation was not authorized in writing before its start date.",
+      "documents": [
+       "07_Delegation_and_Training/Delegation_Log.pdf"
+      ]
+     },
+     {
+      "check": null,
+      "severity": "warning",
+      "title": "The GCP training certificates for Teresa J. Green, MD (2024-12-10), Craig S. Horton, RN (2025-02-12), Alexander A. Roth (2024-09-05) and Shawna M. Stewart, RN (2025-08-25) show no expiration date, so their currency cannot be confirmed from the binder.",
+      "documents": [
+       "06_Staff/Green_Teresa/GCP_Certificate_Green.pdf",
+       "06_Staff/Horton_Craig/GCP_Certificate_Horton.pdf",
+       "06_Staff/Roth_Alexander/GCP_Certificate_Roth.pdf",
+       "06_Staff/Stewart_Shawna/GCP_Certificate_Stewart.pdf"
+      ]
+     }
+    ]
+   },
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 29775,
+   "cache_write_tokens": 3002,
+   "stop_reason": null,
+   "latency_s": 12.45
+  }
+ ],
+ "num_turns": 40,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1378,
+   "outputTokens": 9010,
+   "cacheReadInputTokens": 161352,
+   "cacheCreationInputTokens": 31006,
+   "webSearchRequests": 0,
+   "costUSD": 0.012457520000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 4603,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 31006,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.012457520000000001,
+ "claude_session_id": "41da6059-119d-4529-9a90-92b5dac54807",
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-3pkn2_ge/binder\", \"--as-of\", \"2026-12-11\", \"--activation\", \"2026-12-30\", \"--profile\", \"us-non-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-g_ipe2vr/meter.json\", \"--corrections-file\", \"/tmp/oracle-agent-g_ipe2vr/corrections.json\", \"--version\", \"v1\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.",
+  "--model",
+  "claude-haiku-5-5",
+  "--effort",
+  "medium",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Issue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected\", \"title\": \"Title\", \"type\": \"string\"}, \"severity\": {\"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"], \"title\": \"Severity\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}}, \"required\": [\"title\", \"severity\", \"documents\"], \"title\": \"Issue\", \"type\": \"object\"}}, \"properties\": {\"issues\": {\"items\": {\"$ref\": \"#/$defs/Issue\"}, \"maxItems\": 10, \"title\": \"Issues\", \"type\": \"array\"}}, \"required\": [\"issues\"], \"title\": \"Answer\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "0.75",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document"
+ ],
+ "extraction_full_usd": 0.1033,
+ "extraction_full_seconds": null,
+ "findings_returned": 8
+}

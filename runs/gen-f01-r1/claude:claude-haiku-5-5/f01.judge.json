@@ -1,0 +1,257 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 3,
+   "quote": "The vital signs monitor BPM-951 (Welch Allyn Connex, SN86326223), used for the protocol's blood pressure eligibility check, has no calibration certificate in the binder",
+   "reason": "Same defect: the BP monitor required by the protocol has no calibration record."
+  },
+  {
+   "index": 1,
+   "prediction": 6,
+   "quote": "The Covalent Central Laboratories reference-range sheet (effective 2025-12-24) omits HbA1c, which protocol section 8 assigns to the central lab.",
+   "reason": "Same lab and the same omitted HbA1c test."
+  },
+  {
+   "index": 2,
+   "prediction": 0,
+   "quote": "holds only a CLIA Certificate of Waiver, which does not cover the hemoglobin, WBC, platelet, potassium, ALT, AST, bilirubin and glucose tests the protocol requires it to be certified for.",
+   "reason": "Same lab with a Certificate of Waiver running nonwaived tests."
+  },
+  {
+   "index": 3,
+   "prediction": 1,
+   "quote": "Kyle S. Gonzales, MD's investigator CV is signed 2025-08-31, about 15 months before the 2026-11-30 activation date, which fails the sponsor's requirement that it be signed within 12 months of activation.",
+   "reason": "Same person and CV date, and the same staleness defect."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 4,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 5,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0241,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"f01\",\n  \"audit_date\": \"2026-11-10\",\n  \"activation_date\": \"2026-11-30\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"equipment.calibration_missing\",\n      \"subject\": \"equipment:bp_monitor\",\n      \"title\": \"Required equipment has no calibration record\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Protocol requires bp_monitor but no calibration record was found\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"lab.normal_ranges_incomplete\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Normal ranges omit a test the protocol assigns to the laboratory\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Ranges for Covalent Central Laboratories omit protocol test(s) HbA1c\",\n      \"reference_paths\": [\n        \"Tab 09 - Laboratory/Covalent_Central_Laboratories Reference Ranges.pdf\",\n        \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 2,\n      \"check\": \"lab.certificate_type_insufficient\",\n      \"subject\": \"lab:durham-regional-clinical\",\n      \"title\": \"Laboratory holds a Certificate of Waiver but runs nonwaived tests\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Durham Regional Clinical Laboratory holds a Certificate of Waiver but runs nonwaived test(s) alt, ast, platelets, potassium, total bilirubin, wbc\",\n      \"reference_paths\": [\n        \"Tab 09 - Laboratory/Durham_Regional_Clinical_Laboratory CLIA.pdf\",\n        \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 3,\n      \"check\": \"cv.stale\",\n      \"subject\": \"person:kyle-gonzales\",\n      \"title\": \"CV older than the sponsor's currency window\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"CV for Kyle S. Gonzales, MD dated 2025-08-31 is older than 12 months\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/CVs/Kyle Gonzales CV.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Durham Regional Clinical Laboratory, the site's local lab for safety and eligibility tests, holds only a CLIA Certificate of Waiver, which does not cover the hemoglobin, WBC, platelet, potassium, ALT, AST, bilirubin and glucose tests the protocol requires it to be certified for.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/Durham_Regional_Clinical_Laboratory CLIA.pdf\",\n      \"Tab 09 - Laboratory/Durham_Regional_Clinical_Laboratory Reference Ranges.pdf\",\n      \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\",\n      \"Tab 05 - FDA Forms/Form FDA 1572.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Kyle S. Gonzales, MD's investigator CV is signed 2025-08-31, about 15 months before the 2026-11-30 activation date, which fails the sponsor's requirement that it be signed within 12 months of activation.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Kyle Gonzales CV.pdf\",\n      \"Tab 11 - Correspondence/Sponsor_Site_Activation_Requirements.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Sara R. Crosby, PharmD has no GCP certificate in the binder, and her delegation for IP receipt, storage and accountability (task M) and randomization (task N) ended 2026-10-23 with no other person delegated for those tasks.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 06 - Study Personnel/Training (no certificate for Sara R. Crosby)\",\n      \"Tab 11 - Correspondence/IP_Shipment_Notice.pdf\",\n      \"Tab 11 - Correspondence/Sponsor_Site_Activation_Requirements.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"The vital signs monitor BPM-951 (Welch Allyn Connex, SN86326223), used for the protocol's blood pressure eligibility check, has no calibration certificate in the binder, while the other three listed assets do.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 10 - Equipment/Equipment List.pdf\",\n      \"Tab 10 - Equipment/CFG-336 calibration.pdf\",\n      \"Tab 10 - Equipment/FRZ-269 calibration.pdf\",\n      \"Tab 10 - Equipment/RFG-498 calibration.pdf\",\n      \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Investigator's Brochure Edition 9 (released 2026-07-02) has no IRB acknowledgment and no site training record, and the only IRB acknowledgments in the binder predate its release.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 02 - Investigator Brochure/Investigator Brochure Ed 9.pdf\",\n      \"Tab 03 - IRB Approvals and Correspondence/2026-06-17 Continuing_Review_Approval.pdf\",\n      \"Tab 03 - IRB Approvals and Correspondence/2025-12-28 Amendment_Approval.pdf\",\n      \"Tab 08 - Protocol Training/Training Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The only FDA Form 1572 in the binder is Stacey T. Flores, MD's (signed 2026-01-02), while protocol section 13 requires each investigator to sign one, and sub-investigators Kyle S. Gonzales, MD and David J. Banks, MD have no signed 1572 on file.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Form FDA 1572.pdf\",\n      \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"The Covalent Central Laboratories reference-range sheet (effective 2025-12-24) omits HbA1c, which protocol section 8 assigns to the central lab.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/Covalent_Central_Laboratories Reference Ranges.pdf\",\n      \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Stacey T. Flores, MD's CV header lists 'MD, PhD' but the education and degrees sections list only an MD (2020), so the CV should be corrected before it is relied on.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Stacey Flores CV.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 3,
+      "quote": "The vital signs monitor BPM-951 (Welch Allyn Connex, SN86326223), used for the protocol's blood pressure eligibility check, has no calibration certificate in the binder",
+      "reason": "Same defect: the BP monitor required by the protocol has no calibration record."
+     },
+     "1": {
+      "prediction": 6,
+      "quote": "The Covalent Central Laboratories reference-range sheet (effective 2025-12-24) omits HbA1c, which protocol section 8 assigns to the central lab.",
+      "reason": "Same lab and the same omitted HbA1c test."
+     },
+     "2": {
+      "prediction": 0,
+      "quote": "holds only a CLIA Certificate of Waiver, which does not cover the hemoglobin, WBC, platelet, potassium, ALT, AST, bilirubin and glucose tests the protocol requires it to be certified for.",
+      "reason": "Same lab with a Certificate of Waiver running nonwaived tests."
+     },
+     "3": {
+      "prediction": 1,
+      "quote": "Kyle S. Gonzales, MD's investigator CV is signed 2025-08-31, about 15 months before the 2026-11-30 activation date, which fails the sponsor's requirement that it be signed within 12 months of activation.",
+      "reason": "Same person and CV date, and the same staleness defect."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.3
+}

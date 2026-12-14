@@ -1,0 +1,399 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 4,
+   "quote": "Joshua Garcia\u2019s delegation includes prescribing study drug even though he is listed as a nurse",
+   "reason": "Same person, investigator-only task delegated to nurse."
+  },
+  {
+   "index": 1,
+   "prediction": 0,
+   "quote": "the filed form names and is signed by Stacie Harris, while the IRB approval and delegation log identify Holmes as principal investigator",
+   "reason": "Same PI identity mismatch on the 1572."
+  },
+  {
+   "index": 2,
+   "prediction": 5,
+   "quote": "The FDA 1572 lists Baltimore Regional Clinical Laboratory at 1593 Olson Courts, while its filed certificates identify 3793 Industrial Parkway",
+   "reason": "Same lab address mismatch."
+  },
+  {
+   "index": 3,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction addresses recruitment flyer IRB approval."
+  },
+  {
+   "index": 4,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction about Sydney Ashley EDC training."
+  },
+  {
+   "index": 5,
+   "prediction": 3,
+   "quote": "Atlas Clinical Lab Services\u2019 filed CLIA certificate expires on December 18, 2026, before the planned activation",
+   "reason": "Same expiring CLIA certificate."
+  },
+  {
+   "index": 6,
+   "prediction": 2,
+   "quote": "Investigator\u2019s Brochure edition 8 is acknowledged by the IRB but is not filed in the binder",
+   "reason": "Missing IB identified."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 1,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0719,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-opus-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"h05\",\n  \"audit_date\": \"2026-11-14\",\n  \"activation_date\": \"2026-12-28\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.task_outside_role\",\n      \"subject\": \"person:joshua-garcia\",\n      \"title\": \"Investigator-only task delegated to staff who are not investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Joshua M. Garcia, RN (nurse) is delegated investigator-only task(s) E\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"pi.identity_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Records disagree on who the principal investigator is\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Most records name Jeffrey T. Holmes, MD as PI, but: Stacie Harris, MD in 05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 2,\n      \"check\": \"lab.identity_mismatch\",\n      \"subject\": \"lab:baltimore-regional-clinical\",\n      \"title\": \"Laboratory on Form 1572 does not match its certificate\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Form 1572 lists Baltimore Regional Clinical Laboratory but the closest certificate names Baltimore Regional Clinical Laboratory at a different address\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n        \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CAP_Certificate.pdf\",\n        \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 3,\n      \"check\": \"advertisement.not_irb_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Recruitment advertisement lacks IRB approval of its current version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Advertisement without IRB approval of its current version: 11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\",\n      \"reference_paths\": [\n        \"11_Study_Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 4,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:sydney-ashley\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Sydney M. Ashley, CCRC is delegated EDC tasks but has no EDC training record\",\n      \"reference_paths\": [\n        \"14_Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 5,\n      \"check\": \"lab.certificate_expired\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Laboratory certification expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CLIA certificate for Atlas Clinical Lab Services expires before planned activation (2026-12-18)\",\n      \"reference_paths\": [\n        \"08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-18\",\n      \"priority\": 3\n    },\n    {\n      \"index\": 6,\n      \"check\": \"ib.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigator's Brochure missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No Investigator's Brochure found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 5\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Jeffrey Holmes needs a correctly completed and signed FDA 1572: the filed form names and is signed by Stacie Harris, while the IRB approval and delegation log identify Holmes as principal investigator.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n      \"03_IRB/Amendment_Approval_2026-08-18.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"The sponsor\\u2019s written site activation notice must be obtained before enrollment; no notice is filed, and the study drug remains quarantined pending it.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"10_Correspondence/Study_Welcome_Letter.pdf\",\n      \"10_Correspondence/Screening_and_Enrollment_Log.pdf\",\n      \"13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Investigator\\u2019s Brochure edition 8 is acknowledged by the IRB but is not filed in the binder; obtain it for the sponsor\\u2019s completeness review.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"03_IRB/Amendment_Approval_2026-08-18.pdf\",\n      \"10_Correspondence/Sponsor_Site_Activation_Requirements.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Atlas Clinical Lab Services\\u2019 filed CLIA certificate expires on December 18, 2026, before the planned activation, so obtain current certification.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf\",\n      \"01_Protocol/Protocol_HTX-293-02_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Joshua Garcia\\u2019s delegation includes prescribing study drug even though he is listed as a nurse and the pharmacy manual requires a prescription from an investigator; clarify and correct the delegation.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"13_Pharmacy/Pharmacy_Manual.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The FDA 1572 lists Baltimore Regional Clinical Laboratory at 1593 Olson Courts, while its filed certificates identify 3793 Industrial Parkway; reconcile and correct the laboratory address.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\",\n      \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf\",\n      \"08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CAP_Certificate.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Informed consent form v2.0 describes allocation as like flipping a coin, while protocol v2.0 specifies 2:1 randomization; resolve the discrepancy with the sponsor and IRB before using the consent.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"04_Informed_Consent/ICF_v2.0.pdf\",\n      \"01_Protocol/Protocol_HTX-293-02_v2.0.pdf\",\n      \"03_IRB/Amendment_Approval_2026-08-18.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"The HTX-301 shipment preceded completion of the binder required for the sponsor\\u2019s activation review; document and resolve this departure from the sponsor\\u2019s pre-shipment requirement.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf\",\n      \"10_Correspondence/Sponsor_Site_Activation_Requirements.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Holmes.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 4,
+      "quote": "Joshua Garcia\u2019s delegation includes prescribing study drug even though he is listed as a nurse",
+      "reason": "Same person, investigator-only task delegated to nurse."
+     },
+     "1": {
+      "prediction": 0,
+      "quote": "the filed form names and is signed by Stacie Harris, while the IRB approval and delegation log identify Holmes as principal investigator",
+      "reason": "Same PI identity mismatch on the 1572."
+     },
+     "2": {
+      "prediction": 5,
+      "quote": "The FDA 1572 lists Baltimore Regional Clinical Laboratory at 1593 Olson Courts, while its filed certificates identify 3793 Industrial Parkway",
+      "reason": "Same lab address mismatch."
+     },
+     "3": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction addresses recruitment flyer IRB approval."
+     },
+     "4": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction about Sydney Ashley EDC training."
+     },
+     "5": {
+      "prediction": 3,
+      "quote": "Atlas Clinical Lab Services\u2019 filed CLIA certificate expires on December 18, 2026, before the planned activation",
+      "reason": "Same expiring CLIA certificate."
+     },
+     "6": {
+      "prediction": 2,
+      "quote": "Investigator\u2019s Brochure edition 8 is acknowledged by the IRB but is not filed in the binder",
+      "reason": "Missing IB identified."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-opus-5-5",
+ "wall_seconds": 8.8
+}

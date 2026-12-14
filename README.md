@@ -1,13 +1,13 @@
 # oracle
 
-Oracle is a conversational agent for clinical-trial site eBinders (electronic investigator site files). A coordinator selects a binder folder and gives the planned activation date. Oracle reports missing, expired or expiring, and inconsistent records, most urgent first: the ones that will block site activation come at the top. The binder audit is the agent's first workflow. It runs from the CLI today. Chat integration is on the [roadmap](docs/project/plan.md).
+Oracle is a conversational agent for clinical-trial site eBinders (electronic investigator site files). A coordinator selects a binder folder and gives the planned activation date. Oracle reports missing, expired or expiring, and inconsistent records, most urgent first: the ones that will block site activation come at the top. The binder audit is the agent's first workflow. It runs from the CLI and from the dashboard's chat. Status and next steps are in the [plan](docs/project/plan.md).
 
 The first regulatory profile is a US, single-site, interventional drug study under an IND, with a non-IND variant. Oracle is decision support for a regulatory coordinator, not a regulatory determination.
 
 ## Architecture
 
 ```
-coordinator ──► chat agent (planned) ──► binder audit workflow ──► ranked findings + evidence
+coordinator ──► chat agent ──────────► binder audit workflow ──► ranked findings + evidence
                                               │
    binder/ (PDFs)                             │
       │  PyMuPDF: text per page               │
@@ -57,8 +57,10 @@ There are two verifiers behind the same report:
 | `src/oracle/evaluate.py` | Truth replay: runs a verifier on truth documents and compares with the declared findings. |
 | `src/oracle/calibrate.py`, `calibration_grading.py` | Agent evaluation: runs an auditor model on a binder copy and grades it against the answer key. |
 | `src/oracle/web/` | Local dashboard: binders, PDFs, ground truth behind a toggle, and evaluation runs with scores, cost and model traces. |
-| `data/{dev,holdout}/<id>/binder/` | Benchmark cases: only the PDFs an auditor sees. 18 dev and 6 holdout binders, see [dataset v5](docs/project/dataset-v5.md). |
-| `data/keys/{dev,holdout}/<id>/` | Answer keys, kept apart from the PDFs: `manifest.json` (world) and `truth.json` (expected findings). |
+| `data/{dev,holdout}/`, `data/v2/`, `data/v3/`, `data/v4/` | Datasets v1 to v4, each 18 dev and 6 holdout binders. A case folder holds only the PDFs an auditor sees. Dataset v4 is the current benchmark. |
+| `data/keys/`, `data/v*/keys/` | Answer keys, kept apart from the PDFs: `manifest.json` (world) and `truth.json` (expected findings). |
+| `runs/` | Every recorded eval run: sessions, traces, grades and costs. The dashboard reads them. |
+| `artifacts/extract-cache.tar.gz` | The extraction cache behind those runs, so re-running them or chatting about a binder does not pay for extraction again. |
 | `prototypes/graph_bakeoff/` | The property graph versus RDF/SHACL experiment behind the graph verifier. |
 | `docs/project/` | [Plan](docs/project/plan.md), [decisions](docs/project/decisions.md) and their log, [results](docs/project/results.md), [learnings](docs/project/learnings.md), [eval runbook](docs/project/eval-runbook.md), [extraction](docs/project/extraction.md), [dataset v5](docs/project/dataset-v5.md). |
 | `docs/research/` | Domain research. `verified/` holds cited, checked notes. |
@@ -82,7 +84,7 @@ Expected findings are checked three ways, and all three must agree on every bind
 
 Generation is deterministic, so regenerating with no code change leaves `git status` clean.
 
-The splits are dev (15 binders), holdout (5, reserved for milestones), and hard (a clean world and a variant that holds only the defects Haiku 5.5 missed).
+Each dataset has 18 dev binders to tune on and 6 holdout binders, run once per candidate version. Datasets v2 to v4 were each built harder after Oracle saturated the one before; see [dataset v4](docs/project/dataset-v4.md).
 
 ## Evaluation
 
@@ -90,7 +92,7 @@ Two kinds of evaluation:
 
 - **Truth replay** (`oracle eval`) checks a verifier against the declared findings, with no model calls.
 - **Agent calibration** (`python -m oracle.calibrate`) measures what a model finds on its own.
-  - **The auditor.** Each auditor gets a PDF-only copy of the binder, the audit and activation dates, and one fixed chat-style prompt, `calibrate.TASK`. It returns at most 10 issues, most urgent first.
+  - **The auditor.** Each auditor gets a PDF-only copy of the binder, the audit and activation dates, and one fixed chat-style prompt, `calibrate.TASK`. It returns at most 40 issues, most urgent first.
   - **Isolation.** Claude sessions are restricted to that copy. A Codex session is rejected if any logged command leaves it. Claude tool calls and Codex commands are saved with the session.
   - **Grading.** A separate model, Sonnet 5.5 by default, matches findings to the answer key and must quote each match verbatim. Unmatched findings count as false positives, unless `--review-extras` asks the grader to check them against the binder.
 
@@ -136,6 +138,18 @@ uv run python -c "from pathlib import Path; from oracle.web.app import serve; se
 ```
 
 No model, key or CLI is needed to browse. Live chat offers Claude Haiku through the Anthropic API when `ANTHROPIC_API_KEY` is set, and the Claude or Codex CLI option when `claude` or `codex` is on `PATH`; restart the server after changing either. With none of them, chat still opens: the example conversations load read-only from the history menu and the composer says to set `ANTHROPIC_API_KEY`.
+
+### Recorded runs and the extraction cache
+
+`runs/` is committed, so the dashboard opens with every eval run behind the results in [results.md](docs/project/results.md): scores, per-binder differences, cost and full agent traces. Absolute paths in those logs were rewritten to `<repo>` and `~`.
+
+To reuse the extraction cache, unpack it once from the repo root:
+
+```bash
+tar xzf artifacts/extract-cache.tar.gz
+```
+
+It restores `.cache/extract`, which holds the model's extraction for each document page keyed by content hash. Without it everything still works, but the first audit or chat on a binder pays for extraction again.
 
 ### Local models with Ollama (optional)
 

@@ -1,0 +1,836 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Investigator-only task delegated to staff who are not investigators",
+   "prediction": 4,
+   "quote": "Allison Gibson is delegated prescribing, although the sponsor\u2019s task matrix reserves both tasks for investigators",
+   "reason": "Prediction 4 explicitly covers Gibson being delegated an investigator-only task (prescribing)."
+  },
+  {
+   "index": 1,
+   "finding": "Records disagree on who the principal investigator is",
+   "prediction": 0,
+   "quote": "Form FDA 1572 names and is signed by Anthony Mccarthy, while the site records identify Rachel Swanson as principal investigator",
+   "reason": "Same PI mismatch on the 1572."
+  },
+  {
+   "index": 2,
+   "finding": "Laboratory on Form 1572 does not match its certificate",
+   "prediction": 2,
+   "quote": "The Philadelphia University Hospital Clinical Laboratory address on Form FDA 1572 differs from the address on its CLIA and CAP certificates",
+   "reason": "Same lab address mismatch between 1572 and certificates."
+  },
+  {
+   "index": 3,
+   "finding": "Recruitment advertisement lacks IRB approval of its current version",
+   "prediction": 9,
+   "quote": "The filed recruitment radio script identifies itself as version 1.1, while the IRB approval lists version 1.0; verify approval of the exact script before use.",
+   "reason": "Same radio script lacking IRB approval of its current version."
+  },
+  {
+   "index": 4,
+   "finding": "No IRT or eCRF training record for staff delegated system tasks",
+   "prediction": null,
+   "quote": null,
+   "reason": "Prediction 6 concerns investigator IRT access for unblinding, not Linda Mcguire's missing EDC training."
+  },
+  {
+   "index": 5,
+   "finding": "Laboratory certification expired or expires before activation",
+   "prediction": 1,
+   "quote": "Covalent Central Laboratories\u2019 filed CLIA certificate expires November 28, 2026, before the planned December 8 activation",
+   "reason": "Exact match."
+  },
+  {
+   "index": 6,
+   "finding": "Investigator's Brochure missing",
+   "prediction": 10,
+   "quote": "Investigator\u2019s Brochure edition 7 is acknowledged in the IRB approvals but is not filed in the binder",
+   "reason": "Same missing IB."
+  },
+  {
+   "index": 7,
+   "finding": "No protocol training record for delegated staff",
+   "prediction": null,
+   "quote": null,
+   "reason": "Prediction 8 treats it as a name mismatch and says her training is recorded under another name. It doesn't report a missing protocol training record, so it covers only the name-mismatch finding."
+  },
+  {
+   "index": 8,
+   "finding": "A staff record names someone who nearly matches a delegated person",
+   "prediction": 8,
+   "quote": "Angela Hayes\u2019s protocol training entry is recorded as \u201cAngela Hayee\u201d",
+   "reason": "Same name near-match."
+  },
+  {
+   "index": 9,
+   "finding": "Delegated duties start before the PI authorized them",
+   "prediction": 7,
+   "quote": "Joshua Chavez\u2019s delegation starts October 23, 2026, but the PI did not initial it until October 29",
+   "reason": "Same dates and person."
+  },
+  {
+   "index": 10,
+   "finding": "Investigator financial disclosure missing",
+   "prediction": 3,
+   "quote": "no financial disclosure for him is filed",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 11,
+   "finding": "Specimen shipper's hazardous materials training is more than three years old",
+   "prediction": 5,
+   "quote": "Lance Gonzalez is delegated specimen shipping despite his hazardous-materials training having been completed August 8, 2023",
+   "reason": "Same defect."
+  },
+  {
+   "index": 12,
+   "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+   "prediction": 4,
+   "quote": "Jake Miller is delegated eligibility determination",
+   "reason": "Same Miller task-matrix violation."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 11,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 12,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0374,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"m05\",\n  \"audit_date\": \"2026-11-10\",\n  \"activation_date\": \"2026-12-08\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.task_outside_role\",\n      \"subject\": \"person:allison-gibson\",\n      \"title\": \"Investigator-only task delegated to staff who are not investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Allison A. Gibson, RN (nurse) is delegated investigator-only task(s) E\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"pi.identity_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Records disagree on who the principal investigator is\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Most records name Rachel S. Swanson, MD as PI, but: Anthony Mccarthy, MD in Tab 05 - FDA Forms/Form FDA 1572.pdf\",\n      \"reference_paths\": [\n        \"Tab 05 - FDA Forms/Form FDA 1572.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 2,\n      \"check\": \"lab.identity_mismatch\",\n      \"subject\": \"lab:philadelphia-university-hospital-clinical\",\n      \"title\": \"Laboratory on Form 1572 does not match its certificate\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Form 1572 lists Philadelphia University Hospital Clinical Laboratory but the closest certificate names Philadelphia University Hospital Clinical Laboratory at a different address\",\n      \"reference_paths\": [\n        \"Tab 05 - FDA Forms/Form FDA 1572.pdf\",\n        \"Tab 09 - Laboratory/Philadelphia_University_Hospital_Clinical_Laboratory CAP.pdf\",\n        \"Tab 09 - Laboratory/Philadelphia_University_Hospital_Clinical_Laboratory CLIA.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 11\n    },\n    {\n      \"index\": 3,\n      \"check\": \"advertisement.not_irb_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Recruitment advertisement lacks IRB approval of its current version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Advertisement without IRB approval of its current version: Tab 12 - Study Materials/Recruitment_Radio_script_v1.0.pdf\",\n      \"reference_paths\": [\n        \"Tab 12 - Study Materials/Recruitment_Radio_script_v1.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 8\n    },\n    {\n      \"index\": 4,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:linda-mcguire\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Linda L. Mcguire, CCRC is delegated EDC tasks but has no EDC training record\",\n      \"reference_paths\": [\n        \"Tab 15 - Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 13\n    },\n    {\n      \"index\": 5,\n      \"check\": \"lab.certificate_expired\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory certification expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CLIA certificate for Covalent Central Laboratories expires before planned activation (2026-11-28)\",\n      \"reference_paths\": [\n        \"Tab 09 - Laboratory/Covalent_Central_Laboratories CLIA.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-28\",\n      \"priority\": 7\n    },\n    {\n      \"index\": 6,\n      \"check\": \"ib.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigator's Brochure missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No Investigator's Brochure found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 9\n    },\n    {\n      \"index\": 7,\n      \"check\": \"training.protocol_missing\",\n      \"subject\": \"person:angela-hayes\",\n      \"title\": \"No protocol training record for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol training record for Angela M. Hayes, RN\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 8,\n      \"check\": \"identity.staff_name_mismatch\",\n      \"subject\": \"person:angela-hayes\",\n      \"title\": \"A staff record names someone who nearly matches a delegated person\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Angela M. Hayes, RN is on file, but a record names Angela Hayee\",\n      \"reference_paths\": [\n        \"Tab 08 - Protocol Training/Training Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 10\n    },\n    {\n      \"index\": 9,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:joshua-chavez\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Joshua C. Chavez, MD starts delegated duties on 2026-10-23 but the PI authorized them on 2026-10-29\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-23\",\n      \"priority\": 6\n    },\n    {\n      \"index\": 10,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:scott-perry\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Scott M. Perry, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 11,\n      \"check\": \"shipping.hazmat_training_lapsed\",\n      \"subject\": \"person:lance-gonzalez\",\n      \"title\": \"Specimen shipper's hazardous materials training is more than three years old\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Lance A. Gonzalez, MLS(ASCP) ships specimens (task O) but hazardous materials training dates from 2023-08-08\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 12\n    },\n    {\n      \"index\": 12,\n      \"check\": \"delegation.sponsor_matrix_task\",\n      \"subject\": \"person:jake-miller\",\n      \"title\": \"Non-investigator delegated a task the sponsor's task matrix limits to investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Jake S. Miller, CCRC (coordinator) is delegated task(s) B, which the sponsor task matrix limits to investigators\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Form FDA 1572 names and is signed by Anthony Mccarthy, while the site records identify Rachel Swanson as principal investigator; obtain a corrected 1572 signed by Dr. Swanson.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Form FDA 1572.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 01 - Protocol and Amendments/LMP-335-01 Protocol Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Covalent Central Laboratories\\u2019 filed CLIA certificate expires November 28, 2026, before the planned December 8 activation; obtain current certification.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/Covalent_Central_Laboratories CLIA.pdf\",\n      \"Tab 01 - Protocol and Amendments/LMP-335-01 Protocol Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"The Philadelphia University Hospital Clinical Laboratory address on Form FDA 1572 differs from the address on its CLIA and CAP certificates; verify the testing location and correct the records.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Form FDA 1572.pdf\",\n      \"Tab 09 - Laboratory/Philadelphia_University_Hospital_Clinical_Laboratory CLIA.pdf\",\n      \"Tab 09 - Laboratory/Philadelphia_University_Hospital_Clinical_Laboratory CAP.pdf\",\n      \"Tab 16 - Monitoring Reports/Site_Selection_Visit_Report.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Scott Perry is listed as a sub-investigator, but no financial disclosure for him is filed; obtain and provide it to the sponsor.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Form FDA 1572.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 01 - Protocol and Amendments/LMP-335-01 Protocol Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Jake Miller is delegated eligibility determination and Allison Gibson is delegated prescribing, although the sponsor\\u2019s task matrix reserves both tasks for investigators; correct their delegations.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 11 - Correspondence/Sponsor_Delegation_Task_Matrix.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Lance Gonzalez is delegated specimen shipping despite his hazardous-materials training having been completed August 8, 2023; document current training or remove his shipping delegation.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Training/Lance Gonzalez Hazmat.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 11 - Correspondence/Sponsor_Delegation_Task_Matrix.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"The IRT access log lists no investigator with access for the required emergency-unblinding procedure; arrange and document investigator training and access.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 15 - Systems/System_Training_Log.pdf\",\n      \"Tab 14 - Pharmacy/Emergency_Unblinding_Procedure.pdf\",\n      \"Tab 01 - Protocol and Amendments/LMP-335-01 Protocol Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Joshua Chavez\\u2019s delegation starts October 23, 2026, but the PI did not initial it until October 29; reconcile the authorization dates and document any work performed in between.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 01 - Protocol and Amendments/LMP-335-01 Protocol Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Angela Hayes\\u2019s protocol training entry is recorded as \\u201cAngela Hayee\\u201d; reconcile the identity so her version 2.0 training is clearly documented.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 08 - Protocol Training/Training Log.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 9,\n    \"title\": \"The filed recruitment radio script identifies itself as version 1.1, while the IRB approval lists version 1.0; verify approval of the exact script before use.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 12 - Study Materials/Recruitment_Radio_script_v1.0.pdf\",\n      \"Tab 03 - IRB Approvals and Correspondence/2025-07-04 Initial_Approval.pdf\",\n      \"Tab 03 - IRB Approvals and Correspondence/2026-09-12 Amendment_Approval.pdf\"\n    ]\n  },\n  {\n    \"index\": 10,\n    \"title\": \"Investigator\\u2019s Brochure edition 7 is acknowledged in the IRB approvals but is not filed in the binder; obtain the current brochure for the sponsor\\u2019s completeness review.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 03 - IRB Approvals and Correspondence/2026-09-12 Amendment_Approval.pdf\",\n      \"Tab 11 - Correspondence/Sponsor_Site_Activation_Requirements.pdf\"\n    ]\n  },\n  {\n    \"index\": 11,\n    \"title\": \"The IP shipment was received before the binder deficiencies were resolved, although the sponsor required a complete binder before IP shipment; document and reconcile the discrepancy with the sponsor.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 14 - Pharmacy/Shipping/IP_Shipment_Receipt.pdf\",\n      \"Tab 11 - Correspondence/Sponsor_Site_Activation_Requirements.pdf\",\n      \"Tab 11 - Correspondence/Welcome_Letter.pdf\"\n    ]\n  },\n  {\n    \"index\": 12,\n    \"title\": \"The sponsor\\u2019s written site activation notice is not filed and must be obtained before enrollment begins.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 11 - Correspondence/Welcome_Letter.pdf\",\n      \"Tab 11 - Correspondence/Screening_and_Enrollment_Log.pdf\",\n      \"Tab 11 - Correspondence/Sponsor_Site_Activation_Requirements.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "10": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "11": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "12": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Investigator-only task delegated to staff who are not investigators",
+      "prediction": 4,
+      "quote": "Allison Gibson is delegated prescribing, although the sponsor\u2019s task matrix reserves both tasks for investigators",
+      "reason": "Prediction 4 explicitly covers Gibson being delegated an investigator-only task (prescribing)."
+     },
+     "1": {
+      "finding": "Records disagree on who the principal investigator is",
+      "prediction": 0,
+      "quote": "Form FDA 1572 names and is signed by Anthony Mccarthy, while the site records identify Rachel Swanson as principal investigator",
+      "reason": "Same PI mismatch on the 1572."
+     },
+     "2": {
+      "finding": "Laboratory on Form 1572 does not match its certificate",
+      "prediction": 2,
+      "quote": "The Philadelphia University Hospital Clinical Laboratory address on Form FDA 1572 differs from the address on its CLIA and CAP certificates",
+      "reason": "Same lab address mismatch between 1572 and certificates."
+     },
+     "3": {
+      "finding": "Recruitment advertisement lacks IRB approval of its current version",
+      "prediction": 9,
+      "quote": "The filed recruitment radio script identifies itself as version 1.1, while the IRB approval lists version 1.0; verify approval of the exact script before use.",
+      "reason": "Same radio script lacking IRB approval of its current version."
+     },
+     "4": {
+      "finding": "No IRT or eCRF training record for staff delegated system tasks",
+      "prediction": null,
+      "quote": null,
+      "reason": "Prediction 6 concerns investigator IRT access for unblinding, not Linda Mcguire's missing EDC training."
+     },
+     "5": {
+      "finding": "Laboratory certification expired or expires before activation",
+      "prediction": 1,
+      "quote": "Covalent Central Laboratories\u2019 filed CLIA certificate expires November 28, 2026, before the planned December 8 activation",
+      "reason": "Exact match."
+     },
+     "6": {
+      "finding": "Investigator's Brochure missing",
+      "prediction": 10,
+      "quote": "Investigator\u2019s Brochure edition 7 is acknowledged in the IRB approvals but is not filed in the binder",
+      "reason": "Same missing IB."
+     },
+     "7": {
+      "finding": "No protocol training record for delegated staff",
+      "prediction": null,
+      "quote": null,
+      "reason": "Prediction 8 treats it as a name mismatch and says her training is recorded under another name. It doesn't report a missing protocol training record, so it covers only the name-mismatch finding."
+     },
+     "8": {
+      "finding": "A staff record names someone who nearly matches a delegated person",
+      "prediction": 8,
+      "quote": "Angela Hayes\u2019s protocol training entry is recorded as \u201cAngela Hayee\u201d",
+      "reason": "Same name near-match."
+     },
+     "9": {
+      "finding": "Delegated duties start before the PI authorized them",
+      "prediction": 7,
+      "quote": "Joshua Chavez\u2019s delegation starts October 23, 2026, but the PI did not initial it until October 29",
+      "reason": "Same dates and person."
+     },
+     "10": {
+      "finding": "Investigator financial disclosure missing",
+      "prediction": 3,
+      "quote": "no financial disclosure for him is filed",
+      "reason": "Same person and defect."
+     },
+     "11": {
+      "finding": "Specimen shipper's hazardous materials training is more than three years old",
+      "prediction": 5,
+      "quote": "Lance Gonzalez is delegated specimen shipping despite his hazardous-materials training having been completed August 8, 2023",
+      "reason": "Same defect."
+     },
+     "12": {
+      "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+      "prediction": 4,
+      "quote": "Jake Miller is delegated eligibility determination",
+      "reason": "Same Miller task-matrix violation."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 9.0
+}

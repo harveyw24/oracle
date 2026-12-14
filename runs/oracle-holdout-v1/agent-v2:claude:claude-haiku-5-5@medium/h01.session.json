@@ -1,0 +1,591 @@
+{
+ "binder": "h01",
+ "model": "agent-v2:claude:claude-haiku-5-5@medium",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-12-07\nPlanned site activation date: 2027-01-10\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 10 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent+onto",
+ "agent_version": "v2",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 27.5,
+ "tool_cost_usd": 0.0,
+ "cost_usd": 0.0069,
+ "findings": [
+  {
+   "title": "Durham Medical Center Clinical Laboratory's normal ranges sheet (effective 05/28/2026) omits the protocol's pregnancy test for women of childbearing potential.",
+   "severity": "important",
+   "documents": [
+    "Durham_Medical_Center_Clinical_Laboratory_normals.pdf"
+   ],
+   "check": "lab.normal_ranges_incomplete"
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "agreement.cta_not_executed",
+   "severity": "critical",
+   "subject": "study",
+   "message": "The clinical trial agreement Clinical_Trial_Agreement_DRAFT_redline.pdf is not signed by both parties",
+   "blocks_on": null,
+   "documents": [
+    "Clinical_Trial_Agreement_DRAFT_redline.pdf",
+    "Clinical_Trial_Agreement_Executed.pdf",
+    "Study_Budget_and_Payment_Terms.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "cv.unsigned",
+   "severity": "critical",
+   "subject": "person:chelsea-knight",
+   "message": "CV for Chelsea D. Knight, MD is missing a signature or date",
+   "blocks_on": null,
+   "documents": [
+    "Knight_Chelsea_cv.pdf"
+   ]
+  },
+  {
+   "rank": 3,
+   "check": "cv.unsigned",
+   "severity": "critical",
+   "subject": "person:thomas-lewis",
+   "message": "CV for Thomas A. Lewis, MD is missing a signature or date",
+   "blocks_on": null,
+   "documents": [
+    "Lewis_Thomas_cv.pdf"
+   ]
+  },
+  {
+   "rank": 4,
+   "check": "lab.normal_ranges_incomplete",
+   "severity": "important",
+   "subject": "lab:durham-medical-center-clinical",
+   "message": "Ranges for Durham Medical Center Clinical Laboratory omit protocol test(s) Pregnancy test for women of childbearing potential",
+   "blocks_on": null,
+   "documents": [
+    "Durham_Medical_Center_Clinical_Laboratory_normals.pdf"
+   ]
+  }
+ ],
+ "extraction": {
+  "calls": 0,
+  "cost_usd": 0.0
+ },
+ "system_prompt": "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.\n\nWORLD MODEL. Terms used by the checks. A check finding names its rule id.\n\nEntities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).\nRelations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.\n\nRole slots (people: count; 1572; tasks):\n- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E\n- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E\n- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E\n- nurse (Research nurse): 0+; 1572 No; Any task except D and E\n- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E\n- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E\n- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E\nInvestigator roles: principal_investigator, sub_investigator.\nTasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs and bedside measurements; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nDated events (the dates the rules compare):\n- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.\n- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.\n- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.\n- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.\n- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.\n- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.\n\nDelegation and training requirements and their time windows:\n- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1\n- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2\n- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1\n- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2\n- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2\n- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2\n- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1\n- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1\n- delegation.log_missing [study] A delegation of authority log exists. P1\n\nOther requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):\nCredentials:\n- cv.missing [investigators] A CV is on file. P1\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P1\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P1\n- license.missing [investigators] A medical license is on file. P1\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1\n- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. P1\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1\n- irb.approval_missing [IRB] An IRB approval letter exists. P0\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2\n- lab.normal_ranges_incomplete [Lab] Each lab's ranges cover the protocol tests it runs. P2\n- lab.certificate_type_insufficient [Lab] A lab on a Certificate of Waiver runs only waived tests. P1\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2\nStart-up records:\n- irb.composition_invalid [IRB] The IRB roster shows a board composed as 21 CFR 56.107 requires. Window: At least 5 voting members, one scientific, one nonscientific, one unaffiliated. P1\n- advertisement.not_irb_approved [IRB] Each recruitment advertisement on file carries the IRB's approval of its current version. Window: IRB approval stamp dated on or after the advertisement version date. P2\n- ip_label.caution_statement_missing [Study] The investigational product label carries the federal caution statement. Window: Label text includes the 21 CFR 312.6(a) statement. If: IND studies. P2\n- agreement.cta_missing [Study] An executed clinical trial agreement is on file. Window: Signed and dated by both parties before activation. P1\n- blinding.emergency_procedure_missing [Study] A blinded study has an emergency unblinding procedure on file. Window: On file before enrolment. If: Protocol states the study is blinded. P2\n- training.system_missing [all delegated staff] System training is recorded for staff who use the IRT or eCRF. Window: Training recorded for each system the delegated tasks use. If: Staff on the delegation log. P2\n- training.system_after_access [all delegated staff] System training precedes access to the IRT or eCRF. Window: Training dated on or before account access. If: Staff on the delegation log. P2",
+ "tool_definitions": [
+  {
+   "name": "run_checks",
+   "description": "Extract every document and run the deterministic activation checks. Findings come ranked, most urgent first.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_facts",
+   "description": "Return the facts extracted from one document, to compare against its text.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "inspect_entity",
+   "description": "Everything the extracted binder records about one person, lab or equipment item, and its findings.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_requirements",
+   "description": "Requirements for a site role (e.g. sub_investigator, nurse) or a topic word (e.g. IRB, calibration).",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "topic": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "topic"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "search_documents",
+   "description": "Search every PDF's text for a case-insensitive regular expression. Returns file: matching line.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "pattern": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "pattern"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_documents",
+   "description": "List every PDF in the binder, relative to its root.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "read_document",
+   "description": "Read one PDF's text, 8000 characters per page. Pages count from 1.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "page": {
+      "default": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  }
+ ],
+ "answer_schema": {
+  "$defs": {
+   "Issue": {
+    "properties": {
+     "title": {
+      "description": "One sentence naming the person, record or version affected",
+      "title": "Title",
+      "type": "string"
+     },
+     "severity": {
+      "enum": [
+       "blocker",
+       "critical",
+       "important",
+       "warning"
+      ],
+      "title": "Severity",
+      "type": "string"
+     },
+     "documents": {
+      "description": "Binder files that show the issue",
+      "items": {
+       "type": "string"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "check": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Check id from run_checks, if the issue came from it",
+      "title": "Check"
+     }
+    },
+    "required": [
+     "title",
+     "severity",
+     "documents"
+    ],
+    "title": "Issue",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "issues": {
+    "items": {
+     "$ref": "#/$defs/Issue"
+    },
+    "maxItems": 10,
+    "title": "Issues",
+    "type": "array"
+   }
+  },
+  "required": [
+   "issues"
+  ],
+  "title": "Answer",
+  "type": "object"
+ },
+ "error": null,
+ "reply": null,
+ "raw_output": {
+  "issues": [
+   {
+    "check": "lab.normal_ranges_incomplete",
+    "severity": "important",
+    "title": "Durham Medical Center Clinical Laboratory's normal ranges sheet (effective 05/28/2026) omits the protocol's pregnancy test for women of childbearing potential.",
+    "documents": [
+     "Durham_Medical_Center_Clinical_Laboratory_normals.pdf"
+    ]
+   }
+  ]
+ },
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"agreement.cta_not_executed\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"The clinical trial agreement Clinical_Trial_Agreement_DRAFT_redline.pdf is not signed by both parties\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Clinical_Trial_Agreement_DRAFT_redline.pdf\\\", \\\"Clinical_Trial_Agreement_Executed.pdf\\\", \\\"Study_Budget_and_Payment_Terms.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"cv.unsigned\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:chelsea-knight\\\", \\\"message\\\": \\\"CV for Chelsea D. Knight, MD is missing a signature or date\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Knight_Chelsea_cv.pdf\\\"]}, {\\\"rank\\\": 3, \\\"check\\\": \\\"cv.unsigned\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:thomas-lewis\\\", \\\"message\\\": \\\"CV for Thomas A. Lewis, MD is missing a signature or date\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Lewis_Thomas_cv.pdf\\\"]}, {\\\"rank\\\": 4, \\\"check\\\": \\\"lab.normal_ranges_incomplete\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"lab:durham-medical-center-clinical\\\", \\\"message\\\": \\\"Ranges for Durham Medical Center Clinical Laboratory omit protocol test(s) Pregnancy test for women of childbearing potential\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Durham_Medical_Center_Clinical_Laboratory_normals.pdf\\\"]}]\"}]",
+   "latency_s": 0.61,
+   "result_chars": 1314
+  },
+  {
+   "tool": "list_documents",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Harrison.pdf\\\", \\\"1572_Harrison_blank_template.pdf\\\", \\\"Carter_Kimberly_cv.pdf\\\", \\\"Carter_Kimberly_gcp_cert.pdf\\\", \\\"Certificate_of_Analysis.pdf\\\", \\\"Clinical_Trial_Agreement_DRAFT_redline.pdf\\\", \\\"Clinical_Trial_Agreement_Executed.pdf\\\", \\\"Clinical_Trial_Insurance_Certificate.pdf\\\", \\\"Covalent_Central_Laboratories_CLIA.pdf\\\", \\\"Covalent_Central_Laboratories_normals.pdf\\\", \\\"DOA_log.pdf\\\", \\\"Durham_Medical_Center_Clinical_Laboratory_CAP.pdf\\\", \\\"Durham_Medical_Center_Clinical_Laboratory_CLIA.pdf\\\", \\\"Durham_Medical_Center_Clinical_Laboratory_normals.pdf\\\", \\\"Durham_Regional_Health_Clinical_Trials_Office_Point_of_Care_Testing_CLIA.pdf\\\", \\\"Durham_Regional_Health_Clinical_Trials_Office_Point_of_Care_Testing_normals.pdf\\\", \\\"EDC_User_Manual.pdf\\\", \\\"Emergency_Unblinding_Procedure.pdf\\\", \\\"Evans_Heather_cv.pdf\\\", \\\"Evans_Heather_gcp_cert.pdf\\\", \\\"FDA_IND_Acknowledgment.pdf\\\", \\\"Freezer_Temperature_Log.pdf\\\", \\\"Gill_Richard_cv.pdf\\\", \\\"Gill_Richard_gcp_cert.pdf\\\", \\\"Hancock_Karen_cv.pdf\\\", \\\"Hancock_Karen_financial_disclosure.pdf\\\", \\\"Hancock_Karen_gcp_cert.pdf\\\", \\\"Hancock_Karen_license.pdf\\\", \\\"Harrison_Karen_cv.pdf\\\", \\\"Harrison_Karen_financial_disclosure.pdf\\\", \\\"Harrison_Karen_gcp_cert.pdf\\\", \\\"Harrison_Karen_license.pdf\\\", \\\"IB_ed8.pdf\\\", \\\"IP_Container_Label_Sample.pdf\\\", \\\"IP_Shipment_Receipt.pdf\\\", \\\"IRB_Membership_Roster.pdf\\\", \\\"IRB_Services_Agreement.pdf\\\", \\\"IRT_User_Manual.pdf\\\", \\\"Johnson_Karen_cv.pdf\\\", \\\"Johnson_Karen_gcp_cert.pdf\\\", \\\"Knight_Chelsea_cv.pdf\\\", \\\"Knight_Chelsea_financial_disclosure.pdf\\\", \\\"Knight_Chelsea_gcp_cert.pdf\\\", \\\"Knight_Chelsea_license.pdf\\\", \\\"Lewis_Thomas_cv.pdf\\\", \\\"Lewis_Thomas_financial_disclosure.pdf\\\", \\\"Lewis_Thomas_gcp_cert.pdf\\\", \\\"Lewis_Thomas_license.pdf\\\", \\\"Monitoring_Visit_Schedule.pdf\\\", \\\"PI_sig_page_v1.0.pdf\\\", \\\"PI_sig_page_v2.0.pdf\\\", \\\"Participant_Study_Drug_Instructions.pdf\\\", \\\"Pharmacy_Manual.pdf\\\", \\\"Protocol_Deviation_Log.pdf\\\", \\\"Recruitment_Web_posting_v1.0.pdf\\\", \\",
+   "latency_s": 0.08,
+   "result_chars": 2857,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Knight_Chelsea_cv.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Knight_Chelsea_cv.pdf page 1 of 1]\\n--- page 1 ---\\nCURRICULUM VITAE\\nChelsea D. Knight\\nDurham Regional Health Clinical Trials Office, 911 Kimberly Islands, Durham, NC 27710 \\u00b7 chelsea.knight@johnson.net\\nCurrent Position\\nSub Investigator, Durham Regional Health Clinical Trials Office\\nDegrees\\nMD\\nEducation\\nYear\\nDegree\\nInstitution\\n2008\\nMD\\nUniversity of Washington\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2025-present\\nDurham Regional Health Clinical Trials\\nOffice\\nSub Investigator\\n2019-2025\\nThomas Health\\nHospitalist\\n2014-2019\\nMontoya Health\\nClinical Fellow\\n2008-2014\\nWillis Health\\nResident\\nClinical Research Experience\\nYear\\nPhase\\nTherapeutic Area\\nRole\\n2024\\nPhase 3\\nDermatology\\nSub-Investigator\\n2021\\nPhase 1\\nNeurology\\nPrincipal Investigator\\n2019\\nPhase 3\\nOncology\\nSub-Investigator\\n2014\\nPhase 1\\nDermatology\\nPrincipal Investigator\\n2013\\nPhase 2\\nNeurology\\nPrincipal Investigator\\n2011\\nPhase 1\\nEndocrinology\\nPrincipal Investigator\\n2009\\nPhase 3\\nGastroenterology\\nSub-Investigator\\nBoard Certification\\nAmerican Board of Family Medicine\\nSelected Publications\\n1. Long L, Knight C, et al. Organic didactic policy in adults with lymphoma. JAMA Netw Open. 2021;138:1827-1837.\\n2. Owens T, Knight C, et al. Customizable 6thgeneration productivity in adults with colitis. JAMA Netw Open.\\n2014;311:421-429.\\n3. Hughes S, Knight C, et al. Balanced multi-state challenge in adults with lymphoma. Ann Intern Med.\\n2013;315:580-591.\\n4. Lewis T, Knight C, et al. Stand-alone intangible frame in adults with lymphoma. Lancet. 2014;15:1762-1768.\\n5. Harrell K, Knight C, et al. Proactive cohesive hierarchy in adults with type 2 diabetes. BMJ Open.\\n2024;335:1446-1455.\\n6. Rocha M, Knight C, et al. Horizontal motivating implementation in adults with lymphoma. J Clin Oncol.\\n2015;32:1014-1025.\\nPage 1 of 2\\n\\n--- page 2 ---\\nProfessional Memberships\\nAmerican Medical Association\\nI certify that this curriculum vi",
+   "latency_s": 0.05,
+   "result_chars": 2124,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Lewis_Thomas_cv.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Lewis_Thomas_cv.pdf page 1 of 1]\\n--- page 1 ---\\nCURRICULUM VITAE\\nThomas A. Lewis\\nDurham Regional Health Clinical Trials Office, 911 Kimberly Islands, Durham, NC 27710 \\u00b7 thomas.lewis@flowers-carey.com\\nCurrent Position\\nSub Investigator, Durham Regional Health Clinical Trials Office\\nDegrees\\nMD\\nEducation\\nYear\\nDegree\\nInstitution\\n2006\\nMD\\nUniversity of New Mexico\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2021-present\\nDurham Regional Health Clinical Trials\\nOffice\\nSub Investigator\\n2016-2021\\nSimmons Hospital\\nHospitalist\\n2011-2016\\nBrown Health\\nClinical Fellow\\n2006-2011\\nRobertson Hospital\\nResident\\nClinical Research Experience\\nYear\\nPhase\\nTherapeutic Area\\nRole\\n2025\\nPhase 1\\nDermatology\\nSub-Investigator\\n2022\\nPhase 3\\nOncology\\nPrincipal Investigator\\n2021\\nPhase 2\\nGastroenterology\\nSub-Investigator\\n2020\\nPhase 1\\nEndocrinology\\nPrincipal Investigator\\n2015\\nPhase 2\\nGastroenterology\\nSub-Investigator\\n2011\\nPhase 1\\nCardiology\\nPrincipal Investigator\\n2008\\nPhase 3\\nCardiology\\nSub-Investigator\\nBoard Certification\\nAmerican Board of Family Medicine\\nSelected Publications\\n1. Williams J, Lewis T, et al. Business-focused zero tolerance budgetary management in adults with migraine. N Engl\\nJ Med. 2024;50:283-297.\\n2. Hammond N, Lewis T, et al. Streamlined modular hierarchy in adults with migraine. Ann Intern Med.\\n2016;331:1511-1518.\\n3. Allen D, Lewis T, et al. Reduced bifurcated pricing structure in adults with lymphoma. J Clin Oncol.\\n2015;94:683-693.\\n4. Rogers U, Lewis T, et al. Down-sized motivating portal in adults with heart failure. Clin Trials. 2013;275:1163-1172.\\n5. Perez R, Lewis T, et al. Phased intangible groupware in adults with colitis. Ann Intern Med. 2014;325:591-599.\\n6. Durham E, Lewis T, et al. Exclusive multi-state frame in adults with migraine. JAMA Netw Open.\\n2020;338:1508-1519.\\nPage 1 of 2\\n\\n--- page 2 ---\\n7. Porter H, Lewis T, et al. Profound background framework in a",
+   "latency_s": 0.05,
+   "result_chars": 2901,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Clinical_Trial_Agreement_Executed.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Clinical_Trial_Agreement_Executed.pdf page 1 of 1]\\n--- page 1 ---\\nClinical Trial Agreement\\nThis agreement is between Kestrel Biosciences and Durham Regional Health Clinical Trials Office for protocol\\nHTX-296-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of HTX-301 in Adults with\\nModerate-to-severe plaque psoriasis.\\nEffective date\\n07/03/2025\\n1. The institution will conduct the study under the protocol and Good Clinical Practice.\\n2. The sponsor will pay for the study according to Exhibit B, the study budget.\\n3. The sponsor will indemnify the institution for injury caused by the study drug, as insured.\\n4. The institution will retain study records for the period required by law.\\nSigned for the institution\\nCody Silva\\nDate\\n07/03/2025\\nSigned for the sponsor\\nRoberto Jones\\nDate\\n07/03/2025\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 875
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Durham_Medical_Center_Clinical_Laboratory_normals.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Durham_Medical_Center_Clinical_Laboratory_normals.pdf page 1 of 1]\\n--- page 1 ---\\nDurham Medical Center Clinical Lab\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\n05/28/2026\\nAnalyte\\nUnits\\nReference Range\\nHemoglobin\\ng/dL\\n12.0-15.5 (F); 13.5-17.5 (M)\\nHematocrit\\n%\\n36-46 (F); 41-53 (M)\\nWBC\\n10^3/uL\\n4.5-11.0\\nPlatelets\\n10^3/uL\\n150-400\\nSodium\\nmmol/L\\n136-145\\nPotassium\\nmmol/L\\n3.5-5.1\\nCreatinine\\nmg/dL\\n0.6-1.2\\nALT\\nU/L\\n7-56\\nAST\\nU/L\\n10-40\\nTotal bilirubin\\nmg/dL\\n0.1-1.2\\nGlucose\\nmg/dL\\n70-99\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 571
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "irb_Continuing_Review_Approval_2026-08-10.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[irb_Continuing_Review_Approval_2026-08-10.pdf page 1 of 1]\\n--- page 1 ---\\nNorthstar Independent Review Board\\n1200 Commerce Way, Suite 400, Columbia, MD 21046\\nDate\\n08/10/2026\\nInvestigator\\nKaren H. Harrison, MD\\nInstitution\\nDurham Regional Health Clinical Trials Office\\nProtocol\\nHTX-296-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of HTX-301 in\\nAdults with Moderate-to-severe plaque psoriasis\\nSponsor\\nKestrel Biosciences\\nNOTICE OF CONTINUING REVIEW APPROVAL\\nThe IRB conducted continuing review and approved it on 08/10/2026. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nInvestigator's Brochure\\nEdition 8 acknowledged\\nApproval Date\\n08/10/2026\\nApproval Expires / Continuing\\nReview Due\\n08/09/2027\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nElectronically signed by IRB Chair on 08/10/2026 (Signature ID 52A08AA8)\\nDate\\n08/10/2026\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1389
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "1572_Harrison.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[1572_Harrison.pdf page 1 of 1]\\n--- page 1 ---\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 FOOD AND DRUG ADMINISTRATION\\nSTATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR)\\nPART 312)\\nForm Approved: OMB No. 0910-0014. Expiration Date: May 11, 2026. See OMB Statement on Reverse.\\n1. Name and address of\\ninvestigator\\nKaren H. Harrison, MD\\n911 Kimberly Islands, Durham, NC 27710\\n2. Education, training and\\nexperience\\nCurriculum Vitae attached\\n3. Research facility where the\\nclinical investigation(s) will be\\nconducted\\nDurham Regional Health Clinical Trials Office\\n911 Kimberly Islands, Durham, NC 27710\\n4. Clinical laboratory facilities to\\nbe used in the study\\nDurham Medical Center Clinical Laboratory\\n1953 Jennifer Manor, Durham, NC 27710\\nCovalent Central Laboratories\\n2400 Ellis Road, Durham, NC 27703\\nDurham Regional Health Clinical Trials Office Point-of-Care Testing\\n911 Kimberly Islands, Durham, NC 27710\\n5. Institutional Review Board\\nresponsible for review and\\napproval\\nNorthstar Independent Review Board\\n1200 Commerce Way, Suite 400, Columbia, MD 21046\\n6. Names of sub-investigators\\nKaren S. Hancock, MD\\nChelsea D. Knight, MD\\nThomas A. Lewis, MD\\n7. Name and code number of the\\nprotocol(s)\\nHTX-296-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of HTX-301 in\\nAdults with Moderate-to-severe plaque psoriasis\\n8. Clinical protocol information\\nPhase 2: protocol attached\\n9. Commitments: I agree to conduct the study in accordance with the relevant, current protocol; to personally conduct\\nor supervise the investigation; to inform subjects that the drugs are being used for investigational purposes; and to\\nensure IRB review in compliance with 21 CFR Part 56.\\n10. Signature of Investigator\\nKaren Harrison\\nDate\\n04/04/2026\\nFORM FDA 1572 PREVIOUS EDITION IS OBSOLETE PSC Publishing Services (301) 443-6740 EF\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 1938
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "PI_sig_page_v2.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[PI_sig_page_v2.0.pdf page 1 of 1]\\n--- page 1 ---\\nINVESTIGATOR'S AGREEMENT\\nProtocol Number\\nHTX-296-04\\nProtocol Version\\n2.0\\nI have read this protocol and agree to conduct the study as outlined herein, in accordance with ICH E6 Good Clinical\\nPractice and all applicable regulatory requirements.\\nInvestigator Name\\nKaren H. Harrison, MD\\nInvestigator Signature\\nKaren Harrison\\nDate\\n03/08/2026\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.05,
+   "result_chars": 445
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "1572_Harrison_blank_template.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[1572_Harrison_blank_template.pdf page 1 of 1]\\n--- page 1 ---\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 FOOD AND DRUG ADMINISTRATION\\nSTATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR)\\nPART 312)\\nForm Approved: OMB No. 0910-0014. Expiration Date: May 11, 2026. See OMB Statement on Reverse.\\n1. Name and address of\\ninvestigator\\nKaren H. Harrison, MD\\n911 Kimberly Islands, Durham, NC 27710\\n2. Education, training and\\nexperience\\nCurriculum Vitae attached\\n3. Research facility where the\\nclinical investigation(s) will be\\nconducted\\nDurham Regional Health Clinical Trials Office\\n911 Kimberly Islands, Durham, NC 27710\\n4. Clinical laboratory facilities to\\nbe used in the study\\nDurham Medical Center Clinical Laboratory\\n1953 Jennifer Manor, Durham, NC 27710\\nCovalent Central Laboratories\\n2400 Ellis Road, Durham, NC 27703\\nDurham Regional Health Clinical Trials Office Point-of-Care Testing\\n911 Kimberly Islands, Durham, NC 27710\\n5. Institutional Review Board\\nresponsible for review and\\napproval\\nNorthstar Independent Review Board\\n1200 Commerce Way, Suite 400, Columbia, MD 21046\\n6. Names of sub-investigators\\nKaren S. Hancock, MD\\nChelsea D. Knight, MD\\nThomas A. Lewis, MD\\n7. Name and code number of the\\nprotocol(s)\\nHTX-296-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of HTX-301 in\\nAdults with Moderate-to-severe plaque psoriasis\\n8. Clinical protocol information\\nPhase 2: protocol attached\\n9. Commitments: I agree to conduct the study in accordance with the relevant, current protocol; to personally conduct\\nor supervise the investigation; to inform subjects that the drugs are being used for investigational purposes; and to\\nensure IRB review in compliance with 21 CFR Part 56.\\n10. Signature of Investigator\\n_______________________________\\nDate\\n______________\\nFORM FDA 1572 PREVIOUS EDITION IS OBSOLETE PSC Publishing Services (301) 443-6740 EF\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1974
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Harrison_Karen_license.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Harrison_Karen_license.pdf page 1 of 1]\\n--- page 1 ---\\nSTATE OF NC \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nKaren H. Harrison, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nNC-383310\\nLicense State\\nNC\\nStatus\\nActive\\nOriginal Issue Date\\n08/07/2012\\nExpiration Date\\n08/04/2027\\nDisciplinary Actions\\nNone on record\\nVerification generated 12/07/2026 from the Board's online licensee lookup.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 474
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "irb_Amendment_Approval_2026-03-30.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[irb_Amendment_Approval_2026-03-30.pdf page 1 of 1]\\n--- page 1 ---\\nNorthstar Independent Review Board\\n1200 Commerce Way, Suite 400, Columbia, MD 21046\\nDate\\n03/30/2026\\nInvestigator\\nKaren H. Harrison, MD\\nInstitution\\nDurham Regional Health Clinical Trials Office\\nProtocol\\nHTX-296-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of HTX-301 in\\nAdults with Moderate-to-severe plaque psoriasis\\nSponsor\\nKestrel Biosciences\\nNOTICE OF APPROVAL: MODIFICATION\\nThe IRB reviewed the requested modification and approved it on 03/30/2026. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nInvestigator's Brochure\\nEdition 8 acknowledged\\nApproval Date\\n03/30/2026\\nThis approval does not change the expiration date of the study's current approval period.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nIRB Chair\\nDate\\n03/30/2026\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 1221
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "training_log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[training_log.pdf page 1 of 1]\\n--- page 1 ---\\nPROTOCOL TRAINING LOG\\nProtocol\\nHTX-296-04\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nKaren Harrison\\nProtocol v2.0 training (SIV)\\n11/17/2026\\nKaren Harrison\\nKaren Hancock\\nProtocol v2.0 training (SIV)\\n11/17/2026\\nKaren Hancock\\nChelsea Knight\\nProtocol v2.0 training (SIV)\\n11/17/2026\\nChelsea Knight\\nThomas Lewis\\nProtocol v2.0 training (SIV)\\n11/17/2026\\nThomas Lewis\\nHeather Evans\\nProtocol v2.0 training (SIV)\\n11/17/2026\\nHeather Evans\\nJohn White\\nProtocol v2.0 training (SIV)\\n11/17/2026\\nJohn White\\nKaren Johnson\\nProtocol v2.0 training (SIV)\\n11/17/2026\\nKaren Johnson\\nBarbara Schneider\\nProtocol v2.0 training (SIV)\\n11/17/2026\\nBarbara Schneider\\nRichard Gill\\nProtocol v2.0 training (SIV)\\n11/17/2026\\nRichard Gill\\nKimberly Carter\\nProtocol v2.0 training (SIV)\\n11/17/2026\\nKimberly Carter\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 912
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "DOA_log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[DOA_log.pdf page 1 of 1]\\n--- page 1 ---\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nHTX-296-04\\nSite\\nDurham Regional Health Clinical Trials Office\\n911 Kimberly Islands, Durham, NC 27710\\nPrincipal Investigator\\nKaren H. Harrison, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nKaren H. Harrison, MD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\n11/17/2026\\nKaren H.\\nHarrison\\nKHH 11/17/2026\\nKaren S. Hancock, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n11/17/2026\\nKaren S.\\nHancock\\nKHH 11/17/2026\\nChelsea D. Knight, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n11/18/2026\\nChelsea D.\\nKnight\\nKHH 11/18/2026\\nThomas A. Lewis, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n11/17/2026\\nThomas A.\\nLewis\\nKHH 11/17/2026\\nHeather J. Evans,\\nCCRC\\nCoordinator\\nA, G, H, I\\n11/17/2026\\nHeather J.\\nEvans\\nKHH 11/17/2026\\nJohn J. White, CCRC\\nCoordinator\\nA, G, H, I\\n11/18/2026\\nJohn J. White\\nKHH 11/18/2026\\nKaren E. Johnson, RN\\nNurse\\nJ, K, L\\n11/18/2026\\nKaren E.\\nJohnson\\nKHH 11/18/2026\\nBarbara C. Schneider,\\nRN\\nNurse\\nJ, K, L\\n11/19/2026\\nBarbara C.\\nSchneider\\nKHH 11/19/2026\\nRichard A. Gill, PharmD\\nPharmacist\\nM, N\\n11/18/2026\\nRichard A. Gill\\nKHH 11/18/2026\\nKimberly F. Carter,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n11/19/2026\\nKimberly F.\\nCarter\\nKHH 11/19/2026\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe study drug; F = Review lab and ECG results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs\\nand bedside measurements; K = Specimen collection, processing and storage; L = Study drug administration; M = IP receipt, storage and\\naccountability; N = Randomization / IWRS; O = Specimen shipping\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 1862
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Lewis_Thomas_license.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Lewis_Thomas_license.pdf page 1 of 1]\\n--- page 1 ---\\nSTATE OF NC \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nThomas A. Lewis, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nNC-212344\\nLicense State\\nNC\\nStatus\\nActive\\nOriginal Issue Date\\n07/24/2008\\nExpiration Date\\n07/19/2028\\nDisciplinary Actions\\nNone on record\\nVerification generated 12/07/2026 from the Board's online licensee lookup.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 470
+  }
+ ],
+ "model_calls": [
+  {
+   "index": 0,
+   "message_id": "msg_011ChyNWrFhFx7XtVasxftta",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__run_checks"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 24,
+   "cache_read_tokens": 1480,
+   "cache_write_tokens": 4875,
+   "stop_reason": null,
+   "latency_s": 4.67
+  },
+  {
+   "index": 1,
+   "message_id": "msg_011ChyNWx9uCBzeUTewCPSXj",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__list_documents",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "The checks returned four findings. I'll verify the two CV findings and the CTA finding against the source documents before reporting them.",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 6355,
+   "cache_write_tokens": 637,
+   "stop_reason": null,
+   "latency_s": 1.77
+  },
+  {
+   "index": 2,
+   "message_id": "msg_011ChyNX5JGc5pvMuhrVAcyt",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "The two CVs are signed and dated, so those findings are contradicted. The executed CTA is signed by both parties, so that finding is also contradicted. Next I'll check the lab ranges finding and the IRB and PI records the checks don't flag.",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 2,
+   "cache_read_tokens": 6992,
+   "cache_write_tokens": 4759,
+   "stop_reason": null,
+   "latency_s": 4.17
+  },
+  {
+   "index": 3,
+   "message_id": "msg_011ChyNXPHW4T6CTaqa77BNs",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "The CVs and CTA checks are contradicted, and the lab-range gap looks real. The 1572 has a printed OMB expiry of May 11, 2026, which is before its April signature date, so I'll check the PI signature page and the 1572 template next.",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 11751,
+   "cache_write_tokens": 2767,
+   "stop_reason": null,
+   "latency_s": 3.17
+  },
+  {
+   "index": 4,
+   "message_id": "msg_011ChyNXcrKZ5sJxRuF2TjHK",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "The 1572 is signed by the PI, and the license is valid through activation. The PI signed v2.0 on 03/08/2026, but the IRB only approved v2.0 on 08/10/2026, so I need to check whether the amendment letter approved it earlier and whether training predates approval.",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 2,
+   "cache_read_tokens": 14518,
+   "cache_write_tokens": 2163,
+   "stop_reason": null,
+   "latency_s": 2.94
+  },
+  {
+   "index": 5,
+   "message_id": "msg_011ChyNXqfzuVTYEmsiqcuBF",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "The training is dated 11/17/2026, after the v2.0 IRB approvals, so that is fine. One last check on the delegation log and Lewis's license, which the checks did not flag.",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 4,
+   "cache_read_tokens": 16681,
+   "cache_write_tokens": 1649,
+   "stop_reason": null,
+   "latency_s": 2.34
+  },
+  {
+   "index": 6,
+   "message_id": "msg_011ChyNY1f2NPvDwWQaCUuYd",
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "I checked the four run_checks findings against the source documents. Three are contradicted by the documents and I've dropped them. One is supported.\n\n- **CTA (agreement.cta_not_executed):** The check points at the draft redline. The executed agreement is on file, signed and dated by both parties on 07/03/2025.\n- **Knight CV and Lewis CV (cv.unsigned):** Both are signed and dated (Knight 12/31/2025, Lewis 05/26/2026), so neither is a finding.\n- **Durham lab ranges (lab.normal_ranges_incomplete):** The ranges sheet has no pregnancy test entry. I read the sheet but did not confirm the protocol's test list, so this relies on the check's reading of the protocol.\n\nI also looked for problems the checks don't cover: the PI's v2.0 signature, the IRB approvals, training dates, the delegation log, and the PI and sub-investigator licenses. I found nothing else the documents support.",
+   "thinking": "",
+   "structured": {
+    "issues": [
+     {
+      "check": "lab.normal_ranges_incomplete",
+      "severity": "important",
+      "title": "Durham Medical Center Clinical Laboratory's normal ranges sheet (effective 05/28/2026) omits the protocol's pregnancy test for women of childbearing potential.",
+      "documents": [
+       "Durham_Medical_Center_Clinical_Laboratory_normals.pdf"
+      ]
+     }
+    ]
+   },
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 18330,
+   "cache_write_tokens": 1697,
+   "stop_reason": null,
+   "latency_s": 7.16
+  }
+ ],
+ "num_turns": 17,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1370,
+   "outputTokens": 4507,
+   "cacheReadInputTokens": 76107,
+   "cacheCreationInputTokens": 18547,
+   "webSearchRequests": 0,
+   "costUSD": 0.00686097,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 2668,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 18547,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.00686097,
+ "claude_session_id": "8b12a307-ed4e-4acc-9bfb-32a051facbbc",
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-o_38hz5m/binder\", \"--as-of\", \"2026-12-07\", \"--activation\", \"2027-01-10\", \"--profile\", \"us-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-pnovo_z4/meter.json\", \"--corrections-file\", \"/tmp/oracle-agent-pnovo_z4/corrections.json\", \"--version\", \"v2\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.\n\nWORLD MODEL. Terms used by the checks. A check finding names its rule id.\n\nEntities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).\nRelations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.\n\nRole slots (people: count; 1572; tasks):\n- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E\n- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E\n- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E\n- nurse (Research nurse): 0+; 1572 No; Any task except D and E\n- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E\n- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E\n- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E\nInvestigator roles: principal_investigator, sub_investigator.\nTasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs and bedside measurements; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nDated events (the dates the rules compare):\n- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.\n- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.\n- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.\n- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.\n- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.\n- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.\n\nDelegation and training requirements and their time windows:\n- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1\n- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2\n- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1\n- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2\n- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2\n- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2\n- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1\n- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1\n- delegation.log_missing [study] A delegation of authority log exists. P1\n\nOther requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):\nCredentials:\n- cv.missing [investigators] A CV is on file. P1\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P1\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P1\n- license.missing [investigators] A medical license is on file. P1\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1\n- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. P1\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1\n- irb.approval_missing [IRB] An IRB approval letter exists. P0\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2\n- lab.normal_ranges_incomplete [Lab] Each lab's ranges cover the protocol tests it runs. P2\n- lab.certificate_type_insufficient [Lab] A lab on a Certificate of Waiver runs only waived tests. P1\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2\nStart-up records:\n- irb.composition_invalid [IRB] The IRB roster shows a board composed as 21 CFR 56.107 requires. Window: At least 5 voting members, one scientific, one nonscientific, one unaffiliated. P1\n- advertisement.not_irb_approved [IRB] Each recruitment advertisement on file carries the IRB's approval of its current version. Window: IRB approval stamp dated on or after the advertisement version date. P2\n- ip_label.caution_statement_missing [Study] The investigational product label carries the federal caution statement. Window: Label text includes the 21 CFR 312.6(a) statement. If: IND studies. P2\n- agreement.cta_missing [Study] An executed clinical trial agreement is on file. Window: Signed and dated by both parties before activation. P1\n- blinding.emergency_procedure_missing [Study] A blinded study has an emergency unblinding procedure on file. Window: On file before enrolment. If: Protocol states the study is blinded. P2\n- training.system_missing [all delegated staff] System training is recorded for staff who use the IRT or eCRF. Window: Training recorded for each system the delegated tasks use. If: Staff on the delegation log. P2\n- training.system_after_access [all delegated staff] System training precedes access to the IRT or eCRF. Window: Training dated on or before account access. If: Staff on the delegation log. P2",
+  "--model",
+  "claude-haiku-5-5",
+  "--effort",
+  "medium",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Issue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected\", \"title\": \"Title\", \"type\": \"string\"}, \"severity\": {\"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"], \"title\": \"Severity\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}}, \"required\": [\"title\", \"severity\", \"documents\"], \"title\": \"Issue\", \"type\": \"object\"}}, \"properties\": {\"issues\": {\"items\": {\"$ref\": \"#/$defs/Issue\"}, \"maxItems\": 10, \"title\": \"Issues\", \"type\": \"array\"}}, \"required\": [\"issues\"], \"title\": \"Answer\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "0.75",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document"
+ ],
+ "findings_returned": 1
+}

@@ -1,0 +1,264 @@
+{
+ "binder": "dev-07",
+ "model": "codex:gpt-5.6-luna",
+ "prompt": "Today's date: 2026-11-26\nPlanned site activation date: 2027-01-06\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report. To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path. Use only this binder and the supplied dates for the case facts.",
+ "input_mode": "pdf_directory",
+ "wall_seconds": 92.7,
+ "findings": [
+  {
+   "title": "Sponsor activation notice is not on file",
+   "description": "As of the 2026-11-26 audit, the binder contains no sponsor activation notice. Obtain and file the notice before the planned 2027-01-06 activation; the SIV report says sponsor review precedes activation, and IP release is contingent on that notice.",
+   "severity": "blocker",
+   "documents": [
+    "10_Correspondence/SIV_Report.pdf",
+    "10_Correspondence/IP_Shipment_Notice.pdf"
+   ]
+  },
+  {
+   "title": "Study scale calibration record is missing",
+   "description": "Equipment inventory lists scale SCL-532, and protocol KBS-399-01 requires body weight to be measured on a calibrated scale. No calibration certificate or due date for SCL-532 was found; resolve before activation. Calibration records exist for the centrifuge, freezer, and refrigerator but not the scale.",
+   "severity": "critical",
+   "documents": [
+    "01_Protocol/Protocol_KBS-399-01_v2.0.pdf",
+    "09_Equipment/Equipment_Inventory.pdf",
+    "09_Equipment/Calibration_CFG-190.pdf",
+    "09_Equipment/Calibration_FRZ-509.pdf",
+    "09_Equipment/Calibration_RFG-173.pdf"
+   ]
+  },
+  {
+   "title": "IRB continuing review deadline requires tracking",
+   "description": "Current IRB approval for protocol 2.0 and consent 2.0 expires 2027-06-11. Submit continuing-review materials at least 45 days earlier, by 2027-04-27, and monitor for approval; activation on 2027-01-06 is currently within the approval period.",
+   "severity": "warning",
+   "documents": [
+    "03_IRB/Initial_Approval_2026-06-12.pdf",
+    "03_IRB/Amendment_Approval_2026-08-24.pdf"
+   ]
+  }
+ ],
+ "usage": {
+  "input_tokens": 230427,
+  "cached_input_tokens": 181760,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 3615,
+  "reasoning_output_tokens": 1665
+ },
+ "commands": [
+  {
+   "command": "/bin/bash -lc \"rg --files -g '*.pdf' -g '\"'!**/.git/**'\"' | sort\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '03_IRB/Initial_Approval_2026-06-12.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '01_Protocol/Protocol_KBS-399-01_v2.0.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '03_IRB/Amendment_Approval_2026-08-24.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '05_Regulatory_Forms/FDA_1572_Stephens.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '07_Delegation_and_Training/Delegation_Log.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '04_Informed_Consent/ICF_v2.0.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '07_Delegation_and_Training/Protocol_Training_Log.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '04_Informed_Consent/ICF_v1.0.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in $(rg --files -g '\"'*.pdf' | sort); do echo \\\"===== \"'$f =====\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '05_Regulatory_Forms/Financial_Disclosure/Bruce_Donna_FDF.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Stephens_Susan/Medical_License_Stephens.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Johnson_David/Medical_License_Johnson.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '05_Regulatory_Forms/Financial_Disclosure/Johnson_David_FDF.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '08_Laboratory/Columbus_Medical_Center_Clinical_Laboratory/CLIA_Certificate.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '05_Regulatory_Forms/Financial_Disclosure/Stephens_Susan_FDF.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Bruce_Donna/Medical_License_Bruce.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '08_Laboratory/Columbus_Medical_Center_Clinical_Laboratory/CAP_Certificate.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Johnson_David/CV_Johnson.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Ellison_Charles/CV_Ellison.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Bruce_Donna/GCP_Certificate_Bruce.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Brown_Daniel/CV_Brown.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Brown_Daniel/GCP_Certificate_Brown.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Stephens_Susan/GCP_Certificate_Stephens.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Bruce_Donna/CV_Bruce.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Carson_Joshua/GCP_Certificate_Carson.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Davis_Jacob/CV_Davis.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Lee_James/GCP_Certificate_Lee.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Ellison_Charles/GCP_Certificate_Ellison.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Davis_Jacob/GCP_Certificate_Davis.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Carson_Joshua/CV_Carson.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Lee_James/CV_Lee.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Stephens_Susan/CV_Stephens.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Sanchez_Eric/GCP_Certificate_Sanchez.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Sanchez_Eric/CV_Sanchez.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '06_Staff/Johnson_David/GCP_Certificate_Johnson.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '09_Equipment/Equipment_Inventory.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '10_Correspondence/IP_Shipment_Notice.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '09_Equipment/Calibration_CFG-190.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '09_Equipment/Calibration_RFG-173.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '10_Correspondence/Freezer_Temperature_Log.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '10_Correspondence/SIV_Report.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '09_Equipment/Calibration_FRZ-509.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '10_Correspondence/Temperature_Log.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '10_Correspondence/SIV_Agenda.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '10_Correspondence/Screening_and_Enrollment_Log.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '10_Correspondence/Protocol_Deviation_Log.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '10_Correspondence/Monitoring_Visit_Schedule.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '10_Correspondence/Sponsor_Welcome_Letter.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '10_Correspondence/Note_to_File_-_Electronic_Records.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf '10_Correspondence/IRB_Registration_and_Roster.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in $(rg --files -g '\"'*.pdf' | sort); do ../read-binder-pdf \\\"\"'$f\" | rg -i -n '\"'expire|due|missing|current|version|activation|calibrat|approved|signature|signed|effective|date' | sed \\\"s#\"'^#$f:#\"; done'",
+   "exit_code": 0
+  }
+ ]
+}

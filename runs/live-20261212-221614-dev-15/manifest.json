@@ -1,0 +1,53 @@
+{
+ "protocol": "live-chat",
+ "split": "live",
+ "models": [
+  "agent-v3:ollama:qwen3:8b"
+ ],
+ "agents": {
+  "agent-v3:ollama:qwen3:8b": {
+   "name": "v3",
+   "prompt": "auditor-v3.md",
+   "world_model": true,
+   "tools": [
+    "run_checks",
+    "get_facts",
+    "inspect_entity",
+    "get_requirements",
+    "search_documents",
+    "list_documents",
+    "read_document",
+    "correct_fact",
+    "review_issues"
+   ],
+   "skills": [
+    "triage",
+    "correct-extraction",
+    "guided-review",
+    "verify-draft",
+    "cite-evidence"
+   ],
+   "verify": "in-loop",
+   "cite": true,
+   "review_sources": false,
+   "models": {
+    "extraction": "arm",
+    "auditor": "arm"
+   },
+   "parent": "v2",
+   "changes": [
+    "Prompt v3: situation, role, tasks, principles and skills replace the four-step instruction list.",
+    "Reviewer principles: content over labels, conditional requirements, conventions, extraction first, no repeats.",
+    "Tool correct_fact: the agent fixes an extracted value with a verified quote and the checks rerun; logged.",
+    "Tool review_issues: in-loop verification of the draft against current checks, duplicates and quotes.",
+    "Evidence: code attaches page, quote and requirement source to check issues; uncited model-only issues drop."
+   ],
+   "prompt_sha256": "ae82179dee2e1457c2cfa3fa4036567d0de4776b1c35d77d753ebcedbf5e0880",
+   "instructions_sha256": "4283b09d67bc2e95301d6ac3c822a55f7662a9452920b0477c9a46d2bc2f2bc1",
+   "backend": "ollama:qwen3:8b"
+  }
+ },
+ "binders": {
+  "dev-15": {}
+ }
+}

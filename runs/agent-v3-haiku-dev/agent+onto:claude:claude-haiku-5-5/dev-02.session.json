@@ -1,0 +1,319 @@
+{
+ "binder": "dev-02",
+ "model": "agent+onto:claude:claude-haiku-5-5",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-12-02\nPlanned site activation date: 2027-01-07\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 10 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent+onto",
+ "agent_version": "v2",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 46.8,
+ "tool_cost_usd": 0.0,
+ "cost_usd": 0.0109,
+ "findings": [
+  {
+   "title": "Grace W. Adkins, PharmD (pharmacist, delegated tasks M and N) has no GCP training certificate in the binder, so her delegated duties are not supported.",
+   "severity": "critical",
+   "documents": [
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+    "Tab 06 - Study Personnel/CVs/Grace Adkins CV.pdf",
+    "Tab 08 - Protocol Training/Training Log.pdf"
+   ],
+   "check": null
+  },
+  {
+   "title": "Grace W. Adkins's delegation entry appears to end November 25, 2026, which is before the January 7, 2027 activation, so she would drop off the delegation log for the IP tasks.",
+   "severity": "critical",
+   "documents": [
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
+   ],
+   "check": null
+  },
+  {
+   "title": "The protocol requires a bp_monitor, but no calibration record exists for it and it is not on the study equipment inventory.",
+   "severity": "important",
+   "documents": [
+    "Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 2.0.pdf",
+    "Tab 10 - Equipment/Equipment List.pdf"
+   ],
+   "check": null
+  },
+  {
+   "title": "The Form FDA 1572 on file is labelled 'DRAFT_v2' and the binder has no clearly final signed 1572 for Dr. Cathy P. Williamson.",
+   "severity": "warning",
+   "documents": [
+    "Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf"
+   ],
+   "check": null
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "equipment.calibration_missing",
+   "severity": "important",
+   "subject": "equipment:bp_monitor",
+   "message": "Protocol requires bp_monitor. No associated calibration record was found",
+   "blocks_on": null,
+   "documents": [
+    "Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 2.0.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "cv.unsigned",
+   "severity": "warning",
+   "subject": "person:ashlee-moreno",
+   "message": "CV for Ashlee B. Moreno, MD is missing a signature or date",
+   "blocks_on": null,
+   "documents": [
+    "Tab 06 - Study Personnel/CVs/Ashlee Moreno CV.pdf"
+   ]
+  }
+ ],
+ "extraction": {
+  "calls": 0,
+  "cost_usd": 0.0
+ },
+ "error": null,
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"equipment.calibration_missing\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"equipment:bp_monitor\\\", \\\"message\\\": \\\"Protocol requires bp_monitor. No associated calibration record was found\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 2.0.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"cv.unsigned\\\", \\\"severity\\\": \\\"warning\\\", \\\"subject\\\": \\\"person:ashlee-moreno\\\", \\\"message\\\": \\\"CV for Ashlee B. Moreno, MD is missing a signature or date\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Tab 06 - Study Personnel/CVs/Ashlee Moreno CV.pdf\\\"]}]\"}]"
+  },
+  {
+   "tool": "list_documents",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 01 - Protocol and Amendments/Investigator Signature Page v1.0.pdf\\\", \\\"Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf\\\", \\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 1.0.pdf\\\", \\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 2.0.pdf\\\", \\\"Tab 02 - Investigator Brochure/Investigator Brochure Ed 7.pdf\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2025-08-16 Initial_Approval.pdf\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-05-17 Amendment_Approval.pdf\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-07-13 Continuing_Review_Approval.pdf\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 1.0.pdf\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf\\\", \\\"Tab 05 - FDA Forms/Financial Disclosure - Ashlee Moreno.pdf\\\", \\\"Tab 05 - FDA Forms/Financial Disclosure - Cathy Williamson.pdf\\\", \\\"Tab 05 - FDA Forms/Financial Disclosure - Christine Suarez.pdf\\\", \\\"Tab 05 - FDA Forms/Financial Disclosure - Jill Perez.pdf\\\", \\\"Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Ashlee Moreno CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Cathy Williamson CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Chelsea Mason CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Christine Santiago CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Christine Suarez CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Clark_Gary_CV_archive.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Clark_Gary_GCP_2022.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/David Norris CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Grace Adkins CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Jeffrey Thomas CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Jill Perez CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/John Cook CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Ryan Solomon CV.pdf\\\", \\\"Tab 06 - Study Personnel/Licenses/Ashlee Moreno License.pdf\\\", \\\"Tab 06 - Study Personnel/Licenses/Cathy Williamson License.pdf\\\", \\\"Tab 06 - Study Personnel/Licenses/Christine Suarez License.pdf\\\""
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "expir|valid through|valid until|approval period|continuing review"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 1.0.pdf: implementation. Continuing review occurs at least annually. No participant is enrolled until written IRB approval of the\\\", \\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 2.0.pdf: implementation. Continuing review occurs at least annually. No participant is enrolled until written IRB approval of the\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2025-08-16 Initial_Approval.pdf: Approval Expires / Continuing\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2025-08-16 Initial_Approval.pdf: Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-05-17 Amendment_Approval.pdf: This approval does not change the expiration date of the study's current approval period.\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-07-13 Continuing_Review_Approval.pdf: NOTICE OF CONTINUING REVIEW APPROVAL\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-07-13 Continuing_Review_Approval.pdf: The IRB conducted continuing review and approved it on July 13, 2026. The following items were approved:\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-07-13 Continuing_Review_Approval.pdf: Approval Expires / Continuing\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-07-13 Continuing_Review_Approval.pdf: Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\\", \\\"Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"Tab 06 - Study Personnel/CVs/Clark_Gary_GCP_2022.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Licenses/Ashlee Moreno License.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Licenses/Cathy Williamson License.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Licenses/Christine Suarez License.pdf:"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "version|amendment"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 01 - Protocol and Amendments/Investigator Signature Page v1.0.pdf: Protocol Version\\\", \\\"Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf: Protocol Version\\\", \\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 1.0.pdf: Version\\\", \\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 1.0.pdf: Version Date\\\", \\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 1.0.pdf: The protocol, informed consent form and any amendments are reviewed and approved by the IRB before\\\", \\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 2.0.pdf: Version\\\", \\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 2.0.pdf: 2.0 (Amendment 1)\\\", \\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 2.0.pdf: Version Date\\\", \\\"Tab 01 - Protocol and Amendments/SDL-376-04 Protocol Version 2.0.pdf: The protocol, informed consent form and any amendments are reviewed and approved by the IRB before\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2025-08-16 Initial_Approval.pdf: Version\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-05-17 Amendment_Approval.pdf: Version\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-07-13 Continuing_Review_Approval.pdf: Version\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 1.0.pdf: Consent Version\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 1.0.pdf: Version Date\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf: Consent Version\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf: Version Date\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf: What is new in this version?\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf: This version updates the description of study visits and corrects minor wording. If you already signed an earlier\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf: version, the study team will review the changes with you.\\\", \\\"Tab 09 - Laboratory/Atlas_Clinical_Lab_"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 FOOD AND DRUG ADMINISTRATION\\nSTATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR)\\nPART 312)\\nForm Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\n1. Name and address of\\ninvestigator\\nCathy P. Williamson, MD\\n146 Angela Shore, Nashville, TN 37232\\n2. Education, training and\\nexperience\\nCurriculum Vitae attached\\n3. Research facility where the\\nclinical investigation(s) will be\\nconducted\\nNashville Regional Health Clinical Trials Office\\n146 Angela Shore, Nashville, TN 37232\\n4. Clinical laboratory facilities to\\nbe used in the study\\nNashville Regional Clinical Laboratory\\n362 Erica Knolls, Nashville, TN 37232\\nAtlas Clinical Lab Services\\n1 Discovery Parkway, Indianapolis, IN 46202\\n5. Institutional Review Board\\nresponsible for review and\\napproval\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\n6. Names of sub-investigators\\nAshlee B. Moreno, MD\\nChristine A. Suarez, MD\\nJill N. Perez, MD\\n7. Name and code number of the\\nprotocol(s)\\nSDL-376-04: A Phase 3, Randomized, Double-Blind, Placebo-Controlled Study of SDL-209 in\\nAdults with Non-alcoholic steatohepatitis\\n8. Clinical protocol information\\nPhase 3: protocol attached\\n9. Commitments: I agree to conduct the study in accordance with the relevant, current protocol; to personally conduct\\nor supervise the investigation; to inform subjects that the drugs are being used for investigational purposes; and to\\nensure IRB review in compliance with 21 CFR Part 56.\\n10. Signature of Investigator\\nCathy Williamson\\nDate\\nMay 22, 2026\\nFORM FDA 1572 PREVIOUS EDITION IS OBSOLETE PSC Publishing Services (301) 443-6740 EF\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 03 - IRB Approvals and Correspondence/2026-07-13 Continuing_Review_Approval.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 03 - IRB Approvals and Correspondence/2026-07-13 Continuing_Review_Approval.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\nJuly 13, 2026\\nInvestigator\\nDr. Cathy Williamson\\nInstitution\\nNashville Regional Health Clinical Trials Office\\nProtocol\\nSDL-376-04: A Phase 3, Randomized, Double-Blind, Placebo-Controlled Study of SDL-209 in\\nAdults with Non-alcoholic steatohepatitis\\nSponsor\\nLumetra Pharma\\nNOTICE OF CONTINUING REVIEW APPROVAL\\nThe IRB conducted continuing review and approved it on July 13, 2026. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nInvestigator's Brochure\\nAcknowledged\\nApproval Date\\nJuly 13, 2026\\nApproval Expires / Continuing\\nReview Due\\nJuly 12, 2027\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\n/s/ IRB Chair\\nDate\\nJuly 13, 2026\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nSDL-376-04\\nSite\\nNashville Regional Health Clinical Trials Office\\n146 Angela Shore, Nashville, TN 37232\\nPrincipal Investigator\\nCathy P. Williamson, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nCathy P. Williamson,\\nMD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\nNovember\\n22, 2026\\nCathy P.\\nWilliamson\\nCPW November\\n22, 2026\\nAshlee B. Moreno, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\nNovember\\n23, 2026\\nAshlee B.\\nMoreno\\nCPW November\\n23, 2026\\nChristine A. Suarez,\\nMD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\nNovember\\n24, 2026\\nChristine A.\\nSuarez\\nCPW November\\n24, 2026\\nJill N. Perez, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\nNovember\\n23, 2026\\nJill N. Perez\\nCPW November\\n23, 2026\\nDavid L. Norris, CCRC\\nCoordinator\\nA, G, H, I\\nNovember\\n23, 2026\\nDavid L. Norris\\nCPW November\\n23, 2026\\nChelsea S. Mason,\\nCCRC\\nCoordinator\\nA, G, H, I\\nNovember\\n23, 2026\\nChelsea S.\\nMason\\nCPW November\\n23, 2026\\nJeffrey A. Thomas, RN\\nNurse\\nJ, K, L\\nNovember\\n24, 2026\\nJeffrey A.\\nThomas\\nCPW November\\n24, 2026\\nChristine C. Santiago,\\nRN\\nNurse\\nJ, K, L\\nNovember\\n23, 2026\\nChristine C.\\nSantiago\\nCPW November\\n23, 2026\\nJohn C. Cook, RN\\nNurse\\nJ, K, L\\nNovember\\n22, 2026\\nJohn C. Cook\\nCPW November\\n22, 2026\\nGrace W. Adkins,\\nPharmD\\nPharmacist\\nM, N\\nNovember\\n24, 2026\\nNovemb\\ner 25,\\n2026\\nGrace W. Adkins\\nCPW November\\n24, 2026\\nRyan R. Solomon,\\nMLS(ASCP)\\nLab Technician\\nK, O\\nNovember\\n24, 2026\\nRyan R.\\nSolomon\\nCPW November\\n24, 2026\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe study drug; F = Review lab and ECG results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs,\\nweigh"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 08 - Protocol Training/Training Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 08 - Protocol Training/Training Log.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nPROTOCOL TRAINING LOG\\nProtocol\\nSDL-376-04\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nCathy Williamson\\nProtocol v2.0 training (SIV)\\nNovember 22, 2026\\nCathy Williamson\\nAshlee Moreno\\nProtocol v2.0 training (SIV)\\nNovember 22, 2026\\nAshlee Moreno\\nChristine Suarez\\nProtocol v2.0 training (SIV)\\nNovember 22, 2026\\nChristine Suarez\\nJill Perez\\nProtocol v2.0 training (SIV)\\nNovember 22, 2026\\nJill Perez\\nDavid Norris\\nProtocol v2.0 training (SIV)\\nNovember 22, 2026\\nDavid Norris\\nChelsea Mason\\nProtocol v2.0 training (SIV)\\nNovember 22, 2026\\nChelsea Mason\\nJeffrey Thomas\\nProtocol v2.0 training (SIV)\\nNovember 22, 2026\\nJeffrey Thomas\\nChristine Santiago\\nProtocol v2.0 training (SIV)\\nNovember 22, 2026\\nChristine Santiago\\nJohn Cook\\nProtocol v2.0 training (SIV)\\nNovember 22, 2026\\nJohn Cook\\nGrace Adkins\\nProtocol v2.0 training (SIV)\\nNovember 22, 2026\\nGrace Adkins\\nRyan Solomon\\nProtocol v2.0 training (SIV)\\nNovember 22, 2026\\nRyan Solomon\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 03 - IRB Approvals and Correspondence/2025-08-16 Initial_Approval.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 03 - IRB Approvals and Correspondence/2025-08-16 Initial_Approval.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\nAugust 16, 2025\\nInvestigator\\nDr. Cathy Williamson\\nInstitution\\nNashville Regional Health Clinical Trials Office\\nProtocol\\nSDL-376-04: A Phase 3, Randomized, Double-Blind, Placebo-Controlled Study of SDL-209 in\\nAdults with Non-alcoholic steatohepatitis\\nSponsor\\nLumetra Pharma\\nNOTICE OF INITIAL APPROVAL\\nThe IRB conducted initial review of this research and approved it on August 16, 2025. The following items were\\napproved:\\nDocument\\nVersion\\nProtocol\\n1.0\\nInformed Consent Form\\n1.0\\nInvestigator's Brochure\\nAcknowledged\\nApproval Date\\nAugust 16, 2025\\nApproval Expires / Continuing\\nReview Due\\nAugust 15, 2026\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\n/s/ IRB Chair\\nDate\\nAugust 16, 2025\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 03 - IRB Approvals and Correspondence/2026-05-17 Amendment_Approval.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 03 - IRB Approvals and Correspondence/2026-05-17 Amendment_Approval.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\nMay 17, 2026\\nInvestigator\\nDr. Cathy Williamson\\nInstitution\\nNashville Regional Health Clinical Trials Office\\nProtocol\\nSDL-376-04: A Phase 3, Randomized, Double-Blind, Placebo-Controlled Study of SDL-209 in\\nAdults with Non-alcoholic steatohepatitis\\nSponsor\\nLumetra Pharma\\nNOTICE OF APPROVAL: MODIFICATION\\nThe IRB reviewed the requested modification and approved it on May 17, 2026. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nInvestigator's Brochure\\nAcknowledged\\nApproval Date\\nMay 17, 2026\\nThis approval does not change the expiration date of the study's current approval period.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\n/s/ IRB Chair\\nDate\\nMay 17, 2026\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nINVESTIGATOR'S AGREEMENT\\nProtocol Number\\nSDL-376-04\\nProtocol Version\\n2.0\\nI have read this protocol and agree to conduct the study as outlined herein, in accordance with ICH E6 Good Clinical\\nPractice and all applicable regulatory requirements.\\nInvestigator Name\\nCathy P. Williamson, MD\\nInvestigator Signature\\n/s/ Cathy Williamson\\nDate\\nNovember 19, 2026\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 06 - Study Personnel/Licenses/Christine Suarez License.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 06 - Study Personnel/Licenses/Christine Suarez License.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSTATE OF TN \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nChristine A. Suarez, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nTN-233894\\nLicense State\\nTN\\nStatus\\nActive\\nOriginal Issue Date\\nMay 10, 2014\\nExpiration Date\\nMay 6, 2028\\nDisciplinary Actions\\nNone on record\\nVerification generated December 2, 2026 from the Board's online licensee lookup.\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 06 - Study Personnel/Licenses/Jill Perez License.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 06 - Study Personnel/Licenses/Jill Perez License.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSTATE OF TN \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nJill N. Perez, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nTN-904488\\nLicense State\\nTN\\nStatus\\nActive\\nOriginal Issue Date\\nOctober 27, 2014\\nExpiration Date\\nOctober 23, 2028\\nDisciplinary Actions\\nNone on record\\nVerification generated December 2, 2026 from the Board's online licensee lookup.\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 06 - Study Personnel/Licenses/Cathy Williamson License.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 06 - Study Personnel/Licenses/Cathy Williamson License.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSTATE OF TN \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nWILLIAMSON, CATHY P\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nTN-943853\\nLicense State\\nTN\\nStatus\\nActive\\nOriginal Issue Date\\nOctober 22, 2013\\nExpiration Date\\nOctober 19, 2027\\nDisciplinary Actions\\nNone on record\\nVerification generated December 2, 2026 from the Board's online licensee lookup.\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 06 - Study Personnel/Licenses/Ashlee Moreno License.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 06 - Study Personnel/Licenses/Ashlee Moreno License.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSTATE OF TN \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nAshlee B. Moreno, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nTN-717413\\nLicense State\\nTN\\nStatus\\nActive\\nOriginal Issue Date\\nNovember 29, 2005\\nExpiration Date\\nNovember 24, 2027\\nDisciplinary Actions\\nNone on record\\nVerification generated December 2, 2026 from the Board's online licensee lookup.\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 09 - Laboratory/Atlas_Clinical_Lab_Services CLIA.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 09 - Laboratory/Atlas_Clinical_Lab_Services CLIA.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nAtlas Clinical Lab Services, Inc.\\n1 Discovery Parkway, Indianapolis, IN 46202\\nCLIA ID Number\\n42D4724956\\nEffective Date\\nAugust 24, 2025\\nExpiration Date\\nAugust 23, 2027\\nLaboratory Director\\nLynn Reynolds, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 09 - Laboratory/Nashville_Regional_Clinical_Laboratory CAP.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 09 - Laboratory/Nashville_Regional_Clinical_Laboratory CAP.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nCOLLEGE OF AMERICAN PATHOLOGISTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory\\nNashville Regional Clinical Laboratory\\n362 Erica Knolls, Nashville, TN 37232\\nCAP Number\\n4083013\\nAccreditation Period Begins\\nOctober 5, 2025\\nReinspection should occur prior\\nto\\nOctober 4, 2027\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 10 - Equipment/Equipment List.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 10 - Equipment/Equipment List.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSTUDY EQUIPMENT INVENTORY\\nNashville Regional Health Clinical Trials Office\\nAsset ID\\nDescription\\nType\\nLocation\\nRFG-590\\nHelmer i.Series pharmacy\\nrefrigerator\\nrefrigerator\\nResearch clinic\\nSCL-352\\nSeca 874 digital patient scale\\nscale\\nResearch clinic\\nFRZ-948\\nThermo TSX -80C ultra-low\\nfreezer\\nfreezer\\nResearch clinic\\n\"}]"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "(Completion|Issue|Expiration|Valid|Date)[^\\n]{0,40}(20[0-9][0-9])"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\"]\"}]"
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Gary Clark"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [], \\\"findings\\\": []}\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 06 - Study Personnel/Training/Ashlee Moreno GCP.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 06 - Study Personnel/Training/Ashlee Moreno GCP.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nAshlee Moreno\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\nDecember 26, 2024\\nExpiration Date\\nDecember 26, 2027\\nRecord ID 93435464. Verify at the provider's website.\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 06 - Study Personnel/CVs/Clark_Gary_GCP_2022.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 06 - Study Personnel/CVs/Clark_Gary_GCP_2022.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nGary Clark\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\nDecember 3, 2022\\nExpiration Date\\nDecember 2, 2025\\nRecord ID 93093331. Verify at the provider's website.\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 06 - Study Personnel/CVs/Ashlee Moreno CV.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 06 - Study Personnel/CVs/Ashlee Moreno CV.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nAshlee B. Moreno\\nNashville Regional Health Clinical Trials Office, 146 Angela Shore, Nashville, TN 37232 \\u00b7 ashlee.moreno@blake.info\\nCurrent Position\\nSub Investigator, Nashville Regional Health Clinical Trials Office\\nDegrees\\nMD\\nEducation\\nYear\\nDegree\\nInstitution\\n2003\\nMD\\nUniversity of Michigan\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2023-present\\nNashville Regional Health Clinical Trials\\nOffice\\nSub Investigator\\n2016-2023\\nMiller Hospital\\nClinical Fellow\\n2010-2016\\nBell Medical Center\\nResident\\n2003-2010\\nFerguson Health\\nHospitalist\\nClinical Research Experience\\nYear\\nPhase\\nTherapeutic Area\\nRole\\n2017\\nPhase 3\\nGastroenterology\\nSub-Investigator\\n2016\\nPhase 1\\nEndocrinology\\nSub-Investigator\\n2011\\nPhase 1\\nDermatology\\nPrincipal Investigator\\n2008\\nPhase 1\\nCardiology\\nSub-Investigator\\n2006\\nPhase 3\\nGastroenterology\\nPrincipal Investigator\\n2006\\nPhase 1\\nDermatology\\nSub-Investigator\\nBoard Certification\\nAmerican Board of Family Medicine\\nSelected Publications\\n1. Dickson X, Moreno A, et al. User-centric dedicated project in adults with colitis. BMJ Open. 2014;337:662-669.\\n2. Stephens H, Moreno A, et al. Managed contextually-based conglomeration in adults with migraine. Lancet.\\n2016;348:933-940.\\n3. Clarke O, Moreno A, et al. Pre-emptive scalable capacity in adults with heart failure. J Clin Oncol.\\n2021;98:407-414.\\n4. Joseph T, Moreno A, et al. Advanced neutral product in adults with migraine. BMJ Open. 2017;31:669-682.\\n5. Johnson P, Moreno A, et al. Up-sized content-based knowledge user in adults with migraine. JAMA Netw Open.\\n2017;164:1953-1967.\\n6. Willis V, Moreno A, et al. Devolved intermediate functionalities in adults with heart failure. BMJ Open.\\n2024;215:1668-1682.\\n\\n--- page 2 ---\\nPage 2\\nProfessional Memberships\\nAssociation of Clinical Research Professionals\\nI certify "
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Grace W. Adkins"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [], \\\"findings\\\": []}\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 09 - Laboratory/Nashville_Regional_Clinical_Laboratory CLIA.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 09 - Laboratory/Nashville_Regional_Clinical_Laboratory CLIA.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nNashville Regional Clinical Laboratory\\n362 Erica Knolls, Nashville, TN 37232\\nCLIA ID Number\\n15D1886917\\nEffective Date\\nSeptember 5, 2025\\nExpiration Date\\nSeptember 4, 2027\\nLaboratory Director\\nJessica Barnett, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}]"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "Adkins"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 06 - Study Personnel/CVs/Grace Adkins CV.pdf: Grace W. Adkins\\\", \\\"Tab 06 - Study Personnel/CVs/Grace Adkins CV.pdf: Nashville Regional Health Clinical Trials Office, 146 Angela Shore, Nashville, TN 37232 \\\\u00b7 grace.adkins@best.info\\\", \\\"Tab 06 - Study Personnel/CVs/Grace Adkins CV.pdf: Grace Adkins\\\", \\\"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf: Grace W. Adkins,\\\", \\\"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf: Grace W. Adkins\\\", \\\"Tab 08 - Protocol Training/Training Log.pdf: Grace Adkins\\\", \\\"Tab 08 - Protocol Training/Training Log.pdf: Grace Adkins\\\", \\\"Tab 11 - Correspondence/SIV_Report.pdf: Grace W. Adkins, PharmD\\\"]\"}]"
+  },
+  {
+   "tool": "get_requirements",
+   "input": {
+    "topic": "training.gcp_missing"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[]\"}]"
+  }
+ ],
+ "num_turns": 29,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1376,
+   "outputTokens": 9557,
+   "cacheReadInputTokens": 157529,
+   "cacheCreationInputTokens": 21900,
+   "webSearchRequests": 0,
+   "costUSD": 0.01087139,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 6434,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 21900,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.01087139,
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-gn_dv349/binder\", \"--as-of\", \"2026-12-02\", \"--activation\", \"2027-01-07\", \"--profile\", \"us-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-35yngety/meter.json\", \"--version\", \"v2\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.\n\nWORLD MODEL. Terms used by the checks. A check finding names its rule id.\n\nEntities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).\nRelations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.\n\nRole slots (people: count; 1572; tasks):\n- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E\n- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E\n- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E\n- nurse (Research nurse): 0+; 1572 No; Any task except D and E\n- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E\n- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E\n- lab_director (Lab director): 0+; 1572 Lab named in Section 4; No delegated tasks\n- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E\nInvestigator roles: principal_investigator, sub_investigator.\nTasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs, weight and ECG; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nDated events (the dates the rules compare):\n- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.\n- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.\n- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.\n- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.\n- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.\n- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.\n\nDelegation and training requirements and their time windows:\n- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1\n- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2\n- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1\n- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2\n- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2\n- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2\n- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1\n- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1\n- delegation.log_missing [study] A delegation of authority log exists. P1\n\nOther requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):\nCredentials:\n- cv.missing [investigators] A CV is on file. P1\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P3\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P3\n- license.missing [investigators] A medical license is on file. P1\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1\n- planned.licensed_task_license [nurse, pharmacist] A license for the state covers each licensed task. Window: License valid through activation; warn if it expires within 90 days after. If: Task needs licensure (needs a cited rule for which tasks). planned P1\n- planned.lab_director_qualification [lab_director] The lab director's CV is on file. If: Lab named on the 1572. planned P2\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1\n- planned.investigator_tasks_on_1572 [non-investigators] Anyone doing investigator-level work is listed on 1572 Section 6. If: IND studies. Held by delegation.task_outside_role and form1572.subinvestigator_not_listed. planned P1\n- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2\n- planned.lab_director_signature [lab_director] The director named on the CLIA or CAP certificate matches the lab. Window: Director on the certificate is the lab's director. planned P2\nDelegation:\n- planned.log_resignature [all delegated staff] Delegation log entries are re-signed on the sponsor's cycle. Window: Annual re-signature (policy-conditional). If: Sponsor or institution policy. planned P2\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. P1\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1\n- irb.approval_missing [IRB] An IRB approval letter exists. P0\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2\n- planned.ranges_not_superseded [Lab] The ranges on file are the lab's current revision. Window: Latest effective date on file. planned P2\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2",
+  "--model",
+  "claude-haiku-5-5",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Issue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected\", \"title\": \"Title\", \"type\": \"string\"}, \"severity\": {\"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"], \"title\": \"Severity\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}}, \"required\": [\"title\", \"severity\", \"documents\"], \"title\": \"Issue\", \"type\": \"object\"}}, \"properties\": {\"issues\": {\"items\": {\"$ref\": \"#/$defs/Issue\"}, \"maxItems\": 10, \"title\": \"Issues\", \"type\": \"array\"}}, \"required\": [\"issues\"], \"title\": \"Answer\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "0.5",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document"
+ ],
+ "findings_returned": 4
+}

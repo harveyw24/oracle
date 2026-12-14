@@ -89,7 +89,7 @@ For each experiment record the hypothesis, baseline and candidate run IDs, repro
 
 ## Headline scoring smoke test (dataset v3 steps 1–4)
 
-Date: 2026-12-12. Binders dev-05 (staff-turnover cascade) and dev-12 (consent, license state, training, 1572 IRB, authorization), regenerated after the artifact fixes. Auditors Codex `gpt-5.6-luna` and `gpt-5.6-terra`, judge Codex `gpt-5.6-sol`. Run dir `runs/calibration-v3-codex` (not committed). The `gpt-6.x` Codex slugs are not available on this account.
+Date: 2026-12-12. Binders dev-05 (staff-turnover cascade) and dev-12 (consent, license state, training, 1572 IRB, authorization), regenerated after the artifact fixes. Auditors Codex `gpt-5.6-luna` and `gpt-5.6-terra`, judge Codex `gpt-5.6-sol`. Run dir `runs/calibration-v3-codex`. The `gpt-6.x` Codex slugs are not available on this account.
 
 | Auditor | Weighted recall | Main-issue recall | Top-1 root | Precision | Recall | F1 | False positives |
 |---|---|---|---|---|---|---|---|

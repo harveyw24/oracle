@@ -1,0 +1,671 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Sub-investigator on delegation log not listed on Form 1572",
+   "prediction": 2,
+   "quote": "Heather H. Sanders, MD is delegated as a sub-investigator but is absent from Section 6 of the signed Form FDA 1572",
+   "reason": "Same defect and person."
+  },
+  {
+   "index": 1,
+   "finding": "Investigator financial disclosure missing",
+   "prediction": 0,
+   "quote": "Heather H. Sanders, MD (sub-investigator) has no financial disclosure form in the binder.",
+   "reason": "Same defect for Sanders."
+  },
+  {
+   "index": 2,
+   "finding": "Delegated duties start before the PI authorized them",
+   "prediction": 6,
+   "quote": "Heather H. Sanders, MD was delegated duties starting 2026-11-11 but the PI did not authorize the delegation until 2026-11-16.",
+   "reason": "Same defect, same dates."
+  },
+  {
+   "index": 3,
+   "finding": "No protocol training record for delegated staff",
+   "prediction": 5,
+   "quote": "has no protocol training record for CVB-294-09",
+   "reason": "Same defect for Sanders."
+  },
+  {
+   "index": 4,
+   "finding": "IRB approval expires soon after activation",
+   "prediction": 13,
+   "quote": "The IRB continuing-review approval expires 2027-01-23, within 90 days after activation",
+   "reason": "Same defect and date."
+  },
+  {
+   "index": 5,
+   "finding": "Calibration record does not match an inventoried asset",
+   "prediction": 10,
+   "quote": "prints Asset ID RFG-975, which is not in the inventory",
+   "reason": "Same defect and asset."
+  },
+  {
+   "index": 6,
+   "finding": "GCP training expires soon after activation",
+   "prediction": 12,
+   "quote": "Nicholas E. Martin, PharmD's GCP certificate expires 2027-01-09, within 90 days after the 2026-12-19 activation.",
+   "reason": "Same person and date."
+  },
+  {
+   "index": 7,
+   "finding": "Medical license expired or expires before activation",
+   "prediction": 7,
+   "quote": "has a WA medical license that expires 2026-12-13, before the 2026-12-19 activation date",
+   "reason": "Same person and date."
+  },
+  {
+   "index": 8,
+   "finding": "IRT or eCRF access granted before system training",
+   "prediction": 11,
+   "quote": "was granted EDC account access on 2026-11-07, three days before her 2026-11-10 system training",
+   "reason": "Same person and dates."
+  },
+  {
+   "index": 9,
+   "finding": "Recruitment advertisement lacks IRB approval of its current version",
+   "prediction": 8,
+   "quote": "its body reads 'version 1.1, dated November 11, 2025', so the approval predates the version it is said to approve",
+   "reason": "Same document; the approval does not cover its current version."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 1,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 3,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 4,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 9,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0385,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"e13\",\n  \"audit_date\": \"2026-11-17\",\n  \"activation_date\": \"2026-12-19\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.subinvestigator_not_listed\",\n      \"subject\": \"person:heather-sanders\",\n      \"title\": \"Sub-investigator on delegation log not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Heather H. Sanders, MD is delegated as sub-investigator but not listed in Form 1572 section 6\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Alexander.pdf\",\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:heather-sanders\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Heather H. Sanders, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:heather-sanders\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Heather H. Sanders, MD starts delegated duties on 2026-11-11 but the PI authorized them on 2026-11-16\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-11\",\n      \"priority\": 4\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.protocol_missing\",\n      \"subject\": \"person:heather-sanders\",\n      \"title\": \"No protocol training record for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol training record for Heather H. Sanders, MD\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 4,\n      \"check\": \"irb.approval_expiring_soon\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"IRB approval expires 2027-01-23, within 90 days of activation\",\n      \"reference_paths\": [\n        \"03_IRB/Continuing_Review_Approval_2026-09-12.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-23\",\n      \"priority\": 10\n    },\n    {\n      \"index\": 5,\n      \"check\": \"equipment.id_mismatch\",\n      \"subject\": \"equipment:RFG-975\",\n      \"title\": \"Calibration record does not match an inventoried asset\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Calibration record for asset RFG-975 matches no inventoried asset\",\n      \"reference_paths\": [\n        \"09_Equipment/Calibration_RFG-558.pdf\",\n        \"09_Equipment/Equipment_Inventory.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 6,\n      \"check\": \"training.gcp_expiring_soon\",\n      \"subject\": \"person:nicholas-martin\",\n      \"title\": \"GCP training expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"GCP training for Nicholas E. Martin, PharmD expires 2027-01-09, within 90 days of activation\",\n      \"reference_paths\": [\n        \"06_Staff/Martin_Nicholas/GCP_Certificate_Martin.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-09\",\n      \"priority\": 9\n    },\n    {\n      \"index\": 7,\n      \"check\": \"license.expired\",\n      \"subject\": \"person:alejandra-wise\",\n      \"title\": \"Medical license expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Medical license for Alejandra B. Wise, MD expires before planned activation (2026-12-13)\",\n      \"reference_paths\": [\n        \"06_Staff/Wise_Alejandra/Medical_License_Wise.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-13\",\n      \"priority\": 5\n    },\n    {\n      \"index\": 8,\n      \"check\": \"training.system_after_access\",\n      \"subject\": \"person:shelly-miller\",\n      \"title\": \"IRT or eCRF access granted before system training\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Shelly C. Miller, CCRC had EDC access on 2026-11-07; training is dated 2026-11-10\",\n      \"reference_paths\": [\n        \"14_Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-07\",\n      \"priority\": 8\n    },\n    {\n      \"index\": 9,\n      \"check\": \"advertisement.not_irb_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Recruitment advertisement lacks IRB approval of its current version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Advertisement without IRB approval of its current version: 11_Study_Materials/Recruitment/Recruitment_Web_posting_v1.0.pdf\",\n      \"reference_paths\": [\n        \"11_Study_Materials/Recruitment/Recruitment_Web_posting_v1.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Heather H. Sanders, MD (sub-investigator) has no financial disclosure form in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/Financial_Disclosure/\"\n    ],\n    \"check\": \"financial_disclosure.missing\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Michael E. Maldonado, MD (sub-investigator) has no financial disclosure form in the binder; only Alexander, Johnson and Wise have one.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/Financial_Disclosure/\"\n    ],\n    \"check\": \"financial_disclosure.missing\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Heather H. Sanders, MD is delegated as a sub-investigator but is absent from Section 6 of the signed Form FDA 1572 dated 2026-08-13; the unsigned 'revised_for_signature' 1572 lists her but is not signed and cannot be used.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Alexander.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Alexander_revised_for_signature.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"form1572.subinvestigator_not_listed\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Edwin R. Williams, RN is on the delegation log (tasks J, K, L from 2026-11-10) but no GCP certificate is on file for him; his folder holds only a CV.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Williams_Edwin/CV_Williams.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Mark L. Jones, MLS(ASCP) is on the delegation log as a lab technician (tasks K, O from 2026-11-10) but no GCP certificate is on file; his folder holds only a CV.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Jones_Mark/CV_Jones.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Heather H. Sanders, MD is delegated tasks A through F on the log but has no protocol training record for CVB-294-09.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"07_Delegation_and_Training/Protocol_Training_Log.pdf\"\n    ],\n    \"check\": \"training.protocol_missing\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Heather H. Sanders, MD was delegated duties starting 2026-11-11 but the PI did not authorize the delegation until 2026-11-16.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"delegation.authorized_after_start\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Alejandra B. Wise, MD (sub-investigator) has a WA medical license that expires 2026-12-13, before the 2026-12-19 activation date.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Wise_Alejandra/Medical_License_Wise.pdf\"\n    ],\n    \"check\": \"license.expired\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"The web recruitment posting (labelled v1.0) is stamped IRB-approved on 2025-10-22, but its body reads 'version 1.1, dated November 11, 2025', so the approval predates the version it is said to approve.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"11_Study_Materials/Recruitment/Recruitment_Web_posting_v1.0.pdf\"\n    ],\n    \"check\": \"advertisement.not_irb_approved\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"The protocol-required vital signs monitor (inventory asset BPM-286, Welch Allyn Connex) has no calibration record on file.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"01_Protocol/Protocol_CVB-294-09_v2.0.pdf\",\n      \"09_Equipment/Equipment_Inventory.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"The refrigerator calibration certificate (file RFG-558) prints Asset ID RFG-975, which is not in the inventory, though its serial SN20389962 matches inventory asset RFG-558.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"09_Equipment/Calibration_RFG-558.pdf\",\n      \"09_Equipment/Equipment_Inventory.pdf\"\n    ],\n    \"check\": \"equipment.id_mismatch\"\n  },\n  {\n    \"index\": 11,\n    \"title\": \"Shelly C. Miller, CCRC was granted EDC account access on 2026-11-07, three days before her 2026-11-10 system training.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"14_Systems/System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.system_after_access\"\n  },\n  {\n    \"index\": 12,\n    \"title\": \"Nicholas E. Martin, PharmD's GCP certificate expires 2027-01-09, within 90 days after the 2026-12-19 activation.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Martin_Nicholas/GCP_Certificate_Martin.pdf\"\n    ],\n    \"check\": \"training.gcp_expiring_soon\"\n  },\n  {\n    \"index\": 13,\n    \"title\": \"The IRB continuing-review approval expires 2027-01-23, within 90 days after activation, so continuing review must be scheduled.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"03_IRB/Continuing_Review_Approval_2026-09-12.pdf\"\n    ],\n    \"check\": \"irb.approval_expiring_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Sub-investigator on delegation log not listed on Form 1572",
+      "prediction": 2,
+      "quote": "Heather H. Sanders, MD is delegated as a sub-investigator but is absent from Section 6 of the signed Form FDA 1572",
+      "reason": "Same defect and person."
+     },
+     "1": {
+      "finding": "Investigator financial disclosure missing",
+      "prediction": 0,
+      "quote": "Heather H. Sanders, MD (sub-investigator) has no financial disclosure form in the binder.",
+      "reason": "Same defect for Sanders."
+     },
+     "2": {
+      "finding": "Delegated duties start before the PI authorized them",
+      "prediction": 6,
+      "quote": "Heather H. Sanders, MD was delegated duties starting 2026-11-11 but the PI did not authorize the delegation until 2026-11-16.",
+      "reason": "Same defect, same dates."
+     },
+     "3": {
+      "finding": "No protocol training record for delegated staff",
+      "prediction": 5,
+      "quote": "has no protocol training record for CVB-294-09",
+      "reason": "Same defect for Sanders."
+     },
+     "4": {
+      "finding": "IRB approval expires soon after activation",
+      "prediction": 13,
+      "quote": "The IRB continuing-review approval expires 2027-01-23, within 90 days after activation",
+      "reason": "Same defect and date."
+     },
+     "5": {
+      "finding": "Calibration record does not match an inventoried asset",
+      "prediction": 10,
+      "quote": "prints Asset ID RFG-975, which is not in the inventory",
+      "reason": "Same defect and asset."
+     },
+     "6": {
+      "finding": "GCP training expires soon after activation",
+      "prediction": 12,
+      "quote": "Nicholas E. Martin, PharmD's GCP certificate expires 2027-01-09, within 90 days after the 2026-12-19 activation.",
+      "reason": "Same person and date."
+     },
+     "7": {
+      "finding": "Medical license expired or expires before activation",
+      "prediction": 7,
+      "quote": "has a WA medical license that expires 2026-12-13, before the 2026-12-19 activation date",
+      "reason": "Same person and date."
+     },
+     "8": {
+      "finding": "IRT or eCRF access granted before system training",
+      "prediction": 11,
+      "quote": "was granted EDC account access on 2026-11-07, three days before her 2026-11-10 system training",
+      "reason": "Same person and dates."
+     },
+     "9": {
+      "finding": "Recruitment advertisement lacks IRB approval of its current version",
+      "prediction": 8,
+      "quote": "its body reads 'version 1.1, dated November 11, 2025', so the approval predates the version it is said to approve",
+      "reason": "Same document; the approval does not cover its current version."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.9
+}

@@ -1,0 +1,126 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 1,
+   "quote": "Christina G. Lee, MD's CV is dated 2024-07-25, more than 24 months before the 2027-01-01 activation date.",
+   "reason": "Same subject and defect: Lee's CV dated 2024-07-25 is older than 24 months."
+  },
+  {
+   "index": 1,
+   "prediction": 0,
+   "quote": "has no calibration certificate in the site file",
+   "reason": "Same defect: the centrifuge required by the protocol has no calibration record."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0118,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-11\",\n  \"audit_date\": \"2026-11-28\",\n  \"activation_date\": \"2027-01-01\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"cv.stale\",\n      \"subject\": \"person:christina-lee\",\n      \"title\": \"CV older than the sponsor's currency window\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"CV for Christina G. Lee, MD dated 2024-07-25 is older than 24 months\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/CVs/Christina Lee CV.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"equipment.calibration_missing\",\n      \"subject\": \"equipment:centrifuge\",\n      \"title\": \"Required equipment has no calibration record\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Protocol requires centrifuge but no calibration record was found\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/MBP-287-04 Protocol Version 2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Centrifuge CFG-446 (Eppendorf 5810R), which protocol v2.0 requires for PK sample processing, has no calibration certificate in the site file.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/MBP-287-04 Protocol Version 2.0.pdf\",\n      \"Tab 10 - Equipment/Equipment List.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Christina G. Lee, MD's CV is dated 2024-07-25, more than 24 months before the 2027-01-01 activation date.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Christina Lee CV.pdf\"\n    ],\n    \"check\": \"cv.stale\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 1,
+      "quote": "Christina G. Lee, MD's CV is dated 2024-07-25, more than 24 months before the 2027-01-01 activation date.",
+      "reason": "Same subject and defect: Lee's CV dated 2024-07-25 is older than 24 months."
+     },
+     "1": {
+      "prediction": 0,
+      "quote": "has no calibration certificate in the site file",
+      "reason": "Same defect: the centrifuge required by the protocol has no calibration record."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 2.8
+}

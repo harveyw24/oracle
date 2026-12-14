@@ -1,0 +1,326 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 1,
+   "quote": "omits Atlas Clinical Lab Services, which the protocol uses for PK and biomarker testing",
+   "reason": "Same defect: Atlas lab in protocol but missing from 1572 Section 4."
+  },
+  {
+   "index": 1,
+   "prediction": 7,
+   "quote": "her delegation log entry starts October 28, 2026, but the PI initials are dated November 3, 2026, after the entry's start.",
+   "reason": "Same person and date relationship: delegation start precedes PI authorization."
+  },
+  {
+   "index": 2,
+   "prediction": 6,
+   "quote": "she was delegated specimen collection, storage and shipping (K, O) on October 19, 2026, nine days before her Protocol v2.0 training on October 28, 2026.",
+   "reason": "Same person and dates: delegated before training."
+  },
+  {
+   "index": 3,
+   "prediction": 2,
+   "quote": "Colorado medical license CO-104036 expires December 31, 2026, the same day as planned activation",
+   "reason": "Same PI license expiring at activation."
+  },
+  {
+   "index": 4,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction mentions centrifuge CFG-722 calibration."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 0,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 3,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 4,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 5,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 8,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 9,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0261,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index. The expected list is in priority order and each item has a stable index.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"hard-02\",\n  \"audit_date\": \"2026-11-16\",\n  \"activation_date\": \"2026-12-31\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 1,\n      \"check\": \"form1572.lab_not_listed\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Laboratory named in the protocol is not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The protocol sends samples to Atlas Clinical Lab Services, which is not listed in Form 1572 section 4\",\n      \"reference_paths\": [\n        \"01_Protocol/Protocol_CVB-222-01_v2.0.pdf\",\n        \"05_Regulatory_Forms/FDA_1572_Rocha.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 0,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:adrienne-hess\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Adrienne D. Hess, MD starts delegated duties on 2026-10-28 but the PI authorized them on 2026-11-03\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-28\",\n      \"priority\": 2\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:kathryn-franklin\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Kathryn A. Franklin, MLS(ASCP) was delegated from 2026-10-19 but first trained 2026-10-28\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\",\n        \"07_Delegation_and_Training/Protocol_Training_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-19\",\n      \"priority\": 3\n    },\n    {\n      \"index\": 4,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:christine-rocha\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for Christine D. Rocha, MD expires 2026-12-31, within 90 days of activation\",\n      \"reference_paths\": [\n        \"06_Staff/Rocha_Christine/Medical_License_Rocha.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-31\",\n      \"priority\": 4\n    },\n    {\n      \"index\": 2,\n      \"check\": \"equipment.calibration_due_soon\",\n      \"subject\": \"equipment:CFG-722\",\n      \"title\": \"Equipment calibration due soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Calibration of centrifuge CFG-722 expires 2027-01-25, within 90 days of activation\",\n      \"reference_paths\": [\n        \"09_Equipment/Calibration_CFG-722.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-25\",\n      \"priority\": 5\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Shane J. Peterson, PharmD: the only delegation for IP receipt/accountability (M) and randomization (N) ended October 31, 2026, and no GCP certificate is on file for him.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"06_Staff/Peterson_Shane/CV_Peterson.pdf\",\n      \"07_Delegation_and_Training/Protocol_Training_Log.pdf\",\n      \"10_Correspondence/IP_Shipment_Notice.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Signed FDA 1572 for Christine D. Rocha, MD (signed August 6, 2026) lists only the Denver University lab in Section 4 and omits Atlas Clinical Lab Services, which the protocol uses for PK and biomarker testing; the corrected template is unsigned.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05_Regulatory_Forms/FDA_1572_Rocha.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Rocha_blank_template.pdf\",\n      \"01_Protocol/Protocol_CVB-222-01_v2.0.pdf\",\n      \"08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Christine D. Rocha, MD (PI): Colorado medical license CO-104036 expires December 31, 2026, the same day as planned activation, and no renewal is on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Rocha_Christine/Medical_License_Rocha.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Rocha.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Christine D. Rocha, MD (PI): the CV attached to the 1572 lists \\\"Christine David Rocha, MD, PhD\\\" and American Board of Family Medicine certification, while the 1572, financial disclosure, and delegation log list \\\"Christine D. Rocha, MD\\\" with no PhD, and the CV's own education table lists only an MD.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Rocha_Christine/CV_Rocha.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Rocha.pdf\",\n      \"05_Regulatory_Forms/Financial_Disclosure/Rocha_Christine_FDF.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"ICF v2.0 (IRB-approved August 1, 2026) and ICF v1.0 list study contact number (907) 555-5567, an Alaska area code, for a Denver site.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"04_Informed_Consent/ICF_v2.0.pdf\",\n      \"04_Informed_Consent/ICF_v1.0.pdf\",\n      \"03_IRB/Amendment_Approval_2026-08-01.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Julie K. Hawkins, CCRC: she initials every freezer and pharmacy-refrigerator temperature entry from September 30 to November 16, 2026, but her delegation covers only tasks A, G, H and I, not storage (K) or IP accountability (M).\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"10_Correspondence/Freezer_Temperature_Log.pdf\",\n      \"10_Correspondence/Temperature_Log.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Kathryn A. Franklin, MLS(ASCP): she was delegated specimen collection, storage and shipping (K, O) on October 19, 2026, nine days before her Protocol v2.0 training on October 28, 2026.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"07_Delegation_and_Training/Protocol_Training_Log.pdf\",\n      \"06_Staff/Franklin_Kathryn/CV_Franklin.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Adrienne D. Hess, MD: her delegation log entry starts October 28, 2026, but the PI initials are dated November 3, 2026, after the entry's start.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Investigator's Brochure, CVB-552 Edition 9: the binder copy is a three-page excerpt with no safety data, and its text calls for Phase I studies to confirm tolerability, which conflicts with the Phase 2 protocol.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"02_Investigators_Brochure/IB_Edition_9.pdf\",\n      \"03_IRB/Amendment_Approval_2026-08-01.pdf\"\n    ]\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Denver University Hospital Clinical Laboratory (local lab): the protocol requires the local lab to run pregnancy tests and be certified for them, but its reference-range sheet and CLIA/CAP certificates do not show a pregnancy test on the test menu.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"08_Laboratory/Denver_University_Hospital_Clinical_Laboratory/CLIA_Certificate.pdf\",\n      \"08_Laboratory/Denver_University_Hospital_Clinical_Laboratory/CAP_Certificate.pdf\",\n      \"08_Laboratory/Denver_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf\",\n      \"01_Protocol/Protocol_CVB-222-01_v2.0.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 1,
+      "quote": "omits Atlas Clinical Lab Services, which the protocol uses for PK and biomarker testing",
+      "reason": "Same defect: Atlas lab in protocol but missing from 1572 Section 4."
+     },
+     "1": {
+      "prediction": 7,
+      "quote": "her delegation log entry starts October 28, 2026, but the PI initials are dated November 3, 2026, after the entry's start.",
+      "reason": "Same person and date relationship: delegation start precedes PI authorization."
+     },
+     "2": {
+      "prediction": 6,
+      "quote": "she was delegated specimen collection, storage and shipping (K, O) on October 19, 2026, nine days before her Protocol v2.0 training on October 28, 2026.",
+      "reason": "Same person and dates: delegated before training."
+     },
+     "3": {
+      "prediction": 2,
+      "quote": "Colorado medical license CO-104036 expires December 31, 2026, the same day as planned activation",
+      "reason": "Same PI license expiring at activation."
+     },
+     "4": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction mentions centrifuge CFG-722 calibration."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.0
+}

@@ -1,0 +1,181 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 0,
+   "quote": "has a blank investigator signature and date line, so the form is not signed",
+   "reason": "Same defect: 1572 unsigned/undated."
+  },
+  {
+   "index": 1,
+   "prediction": 2,
+   "quote": "was delegated duties starting 2026-11-18 but the PI did not authorize the entry until 2026-11-24",
+   "reason": "Same person, same dates, authorization after duties began."
+  },
+  {
+   "index": 2,
+   "prediction": 1,
+   "quote": "has no financial disclosure form in the binder",
+   "reason": "Same person missing financial disclosure."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 3,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0145,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-09\",\n  \"audit_date\": \"2026-11-24\",\n  \"activation_date\": \"2026-12-22\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.unsigned\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 not signed or not dated\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Form FDA 1572 is missing the investigator signature or date\",\n      \"reference_paths\": [\n        \"1572_Rangel_FINAL_signed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:christian-hunter\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Christian J. Hunter, MD starts delegated duties on 2026-11-18 but the PI authorized them on 2026-11-24\",\n      \"reference_paths\": [\n        \"DOA_log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-18\",\n      \"priority\": 3\n    },\n    {\n      \"index\": 2,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:christian-hunter\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Christian J. Hunter, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Form FDA 1572 for Tyler K. Rangel, MD (protocol CVB-299-08) has a blank investigator signature and date line, so the form is not signed.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"1572_Rangel_FINAL_signed.pdf\"\n    ],\n    \"check\": \"form1572.unsigned\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Christian J. Hunter, MD, a sub-investigator listed on the 1572 and delegated since 2026-11-18, has no financial disclosure form in the binder (disclosure files exist only for Rangel, Gaines and Suarez).\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"1572_Rangel_FINAL_signed.pdf\",\n      \"DOA_log.pdf\"\n    ],\n    \"check\": \"financial_disclosure.missing\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Christian J. Hunter, MD was delegated duties starting 2026-11-18 but the PI did not authorize the entry until 2026-11-24, so the delegation was authorized after duties began.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"DOA_log.pdf\"\n    ],\n    \"check\": \"delegation.authorized_after_start\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Protocol CVB-299-08 v2.0 requires a bp_monitor for vital signs, but no calibration certificate for a blood pressure monitor is in the binder (the four calibration certificates cover a centrifuge, ECG, freezer and scale).\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"protocol_CVB-299-08_v2.0.pdf\",\n      \"cal_CFG-247.pdf\",\n      \"cal_ECG-257.pdf\",\n      \"cal_FRZ-804.pdf\",\n      \"cal_SCL-514.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 0,
+      "quote": "has a blank investigator signature and date line, so the form is not signed",
+      "reason": "Same defect: 1572 unsigned/undated."
+     },
+     "1": {
+      "prediction": 2,
+      "quote": "was delegated duties starting 2026-11-18 but the PI did not authorize the entry until 2026-11-24",
+      "reason": "Same person, same dates, authorization after duties began."
+     },
+     "2": {
+      "prediction": 1,
+      "quote": "has no financial disclosure form in the binder",
+      "reason": "Same person missing financial disclosure."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 3.0
+}

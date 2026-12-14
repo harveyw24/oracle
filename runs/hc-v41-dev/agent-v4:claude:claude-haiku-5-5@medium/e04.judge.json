@@ -1,0 +1,538 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Records disagree on who the principal investigator is",
+   "prediction": 1,
+   "quote": "The Form 1572 names Carol R. Wyatt, MD as investigator, while the delegation log and CV records name Cristian H. Hanson, MD as Principal Investigator.",
+   "reason": "Same PI identity mismatch between Wyatt and Hanson, though cited documents differ; the defect and subject match."
+  },
+  {
+   "index": 1,
+   "finding": "Investigator financial disclosure missing",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction addresses missing financial disclosure."
+  },
+  {
+   "index": 2,
+   "finding": "No IRT or eCRF training record for staff delegated system tasks",
+   "prediction": 9,
+   "quote": "Carol R. Wyatt, MD is delegated EDC tasks but has no EDC system training record.",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 3,
+   "finding": "Medical license expired or expires before activation",
+   "prediction": 7,
+   "quote": "Jacob S. Michael, MD's medical license expires 2026-12-26, before the 2027-01-01 activation date.",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 4,
+   "finding": "Protocol training is on a superseded version",
+   "prediction": 8,
+   "quote": "John S. Wood, RN is trained only on protocol version 1.0, while version 2.0 is the version in force.",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 5,
+   "finding": "IRT or eCRF access granted before system training",
+   "prediction": 11,
+   "quote": "Linda H. Edwards, CCRC had EDC access on 2026-11-13 but completed system training on 2026-11-16.",
+   "reason": "Same person, dates and defect."
+  },
+  {
+   "index": 6,
+   "finding": "Clinical trial agreement on file is not fully executed",
+   "prediction": 0,
+   "quote": "The clinical trial agreement is not signed by both parties",
+   "reason": "Same defect."
+  },
+  {
+   "index": 7,
+   "finding": "GCP training certificate missing for delegated staff",
+   "prediction": 5,
+   "quote": "Krista S. Booker, MLS(ASCP) is on the delegation log with no GCP certificate on file.",
+   "reason": "Same person and defect."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 3,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 4,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 10,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0298,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"e04\",\n  \"audit_date\": \"2026-11-21\",\n  \"activation_date\": \"2027-01-01\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"pi.identity_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Records disagree on who the principal investigator is\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Most records name Carol R. Wyatt, MD as PI, but: Cristian H. Hanson, MD in PI_sig_page_v1.0.pdf; Cristian H. Hanson, MD in irb_Amendment_Approval_2026-09-01.pdf; Cristian H. Hanson, MD in irb_Initial_Approval_2026-04-11.pdf\",\n      \"reference_paths\": [\n        \"PI_sig_page_v1.0.pdf\",\n        \"irb_Amendment_Approval_2026-09-01.pdf\",\n        \"irb_Initial_Approval_2026-04-11.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 1,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:carol-wyatt\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Carol R. Wyatt, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:carol-wyatt\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Carol R. Wyatt, MD is delegated EDC tasks but has no EDC training record\",\n      \"reference_paths\": [\n        \"System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 3,\n      \"check\": \"license.expired\",\n      \"subject\": \"person:jacob-michael\",\n      \"title\": \"Medical license expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Medical license for Jacob S. Michael, MD expires before planned activation (2026-12-26)\",\n      \"reference_paths\": [\n        \"Michael_Jacob_license.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-26\",\n      \"priority\": 5\n    },\n    {\n      \"index\": 4,\n      \"check\": \"training.protocol_version_outdated\",\n      \"subject\": \"person:john-wood\",\n      \"title\": \"Protocol training is on a superseded version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"John S. Wood, RN trained on protocol version 1.0; current is 2.0\",\n      \"reference_paths\": [\n        \"training_log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 5,\n      \"check\": \"training.system_after_access\",\n      \"subject\": \"person:linda-edwards\",\n      \"title\": \"IRT or eCRF access granted before system training\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Linda H. Edwards, CCRC had EDC access on 2026-11-13; training is dated 2026-11-16\",\n      \"reference_paths\": [\n        \"System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-13\",\n      \"priority\": 8\n    },\n    {\n      \"index\": 6,\n      \"check\": \"agreement.cta_not_executed\",\n      \"subject\": \"study\",\n      \"title\": \"Clinical trial agreement on file is not fully executed\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The clinical trial agreement on file is not signed by both parties\",\n      \"reference_paths\": [\n        \"Clinical_Trial_Agreement_Executed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 7,\n      \"check\": \"training.gcp_missing\",\n      \"subject\": \"person:krista-booker\",\n      \"title\": \"GCP training certificate missing for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No GCP certificate for Krista S. Booker, MLS(ASCP)\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 4\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"The clinical trial agreement is not signed by both parties, so it cannot be treated as executed before activation.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Clinical_Trial_Agreement_Executed.pdf\"\n    ],\n    \"check\": \"agreement.cta_not_executed\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"The Form 1572 names Carol R. Wyatt, MD as investigator, while the delegation log and CV records name Cristian H. Hanson, MD as Principal Investigator.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"1572_Wyatt.pdf\",\n      \"DOA_log.pdf\"\n    ],\n    \"check\": \"pi.identity_mismatch\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"No investigator signature page is on file for protocol version 2.0; the only signature page is for v1.0.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"PI_sig_page_v1.0.pdf\",\n      \"protocol_MBP-306-03_v2.0.pdf\"\n    ],\n    \"check\": \"protocol.signature_missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Carol R. Wyatt, MD is on the delegation log with no GCP certificate on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Keith C. Sherman, MLS(ASCP) is on the delegation log with no GCP certificate on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Krista S. Booker, MLS(ASCP) is on the delegation log with no GCP certificate on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Tina W. Matthews, MD is on the delegation log with no GCP certificate on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Jacob S. Michael, MD's medical license expires 2026-12-26, before the 2027-01-01 activation date.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Michael_Jacob_license.pdf\"\n    ],\n    \"check\": \"license.expired\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"John S. Wood, RN is trained only on protocol version 1.0, while version 2.0 is the version in force.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"training_log.pdf\"\n    ],\n    \"check\": \"training.protocol_version_outdated\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Carol R. Wyatt, MD is delegated EDC tasks but has no EDC system training record.\",\n    \"severity\": \"important\",\n    \"documents\": [],\n    \"check\": \"training.system_missing\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"Brian R. Thompson, MD's GCP training expired on 2025-05-15, before the planned activation.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Thompson_Brian_gcp_cert_2022_expired.pdf\"\n    ],\n    \"check\": \"training.gcp_expired\"\n  },\n  {\n    \"index\": 11,\n    \"title\": \"Linda H. Edwards, CCRC had EDC access on 2026-11-13 but completed system training on 2026-11-16.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.system_after_access\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Records disagree on who the principal investigator is",
+      "prediction": 1,
+      "quote": "The Form 1572 names Carol R. Wyatt, MD as investigator, while the delegation log and CV records name Cristian H. Hanson, MD as Principal Investigator.",
+      "reason": "Same PI identity mismatch between Wyatt and Hanson, though cited documents differ; the defect and subject match."
+     },
+     "1": {
+      "finding": "Investigator financial disclosure missing",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction addresses missing financial disclosure."
+     },
+     "2": {
+      "finding": "No IRT or eCRF training record for staff delegated system tasks",
+      "prediction": 9,
+      "quote": "Carol R. Wyatt, MD is delegated EDC tasks but has no EDC system training record.",
+      "reason": "Same person and defect."
+     },
+     "3": {
+      "finding": "Medical license expired or expires before activation",
+      "prediction": 7,
+      "quote": "Jacob S. Michael, MD's medical license expires 2026-12-26, before the 2027-01-01 activation date.",
+      "reason": "Same person and defect."
+     },
+     "4": {
+      "finding": "Protocol training is on a superseded version",
+      "prediction": 8,
+      "quote": "John S. Wood, RN is trained only on protocol version 1.0, while version 2.0 is the version in force.",
+      "reason": "Same person and defect."
+     },
+     "5": {
+      "finding": "IRT or eCRF access granted before system training",
+      "prediction": 11,
+      "quote": "Linda H. Edwards, CCRC had EDC access on 2026-11-13 but completed system training on 2026-11-16.",
+      "reason": "Same person, dates and defect."
+     },
+     "6": {
+      "finding": "Clinical trial agreement on file is not fully executed",
+      "prediction": 0,
+      "quote": "The clinical trial agreement is not signed by both parties",
+      "reason": "Same defect."
+     },
+     "7": {
+      "finding": "GCP training certificate missing for delegated staff",
+      "prediction": 5,
+      "quote": "Krista S. Booker, MLS(ASCP) is on the delegation log with no GCP certificate on file.",
+      "reason": "Same person and defect."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.2
+}

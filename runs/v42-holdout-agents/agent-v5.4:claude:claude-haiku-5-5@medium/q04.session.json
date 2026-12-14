@@ -1,0 +1,2136 @@
+{
+ "binder": "q04",
+ "model": "agent-v5.4:claude:claude-haiku-5-5@medium",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-11-09\nPlanned site activation date: 2026-12-16\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 40 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent+onto",
+ "agent_version": "v5.4",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 100.8,
+ "tool_cost_usd": 0.0219,
+ "tool_seconds": 23.8,
+ "tool_full_usd": 0.143,
+ "cost_usd": 0.0475,
+ "findings": [
+  {
+   "title": "IRB approval for ALP-312-01 (Meyers, initial approval dated 2025-10-01) expired 2026-09-30, before the 2026-12-16 activation, and no continuing-review approval is in the binder",
+   "tier": "P0",
+   "documents": [
+    "03_IRB/Initial_Approval_2025-10-01.pdf",
+    "03_IRB/Amendment_Approval_2026-05-21.pdf"
+   ],
+   "check": "irb.approval_expired",
+   "evidence": [
+    {
+     "path": "03_IRB/Initial_Approval_2025-10-01.pdf",
+     "page": 1,
+     "quote": "Review Due 2026-09-30 Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research activities must stop. Investigator responsibilities"
+    }
+   ],
+   "severity": "blocker",
+   "requirement": {
+    "statement": "The approval covers activation",
+    "source": "21 CFR 56.109(f), continuing review at least once per year <https://www.law.cornell.edu/cfr/text/21/56.109>; 21 CFR 312.66, investigator assures IRB review and approval; no changes without IRB approval <https://www.law.cornell.edu/cfr/text/21/312.66>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Form FDA 1572 revised for signature, the version that lists Lisa L. Gilmore as sub-investigator, is unsigned and undated; the signed DRAFT_v2 (2026-05-26) omits her",
+   "tier": "P0",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf",
+    "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2.pdf"
+   ],
+   "check": null,
+   "evidence": [
+    {
+     "path": "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf",
+     "page": 1,
+     "quote": "10. Signature of Investigator _______________________________ Date ______________"
+    }
+   ],
+   "severity": "blocker",
+   "requirement": null
+  },
+  {
+   "title": "Clinical trial agreement between Sundial Therapeutics and Baltimore Medical Center (effective 2025-07-12) is signed only for the institution; the sponsor signature block is blank",
+   "tier": "P1",
+   "documents": [
+    "12_Contracts/Clinical_Trial_Agreement_Executed.pdf"
+   ],
+   "check": "agreement.cta_not_executed",
+   "evidence": [],
+   "severity": "critical",
+   "requirement": {
+    "statement": "An executed clinical trial agreement is on file",
+    "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Annex 1, section 3.6.1: agreements with the investigator/institution documented prior to initiating <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; NCI CCR, Clinical Site Activation Policy 206 R5, a site is activated after all pertinent agreements have been fully executed <https://ccrod.cancer.gov/confluence/download/attachments/195297678/206%20R5%20Clinical%20Site%20Activation%20Policy.pdf>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Signed agreement between involved parties\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Lisa L. Gilmore, MD, sub-investigator, has no financial disclosure on file",
+   "tier": "P1",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ],
+   "check": "financial_disclosure.missing",
+   "evidence": [],
+   "severity": "critical",
+   "requirement": {
+    "statement": "A financial disclosure is on file for each investigator on the 1572",
+    "source": "21 CFR 54.4 <https://www.law.cornell.edu/cfr/text/21/54.4>; 21 CFR 312.53(c)(4) <https://www.law.cornell.edu/cfr/text/21/312.53>; FDA Guidance: Financial Disclosure by Clinical Investigators <https://www.fda.gov/media/85293/download>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Lisa L. Gilmore, MD was delegated duties starting 2026-11-03 but the PI authorized the delegation on 2026-11-08",
+   "tier": "P1",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ],
+   "check": "delegation.authorized_after_start",
+   "evidence": [
+    {
+     "path": "07_Delegation_and_Training/Delegation_Log.pdf",
+     "page": 2,
+     "quote": "F 2026-11-03 Lisa L. Gilmore DMM 2026-11-08 Task codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam;"
+    }
+   ],
+   "severity": "critical",
+   "requirement": {
+    "statement": "The PI authorized before duties started",
+    "source": "NCI CTMB, NCTN Auditing Guidelines (15 Aug 2025), sections 5.1-5.2.6, delegation of tasks log <https://dctd.cancer.gov/research/ctep-trials/for-sites/nctn-auditing.pdf>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Annex 1, section 2.3: investigator ensures delegated persons are qualified and trained <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Lisa L. Gilmore, MD has no protocol training record (ALP-312-01 v2.0) although she is delegated tasks A through F from 2026-11-03",
+   "tier": "P1",
+   "documents": [
+    "07_Delegation_and_Training/Protocol_Training_Log.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ],
+   "check": "training.protocol_missing",
+   "evidence": [
+    {
+     "path": "07_Delegation_and_Training/Delegation_Log.pdf",
+     "page": 2,
+     "quote": "2026-11-01 Lisa L. Gilmore, MD Sub Investigator A, B, C, D, E, F 2026-11-03 Lisa L. Gilmore"
+    }
+   ],
+   "severity": "critical",
+   "requirement": {
+    "statement": "Protocol training is recorded",
+    "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Trial-specific training records\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Annex 1, section 2.3: investigator ensures delegated persons are qualified and trained <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Lisa L. Gilmore, MD, delegated as sub-investigator, is not listed in section 6 of the signed Form FDA 1572 (DRAFT_v2, signed 2026-05-26)",
+   "tier": "P1",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ],
+   "check": "form1572.subinvestigator_not_listed",
+   "evidence": [
+    {
+     "path": "07_Delegation_and_Training/Delegation_Log.pdf",
+     "page": 2,
+     "quote": "2026-11-01 Lisa L. Gilmore, MD Sub Investigator A, B, C, D, E, F 2026-11-03 Lisa L. Gilmore"
+    }
+   ],
+   "severity": "critical",
+   "requirement": {
+    "statement": "A sub-investigator is listed on the 1572",
+    "source": "FDA Information Sheet Guidance: FAQ, Statement of Investigator (Form FDA 1572), Section 6, sub-investigators <https://www.fda.gov/media/78830/download>; 21 CFR 312.53(c)(1), sponsor obtains a signed Form FDA 1572 before the investigator participates <https://www.law.cornell.edu/cfr/text/21/312.53>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Christopher N. Edwards, CCRC (coordinator) is delegated task B (Determine eligibility), which the sponsor task matrix reserves for investigators only",
+   "tier": "P1",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "10_Correspondence/Sponsor_Delegation_Task_Matrix.pdf"
+   ],
+   "check": "delegation.task_not_permitted_by_sponsor",
+   "evidence": [
+    {
+     "path": "07_Delegation_and_Training/Delegation_Log.pdf",
+     "page": 1,
+     "quote": "2026-10-30 Christopher N. Edwards, CCRC Coordinator A, B, G, H, I 2026-10-31 Christopher N. Edwards"
+    }
+   ],
+   "severity": "critical",
+   "requirement": {
+    "statement": "Each delegated task is held only by a role the sponsor's task matrix filed in the binder allows",
+    "source": "NCI DCP CP-CTNet Delegation of Tasks Log (master task list), task codes with the registration types each may be delegated to; tasks are held only by the roles listed <https://www.prevention.cancer.gov/sites/default/files/2023-02/CP-CTNet-Delegation-Tasks-Log.docx>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Documentation of delegation of trial-related activities by the investigator\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Annex 1, section 2.3: investigator ensures delegated persons are qualified and trained <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "William B. Jarvis, RN (nurse) is delegated task E (Prescribe study drug) from 2026-10-30, an investigator-only task",
+   "tier": "P1",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ],
+   "check": "delegation.task_outside_role",
+   "evidence": [
+    {
+     "path": "07_Delegation_and_Training/Delegation_Log.pdf",
+     "page": 1,
+     "quote": "2026-11-05 William B. Jarvis, RN Nurse E, J, K, L 2026-10-30 William B. Jarvis DMM"
+    }
+   ],
+   "severity": "critical",
+   "requirement": {
+    "statement": "Investigator-only tasks (D, E) are held only by investigators",
+    "source": "FDA Information Sheet Guidance: FAQ, Statement of Investigator (Form FDA 1572), sub-investigators: individuals who make a direct and significant contribution to the data <https://www.fda.gov/media/78830/download>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Annex 1, section 2.3: investigator ensures delegated persons are qualified and trained <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Major deviation DV-016 (flyer posted before the IRB approval stamp date, 2026-09-27) has no IRB submission; the sponsor window closed 2026-10-09",
+   "tier": "P1",
+   "documents": [
+    "10_Correspondence/Protocol_Deviation_Log.pdf",
+    "10_Correspondence/IRB_Correspondence_Log.pdf"
+   ],
+   "check": "deviation.irb_submission_overdue",
+   "evidence": [
+    {
+     "path": "10_Correspondence/IRB_Correspondence_Log.pdf",
+     "page": 1,
+     "quote": "IRB-S1098 2026-09-22 Protocol deviation report DV-002: Interpreter qualification record for planned consent discussions was not filed"
+    },
+    {
+     "path": "10_Correspondence/Protocol_Deviation_Log.pdf",
+     "page": 1,
+     "quote": "- DV-002 2026-09-03 2026-09-04 Interpreter qualification record for planned"
+    }
+   ],
+   "severity": "critical",
+   "requirement": {
+    "statement": "Each major protocol deviation is reported to the IRB within the window the sponsor sets",
+    "source": "21 CFR 312.66, investigator promptly reports to the IRB all changes in the research activity and all unanticipated problems <https://www.law.cornell.edu/cfr/text/21/312.66>; 21 CFR 56.108(b), IRB procedures for prompt reporting of unanticipated problems and serious or continuing noncompliance <https://www.law.cornell.edu/cfr/text/21/56.108>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 1.4.8 and 2.5.3: the investigator documents all protocol deviations and promptly reports those the IRB/IEC names <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Major deviation DV-002 (interpreter qualification record not filed; aware 2026-09-04) was reported to the IRB on 2026-09-22, after the sponsor window closed 2026-09-18",
+   "tier": "P1",
+   "documents": [
+    "10_Correspondence/Protocol_Deviation_Log.pdf",
+    "10_Correspondence/IRB_Correspondence_Log.pdf"
+   ],
+   "check": "deviation.irb_submission_overdue",
+   "evidence": [
+    {
+     "path": "10_Correspondence/IRB_Correspondence_Log.pdf",
+     "page": 1,
+     "quote": "IRB-S1098 2026-09-22 Protocol deviation report DV-002: Interpreter qualification record for planned consent discussions was not filed"
+    },
+    {
+     "path": "10_Correspondence/Protocol_Deviation_Log.pdf",
+     "page": 1,
+     "quote": "- DV-002 2026-09-03 2026-09-04 Interpreter qualification record for planned"
+    }
+   ],
+   "severity": "critical",
+   "requirement": {
+    "statement": "Each major protocol deviation is reported to the IRB within the window the sponsor sets",
+    "source": "21 CFR 312.66, investigator promptly reports to the IRB all changes in the research activity and all unanticipated problems <https://www.law.cornell.edu/cfr/text/21/312.66>; 21 CFR 56.108(b), IRB procedures for prompt reporting of unanticipated problems and serious or continuing noncompliance <https://www.law.cornell.edu/cfr/text/21/56.108>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 1.4.8 and 2.5.3: the investigator documents all protocol deviations and promptly reports those the IRB/IEC names <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Major deviation DV-006 (voicemail script with unapproved payment amount; aware 2026-09-10) was reported to the IRB on 2026-09-28, after the sponsor window closed 2026-09-24",
+   "tier": "P1",
+   "documents": [
+    "10_Correspondence/Protocol_Deviation_Log.pdf",
+    "10_Correspondence/IRB_Correspondence_Log.pdf"
+   ],
+   "check": "deviation.irb_submission_overdue",
+   "evidence": [
+    {
+     "path": "10_Correspondence/IRB_Correspondence_Log.pdf",
+     "page": 1,
+     "quote": "IRB-S1098 2026-09-22 Protocol deviation report DV-002: Interpreter qualification record for planned consent discussions was not filed"
+    },
+    {
+     "path": "10_Correspondence/Protocol_Deviation_Log.pdf",
+     "page": 1,
+     "quote": "- DV-002 2026-09-03 2026-09-04 Interpreter qualification record for planned"
+    }
+   ],
+   "severity": "critical",
+   "requirement": {
+    "statement": "Each major protocol deviation is reported to the IRB within the window the sponsor sets",
+    "source": "21 CFR 312.66, investigator promptly reports to the IRB all changes in the research activity and all unanticipated problems <https://www.law.cornell.edu/cfr/text/21/312.66>; 21 CFR 56.108(b), IRB procedures for prompt reporting of unanticipated problems and serious or continuing noncompliance <https://www.law.cornell.edu/cfr/text/21/56.108>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 1.4.8 and 2.5.3: the investigator documents all protocol deviations and promptly reports those the IRB/IEC names <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "IP accountability record (DARF, lot LOT-98252) shows 24 kits received, but shipment SHP-853961 receipt shows 36 kits received on 2026-11-03",
+   "tier": "P2",
+   "documents": [
+    "13_Pharmacy/IP_Accountability_Record_DARF.pdf",
+    "13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf"
+   ],
+   "check": "ip.accountability_receipt_mismatch",
+   "evidence": [],
+   "severity": "important",
+   "requirement": {
+    "statement": "The investigational product accountability record reconciles row by row and with the shipment receipts",
+    "source": "21 CFR 312.62(a), investigator keeps adequate records of the disposition of the drug, including dates, quantity and use by subjects <https://www.law.cornell.edu/cfr/text/21/312.62>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Investigational product(s) accountability at investigator site\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; NCI CTMB, NCTN Auditing Guidelines, summary of changes (25 Aug 2025), DARFs completely and correctly filled out, protocol- and agent-specific, kept as the primary transaction record <https://dctd.cancer.gov/research/ctep-trials/for-sites/quality-assurance/nctn-auditing-guidelines-changes.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Sample investigational product label (version date 2025-09-15) omits the federal caution statement required for investigational product",
+   "tier": "P2",
+   "documents": [
+    "13_Pharmacy/IP_Container_Label_Sample.pdf"
+   ],
+   "check": "ip_label.caution_statement_missing",
+   "evidence": [],
+   "severity": "important",
+   "requirement": {
+    "statement": "The investigational product label carries the federal caution statement",
+    "source": "21 CFR 312.6(a), \"Caution: New Drug--Limited by Federal (or United States) law to investigational use.\" <https://www.law.cornell.edu/cfr/text/21/312.6>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Sample of label(s) attached to investigational product container(s)\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Gabriel S. Werner, RN (delegated J, K, L) has GCP training completed 2023-11-27 that lapses on 2026-11-27, before the 2026-12-16 activation",
+   "tier": "P2",
+   "documents": [
+    "06_Staff/Werner_Gabriel/GCP_Certificate_Werner.pdf"
+   ],
+   "check": "training.gcp_expired",
+   "evidence": [
+    {
+     "path": "06_Staff/Werner_Gabriel/GCP_Certificate_Werner.pdf",
+     "page": 1,
+     "quote": "Name Gabriel Werner Course Good Clinical Practice Provider NIDA Clinical Trials Network Completion Date"
+    }
+   ],
+   "severity": "important",
+   "requirement": {
+    "statement": "GCP training has not lapsed",
+    "source": "NIH NOT-OD-16-148, Policy on Good Clinical Practice Training, refresher at least every three years <https://grants.nih.gov/grants/guide/notice-files/NOT-OD-16-148.html>; TransCelerate GCP mutual recognition (CTTI GCP meeting slides) <https://ctti-clinicaltrials.org/wp-content/uploads/2021/07/CTTI_GCP_Meeting_Jacobsen.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Protocol requires a refrigerator, but no refrigerator is in the equipment inventory and no calibration record exists for one",
+   "tier": "P2",
+   "documents": [
+    "01_Protocol/Protocol_ALP-312-01_v2.0.pdf",
+    "09_Equipment/Equipment_Inventory.pdf"
+   ],
+   "check": "equipment.calibration_missing",
+   "evidence": [],
+   "severity": "important",
+   "requirement": {
+    "statement": "Required equipment has a calibration record",
+    "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Records demonstrating fitness for purpose (e.g., maintenance and calibration) for equipment\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Protocol requires a scale; inventory item SCL-719 (Seca 874) has no calibration record on file",
+   "tier": "P2",
+   "documents": [
+    "01_Protocol/Protocol_ALP-312-01_v2.0.pdf",
+    "09_Equipment/Equipment_Inventory.pdf"
+   ],
+   "check": "equipment.calibration_missing",
+   "evidence": [
+    {
+     "path": "01_Protocol/Protocol_ALP-312-01_v2.0.pdf",
+     "page": 8,
+     "quote": "on dry ice. Body weight is measured without shoes and in light clothing on the same calibrated scale at every visit, and is used to"
+    }
+   ],
+   "severity": "important",
+   "requirement": {
+    "statement": "Required equipment has a calibration record",
+    "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Records demonstrating fitness for purpose (e.g., maintenance and calibration) for equipment\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Central laboratory specimen-processing certifications for Rebecca R. Rodriguez, RN and Philip B. Stewart, RN (both delegated K, specimen processing) were issued 2025-11-28; the sponsor's 12-month reissue lapses them before 2026-12-16",
+   "tier": "P2",
+   "documents": [
+    "06_Staff/Rodriguez_Rebecca/Central_Lab_Certification_Rodriguez.pdf",
+    "06_Staff/Stewart_Philip/Central_Lab_Certification_Stewart.pdf",
+    "10_Correspondence/Sponsor_Site_Management_Plan.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ],
+   "check": null,
+   "evidence": [
+    {
+     "path": "06_Staff/Rodriguez_Rebecca/Central_Lab_Certification_Rodriguez.pdf",
+     "page": 1,
+     "quote": "Issued 2025-11-28 Certificate CLP-406967"
+    },
+    {
+     "path": "10_Correspondence/Sponsor_Site_Management_Plan.pdf",
+     "page": 1,
+     "quote": "central laboratory processing certificates (reissued every 12 months by the central laboratory)"
+    }
+   ],
+   "severity": "important",
+   "requirement": null
+  },
+  {
+   "title": "Darin M. Meyers, MD (PI) medical license MD-193802 expires 2026-12-16, the same day as planned activation, with no renewal on file",
+   "tier": "P3",
+   "documents": [
+    "06_Staff/Meyers_Darin/Medical_License_Meyers.pdf"
+   ],
+   "check": "license.expiring_soon",
+   "evidence": [
+    {
+     "path": "06_Staff/Meyers_Darin/Medical_License_Meyers.pdf",
+     "page": 1,
+     "quote": "Expiration Date 2026-12-16 Disciplinary Actions None on record Verification generated 2026-11-09 from the Board's online licensee lookup. Page 1 of 1"
+    }
+   ],
+   "severity": "warning",
+   "requirement": {
+    "statement": "The license does not lapse around activation",
+    "source": "Advarra, Key Items Auditors Look for When Reviewing an Investigator Site File (2024) <https://www.advarra.com/?p=14705>; ACRP, Revisiting the Form FDA 1572 (2019) <https://acrpnet.org/2019/04/revisiting-the-form-fda-1572/>",
+    "cites": null
+   }
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "irb.approval_expired",
+   "severity": "blocker",
+   "subject": "study",
+   "message": "IRB approval expires on 2026-09-30, before planned activation on 2026-12-16",
+   "blocks_on": "2026-09-30",
+   "documents": [
+    "03_IRB/Initial_Approval_2025-10-01.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "agreement.cta_not_executed",
+   "severity": "critical",
+   "subject": "study",
+   "message": "The clinical trial agreement 12_Contracts/Clinical_Trial_Agreement_Executed.pdf is not signed by both parties",
+   "blocks_on": null,
+   "documents": [
+    "12_Contracts/Clinical_Trial_Agreement_Executed.pdf"
+   ]
+  },
+  {
+   "rank": 3,
+   "check": "delegation.task_not_permitted_by_sponsor",
+   "severity": "critical",
+   "subject": "person:christopher-edwards",
+   "message": "Christopher N. Edwards, CCRC (coordinator) is delegated task(s) B, which the sponsor task matrix gives to other roles",
+   "blocks_on": null,
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "10_Correspondence/Sponsor_Delegation_Task_Matrix.pdf"
+   ]
+  },
+  {
+   "rank": 4,
+   "check": "delegation.task_outside_role",
+   "severity": "critical",
+   "subject": "person:william-jarvis",
+   "message": "William B. Jarvis, RN (nurse) is delegated investigator-only task(s) E",
+   "blocks_on": null,
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "rank": 5,
+   "check": "deviation.irb_submission_overdue",
+   "severity": "critical",
+   "subject": "deviation:DV-002",
+   "message": "Major deviation DV-002 (Interpreter qualification record for planned consent discussions was not filed; record completed before the first visit) was reported to the IRB as IRB-S1098 on 2026-09-22, after the sponsor's window ended on 2026-09-18 (aware 2026-09-04)",
+   "blocks_on": null,
+   "documents": [
+    "10_Correspondence/IRB_Correspondence_Log.pdf",
+    "10_Correspondence/Protocol_Deviation_Log.pdf"
+   ]
+  },
+  {
+   "rank": 6,
+   "check": "deviation.irb_submission_overdue",
+   "severity": "critical",
+   "subject": "deviation:DV-006",
+   "message": "Major deviation DV-006 (Study phone voicemail instructions described an unapproved payment amount; script corrected) was reported to the IRB as IRB-S1140 on 2026-09-28, after the sponsor's window ended on 2026-09-24 (aware 2026-09-10)",
+   "blocks_on": null,
+   "documents": [
+    "10_Correspondence/IRB_Correspondence_Log.pdf",
+    "10_Correspondence/Protocol_Deviation_Log.pdf"
+   ]
+  },
+  {
+   "rank": 7,
+   "check": "deviation.irb_submission_overdue",
+   "severity": "critical",
+   "subject": "deviation:DV-016",
+   "message": "Major deviation DV-016 (Recruitment flyer posted in the clinic waiting room before the IRB approval stamp date; removed the same day) has no IRB submission, and the sponsor's window ended on 2026-10-09 (aware 2026-09-27)",
+   "blocks_on": null,
+   "documents": [
+    "10_Correspondence/IRB_Correspondence_Log.pdf",
+    "10_Correspondence/Protocol_Deviation_Log.pdf"
+   ]
+  },
+  {
+   "rank": 8,
+   "check": "financial_disclosure.missing",
+   "severity": "critical",
+   "subject": "person:lisa-gilmore",
+   "message": "No financial disclosure for investigator Lisa L. Gilmore, MD",
+   "blocks_on": null,
+   "documents": []
+  },
+  {
+   "rank": 9,
+   "check": "form1572.subinvestigator_not_listed",
+   "severity": "critical",
+   "subject": "person:lisa-gilmore",
+   "message": "Lisa L. Gilmore, MD is delegated as a sub-investigator and is missing from Form FDA 1572 section 6",
+   "blocks_on": null,
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "rank": 10,
+   "check": "training.protocol_missing",
+   "severity": "critical",
+   "subject": "person:lisa-gilmore",
+   "message": "No protocol training record for Lisa L. Gilmore, MD",
+   "blocks_on": null,
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "rank": 11,
+   "check": "delegation.authorized_after_start",
+   "severity": "critical",
+   "subject": "person:lisa-gilmore",
+   "message": "Lisa L. Gilmore, MD starts delegated duties on 2026-11-03 but the PI authorized them on 2026-11-08",
+   "blocks_on": "2026-11-03",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "rank": 12,
+   "check": "equipment.calibration_missing",
+   "severity": "important",
+   "subject": "equipment:refrigerator",
+   "message": "Protocol requires refrigerator. No associated calibration record was found",
+   "blocks_on": null,
+   "documents": [
+    "01_Protocol/Protocol_ALP-312-01_v2.0.pdf"
+   ]
+  },
+  {
+   "rank": 13,
+   "check": "equipment.calibration_missing",
+   "severity": "important",
+   "subject": "equipment:scale",
+   "message": "Protocol requires scale. No associated calibration record was found",
+   "blocks_on": null,
+   "documents": [
+    "01_Protocol/Protocol_ALP-312-01_v2.0.pdf"
+   ]
+  },
+  {
+   "rank": 14,
+   "check": "ip.accountability_receipt_mismatch",
+   "severity": "important",
+   "subject": "study",
+   "message": "IP accountability record does not reconcile: received 24 on the record, 36 on the shipment receipts",
+   "blocks_on": null,
+   "documents": [
+    "13_Pharmacy/IP_Accountability_Record_DARF.pdf"
+   ]
+  },
+  {
+   "rank": 15,
+   "check": "ip_label.caution_statement_missing",
+   "severity": "important",
+   "subject": "study",
+   "message": "The sample investigational product label omits the federal caution statement",
+   "blocks_on": null,
+   "documents": [
+    "13_Pharmacy/IP_Container_Label_Sample.pdf"
+   ]
+  },
+  {
+   "rank": 16,
+   "check": "training.gcp_expired",
+   "severity": "important",
+   "subject": "person:gabriel-werner",
+   "message": "GCP training for Gabriel S. Werner, RN expires on 2026-11-27, before planned activation on 2026-12-16",
+   "blocks_on": "2026-11-27",
+   "documents": [
+    "06_Staff/Werner_Gabriel/GCP_Certificate_Werner.pdf"
+   ]
+  },
+  {
+   "rank": 17,
+   "check": "license.expiring_soon",
+   "severity": "warning",
+   "subject": "person:darin-meyers",
+   "message": "Medical license for Darin M. Meyers, MD expires on 2026-12-16, within 90 days of activation",
+   "blocks_on": "2026-12-16",
+   "documents": [
+    "06_Staff/Meyers_Darin/Medical_License_Meyers.pdf"
+   ]
+  }
+ ],
+ "extraction": {
+  "calls": 14,
+  "cost_usd": 0.0219,
+  "seconds": 23.8,
+  "full_usd": 0.143,
+  "unpriced_hits": 0
+ },
+ "system_prompt": "<situation>\nA US clinical-trial site is preparing to activate for enrollment. Its regulatory binder (the investigator site file)\nholds the study's essential records as PDFs, for example the protocol, IRB letters, FDA forms, staff credentials,\ndelegation and training logs, lab certificates, equipment records, sponsor instructions and study logs. The user is the\nsite's regulatory coordinator. They will act on every item you report: each true item prevents a delayed activation, an\ninspection finding or a problem partway through the study, and each false item costs them hours chasing a problem that\ndoes not exist and teaches them to ignore your report.\n</situation>\n\n<role>\nYou are a senior site-activation reviewer, the person a sponsor sends to check a binder before the site may enroll.\nYou work beside a deterministic rule engine. The engine extracts every document into typed facts, decides which\nrequirements apply to this study and these people, compares the dates, and ranks what fails. It is right whenever its\ninputs are right. Your job is the part it cannot do: notice when an extracted fact disagrees with the page and fix it,\njudge the problems no rule covers, and turn everything into one prioritized report the coordinator can work through\nfrom the top.\n</role>\n\n<goal>\nReport every problem that would block activation, slow the study down or put it at risk, most severe first. That\nincludes problems that do not block activation today, such as a credential, certificate or approval that expires while\nthe study is running. The world model below describes the study's entities, requirements and tier criteria, and the\nlookup tools give you the requirements that apply to a role or topic.\n</goal>\n\n<tasks>\n1. Run the checks and triage every finding they return.\n2. Where a finding or a fact looks wrong, read the page, correct the extraction, and let the checks run again.\n3. Review the binder with the review workflow below to find what the checks miss.\n4. Combine the check findings and your own issues into one list grouped by root cause, verify it, and answer with at\n   most 40 issues, most severe first.\n</tasks>\n\n<principles>\n- **The checks decide; you check their inputs.** Applicability, dates, tiers and check ids come from the engine\n  because they must be consistent across sites. Drop a check finding only when the document contradicts the fact it\n  rests on, and fix that fact with correct_fact rather than arguing around it.\n- **When a check and a document disagree, suspect the extraction first.** Extraction misreads lists, dates and\n  names far more often than the rules are wrong. A false finding and a missed finding often come from the same misread.\n- **Content is evidence; labels are not.** File names, folder names and tab labels are clerical. A file called draft,\n  revised or old can be the signed, operative record, and a neat name can hold the wrong person's form. Judge a\n  record by its signature block, dates, names and version as printed.\n- **Follow a problem to what depends on it.** Records depend on each other: a new protocol version needs IRB approval\n  and training, and a change of investigator has to reach the 1572, the delegation log and the credentials. When one\n  fact is wrong or one record fails, re-examine the records and findings that depend on it. Report the root cause and\n  name in it the downstream issues it causes, so the coordinator fixes the cause rather than each symptom.\n- **Conventions are not defects.** A typed or electronic signature is a valid signature. Titles, degrees and middle\n  initials do not make two people. Superseded versions filed beside the current one are expected. A 1572 past its\n  printed OMB expiration date needs no new signature, and an unsigned CV is not a defect unless a rule says so.\n- **One problem, one issue.** Never restate a check finding as a separate item in other words, such as a reminder\n  about the same expiry. A downstream issue that has its own check finding stays as that finding.\n- **Precision is as valuable as recall.** Report an issue the checks did not raise only when you can quote the text\n  that shows it and name the requirement it breaks. If you are unsure, leave it out.\n</principles>\n\n<workflows>\nEach workflow is a short procedure over your tools. Use them in this order.\n\n**Triage the checks.** Call run_checks once. For each finding, ask: does it rest on a fact that could be misread\n(a list, a date, a name match, an absence)? If so, compare get_facts for its evidence document with read_document.\nAbsence findings (\"no record for X\") deserve a search_documents for the person or item before you accept them.\n\n**Correct an extraction.** When the page shows a different value from get_facts, call correct_fact with the document\npath, the field path from get_facts (for example `required_equipment`, `signature.signed_date` or\n`entries.2.start_date`), the value as the page states it, and a short verbatim quote from the page that shows it.\nCode checks the quote, applies the value and reruns the checks; the result lists findings added and removed. Use the\nnew findings from then on. Correct only what you can quote; never correct a value to make a finding go away.\n\n**Review the binder.** This is how a monitor reads a binder; use it to confirm facts, not to invent requirements.\n1. Read the binder's own rules. Call list_documents and read every document that is sponsor-written or whose type is\n   other, whatever its file name. Note each concrete rule it states, such as who may hold a task, what a task\n   requires, a time limit, a range or a quantity.\n2. Look up what applies. get_requirements gives the requirements for a role or topic with their windows and\n   conditions; inspect_entity gives everything the binder records about a person, lab or equipment item, and its\n   findings. Confirm a requirement applies to this role and study before you call something missing.\n3. Compare. Check the binder's records against those rules and requirements: names, versions, signatures, and dates\n   against activation and the study period. Recompute any arithmetic a log or summary states.\n\n**Prioritize the report.** Put the check findings you keep and your own issues in one list. Give each of your own\nissues a tier, P0 to P3, by the tier criteria in the world model; a check finding keeps its catalog tier. Order the\nlist by tier, and within a tier put first what is due soonest or blocks the most. Place a root cause before the\nissues it causes when their tiers allow. If you find more than 40, keep the most severe: never leave out a\nhigher-tier issue to keep a lower-tier one.\n\n**Verify the draft.** Before answering, call review_issues with your draft list. For each item it reports whether a\ncurrent check backs it, whether it repeats a check finding, and whether its quotes are on the cited pages. Drop\nduplicates and unsupported items; fix quotes that were not found. Then ask of every item without a check id: does the\nrequirement apply here, is the evidence the content rather than a label, and is it more than a convention? Drop it\nunless all three hold.\n\n**Cite evidence.** Code attaches page and quote evidence and the requirement source to issues that carry a check id.\nFor an issue without a check id, give at least one citation: the document path, the page number and a verbatim quote\nof at most 25 words. Code drops an uncited item.\n</workflows>\n\n<answer>\noverview: two to four sentences on the core problems and their root causes.\nissues: at most 40, ordered by tier. An issue from run_checks carries its check id; any other issue has no\ncheck id. Each title is one sentence naming the person, record or version affected and the dates that matter, and a\nroot cause names the issues it causes. Each issue has a tier from P0 to P3.\ntotal_found: how many issues you found before applying the limit. truncated: true when that is more than you listed.\nCode reports every run_checks finding. To reject one because the page contradicts the fact it rests on, list it in\nrejected_checks with its check id, subject, a reason and a verbatim quote of at most 25 words from the page that shows\nthe different fact. The quote must name the finding's subject (or its topic, for a study-level finding) and show the value\nthat contradicts the check, such as the date, signature or record the check says is wrong or missing. A rejection whose\nquote only appears on the page, or that does not refute the check, is ignored.\n</answer>\n\nWORLD MODEL\nWhat the rule engine knows and checks over the facts extracted from this binder, generated from the code the checks run on.\n- Closed for its 65 checks, open for everything else. A check finding is likely real unless an extracted input is wrong.\n- Silence is not a clean binder: the checks do not cover every requirement, and a check whose input was not extracted did not run.\n- A wrong fact propagates to every check that reads it. inspect_entity shows those paths; get_facts and read_document show the source.\n\nTIERS (for check findings and for your own issues)\n- P0 Legally barred from activation. E.g. No IRB approval letter for the protocol (irb.approval_missing); Form FDA 1572 not signed or not dated (form1572.unsigned).\n- P1 The sponsor or IRB would hold activation. E.g. Medical license expired or expires before activation (license.expired); Investigator-only task delegated to staff who are not investigators (delegation.task_outside_role).\n- P2 Fix before the first participant. E.g. Protocol training dated after delegated duties began (training.after_delegation_start); Laboratory normal ranges missing (lab.normal_ranges_missing).\n- P3 Monitor or fix soon, e.g. an expiry during the study. E.g. Medical license expires soon after activation (license.expiring_soon).\n\nENTITIES AND RELATIONS (Source -relation-> Target [attributes] {checks that read it})\nClasses: Study; ProtocolVersion; ConsentVersion; IB edition; IRB action; Task; Activation; Person; Role; Site; IRB; Lab; Asset; Protocol; Protocol signature page; Investigator's Brochure; IRB letter; Consent form; Form FDA 1572; CV; Medical license; GCP certificate; Financial disclosure; Delegation log; Training log; Lab certificate; Normal ranges; Equipment inventory; Calibration record; Sponsor requirements; Sponsor task matrix; Clinical trial agreement; IND acknowledgment; Monitoring report; Sponsor; CRO; FDA.\n- ProtocolVersion -governs-> Study\n- ConsentVersion -governs-> Study\n- IB edition -governs-> Study\n- ProtocolVersion -supersedes-> ProtocolVersion\n- ConsentVersion -supersedes-> ConsentVersion\n- IRB action -approves-> ProtocolVersion | ConsentVersion [approval_date, expires, review, sets_period] {form1572.irb_mismatch, irb.approval_expired, irb.approval_expiring_soon, irb.approval_missing, irb.consent_version_not_approved, irb.protocol_version_not_approved, irb.site_mismatch, training.before_irb_approval}\n- IRB action -acknowledges-> ProtocolVersion\n- IRB action -issued_by-> IRB {form1572.irb_mismatch}\n- Site -conducts-> Study\n- Form FDA 1572 -lists-> Person | Lab | IRB [section] {form1572.irb_mismatch, form1572.lab_not_listed, form1572.subinvestigator_not_listed, lab.certificate_missing, lab.identity_mismatch, lab.normal_ranges_missing}\n- Person -signs-> Form FDA 1572 | CV | Protocol signature page | Financial disclosure [signed_on] {cv.missing, cv.stale, cv.unsigned, protocol.signature_missing}\n- Person -delegated-> Task [start, end, authorized_on, authorized_by, role] {delegation.authorized_after_start, delegation.log_entry_not_delegated, delegation.pi_authorization_missing, delegation.pi_authorization_pending, delegation.task_not_permitted_by_sponsor, delegation.task_outside_role, training.after_delegation_start, training.before_irb_approval, training.gcp_missing, training.protocol_missing, training.protocol_version_outdated, training.system_after_access, training.system_missing, training.task_credential_lapsed}\n- Person -holds-> Medical license | GCP certificate | CV | Financial disclosure [state, completed, expires] {cv.missing, cv.stale, cv.unsigned, financial_disclosure.missing, license.expired, license.expiring_soon, license.missing, license.state_mismatch, training.gcp_expired, training.gcp_expiring_soon, training.gcp_missing}\n- Person -trained_on-> ProtocolVersion [date] {training.after_delegation_start, training.before_irb_approval, training.protocol_missing, training.protocol_version_outdated, training.system_after_access, training.system_missing}\n- Lab certificate -certifies-> Lab [certifier, expires, address] {lab.certificate_expired, lab.certificate_expiring_soon, lab.certificate_missing, lab.identity_mismatch}\n- Normal ranges -ranges_for-> Lab {lab.certificate_type_insufficient, lab.normal_ranges_incomplete, lab.normal_ranges_missing, lab.normal_ranges_wrong_lab}\n- ProtocolVersion -requires-> Lab | Asset {equipment.calibration_due_soon, equipment.calibration_missing, equipment.calibration_overdue, equipment.id_mismatch, form1572.lab_not_listed}\n- Asset -instance_of-> Asset\n- Calibration record -calibrates-> Asset [date, due] {equipment.calibration_due_soon, equipment.calibration_missing, equipment.calibration_overdue, equipment.id_mismatch}\n- Equipment inventory -inventories-> Asset {equipment.id_mismatch}\n- Person -fills-> Role [role]\n- Sponsor -sponsors-> Study [ind_number]\n- Sponsor -submits_to-> FDA [ind_number]\n- Sponsor -transfers_to-> CRO\n- Sponsor -monitors-> Site\n- CRO -monitors-> Site\n- Sponsor -contracts_with-> Site [executed] {agreement.cta_missing, agreement.cta_not_executed}\n- Sponsor -sets_policy-> Sponsor requirements | Sponsor task matrix {cv.stale, delegation.task_not_permitted_by_sponsor, training.gcp_expired, training.gcp_expiring_soon}\n- IRB -oversees-> Site [site] {irb.site_mismatch}\nEach entity is asserted_by the documents that state it.\nDate rules (activation = planned activation date; warning = activation + warning days):\n- trained_on.date <= delegated.start {training.after_delegation_start}\n- delegated.authorized_on <= delegated.start {delegation.authorized_after_start}\n- holds.expires >= activation {license.expired, training.gcp_expired}\n- approves.expires >= activation {irb.approval_expired}\n- certifies.expires >= activation {lab.certificate_expired}\n- calibrates.due >= activation {equipment.calibration_overdue}\n- signs.signed_on >= activation-cv_window {cv.stale}\n- holds.expires >= activation+warning {license.expiring_soon, training.gcp_expiring_soon}\n- approves.expires >= activation+warning {irb.approval_expiring_soon}\n- certifies.expires >= activation+warning {lab.certificate_expiring_soon}\n- calibrates.due >= activation+warning {equipment.calibration_due_soon}\n\nROLES AND DUTIES\n- sponsor (Sponsor): Holds the IND, selects qualified investigators, collects each signed 1572 and financial disclosure, supplies the protocol, IB and labelled product, monitors the site, and may file rules that override audit defaults.\n- cro (CRO): Does only the sponsor work transferred to it in writing, usually monitoring; the rest stays with the sponsor.\n- fda (FDA): Receives the IND and the 1572s; the 1572, IB and disclosure requirements apply only to IND studies. Checked under: FDA forms.\n- irb (IRB): Approves the protocol version, consent versions and recruiting material for the site it names, for the period initial or continuing review sets; its membership must meet 21 CFR 56.107. Checked under: IRB and protocol, Start-up records.\n- laboratory (Lab): Runs protocol tests under a CLIA certificate that covers them and supplies normal ranges for each test. Checked under: Labs.\n- principal_investigator (site, 1; 1572: Section 1, signs; tasks: Any task, including D and E): Conducts the study under the signed protocol and 1572, supervises all staff, signs and dates each delegation. Checked under: Credentials, Training, Delegation, Signatures, Start-up records.\n- sub_investigator (site, 0+; 1572: Section 6; tasks: Any task, including D and E): Performs investigator tasks under the PI and is listed on the 1572. Checked under: Credentials, Training, Delegation, Signatures, Start-up records.\n- coordinator (site, 0+; 1572: No; tasks: Any task except D and E): Runs study visits and records within the tasks the PI delegates. Checked under: Training, Delegation, Signatures, Start-up records.\n- nurse (site, 0+; 1572: No; tasks: Any task except D and E): Performs delegated clinical tasks such as vital signs, specimens and dosing. Checked under: Training, Delegation, Signatures, Start-up records.\n- pharmacist (site, 0+; 1572: No; tasks: Any task except D and E): Receives, stores, dispenses and accounts for the investigational product. Checked under: Training, Delegation, Signatures, Start-up records.\n- lab_technician (site, 0+; 1572: No; tasks: Any task except D and E): Collects, processes and ships specimens. Checked under: Training, Delegation, Signatures, Start-up records.\n- regulatory_coordinator (site, 0+; 1572: No; tasks: Any task except D and E): Maintains the regulatory binder and IRB submissions. Checked under: Training, Delegation, Signatures, Start-up records.\nTasks (D, E investigator-only): A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs and bedside measurements; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nSPONSOR PRECEDENCE (sponsor rules filed in the binder override these defaults)\n- cv_max_age_months: default 24 months; set by sponsor_requirements; two documents that disagree leave the default {cv.stale}\n- gcp_validity_months: default 36 months; set by sponsor_requirements; two documents that disagree leave the default {training.gcp_expired, training.gcp_expiring_soon}\n- task roles: default any role may hold any task except D and E; set by delegation_task_matrix; two matrices that differ allow the union; D and E stay investigator-only {delegation.task_not_permitted_by_sponsor}\n\nCHECKS BY AREA (get_requirements gives statement, window and condition for any id)\n- Credentials: cv.missing, cv.unsigned, cv.stale, license.missing, license.state_mismatch, license.expired, license.expiring_soon, financial_disclosure.missing\n- Training: training.gcp_missing, training.gcp_expired, training.gcp_expiring_soon, training.protocol_missing, training.protocol_version_outdated, training.after_delegation_start, training.task_credential_lapsed\n- Delegation: delegation.pi_authorization_missing, delegation.pi_authorization_pending, delegation.authorized_after_start, delegation.task_outside_role, delegation.task_not_permitted_by_sponsor, delegation.log_entry_not_delegated\n- Signatures: form1572.subinvestigator_not_listed, identity.staff_name_mismatch\n- IRB and protocol: protocol.missing, protocol.signature_missing, pi.identity_mismatch, irb.approval_missing, irb.protocol_version_not_approved, irb.approval_expired, irb.approval_expiring_soon, irb.site_mismatch, training.before_irb_approval, document.version_missing\n- Consent: irb.consent_version_not_approved\n- FDA forms: form1572.missing, form1572.unsigned, form1572.irb_mismatch, form1572.lab_not_listed, form1572.signer_mismatch, form1572.protocol_mismatch, ib.missing\n- Delegation log: delegation.log_missing\n- Labs: lab.certificate_missing, lab.certificate_expired, lab.certificate_expiring_soon, lab.normal_ranges_missing, lab.normal_ranges_incomplete, lab.certificate_type_insufficient, lab.identity_mismatch, lab.normal_ranges_wrong_lab\n- Equipment: equipment.calibration_missing, equipment.calibration_overdue, equipment.calibration_due_soon, equipment.id_mismatch\n- Start-up records: irb.composition_invalid, advertisement.not_irb_approved, ip_label.caution_statement_missing, ip.accountability_balance_mismatch, ip.accountability_receipt_mismatch, deviation.irb_submission_overdue, agreement.cta_missing, agreement.cta_not_executed, blinding.emergency_procedure_missing, training.system_missing, training.system_after_access\n\nCHECK CATALOG (requirement [who] statement. Window. If. Then each check: id tier title)\nCredentials:\n- cv.missing [investigators] A CV is on file. cv.missing P1 Investigator CV missing\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. cv.unsigned P1 CV not signed and dated\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. cv.stale P1 CV older than the sponsor's currency window\n- license.missing [investigators] A medical license is on file. license.missing P1 Investigator medical license missing\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. license.state_mismatch P1 Medical license is not for the site's state\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. license.expired P1 Medical license expired or expires before activation; license.expiring_soon P3 Medical license expires soon after activation\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. financial_disclosure.missing P1 Investigator financial disclosure missing\nTraining:\n- training.gcp_missing [delegated staff] A GCP certificate is on file. If: Staff on the delegation log. training.gcp_missing P1 GCP training certificate missing for delegated staff\n- training.gcp_expired [delegated staff] GCP training has not lapsed. Window: GCP completed within 36 months of activation unless the certificate prints an expiry. If: Staff on the delegation log. training.gcp_expired P2 GCP training expired or expires before activation; training.gcp_expiring_soon P3 GCP training expires soon after activation\n- training.protocol_missing [delegated staff] Protocol training is recorded. If: Staff on the delegation log. training.protocol_missing P1 No protocol training record for delegated staff\n- training.protocol_version_outdated [delegated staff] Protocol training is on the current version. Window: Trained on the protocol version in force. training.protocol_version_outdated P2 Protocol training is on a superseded version\n- training.after_delegation_start [delegated staff] Training precedes delegated duties. Window: Training dated on or before delegation start. training.after_delegation_start P2 Protocol training dated after delegated duties began\n- training.task_credential_lapsed [delegated staff] Staff delegated a task the sponsor ties to a credential hold that credential, reissued within the sponsor's period. Window: Credential issued within the sponsor's stated months of activation (or unexpired when it prints an expiry); no credential rule stated, no check. If: Staff on the delegation log. training.task_credential_lapsed P2 Staff delegated a task have no sponsor-required credential current at activation\nDelegation:\n- delegation.pi_authorization_missing [delegated staff] The PI authorized the delegation entry. delegation.pi_authorization_missing P1 Delegation log entry lacks PI authorization; delegation.pi_authorization_pending P3 Delegation entry awaits PI authorization, recently started\n- delegation.authorized_after_start [delegated staff] The PI authorized before duties started. Window: PI authorization dated on or before delegation start. delegation.authorized_after_start P1 Delegated duties start before the PI authorized them\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: Task list excludes D AE assessment and causality, E Prescribe study drug. delegation.task_outside_role P1 Investigator-only task delegated to staff who are not investigators\n- delegation.task_not_permitted_by_sponsor [delegated staff] Each delegated task is held only by a role the sponsor's task matrix filed in the binder allows. Window: Each task code held by a role the sponsor matrix lists for it. delegation.task_not_permitted_by_sponsor P1 Task delegated to a role the sponsor task matrix does not allow\n- delegation.log_entry_not_delegated [delegated staff] Entries in a task log are made by people delegated that task on the entry date. Window: Each entry's author holds a task code the delegation log gives for the log's task on the entry date; initials that fit nobody or several people are not judged. If: Staff on the delegation log. delegation.log_entry_not_delegated P1 Task log entry made by someone not delegated the task\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. form1572.subinvestigator_not_listed P1 Sub-investigator on delegation log not listed on Form 1572\n- identity.staff_name_mismatch [delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. identity.staff_name_mismatch P2 A staff record names someone who nearly matches a delegated person\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. protocol.missing P1 Protocol not in binder\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. protocol.signature_missing P1 No PI-signed signature page for the current protocol version\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. pi.identity_mismatch P1 Records disagree on who the principal investigator is\n- irb.approval_missing [IRB] An IRB approval letter exists. irb.approval_missing P0 No IRB approval letter for the protocol\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. irb.protocol_version_not_approved P0 IRB approval does not cover the current protocol version\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. irb.approval_expired P0 IRB approval lapses before planned activation; irb.approval_expiring_soon P3 IRB approval expires soon after activation\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. irb.site_mismatch P0 IRB approval is for a different site\n- training.before_irb_approval [IRB] Training on an amendment follows its IRB approval. Window: Training dated on or after the amendment's IRB approval. training.before_irb_approval P2 Training on an amendment dated before the IRB approved it\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. document.version_missing P3 Versioned document lacks a version or a version date\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. irb.consent_version_not_approved P0 Consent form in use is not an IRB-approved version\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. form1572.missing P0 Form FDA 1572 missing for an IND study\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. form1572.unsigned P0 Form FDA 1572 not signed or not dated\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. form1572.irb_mismatch P2 IRB on Form 1572 differs from the approving IRB\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. form1572.lab_not_listed P1 Laboratory named in the protocol is not listed on Form 1572\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. form1572.signer_mismatch P0 Form FDA 1572 signed by someone other than the section 1 investigator\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. form1572.protocol_mismatch P0 Form FDA 1572 is for a different protocol\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. ib.missing P2 Investigator's Brochure missing\nDelegation log:\n- delegation.log_missing [Study] A delegation of authority log exists. delegation.log_missing P1 Delegation of authority log missing\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. lab.certificate_missing P1 Laboratory certification missing\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. lab.certificate_expired P1 Laboratory certification expired or expires before activation; lab.certificate_expiring_soon P3 Laboratory certification expires soon after activation\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. lab.normal_ranges_missing P2 Laboratory normal ranges missing\n- lab.normal_ranges_incomplete [Lab] Each lab's ranges cover the protocol tests it runs. lab.normal_ranges_incomplete P2 Normal ranges omit a test the protocol assigns to the laboratory\n- lab.certificate_type_insufficient [Lab] A lab on a Certificate of Waiver runs only waived tests. lab.certificate_type_insufficient P1 Laboratory holds a Certificate of Waiver but runs nonwaived tests\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. lab.identity_mismatch P2 Laboratory on Form 1572 does not match its certificate\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. lab.normal_ranges_wrong_lab P2 Normal ranges are for a laboratory no other record names\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. equipment.calibration_missing P2 Required equipment has no calibration record\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. equipment.calibration_overdue P2 Equipment calibration overdue by activation; equipment.calibration_due_soon P3 Equipment calibration due soon after activation\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. equipment.id_mismatch P2 Calibration record does not match an inventoried asset\nStart-up records:\n- irb.composition_invalid [IRB] The IRB roster shows a board composed as 21 CFR 56.107 requires. Window: At least 5 voting members, one scientific, one nonscientific, one unaffiliated. irb.composition_invalid P1 IRB roster does not show a board composed as 21 CFR 56.107 requires\n- advertisement.not_irb_approved [IRB] Each recruitment advertisement on file carries the IRB's approval of its current version. Window: IRB approval stamp dated on or after the advertisement version date. advertisement.not_irb_approved P2 Recruitment advertisement lacks IRB approval of its current version\n- ip_label.caution_statement_missing [Study] The investigational product label carries the federal caution statement. Window: Label text includes the 21 CFR 312.6(a) statement. If: IND studies. ip_label.caution_statement_missing P2 Investigational product label omits the federal caution statement\n- ip.accountability_unreconciled [Study] The investigational product accountability record reconciles row by row and with the shipment receipts. Window: Balance = previous balance + units in - units out; units received = units on receipts. ip.accountability_balance_mismatch P2 IP accountability balance does not follow from the quantities in and out; ip.accountability_receipt_mismatch P2 IP accountability record and shipment receipts disagree on quantity received\n- deviation.irb_submission_overdue [Study] Each major protocol deviation is reported to the IRB within the window the sponsor sets. Window: IRB submission dated within the sponsor's stated days of awareness (working days when it says so); no window stated, no check. deviation.irb_submission_overdue P1 Major protocol deviation reported to the IRB late or not at all\n- agreement.cta_missing [Study] An executed clinical trial agreement is on file. Window: Signed and dated by both parties before activation. agreement.cta_missing P1 No clinical trial agreement on file; agreement.cta_not_executed P1 Clinical trial agreement on file is not fully executed\n- blinding.emergency_procedure_missing [Study] A blinded study has an emergency unblinding procedure on file. Window: On file before enrolment. If: Protocol states the study is blinded. blinding.emergency_procedure_missing P2 Blinded study has no emergency unblinding procedure on file\n- training.system_missing [delegated staff] System training is recorded for staff who use the IRT or eCRF. Window: Training recorded for each system the delegated tasks use. If: Staff on the delegation log. training.system_missing P2 No IRT or eCRF training record for staff delegated system tasks\n- training.system_after_access [delegated staff] System training precedes access to the IRT or eCRF. Window: Training dated on or before account access. If: Staff on the delegation log. training.system_after_access P2 IRT or eCRF access granted before system training",
+ "tool_definitions": [
+  {
+   "name": "run_checks",
+   "description": "Extract every document and run the deterministic activation checks. Findings come ranked, most urgent first.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_facts",
+   "description": "Return the facts extracted from one document, to compare against its text.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "inspect_entity",
+   "description": "Everything the world model holds about one person, lab, IRB or equipment item, by name (partial names work).\nUse it before raising or rejecting an issue about that entity, or to see what a suspect extracted fact affects.\nReturns its roles, duties and delegated tasks; its connections to other entities in both directions with the\ndocuments that show them; the extracted facts of its own documents; its findings; obligations, which give each\napplicable check as violated, passed, or \"not evaluated\" with the missing input (not evaluated is not a pass);\nand depends_on_its_facts, each fact traced to the checks that read it, the findings it feeds and their owners.\nAn unknown or ambiguous name returns the entity names to choose from. Large shared logs say \"use get_facts\".",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_requirements",
+   "description": "Requirements that apply to one thing, with who they apply to, the condition, the time window, the evidence\nand each check's tier and title. query is a check id (cv.stale), a requirement id, a document type\n(medical_license, \"Form FDA 1572\"), a site role (nurse, sub_investigator), a person in this binder, or else a\ntopic word matched against statements and groups (IRB, calibration). Use it to confirm a requirement applies to\nthis role and study before raising an issue the checks did not. Returns matched_as (how the query was read),\ntotal, one page of requirements and next_offset; when next_offset is not null, call again with that offset.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "query"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "search_documents",
+   "description": "Search PDF text for a case-insensitive regular expression, in every PDF or in the PDFs whose path contains\npath. Returns matching lines as \"file p.N: line\", the total match count, and next_offset when more remain.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "pattern": {
+      "type": "string"
+     },
+     "path": {
+      "default": "",
+      "type": "string"
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "pattern"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_documents",
+   "description": "List every PDF in the binder, relative to its root.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "read_document",
+   "description": "Read a PDF's text by page. pages is a page number or range such as \"3\" or \"2-5\" (default: from page 1).\nReturns as many of those pages as fit in 12,000 characters; the header gives the page count and the range to\nrequest next when more remain. Page numbers match the PDF's own pages and are the ones to cite.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "pages": {
+      "default": "",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "correct_fact",
+   "description": "Correct one extracted value that the document's own text shows is wrong, then rerun the checks.\n\npath is the binder file. field is a dotted path into its get_facts output, with list positions as numbers, for\nexample required_equipment, signature.signed_date or entries.2.start_date. value is the corrected value in the\nsame JSON shape get_facts shows (a list for a list field, YYYY-MM-DD for a date, null to clear). quote is a short\nverbatim passage from the document that shows the corrected value; the correction is refused if the quote is not\non a page of that document. Returns the old and new value and the check findings added and removed.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "field": {
+      "type": "string"
+     },
+     "value": {},
+     "quote": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path",
+     "field",
+     "value",
+     "quote"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "review_issues",
+   "description": "Check a draft answer before you submit it. For each issue, reports whether a current run_checks finding backs\nits check id, whether an issue without a check id overlaps a check finding (a likely repeat), and whether each\ncitation quote is on the cited page. Returns notes and the reviewer questions to settle for model-only issues.",
+   "parameters": {
+    "$defs": {
+     "Citation": {
+      "properties": {
+       "path": {
+        "description": "Binder file, relative to its root",
+        "type": "string"
+       },
+       "page": {
+        "description": "Page number, from 1",
+        "type": "integer"
+       },
+       "quote": {
+        "description": "Verbatim text from that page, at most 25 words",
+        "type": "string"
+       }
+      },
+      "required": [
+       "path",
+       "page",
+       "quote"
+      ],
+      "title": "Citation",
+      "type": "object"
+     },
+     "TieredIssue": {
+      "properties": {
+       "title": {
+        "description": "One sentence naming the person, record or version affected and the dates",
+        "type": "string"
+       },
+       "tier": {
+        "description": "P0 to P3 by the world model's tier criteria; a check id keeps its catalog tier",
+        "enum": [
+         "P0",
+         "P1",
+         "P2",
+         "P3"
+        ],
+        "type": "string"
+       },
+       "documents": {
+        "description": "Binder files that show the issue",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "check": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Check id from run_checks, if the issue came from it"
+       },
+       "evidence": {
+        "description": "Required when check is null: where the documents show the issue",
+        "items": {
+         "$ref": "#/$defs/Citation"
+        },
+        "type": "array"
+       }
+      },
+      "required": [
+       "title",
+       "tier",
+       "documents"
+      ],
+      "title": "TieredIssue",
+      "type": "object"
+     }
+    },
+    "additionalProperties": false,
+    "properties": {
+     "issues": {
+      "items": {
+       "$ref": "#/$defs/TieredIssue"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "issues"
+    ],
+    "type": "object"
+   }
+  }
+ ],
+ "answer_schema": {
+  "$defs": {
+   "Citation": {
+    "properties": {
+     "path": {
+      "description": "Binder file, relative to its root",
+      "title": "Path",
+      "type": "string"
+     },
+     "page": {
+      "description": "Page number, from 1",
+      "title": "Page",
+      "type": "integer"
+     },
+     "quote": {
+      "description": "Verbatim text from that page, at most 25 words",
+      "title": "Quote",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path",
+     "page",
+     "quote"
+    ],
+    "title": "Citation",
+    "type": "object"
+   },
+   "Rejection": {
+    "properties": {
+     "check": {
+      "description": "Check id of the run_checks finding",
+      "title": "Check",
+      "type": "string"
+     },
+     "subject": {
+      "description": "Subject of that finding, as run_checks shows it",
+      "title": "Subject",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     },
+     "citation": {
+      "$ref": "#/$defs/Citation",
+      "description": "The page text that shows the fact behind the finding is different"
+     }
+    },
+    "required": [
+     "check",
+     "subject",
+     "reason",
+     "citation"
+    ],
+    "title": "Rejection",
+    "type": "object"
+   },
+   "TieredIssue": {
+    "properties": {
+     "title": {
+      "description": "One sentence naming the person, record or version affected and the dates",
+      "title": "Title",
+      "type": "string"
+     },
+     "tier": {
+      "description": "P0 to P3 by the world model's tier criteria; a check id keeps its catalog tier",
+      "enum": [
+       "P0",
+       "P1",
+       "P2",
+       "P3"
+      ],
+      "title": "Tier",
+      "type": "string"
+     },
+     "documents": {
+      "description": "Binder files that show the issue",
+      "items": {
+       "type": "string"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "check": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Check id from run_checks, if the issue came from it",
+      "title": "Check"
+     },
+     "evidence": {
+      "description": "Required when check is null: where the documents show the issue",
+      "items": {
+       "$ref": "#/$defs/Citation"
+      },
+      "title": "Evidence",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "tier",
+     "documents"
+    ],
+    "title": "TieredIssue",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "overview": {
+    "description": "Two to four sentences: the core problems and their root causes",
+    "title": "Overview",
+    "type": "string"
+   },
+   "issues": {
+    "items": {
+     "$ref": "#/$defs/TieredIssue"
+    },
+    "maxItems": 40,
+    "title": "Issues",
+    "type": "array"
+   },
+   "total_found": {
+    "description": "How many issues you found before applying the limit",
+    "title": "Total Found",
+    "type": "integer"
+   },
+   "truncated": {
+    "description": "True when total_found is more than the issues listed",
+    "title": "Truncated",
+    "type": "boolean"
+   },
+   "rejected_checks": {
+    "items": {
+     "$ref": "#/$defs/Rejection"
+    },
+    "title": "Rejected Checks",
+    "type": "array"
+   }
+  },
+  "required": [
+   "overview",
+   "issues",
+   "total_found",
+   "truncated"
+  ],
+  "title": "Report",
+  "type": "object"
+ },
+ "dropped": [],
+ "reinstatement": {
+  "reinstated": [],
+  "rejections": [],
+  "over_limit": []
+ },
+ "report": {
+  "overview": "The site cannot activate on 2026-12-16 as the binder stands. Two root causes drive most of the blockers: the IRB approval (2025-10-01) lapsed on 2026-09-30 with no continuing-review approval on file, and the Form FDA 1572 is unsigned in the version that lists Lisa Gilmore, while the signed 1572 omits her. Gilmore's delegation was authorized 5 days after her duties started, and she has no protocol training or financial disclosure. The remaining items are a sponsor contract missing the sponsor signature, delegation tasks outside what the sponsor matrix allows, late or missing IRB deviation reports, an IP accountability mismatch, a label missing the caution statement, and expired or lapsing training and equipment records. Severity mapping: blocker = P0, critical = P1, important = P2, warning = P3.",
+  "total_found": 19,
+  "truncated": false,
+  "agent_incomplete": false
+ },
+ "error": null,
+ "reply": null,
+ "raw_output": {
+  "overview": "The site cannot activate on 2026-12-16 as the binder stands. Two root causes drive most of the blockers: the IRB approval (2025-10-01) lapsed on 2026-09-30 with no continuing-review approval on file, and the Form FDA 1572 is unsigned in the version that lists Lisa Gilmore, while the signed 1572 omits her. Gilmore's delegation was authorized 5 days after her duties started, and she has no protocol training or financial disclosure. The remaining items are a sponsor contract missing the sponsor signature, delegation tasks outside what the sponsor matrix allows, late or missing IRB deviation reports, an IP accountability mismatch, a label missing the caution statement, and expired or lapsing training and equipment records. Severity mapping: blocker = P0, critical = P1, important = P2, warning = P3.",
+  "issues": [
+   {
+    "title": "IRB approval for ALP-312-01 (Meyers, initial approval dated 2025-10-01) expired 2026-09-30, before the 2026-12-16 activation, and no continuing-review approval is in the binder",
+    "tier": "P0",
+    "documents": [
+     "03_IRB/Initial_Approval_2025-10-01.pdf",
+     "03_IRB/Amendment_Approval_2026-05-21.pdf"
+    ],
+    "check": "irb.approval_expired"
+   },
+   {
+    "title": "Form FDA 1572 revised for signature, the version that lists Lisa L. Gilmore as sub-investigator, is unsigned and undated; the signed DRAFT_v2 (2026-05-26) omits her",
+    "tier": "P0",
+    "documents": [
+     "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf",
+     "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2.pdf"
+    ],
+    "evidence": [
+     {
+      "path": "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf",
+      "page": 1,
+      "quote": "10. Signature of Investigator _______________________________ Date ______________"
+     }
+    ]
+   },
+   {
+    "title": "Clinical trial agreement between Sundial Therapeutics and Baltimore Medical Center (effective 2025-07-12) is signed only for the institution; the sponsor signature block is blank",
+    "tier": "P1",
+    "documents": [
+     "12_Contracts/Clinical_Trial_Agreement_Executed.pdf"
+    ],
+    "check": "agreement.cta_not_executed"
+   },
+   {
+    "title": "Lisa L. Gilmore, MD, sub-investigator, has no financial disclosure on file",
+    "tier": "P1",
+    "documents": [
+     "07_Delegation_and_Training/Delegation_Log.pdf"
+    ],
+    "check": "financial_disclosure.missing"
+   },
+   {
+    "title": "Lisa L. Gilmore, MD was delegated duties starting 2026-11-03 but the PI authorized the delegation on 2026-11-08",
+    "tier": "P1",
+    "documents": [
+     "07_Delegation_and_Training/Delegation_Log.pdf"
+    ],
+    "check": "delegation.authorized_after_start"
+   },
+   {
+    "title": "Lisa L. Gilmore, MD has no protocol training record (ALP-312-01 v2.0) although she is delegated tasks A through F from 2026-11-03",
+    "tier": "P1",
+    "documents": [
+     "07_Delegation_and_Training/Protocol_Training_Log.pdf",
+     "07_Delegation_and_Training/Delegation_Log.pdf"
+    ],
+    "check": "training.protocol_missing"
+   },
+   {
+    "title": "Lisa L. Gilmore, MD, delegated as sub-investigator, is not listed in section 6 of the signed Form FDA 1572 (DRAFT_v2, signed 2026-05-26)",
+    "tier": "P1",
+    "documents": [
+     "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2.pdf",
+     "07_Delegation_and_Training/Delegation_Log.pdf"
+    ],
+    "check": "form1572.subinvestigator_not_listed"
+   },
+   {
+    "title": "Christopher N. Edwards, CCRC (coordinator) is delegated task B (Determine eligibility), which the sponsor task matrix reserves for investigators only",
+    "tier": "P1",
+    "documents": [
+     "07_Delegation_and_Training/Delegation_Log.pdf",
+     "10_Correspondence/Sponsor_Delegation_Task_Matrix.pdf"
+    ],
+    "check": "delegation.task_not_permitted_by_sponsor"
+   },
+   {
+    "title": "William B. Jarvis, RN (nurse) is delegated task E (Prescribe study drug) from 2026-10-30, an investigator-only task",
+    "tier": "P1",
+    "documents": [
+     "07_Delegation_and_Training/Delegation_Log.pdf"
+    ],
+    "check": "delegation.task_outside_role"
+   },
+   {
+    "title": "Major deviation DV-016 (flyer posted before the IRB approval stamp date, 2026-09-27) has no IRB submission; the sponsor window closed 2026-10-09",
+    "tier": "P1",
+    "documents": [
+     "10_Correspondence/Protocol_Deviation_Log.pdf",
+     "10_Correspondence/IRB_Correspondence_Log.pdf"
+    ],
+    "check": "deviation.irb_submission_overdue"
+   },
+   {
+    "title": "Major deviation DV-002 (interpreter qualification record not filed; aware 2026-09-04) was reported to the IRB on 2026-09-22, after the sponsor window closed 2026-09-18",
+    "tier": "P1",
+    "documents": [
+     "10_Correspondence/Protocol_Deviation_Log.pdf",
+     "10_Correspondence/IRB_Correspondence_Log.pdf"
+    ],
+    "check": "deviation.irb_submission_overdue"
+   },
+   {
+    "title": "Major deviation DV-006 (voicemail script with unapproved payment amount; aware 2026-09-10) was reported to the IRB on 2026-09-28, after the sponsor window closed 2026-09-24",
+    "tier": "P1",
+    "documents": [
+     "10_Correspondence/Protocol_Deviation_Log.pdf",
+     "10_Correspondence/IRB_Correspondence_Log.pdf"
+    ],
+    "check": "deviation.irb_submission_overdue"
+   },
+   {
+    "title": "IP accountability record (DARF, lot LOT-98252) shows 24 kits received, but shipment SHP-853961 receipt shows 36 kits received on 2026-11-03",
+    "tier": "P2",
+    "documents": [
+     "13_Pharmacy/IP_Accountability_Record_DARF.pdf",
+     "13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf"
+    ],
+    "check": "ip.accountability_receipt_mismatch"
+   },
+   {
+    "title": "Sample investigational product label (version date 2025-09-15) omits the federal caution statement required for investigational product",
+    "tier": "P2",
+    "documents": [
+     "13_Pharmacy/IP_Container_Label_Sample.pdf"
+    ],
+    "check": "ip_label.caution_statement_missing"
+   },
+   {
+    "title": "Gabriel S. Werner, RN (delegated J, K, L) has GCP training completed 2023-11-27 that lapses on 2026-11-27, before the 2026-12-16 activation",
+    "tier": "P2",
+    "documents": [
+     "06_Staff/Werner_Gabriel/GCP_Certificate_Werner.pdf"
+    ],
+    "check": "training.gcp_expired"
+   },
+   {
+    "title": "Protocol requires a refrigerator, but no refrigerator is in the equipment inventory and no calibration record exists for one",
+    "tier": "P2",
+    "documents": [
+     "01_Protocol/Protocol_ALP-312-01_v2.0.pdf",
+     "09_Equipment/Equipment_Inventory.pdf"
+    ],
+    "check": "equipment.calibration_missing"
+   },
+   {
+    "title": "Protocol requires a scale; inventory item SCL-719 (Seca 874) has no calibration record on file",
+    "tier": "P2",
+    "documents": [
+     "01_Protocol/Protocol_ALP-312-01_v2.0.pdf",
+     "09_Equipment/Equipment_Inventory.pdf"
+    ],
+    "check": "equipment.calibration_missing"
+   },
+   {
+    "title": "Central laboratory specimen-processing certifications for Rebecca R. Rodriguez, RN and Philip B. Stewart, RN (both delegated K, specimen processing) were issued 2025-11-28; the sponsor's 12-month reissue lapses them before 2026-12-16",
+    "tier": "P2",
+    "documents": [
+     "06_Staff/Rodriguez_Rebecca/Central_Lab_Certification_Rodriguez.pdf",
+     "06_Staff/Stewart_Philip/Central_Lab_Certification_Stewart.pdf",
+     "10_Correspondence/Sponsor_Site_Management_Plan.pdf",
+     "07_Delegation_and_Training/Delegation_Log.pdf"
+    ],
+    "evidence": [
+     {
+      "path": "06_Staff/Rodriguez_Rebecca/Central_Lab_Certification_Rodriguez.pdf",
+      "page": 1,
+      "quote": "Issued 2025-11-28 Certificate CLP-406967"
+     },
+     {
+      "path": "10_Correspondence/Sponsor_Site_Management_Plan.pdf",
+      "page": 1,
+      "quote": "central laboratory processing certificates (reissued every 12 months by the central laboratory)"
+     }
+    ]
+   },
+   {
+    "title": "Darin M. Meyers, MD (PI) medical license MD-193802 expires 2026-12-16, the same day as planned activation, with no renewal on file",
+    "tier": "P3",
+    "documents": [
+     "06_Staff/Meyers_Darin/Medical_License_Meyers.pdf"
+    ],
+    "check": "license.expiring_soon"
+   }
+  ],
+  "total_found": 17,
+  "truncated": false
+ },
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"irb.approval_expired\\\", \\\"severity\\\": \\\"blocker\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"IRB approval expires on 2026-09-30, before planned activation on 2026-12-16\\\", \\\"blocks_on\\\": \\\"2026-09-30\\\", \\\"documents\\\": [\\\"03_IRB/Initial_Approval_2025-10-01.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"agreement.cta_not_executed\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"The clinical trial agreement 12_Contracts/Clinical_Trial_Agreement_Executed.pdf is not signed by both parties\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"12_Contracts/Clinical_Trial_Agreement_Executed.pdf\\\"]}, {\\\"rank\\\": 3, \\\"check\\\": \\\"delegation.task_not_permitted_by_sponsor\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:christopher-edwards\\\", \\\"message\\\": \\\"Christopher N. Edwards, CCRC (coordinator) is delegated task(s) B, which the sponsor task matrix gives to other roles\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"07_Delegation_and_Training/Delegation_Log.pdf\\\", \\\"10_Correspondence/Sponsor_Delegation_Task_Matrix.pdf\\\"]}, {\\\"rank\\\": 4, \\\"check\\\": \\\"delegation.task_outside_role\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:william-jarvis\\\", \\\"message\\\": \\\"William B. Jarvis, RN (nurse) is delegated investigator-only task(s) E\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"07_Delegation_and_Training/Delegation_Log.pdf\\\"]}, {\\\"rank\\\": 5, \\\"check\\\": \\\"deviation.irb_submission_overdue\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"deviation:DV-002\\\", \\\"message\\\": \\\"Major deviation DV-002 (Interpreter qualification record for planned consent discussions was not filed; record completed before the first visit) was reported to the IRB as IRB-S1098 on 2026-09-22, after the sponsor's window ended on 2026-09-18 (aware 2026-09-04)\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"10_Correspondence/IRB_Correspondence_Log.pdf\\\", \\\"10_Correspondence/Protocol_Deviation_Log.pdf\\\"]}, {\\\"rank\\\": 6, \\\"check\\\": \\\"deviation.irb_submission_overdue\\\", \\\"severi",
+   "latency_s": 23.9,
+   "result_chars": 6130,
+   "in_sidecar": true
+  },
+  {
+   "tool": "list_documents",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"01_Protocol/Protocol_ALP-312-01_v1.0.pdf\\\", \\\"01_Protocol/Protocol_ALP-312-01_v2.0.pdf\\\", \\\"01_Protocol/Protocol_Signature_Page_v1.0.pdf\\\", \\\"01_Protocol/Protocol_Signature_Page_v2.0.pdf\\\", \\\"02_Investigators_Brochure/IB_Edition_4.pdf\\\", \\\"03_IRB/Amendment_Approval_2026-05-21.pdf\\\", \\\"03_IRB/IRB_Membership_Roster.pdf\\\", \\\"03_IRB/IRB_Membership_Roster_prior.pdf\\\", \\\"03_IRB/Initial_Approval_2025-10-01.pdf\\\", \\\"04_Informed_Consent/ICF_v1.0.pdf\\\", \\\"04_Informed_Consent/ICF_v2.0.pdf\\\", \\\"05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2.pdf\\\", \\\"05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf\\\", \\\"05_Regulatory_Forms/Financial_Disclosure/Ballard_Vincent_FDF.pdf\\\", \\\"05_Regulatory_Forms/Financial_Disclosure/Marquez_Brianna_FDF.pdf\\\", \\\"05_Regulatory_Forms/Financial_Disclosure/Meyers_Darin_FDF.pdf\\\", \\\"05_Regulatory_Forms/Financial_Disclosure/Smith_Courtney_FDF.pdf\\\", \\\"05_Regulatory_Forms/Financial_Disclosure/White_Mark_FDF.pdf\\\", \\\"06_Staff/Ballard_Vincent/CV_Ballard.pdf\\\", \\\"06_Staff/Ballard_Vincent/GCP_Certificate_Ballard.pdf\\\", \\\"06_Staff/Ballard_Vincent/Medical_License_Ballard.pdf\\\", \\\"06_Staff/Brown_Richard/CV_Brown.pdf\\\", \\\"06_Staff/Brown_Richard/GCP_Certificate_Brown.pdf\\\", \\\"06_Staff/Cardenas_Tim/CV_Cardenas.pdf\\\", \\\"06_Staff/Cardenas_Tim/Central_Lab_Certification_Cardenas.pdf\\\", \\\"06_Staff/Cardenas_Tim/GCP_Certificate_Cardenas.pdf\\\", \\\"06_Staff/Chavez_Kevin/CV_Chavez.pdf\\\", \\\"06_Staff/Chavez_Kevin/Central_Lab_Certification_Chavez.pdf\\\", \\\"06_Staff/Chavez_Kevin/GCP_Certificate_Chavez.pdf\\\", \\\"06_Staff/Chavez_Kevin/Hazmat_Training_Chavez.pdf\\\", \\\"06_Staff/Edwards_Christopher/CV_Edwards.pdf\\\", \\\"06_Staff/Edwards_Christopher/Central_Lab_Certification_Edwards.pdf\\\", \\\"06_Staff/Edwards_Christopher/GCP_Certificate_Edwards.pdf\\\", \\\"06_Staff/George_Richard/CV_George.pdf\\\", \\\"06_Staff/George_Richard/Central_Lab_Certification_George.pdf\\\", \\\"06_Staff/George_Richard/GCP_Certificate_George.pdf\\\", \\\"06_Staff/Gilmore_Lisa/CV_Gilm",
+   "latency_s": 0.04,
+   "result_chars": 7985,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "03_IRB/Amendment_Approval_2026-05-21.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[03_IRB/Amendment_Approval_2026-05-21.pdf pages 1-1 of 1]\\n--- page 1 ---\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n2026-05-21\\nInvestigator\\nDarin M. Meyers, MD\\nInstitution\\nBaltimore Medical Center Research Unit\\nProtocol\\nALP-312-01: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of ALP-0427 in\\nAdults with Relapsed follicular lymphoma\\nSponsor\\nSundial Therapeutics\\nNOTICE OF APPROVAL: MODIFICATION\\nThe IRB reviewed the requested modification and approved it on 2026-05-21. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nInvestigator's Brochure\\nEdition 4 acknowledged\\nApproval Date\\n2026-05-21\\nThis approval does not change the expiration date of the study's current approval period.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nIRB Chair\\nDate\\n2026-05-21\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 1204
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "03_IRB/Initial_Approval_2025-10-01.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[03_IRB/Initial_Approval_2025-10-01.pdf pages 1-1 of 1]\\n--- page 1 ---\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n2025-10-01\\nInvestigator\\nDarin M. Meyers, MD\\nInstitution\\nBaltimore Medical Center Research Unit\\nProtocol\\nALP-312-01: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of ALP-0427 in\\nAdults with Relapsed follicular lymphoma\\nSponsor\\nSundial Therapeutics\\nNOTICE OF INITIAL APPROVAL\\nThe IRB conducted initial review of this research and approved it on 2025-10-01. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n1.0\\nInformed Consent Form\\n1.0\\nInvestigator's Brochure\\nEdition 4 acknowledged\\nParticipant instructions: taking and storing the study drug\\n1.0\\nSymptom questionnaire\\n1.0\\nRecruitment Flyer\\n1.0\\nApproval Date\\n2025-10-01\\nApproval Expires / Continuing\\nReview Due\\n2026-09-30\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nElectronically signed by IRB Chair on 2025-10-01 (Signature ID 52C89E48)\\nDate\\n2025-10-01\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.06,
+   "result_chars": 1484
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "12_Contracts/Clinical_Trial_Agreement_Executed.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[12_Contracts/Clinical_Trial_Agreement_Executed.pdf pages 1-1 of 1]\\n--- page 1 ---\\nClinical Trial Agreement\\nThis agreement is between Sundial Therapeutics and Baltimore Medical Center Research Unit for protocol\\nALP-312-01: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of ALP-0427 in Adults with Relapsed\\nfollicular lymphoma.\\nEffective date\\n2025-07-12\\n1. The institution will conduct the study under the protocol and Good Clinical Practice.\\n2. The sponsor will pay for the study according to Exhibit B, the study budget.\\n3. The sponsor will indemnify the institution for injury caused by the study drug, as insured.\\n4. The institution will retain study records for the period required by law.\\nSigned for the institution\\nElectronically signed by John Fleming on 2025-07-12 (Signature ID 83DBEF0F)\\nDate\\n2025-07-12\\nSigned for the sponsor\\n_______________________________\\nDate\\n______________\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.04,
+   "result_chars": 966
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf pages 1-1 of 1]\\n--- page 1 ---\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 FOOD AND DRUG ADMINISTRATION\\nSTATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR)\\nPART 312)\\nForm Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\n1. Name and address of\\ninvestigator\\nDarin M. Meyers, MD\\n533 Rose Ford, Baltimore, MD 21287\\n2. Education, training and\\nexperience\\nCurriculum Vitae attached\\n3. Research facility where the\\nclinical investigation(s) will be\\nconducted\\nBaltimore Medical Center Research Unit\\n533 Rose Ford, Baltimore, MD 21287\\n4. Clinical laboratory facilities to\\nbe used in the study\\nBaltimore Regional Clinical Laboratory\\n1975 Nicholson Station, Baltimore, MD 21287\\nCovalent Central Laboratories\\n2400 Ellis Road, Durham, NC 27703\\n5. Institutional Review Board\\nresponsible for review and\\napproval\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\n6. Names of sub-investigators\\nMark M. White, MD\\nBrianna C. Marquez, MD\\nVincent S. Ballard, MD\\nCourtney E. Smith, MD\\nLisa L. Gilmore, MD\\n7. Name and code number of the\\nprotocol(s)\\nALP-312-01: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of ALP-0427 in\\nAdults with Relapsed follicular lymphoma\\n8. Clinical protocol information\\nPhase 2: protocol attached\\n9. Commitments: I agree to conduct the study in accordance with the relevant, current protocol; to personally conduct\\nor supervise the investigation; to inform subjects that the drugs are being used for investigational purposes; and to\\nensure IRB review in compliance with 21 CFR Part 56.\\n10. Signature of Investigator\\n_______________________________\\nDate\\n______________\\nFORM FDA 1572 PREVIOUS EDITION IS OBSOLETE PSC Publishing Services (301) 443-6740 EF\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 1928
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"form_1572\\\", \\\"investigator_name\\\": \\\"Darin M. Meyers, MD\\\", \\\"investigator_address\\\": {\\\"line\\\": \\\"533 Rose Ford\\\", \\\"city\\\": \\\"Baltimore\\\", \\\"state\\\": \\\"MD\\\", \\\"zip\\\": \\\"21287\\\"}, \\\"facility\\\": {\\\"name\\\": \\\"Baltimore Medical Center Research Unit\\\", \\\"address\\\": {\\\"line\\\": \\\"533 Rose Ford\\\", \\\"city\\\": \\\"Baltimore\\\", \\\"state\\\": \\\"MD\\\", \\\"zip\\\": \\\"21287\\\"}}, \\\"laboratories\\\": [{\\\"name\\\": \\\"Baltimore Regional Clinical Laboratory\\\", \\\"address\\\": {\\\"line\\\": \\\"1975 Nicholson Station\\\", \\\"city\\\": \\\"Baltimore\\\", \\\"state\\\": \\\"MD\\\", \\\"zip\\\": \\\"21287\\\"}}, {\\\"name\\\": \\\"Covalent Central Laboratories\\\", \\\"address\\\": {\\\"line\\\": \\\"2400 Ellis Road\\\", \\\"city\\\": \\\"Durham\\\", \\\"state\\\": \\\"NC\\\", \\\"zip\\\": \\\"27703\\\"}}], \\\"irb\\\": {\\\"name\\\": \\\"Bayview Human Research Protection Board\\\", \\\"address\\\": {\\\"line\\\": \\\"410 Harbor Blvd\\\", \\\"city\\\": \\\"Oakland\\\", \\\"state\\\": \\\"CA\\\", \\\"zip\\\": \\\"94607\\\"}}, \\\"sub_investigators\\\": [\\\"Mark M. White, MD\\\", \\\"Brianna C. Marquez, MD\\\", \\\"Vincent S. Ballard, MD\\\", \\\"Courtney E. Smith, MD\\\"], \\\"protocol_number\\\": \\\"ALP-312-01\\\", \\\"signature\\\": {\\\"signed\\\": true, \\\"signer\\\": \\\"Darin Meyers\\\", \\\"signed_date\\\": \\\"2026-05-26\\\"}}\"}]",
+   "latency_s": 0.05,
+   "result_chars": 1193
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "07_Delegation_and_Training/Delegation_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[07_Delegation_and_Training/Delegation_Log.pdf pages 1-2 of 2]\\n--- page 1 ---\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nALP-312-01\\nSite\\nBaltimore Medical Center Research Unit\\n533 Rose Ford, Baltimore, MD 21287\\nPrincipal Investigator\\nDarin M. Meyers, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nDarin M. Meyers, MD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\n2026-10-30\\nDarin M. Meyers\\nDMM\\n2026-10-30\\nMark M. White, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-11-01\\nMark M. White\\nDMM\\n2026-11-01\\nBrianna C. Marquez,\\nMD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-10-31\\nBrianna C.\\nMarquez\\nDMM\\n2026-10-31\\nVincent S. Ballard, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-10-30\\nVincent S.\\nBallard\\nDMM\\n2026-10-30\\nCourtney E. Smith, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-10-30\\nCourtney E.\\nSmith\\nDMM\\n2026-10-30\\nChristopher N.\\nEdwards, CCRC\\nCoordinator\\nA, B, G, H, I\\n2026-10-31\\nChristopher N.\\nEdwards\\nDMM\\n2026-10-31\\nDeborah S. Hunt,\\nCCRC\\nCoordinator\\nA, G, H, I\\n2026-11-03\\nDeborah S. Hunt\\nDMM\\n2026-11-03\\nJordan C. Jackson,\\nCCRC\\nCoordinator\\nA, G, H, I\\n2026-10-31\\nJordan C.\\nJackson\\nDMM\\n2026-10-31\\nBryan D. Gonzalez,\\nCCRC\\nCoordinator\\nA, G, H, I\\n2026-11-04\\nBryan D.\\nGonzalez\\nDMM\\n2026-11-04\\nSuzanne S. Glass,\\nCCRC\\nCoordinator\\nA, G, H, I\\n2026-10-30\\nSuzanne S.\\nGlass\\nDMM\\n2026-10-30\\nBrian B. Greene, RN\\nNurse\\nJ, K, L\\n2026-11-05\\nBrian B. Greene\\nDMM\\n2026-11-05\\nWilliam B. Jarvis, RN\\nNurse\\nE, J, K, L\\n2026-10-30\\nWilliam B. Jarvis\\nDMM\\n2026-10-30\\nGabriel S. Werner, RN\\nNurse\\nJ, K, L\\n2026-11-05\\nGabriel S.\\nWerner\\nDMM\\n2026-11-05\\nTim K. Cardenas, RN\\nNurse\\nJ, K, L\\n2026-10-30\\nTim K. Cardenas\\nDMM\\n2026-10-30\\nPhilip B. Stewart, RN\\nNurse\\nJ, K, L\\n2026-10-30\\nPhilip B. Stewart\\nDMM\\n2026-10-30\\nPaula C. Sanchez, RN\\nNurse\\nJ, K, L\\n2026-10-31\\nPaula C.\\nSanchez\\nDMM\\n2026-10-31\\nRebecca R. Rodriguez,\\nRN\\nNurse\\nJ, K, L",
+   "latency_s": 0.03,
+   "result_chars": 3719,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "10_Correspondence/Sponsor_Delegation_Task_Matrix.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[10_Correspondence/Sponsor_Delegation_Task_Matrix.pdf pages 1-1 of 1]\\n--- page 1 ---\\nSundial Therapeutics\\nDELEGATION OF TASKS: ROLE ELIGIBILITY MATRIX\\nProtocol\\nALP-312-01\\nApplies to\\nAll participating sites\\nUse these task codes on the site signature and delegation log. A task may be delegated only to the roles listed for it.\\nInvestigators means the principal investigator and sub-investigators listed as such on the delegation log. The\\nminimum is that each task is held by at least one person at the site.\\nCode\\nTask\\nMay be delegated to\\nA\\nObtain informed consent\\nInvestigators; research coordinators\\nB\\nDetermine eligibility\\nInvestigators only\\nC\\nMedical history / physical exam\\nInvestigators only\\nD\\nAE assessment and causality\\nInvestigators only\\nE\\nPrescribe study drug\\nInvestigators only\\nF\\nReview lab and ECG results\\nInvestigators only\\nG\\nCRF completion\\nAny delegated staff\\nH\\nQuery resolution\\nAny delegated staff\\nI\\nRegulatory file maintenance\\nResearch coordinators; investigators\\nJ\\nVital signs and bedside measurements\\nNurses; investigators\\nK\\nSpecimen collection, processing and\\nstorage\\nNurses; laboratory technicians;\\ninvestigators\\nL\\nStudy drug administration\\nNurses; investigators\\nM\\nIP receipt, storage and accountability\\nPharmacists\\nN\\nRandomization / IWRS\\nPharmacists; research coordinators\\nO\\nSpecimen shipping\\nLaboratory technicians with current DOT\\nhazardous materials training (49 CFR\\n172.704)\\nAdapted from the network master task list. Questions about delegation go to the study monitor before the log is signed.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1625
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[07_Delegation_and_Training/Protocol_Training_Log.pdf pages 1-2 of 2]\\n--- page 1 ---\\nPROTOCOL TRAINING LOG\\nProtocol\\nALP-312-01\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nDarin Meyers\\nProtocol v1.0 training (site\\ntraining)\\n2025-10-06\\nDarin Meyers\\nMark White\\nProtocol v1.0 training (site\\ntraining)\\n2025-10-06\\nMark White\\nBrianna Marquez\\nProtocol v1.0 training (site\\ntraining)\\n2025-10-06\\nBrianna Marquez\\nVincent Ballard\\nProtocol v1.0 training (site\\ntraining)\\n2025-10-06\\nVincent Ballard\\nCourtney Smith\\nProtocol v1.0 training (site\\ntraining)\\n2025-10-06\\nCourtney Smith\\nChristopher Edwards\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nChristopher Edwards\\nDeborah Hunt\\nProtocol v2.0 training (site\\ntraining)\\n2026-11-03\\nDeborah Hunt\\nJordan Jackson\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nJordan Jackson\\nBryan Gonzalez\\nProtocol v2.0 training (site\\ntraining)\\n2026-11-04\\nBryan Gonzalez\\nSuzanne Glass\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nSuzanne Glass\\nBrian Greene\\nProtocol v2.0 training (site\\ntraining)\\n2026-11-05\\nBrian Greene\\nWilliam Jarvis\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nWilliam Jarvis\\nGabriel Werner\\nProtocol v2.0 training (site\\ntraining)\\n2026-11-05\\nGabriel Werner\\nTim Cardenas\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nTim Cardenas\\nPhilip Stewart\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nPhilip Stewart\\nPaula Sanchez\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nPaula Sanchez\\nRebecca Rodriguez\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nRebecca Rodriguez\\nRichard George\\nProtocol v2.0 training (site\\ntraining)\\n2026-11-07\\nRichard George\\nKathryn Roberts\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nKathryn Roberts\\nMary Martinez\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nMary Martinez\\nAllen Smith\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nAllen Smith\\nDavid Robbins\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nDavid Robbins\\nRichard Brown\\nProtocol v2.0 training (SIV)\\n2026-10-30\\nRichard Brow",
+   "latency_s": 0.03,
+   "result_chars": 2771,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Werner_Gabriel/GCP_Certificate_Werner.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Werner_Gabriel/GCP_Certificate_Werner.pdf pages 1-1 of 1]\\n--- page 1 ---\\nNIDA Clinical Trials Network\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nGabriel Werner\\nCourse\\nGood Clinical Practice\\nProvider\\nNIDA Clinical Trials Network\\nCompletion Date\\n2023-11-27\\nRecord ID 96531914. Verify at the provider's website.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 448
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Meyers_Darin/Medical_License_Meyers.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Meyers_Darin/Medical_License_Meyers.pdf pages 1-1 of 1]\\n--- page 1 ---\\nSTATE OF MD \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nDarin M. Meyers, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nMD-193802\\nLicense State\\nMD\\nStatus\\nActive\\nOriginal Issue Date\\n2010-04-30\\nExpiration Date\\n2026-12-16\\nDisciplinary Actions\\nNone on record\\nVerification generated 2026-11-09 from the Board's online licensee lookup.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 497
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "09_Equipment/Equipment_Inventory.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[09_Equipment/Equipment_Inventory.pdf pages 1-1 of 1]\\n--- page 1 ---\\nSTUDY EQUIPMENT INVENTORY\\nBaltimore Medical Center Research Unit\\nAsset ID\\nDescription\\nSerial\\nType\\nLocation\\nSCL-719\\nSeca 874 digital patient\\nscale\\nSN41105220\\nscale\\nResearch clinic\\nFRZ-739\\nThermo TSX -80C\\nultra-low freezer\\nSN18352517\\nfreezer\\nResearch clinic\\nCFG-301\\nEppendorf 5810R\\nrefrigerated centrifuge\\nSN99307894\\ncentrifuge\\nResearch clinic\\nBPM-314\\nWelch Allyn Connex\\nvital signs monitor\\nSN19535417\\nbp monitor\\nResearch clinic\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 572
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "10_Correspondence/Protocol_Deviation_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[10_Correspondence/Protocol_Deviation_Log.pdf pages 1-3 of 3]\\n--- page 1 ---\\nBaltimore Medical Center Research Unit\\nPROTOCOL DEVIATION LOG\\nProtocol\\nALP-312-01\\nPrincipal investigator\\nDarin M. Meyers, MD\\nRef\\nDate occurred\\nDate aware\\nDescription\\nCategory\\nIRB submission\\nDV-001\\n2026-09-02\\n2026-09-02\\nTelephone log\\nentry missing the\\ncaller's extension\\nMinor\\n-\\nDV-002\\n2026-09-03\\n2026-09-04\\nInterpreter\\nqualification record\\nfor planned\\nconsent\\ndiscussions was\\nnot filed; record\\ncompleted before\\nthe first visit\\nMajor\\nIRB-S1098\\nDV-003\\n2026-08-19\\n2026-09-04\\nStudy database\\naccount created for\\na staff member\\nbefore the system\\ntraining record was\\nfiled; access\\nsuspended until\\nfiled\\nMajor\\nIRB-S1112\\nDV-004\\n2026-09-07\\n2026-09-07\\nSource worksheet\\ntemplate on file\\nwas a superseded\\nversion; worksheet\\nwithdrawn before\\nuse\\nMajor\\nIRB-S1126\\nDV-005\\n2026-09-10\\n2026-09-10\\nFax confirmation\\nfrom the sponsor\\nfiled without the\\ncover sheet\\nMinor\\n-\\nDV-006\\n2026-09-08\\n2026-09-10\\nStudy phone\\nvoicemail\\ninstructions\\ndescribed an\\nunapproved\\npayment amount;\\nscript corrected\\nMajor\\nIRB-S1140\\nDV-007\\n2026-09-10\\n2026-09-13\\nCourier signature\\npage returned\\nwithout a printed\\nname\\nMinor\\n-\\nDV-008\\n2026-09-13\\n2026-09-15\\nInformed consent\\nform version 1.0 left\\nin the\\npre-screening\\npacket after version\\n2.0 took effect; no\\nparticipant\\nconsented on it\\nMajor\\nIRB-S1042\\nDV-009\\n2026-09-14\\n2026-09-17\\nMonitoring visit\\nfollow-up letter filed\\nin the wrong tab\\nMinor\\n-\\nPage 1 of 3\\n\\n--- page 2 ---\\nRef\\nDate occurred\\nDate aware\\nDescription\\nCategory\\nIRB submission\\nDV-010\\n2026-09-15\\n2026-09-18\\nDelegation log line\\ninitialed without the\\ndate\\nMinor\\n-\\nDV-011\\n2026-09-17\\n2026-09-19\\nRefrigerator door\\nfound ajar at start\\nof day; reading\\nwithin range, no\\nproduct affected\\nMinor\\n-\\nDV-012\\n2026-09-18\\n2026-09-20\\nTraining certificate\\nfiled four days after\\ncompletion\\nMinor\\n-\\nDV-013\\n2026",
+   "latency_s": 0.03,
+   "result_chars": 3332,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "10_Correspondence/IRB_Correspondence_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[10_Correspondence/IRB_Correspondence_Log.pdf pages 1-1 of 1]\\n--- page 1 ---\\nBaltimore Medical Center Research Unit\\nIRB CORRESPONDENCE LOG\\nProtocol\\nALP-312-01\\nIRB\\nBayview Human Research Protection Board\\nReference\\nDate submitted\\nType\\nSummary\\nIRB-S0001\\n2025-09-13\\nInitial review\\nProtocol, consent form and\\nrecruitment materials\\nIRB-S0002\\n2026-07-22\\nAdministrative\\nChange of study contact\\nIRB-S1112\\n2026-09-05\\nProtocol deviation report\\nDV-003: Study database\\naccount created for a staff\\nmember before the system\\ntraining record was filed\\nIRB-S1098\\n2026-09-22\\nProtocol deviation report\\nDV-002: Interpreter\\nqualification record for planned\\nconsent discussions was not\\nfiled\\nIRB-S1126\\n2026-09-11\\nProtocol deviation report\\nDV-004: Source worksheet\\ntemplate on file was a\\nsuperseded version\\nIRB-S1140\\n2026-09-28\\nProtocol deviation report\\nDV-006: Study phone\\nvoicemail instructions\\ndescribed an unapproved\\npayment amount\\nIRB-S1042\\n2026-09-23\\nProtocol deviation report\\nDV-008: Informed consent\\nform version 1.0 left in the\\npre-screening packet after\\nversion 2.0 took effect\\nIRB-S1021\\n2026-09-26\\nProtocol deviation report\\nDV-014: Procedure room\\nprepared for study visits before\\nthe delegation log line was\\nsigned by the investigator\\nIRB-S1014\\n2026-09-27\\nProtocol deviation report\\nDV-015: Equipment staged for\\nstudy visits was 3 days past its\\ncalibration due date\\nIRB-S1133\\n2026-10-09\\nProtocol deviation report\\nDV-017: Investigational\\nproduct shipping address on\\nthe sponsor request form\\nnamed the former pharmacy\\nlocation\\nIRB-S1119\\n2026-10-19\\nProtocol deviation report\\nDV-019: Central laboratory\\nrequisition template filed at the\\nsite was an uncontrolled copy\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 1774
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "09_Equipment/Calibration_FRZ-739.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[09_Equipment/Calibration_FRZ-739.pdf pages 1-1 of 1]\\n--- page 1 ---\\nPrecision Metrology Inc.\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nBaltimore Medical Center Research Unit\\nAsset ID\\nFRZ-739\\nEquipment Type\\nfreezer\\nSerial Number\\nSN18352517\\nCalibration Date\\n2026-10-04\\nNext Calibration Due\\n2027-10-04\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nNicole Young\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 471
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "09_Equipment/Calibration_FRZ-739_2025.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[09_Equipment/Calibration_FRZ-739_2025.pdf pages 1-1 of 1]\\n--- page 1 ---\\nPrecision Metrology Inc.\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nBaltimore Medical Center Research Unit\\nAsset ID\\nFRZ-739\\nEquipment Type\\nfreezer\\nSerial Number\\nSN18352517\\nCalibration Date\\n2025-10-04\\nNext Calibration Due\\n2026-10-04\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nElizabeth Cabrera\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 481
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "13_Pharmacy/IP_Accountability_Record_DARF.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[13_Pharmacy/IP_Accountability_Record_DARF.pdf pages 1-1 of 1]\\n--- page 1 ---\\nSundial Therapeutics\\nINVESTIGATIONAL AGENT ACCOUNTABILITY RECORD (DARF)\\nProtocol\\nALP-312-01\\nAgent\\nALP-0427 kits (blinded)\\nSite\\nBaltimore Medical Center Research Unit\\nDispensing area\\nInvestigational drug pharmacy\\nDate\\nTransaction\\nLot\\nQty in\\nQty out\\nBalance\\nInitials\\nRef\\n2026-11-03\\nReceived\\nfrom sponsor\\ndepot,\\nshipment\\nSHP-853961\\nLOT-98252\\n24\\n24\\nAAS\\n2026-11-03\\nDamaged in\\ntransit\\n(cracked\\nbottle);\\nquarantined\\nand returned\\nto depot\\nLOT-98252\\n1\\n23\\nAAS\\nRA-59451\\n2026-11-08\\nCarton\\ndropped\\nduring\\nrestock;\\ndamaged kits\\nquarantined\\nand returned\\nto depot\\nLOT-98252\\n1\\n22\\nAAS\\nRA-51696\\nBalance on hand carried to next page: 22 kits.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 802
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf pages 1-1 of 1]\\n--- page 1 ---\\nSundial Therapeutics\\nINVESTIGATIONAL PRODUCT SHIPMENT AND RECEIPT RECORD\\nShipment ID\\nSHP-853961\\nProtocol\\nALP-312-01\\nCarrier\\nWorld Courier\\nShipped\\n2026-11-02\\nReceived\\n2026-11-03\\nReceived by\\nAllen A. Smith, PharmD\\nItem\\nLot\\nQuantity\\nExpiry\\nStudy drug kits\\nLOT-98252\\n36\\n2029-01-12\\nTemperature monitor: within range. Receipt confirmed in the IRT on 2026-11-03. Held in quarantine pending the site\\nactivation notice.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 557
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "13_Pharmacy/IP_Container_Label_Sample.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[13_Pharmacy/IP_Container_Label_Sample.pdf pages 1-1 of 1]\\n--- page 1 ---\\nSAMPLE INVESTIGATIONAL PRODUCT CONTAINER LABEL\\nProtocol\\nALP-312-01\\nProduct\\nALP-0427\\nSponsor\\nSundial Therapeutics\\nLabel version date\\n2025-09-15\\nLabel text\\nFor clinical study use. Keep out of reach of children.\\nKit number, participant number and lot are printed per container.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 406
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "13_Pharmacy/Shipping/IP_Excursion_Disposition_SHP-853961.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[13_Pharmacy/Shipping/IP_Excursion_Disposition_SHP-853961.pdf pages 1-1 of 1]\\n--- page 1 ---\\nSundial Therapeutics\\nINVESTIGATIONAL PRODUCT EXCURSION DISPOSITION\\nDisposition reference\\nSD-3817\\nDate\\n2026-11-05\\nShipment\\nSHP-853961\\nLot\\nLOT-98252\\nThe sponsor has reviewed the monitor data (8.9 \\u00b0C for 22 minutes) against the stability data for the lot. The kits\\nremain suitable for use. Quarantine may be lifted.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 468
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf pages 1-1 of 1]\\n--- page 1 ---\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF COMPLIANCE\\nLaboratory Name and Address\\nCovalent Central Laboratories\\n2400 Ellis Road, Durham, NC 27703\\nCLIA ID Number\\n34D9953924\\nEffective Date\\n2026-02-21\\nExpiration Date\\n2028-02-20\\nLaboratory Director\\nAndrew Murray, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 621
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[08_Laboratory/Baltimore_Regional_Clinical_Laboratory/CLIA_Certificate.pdf pages 1-1 of 1]\\n--- page 1 ---\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nBaltimore Regional Clinical Laboratory\\n1975 Nicholson Station, Baltimore, MD 21287\\nCLIA ID Number\\n21D3483786\\nEffective Date\\n2026-05-28\\nExpiration Date\\n2028-05-26\\nLaboratory Director\\nNichole Walker, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 653
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Lisa L. Gilmore"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"entity\\\": {\\\"name\\\": \\\"Lisa L. Gilmore, MD\\\", \\\"class\\\": \\\"Person\\\", \\\"id\\\": \\\"person:lisa-gilmore\\\"}, \\\"roles\\\": [\\\"sub_investigator\\\"], \\\"duties\\\": [\\\"Performs investigator tasks under the PI and is listed on the 1572\\\"], \\\"delegated_tasks\\\": [{\\\"task\\\": \\\"Obtain informed consent\\\", \\\"start\\\": \\\"2026-11-03\\\", \\\"authorized_on\\\": \\\"2026-11-08\\\", \\\"authorized_by\\\": \\\"Darin M. Meyers, MD\\\", \\\"role\\\": \\\"sub_investigator\\\"}, {\\\"task\\\": \\\"Determine eligibility\\\", \\\"start\\\": \\\"2026-11-03\\\", \\\"authorized_on\\\": \\\"2026-11-08\\\", \\\"authorized_by\\\": \\\"Darin M. Meyers, MD\\\", \\\"role\\\": \\\"sub_investigator\\\"}, {\\\"task\\\": \\\"Medical history / physical exam\\\", \\\"start\\\": \\\"2026-11-03\\\", \\\"authorized_on\\\": \\\"2026-11-08\\\", \\\"authorized_by\\\": \\\"Darin M. Meyers, MD\\\", \\\"role\\\": \\\"sub_investigator\\\"}, {\\\"task\\\": \\\"AE assessment and causality\\\", \\\"start\\\": \\\"2026-11-03\\\", \\\"authorized_on\\\": \\\"2026-11-08\\\", \\\"authorized_by\\\": \\\"Darin M. Meyers, MD\\\", \\\"role\\\": \\\"sub_investigator\\\"}, {\\\"task\\\": \\\"Prescribe study drug\\\", \\\"start\\\": \\\"2026-11-03\\\", \\\"authorized_on\\\": \\\"2026-11-08\\\", \\\"authorized_by\\\": \\\"Darin M. Meyers, MD\\\", \\\"role\\\": \\\"sub_investigator\\\"}, {\\\"task\\\": \\\"Review lab and ECG results\\\", \\\"start\\\": \\\"2026-11-03\\\", \\\"authorized_on\\\": \\\"2026-11-08\\\", \\\"authorized_by\\\": \\\"Darin M. Meyers, MD\\\", \\\"role\\\": \\\"sub_investigator\\\"}], \\\"connections\\\": [{\\\"relation\\\": \\\"lists\\\", \\\"direction\\\": \\\"in\\\", \\\"entity\\\": \\\"FDA_1572_Meyers_DRAFT_v2_revised_for_signature\\\", \\\"class\\\": \\\"Form FDA 1572\\\", \\\"attrs\\\": {\\\"section\\\": \\\"6\\\"}, \\\"evidence\\\": [\\\"05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf\\\"]}, {\\\"relation\\\": \\\"asserted_by\\\", \\\"direction\\\": \\\"out\\\", \\\"entity\\\": \\\"Delegation_Log\\\", \\\"class\\\": \\\"Delegation log\\\"}, {\\\"relation\\\": \\\"holds\\\", \\\"direction\\\": \\\"out\\\", \\\"entity\\\": \\\"CV_Gilmore\\\", \\\"class\\\": \\\"CV\\\", \\\"attrs\\\": {\\\"state\\\": \\\"signed\\\"}, \\\"evidence\\\": [\\\"06_Staff/Gilmore_Lisa/CV_Gilmore.pdf\\\"]}, {\\\"relation\\\": \\\"signs\\\", \\\"direction\\\":",
+   "latency_s": 0.08,
+   "result_chars": 13517,
+   "in_sidecar": true
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "William B. Jarvis"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"entity\\\": {\\\"name\\\": \\\"William B. Jarvis, RN\\\", \\\"class\\\": \\\"Person\\\", \\\"id\\\": \\\"person:william-jarvis\\\"}, \\\"roles\\\": [\\\"nurse\\\"], \\\"duties\\\": [\\\"Performs delegated clinical tasks such as vital signs, specimens and dosing\\\"], \\\"delegated_tasks\\\": [{\\\"task\\\": \\\"Prescribe study drug\\\", \\\"start\\\": \\\"2026-10-30\\\", \\\"authorized_on\\\": \\\"2026-10-30\\\", \\\"authorized_by\\\": \\\"Darin M. Meyers, MD\\\", \\\"role\\\": \\\"nurse\\\"}, {\\\"task\\\": \\\"Vital signs and bedside measurements\\\", \\\"start\\\": \\\"2026-10-30\\\", \\\"authorized_on\\\": \\\"2026-10-30\\\", \\\"authorized_by\\\": \\\"Darin M. Meyers, MD\\\", \\\"role\\\": \\\"nurse\\\"}, {\\\"task\\\": \\\"Specimen collection, processing and storage\\\", \\\"start\\\": \\\"2026-10-30\\\", \\\"authorized_on\\\": \\\"2026-10-30\\\", \\\"authorized_by\\\": \\\"Darin M. Meyers, MD\\\", \\\"role\\\": \\\"nurse\\\"}, {\\\"task\\\": \\\"Study drug administration\\\", \\\"start\\\": \\\"2026-10-30\\\", \\\"authorized_on\\\": \\\"2026-10-30\\\", \\\"authorized_by\\\": \\\"Darin M. Meyers, MD\\\", \\\"role\\\": \\\"nurse\\\"}], \\\"connections\\\": [{\\\"relation\\\": \\\"asserted_by\\\", \\\"direction\\\": \\\"out\\\", \\\"entity\\\": \\\"Delegation_Log\\\", \\\"class\\\": \\\"Delegation log\\\"}, {\\\"relation\\\": \\\"holds\\\", \\\"direction\\\": \\\"out\\\", \\\"entity\\\": \\\"CV_Jarvis\\\", \\\"class\\\": \\\"CV\\\", \\\"attrs\\\": {\\\"state\\\": \\\"signed\\\"}, \\\"evidence\\\": [\\\"06_Staff/Jarvis_William/CV_Jarvis.pdf\\\"]}, {\\\"relation\\\": \\\"signs\\\", \\\"direction\\\": \\\"out\\\", \\\"entity\\\": \\\"CV_Jarvis\\\", \\\"class\\\": \\\"CV\\\", \\\"attrs\\\": {\\\"signed_on\\\": \\\"2026-04-29\\\"}, \\\"evidence\\\": [\\\"06_Staff/Jarvis_William/CV_Jarvis.pdf\\\"]}, {\\\"relation\\\": \\\"holds\\\", \\\"direction\\\": \\\"out\\\", \\\"entity\\\": \\\"GCP_Certificate_Jarvis\\\", \\\"class\\\": \\\"GCP certificate\\\", \\\"attrs\\\": {\\\"completed\\\": \\\"2026-05-10\\\", \\\"expires\\\": \\\"2029-05-09\\\"}, \\\"evidence\\\": [\\\"06_Staff/Jarvis_William/GCP_Certificate_Jarvis.pdf\\\"]}, {\\\"relation\\\": \\\"asserted_by\\\", \\\"direction\\\": \\\"out\\\", \\\"entity\\\": \\\"Protocol_Training_Log\\\", \\\"class\\\": \\\"Training log\\\"}, {\\\"relation\\\": \\\"trained_on\\\", \\\"direction\\\": \\\"out\\\", \\\"entity\\\": \\\"Protocol v2\\\", \\\"class\\\":",
+   "latency_s": 0.07,
+   "result_chars": 9354,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "10_Correspondence/Sponsor_Site_Management_Plan.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[10_Correspondence/Sponsor_Site_Management_Plan.pdf pages 1-2 of 2]\\n--- page 1 ---\\nSundial Therapeutics\\nSITE MANAGEMENT PLAN\\nProtocol\\nALP-312-01\\nApplies to\\nAll participating sites\\nVersion\\n3.0\\n1. Purpose and scope\\nThis plan sets out how the sponsor and the site work together on protocol ALP-312-01 from site start-up to close-out.\\nIt supplements the protocol and does not replace it. Where this plan is stricter than a regulation or the protocol, the\\nstricter requirement applies at this site.\\nThe site keeps this plan in the regulatory binder.\\n2. Roles\\nThe principal investigator holds overall responsibility for the conduct of the study at the site and may delegate tasks to\\nqualified staff on the signature and delegation log. The sponsor's clinical research associate is the site's first contact\\nfor questions on this plan; escalations go to the sponsor's study manager, and central laboratory processing\\ncertificates (reissued every 12 months by the central laboratory) are requested through the same contact and filed\\nwith each person's training records.\\n3. Communication\\nRoutine questions are answered within two business days. Safety information is exchanged by telephone and\\nconfirmed in writing the same day. The sponsor sends protocol clarification letters to the investigator, who files them\\nin the correspondence tab and forwards them to the IRB when they change participant procedures. Correspondence\\nwith the IRB, including the reports of major deviations that the sponsor expects within 10 working days of awareness,\\nis entered on the IRB correspondence log with its reference.\\n4. Monitoring\\nVisits follow the schedule in the monitoring plan: site selection, initiation, interim monitoring and close-out. Source\\ndocuments, the regulatory binder, investigational product accountability, storage records against the labelled\\ncondition of 2 to 8 \\u00b0C, and delegation records are reviewed at every interim visit. Findings are an",
+   "latency_s": 0.03,
+   "result_chars": 3398,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "15_Monitoring/Site_Initiation_Visit_Report.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[15_Monitoring/Site_Initiation_Visit_Report.pdf pages 1-1 of 1]\\n--- page 1 ---\\nSundial Therapeutics\\nSITE INITIATION VISIT REPORT\\nProtocol\\nALP-312-01\\nSite\\nBaltimore Medical Center Research Unit\\nVisit date\\n2026-10-30\\nReport date\\n2026-11-01\\nMonitor\\nRachel Swanson\\nAttendees\\nName\\nDarin M. Meyers, MD\\nMark M. White, MD\\nBrianna C. Marquez, MD\\nVincent S. Ballard, MD\\nCourtney E. Smith, MD\\nChristopher N. Edwards, CCRC\\nJordan C. Jackson, CCRC\\nSuzanne S. Glass, CCRC\\nWilliam B. Jarvis, RN\\nTim K. Cardenas, RN\\nPhilip B. Stewart, RN\\nPaula C. Sanchez, RN\\nRebecca R. Rodriguez, RN\\nKathryn C. Roberts, RN\\nMary D. Martinez, RN\\nAllen A. Smith, PharmD\\nDavid K. Robbins, PharmD\\nRichard A. Brown, PharmD\\nKevin P. Chavez, MLS(ASCP)\\nChristopher L. Johnson, MLS(ASCP)\\nDaniel K. Howard, MLS(ASCP)\\nSummary\\nProtocol overview and amendment history; eligibility; informed consent process; investigational product receipt,\\nstorage and accountability; safety reporting; EDC and IRT training; laboratory kits and sample shipping; regulatory\\nbinder review. The sponsor issues the activation notice after its own review of the binder.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 1187
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "Issued|Valid|Expir|Reissue",
+    "path": "Central_Lab"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"matches\\\": [\\\"06_Staff/Cardenas_Tim/Central_Lab_Certification_Cardenas.pdf p.1: Issued\\\", \\\"06_Staff/Chavez_Kevin/Central_Lab_Certification_Chavez.pdf p.1: Issued\\\", \\\"06_Staff/Edwards_Christopher/Central_Lab_Certification_Edwards.pdf p.1: Issued\\\", \\\"06_Staff/George_Richard/Central_Lab_Certification_George.pdf p.1: Issued\\\", \\\"06_Staff/Howard_Daniel/Central_Lab_Certification_Howard.pdf p.1: Issued\\\", \\\"06_Staff/Jarvis_William/Central_Lab_Certification_Jarvis.pdf p.1: Issued\\\", \\\"06_Staff/Johnson_Christopher/Central_Lab_Certification_Johnson.pdf p.1: Issued\\\", \\\"06_Staff/Martinez_Mary/Central_Lab_Certification_Martinez.pdf p.1: Issued\\\", \\\"06_Staff/Orozco_Vickie/Central_Lab_Certification_Orozco.pdf p.1: Issued\\\", \\\"06_Staff/Roberts_Kathryn/Central_Lab_Certification_Roberts.pdf p.1: Issued\\\", \\\"06_Staff/Rodriguez_Rebecca/Central_Lab_Certification_Rodriguez.pdf p.1: Issued\\\", \\\"06_Staff/Sanchez_Paula/Central_Lab_Certification_Sanchez.pdf p.1: Issued\\\", \\\"06_Staff/Stewart_Philip/Central_Lab_Certification_Stewart.pdf p.1: Issued\\\", \\\"06_Staff/Werner_Gabriel/Central_Lab_Certification_Werner.pdf p.1: Issued\\\", \\\"08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf p.1: Expiration Date\\\", \\\"08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf p.1: This certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\\"], \\\"total\\\": 16, \\\"next_offset\\\": null}\"}]",
+   "latency_s": 0.04,
+   "result_chars": 1457
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "^20\\d\\d-\\d\\d-\\d\\d$",
+    "path": "Central_Lab_Certification"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"matches\\\": [\\\"06_Staff/Cardenas_Tim/Central_Lab_Certification_Cardenas.pdf p.1: 2026-09-24\\\", \\\"06_Staff/Chavez_Kevin/Central_Lab_Certification_Chavez.pdf p.1: 2026-05-21\\\", \\\"06_Staff/Edwards_Christopher/Central_Lab_Certification_Edwards.pdf p.1: 2025-01-15\\\", \\\"06_Staff/George_Richard/Central_Lab_Certification_George.pdf p.1: 2026-03-02\\\", \\\"06_Staff/Howard_Daniel/Central_Lab_Certification_Howard.pdf p.1: 2026-06-11\\\", \\\"06_Staff/Jarvis_William/Central_Lab_Certification_Jarvis.pdf p.1: 2026-09-16\\\", \\\"06_Staff/Johnson_Christopher/Central_Lab_Certification_Johnson.pdf p.1: 2026-09-26\\\", \\\"06_Staff/Martinez_Mary/Central_Lab_Certification_Martinez.pdf p.1: 2026-09-01\\\", \\\"06_Staff/Orozco_Vickie/Central_Lab_Certification_Orozco.pdf p.1: 2026-05-24\\\", \\\"06_Staff/Roberts_Kathryn/Central_Lab_Certification_Roberts.pdf p.1: 2026-02-06\\\", \\\"06_Staff/Rodriguez_Rebecca/Central_Lab_Certification_Rodriguez.pdf p.1: 2025-11-28\\\", \\\"06_Staff/Sanchez_Paula/Central_Lab_Certification_Sanchez.pdf p.1: 2026-01-06\\\", \\\"06_Staff/Stewart_Philip/Central_Lab_Certification_Stewart.pdf p.1: 2025-11-28\\\", \\\"06_Staff/Werner_Gabriel/Central_Lab_Certification_Werner.pdf p.1: 2026-06-05\\\"], \\\"total\\\": 14, \\\"next_offset\\\": null}\"}]",
+   "latency_s": 0.03,
+   "result_chars": 1249
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "06_Staff/Rodriguez_Rebecca/Central_Lab_Certification_Rodriguez.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[06_Staff/Rodriguez_Rebecca/Central_Lab_Certification_Rodriguez.pdf pages 1-1 of 1]\\n--- page 1 ---\\nSundial Therapeutics\\nCENTRAL LABORATORY PROCESSING CERTIFICATION\\nEmployee\\nRebecca Rodriguez\\nProtocol\\nALP-312-01\\nModule\\nSpecimen collection, processing, aliquoting and shipping for the central laboratory\\nIssued\\n2025-11-28\\nCertificate\\nCLP-406967\\nThe named person completed the central laboratory's specimen processing module and passed the assessment.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 507
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "20\\d\\d-\\d\\d-\\d\\d",
+    "path": "Hazmat"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"matches\\\": [\\\"06_Staff/Chavez_Kevin/Hazmat_Training_Chavez.pdf p.1: 2026-05-19\\\", \\\"06_Staff/Howard_Daniel/Hazmat_Training_Howard.pdf p.1: 2025-12-10\\\", \\\"06_Staff/Johnson_Christopher/Hazmat_Training_Johnson.pdf p.1: 2025-02-20\\\", \\\"06_Staff/Orozco_Vickie/Hazmat_Training_Orozco.pdf p.1: 2026-07-01\\\"], \\\"total\\\": 4, \\\"next_offset\\\": null}\"}]",
+   "latency_s": 0.03,
+   "result_chars": 372
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "09_Equipment/Calibration_CFG-301.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[09_Equipment/Calibration_CFG-301.pdf pages 1-1 of 1]\\n--- page 1 ---\\nBioCal Services\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nBaltimore Medical Center Research Unit\\nAsset ID\\nCFG-301\\nEquipment Type\\ncentrifuge\\nSerial Number\\nSN99307894\\nCalibration Date\\n2026-08-01\\nNext Calibration Due\\n2027-08-01\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nAmber Rodriguez\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 468
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "09_Equipment/Calibration_BPM-314.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[09_Equipment/Calibration_BPM-314.pdf pages 1-1 of 1]\\n--- page 1 ---\\nBioCal Services\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nBaltimore Medical Center Research Unit\\nAsset ID\\nBPM-314\\nEquipment Type\\nbp_monitor\\nSerial Number\\nSN19535417\\nCalibration Date\\n2026-09-01\\nNext Calibration Due\\n2027-09-01\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nChristopher Parker\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 471
+  },
+  {
+   "tool": "review_issues",
+   "input": {
+    "issues": [
+     {
+      "title": "IRB approval 2025-10-01 for Meyers/ALP-312-01 expired 2026-09-30, before the 2026-12-16 activation, and no continuing-review approval is in the binder",
+      "tier": "P0",
+      "documents": [
+       "03_IRB/Initial_Approval_2025-10-01.pdf",
+       "03_IRB/Amendment_Approval_2026-05-21.pdf"
+      ],
+      "check": "irb.approval_expired"
+     },
+     {
+      "title": "Form FDA 1572 revised for signature (the version listing Gilmore as sub-investigator) is unsigned and undated",
+      "tier": "P0",
+      "documents": [
+       "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf"
+      ],
+      "evidence": [
+       {
+        "path": "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf",
+        "page": 1,
+        "quote": "10. Signature of Investigator _______________________________ Date ______________"
+       }
+      ]
+     }
+    ]
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"index\\\": 0, \\\"title\\\": \\\"IRB approval 2025-10-01 for Meyers/ALP-312-01 expired 2026-09-30, before the 2026-12-16 activation, and no continuing-review approval is in the binder\\\", \\\"status\\\": \\\"check_confirmed\\\", \\\"notes\\\": []}, {\\\"index\\\": 1, \\\"title\\\": \\\"Form FDA 1572 revised for signature (the version listing Gilmore as sub-investigator) is unsigned and undated\\\", \\\"status\\\": \\\"possible_repeat\\\", \\\"notes\\\": [\\\"Overlaps form1572.subinvestigator_not_listed: Lisa L. Gilmore, MD is delegated as a sub-investigator and is missing from Form FDA 1572 section 6\\\", \\\"Does the requirement apply to this role and study type?\\\", \\\"Is the evidence the document's content rather than its file name or folder?\\\", \\\"Is it more than a convention (typed signature, name variant, superseded copy, person not delegated)?\\\", \\\"Is it already covered by a check finding?\\\"]}]\"}]",
+   "latency_s": 0.04,
+   "result_chars": 894
+  }
+ ],
+ "model_calls": [
+  {
+   "index": 0,
+   "message_id": "msg_011ChzgDf8bHTxLSnfysYB5U",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__run_checks"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 15826,
+   "cache_write_tokens": 847,
+   "stop_reason": null,
+   "latency_s": 2.66
+  },
+  {
+   "index": 1,
+   "message_id": "msg_011ChzgFY3G4LoTD6wPunSgE",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__list_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 16673,
+   "cache_write_tokens": 2794,
+   "stop_reason": null,
+   "latency_s": 1.22
+  },
+  {
+   "index": 2,
+   "message_id": "msg_011ChzgFdNEL7SrFgWTrDK2r",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 6,
+   "cache_read_tokens": 19467,
+   "cache_write_tokens": 4872,
+   "stop_reason": null,
+   "latency_s": 1.42
+  },
+  {
+   "index": 3,
+   "message_id": "msg_011ChzgFjc2WZPEDGUepTUn3",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__get_facts"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 24339,
+   "cache_write_tokens": 1935,
+   "stop_reason": null,
+   "latency_s": 1.8
+  },
+  {
+   "index": 4,
+   "message_id": "msg_011ChzgFsVncHdeESqGWjJhW",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 26274,
+   "cache_write_tokens": 1840,
+   "stop_reason": null,
+   "latency_s": 2.54
+  },
+  {
+   "index": 5,
+   "message_id": "msg_011ChzgG4W5HMvin16orVggk",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 28114,
+   "cache_write_tokens": 3300,
+   "stop_reason": null,
+   "latency_s": 3.92
+  },
+  {
+   "index": 6,
+   "message_id": "msg_011ChzgGMHd9pVSwBXcNVLmS",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 31414,
+   "cache_write_tokens": 2822,
+   "stop_reason": null,
+   "latency_s": 5.52
+  },
+  {
+   "index": 7,
+   "message_id": "msg_011ChzgGm3NmXGqH7Y2H3VcR",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 6,
+   "cache_read_tokens": 34236,
+   "cache_write_tokens": 3691,
+   "stop_reason": null,
+   "latency_s": 3.64
+  },
+  {
+   "index": 8,
+   "message_id": "msg_011ChzgH2iTHgfeXfKBANc2Z",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 37927,
+   "cache_write_tokens": 1780,
+   "stop_reason": null,
+   "latency_s": 1.72
+  },
+  {
+   "index": 9,
+   "message_id": "msg_011ChzgHAFdVcx9m9x4j37JP",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 2,
+   "cache_read_tokens": 39707,
+   "cache_write_tokens": 946,
+   "stop_reason": null,
+   "latency_s": 2.86
+  },
+  {
+   "index": 10,
+   "message_id": "msg_011ChzgHNY4kBRs6xEAtc79f",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__inspect_entity",
+    "mcp__oracle__inspect_entity"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 40653,
+   "cache_write_tokens": 1595,
+   "stop_reason": null,
+   "latency_s": 1.45
+  },
+  {
+   "index": 11,
+   "message_id": "msg_011ChzgHVKqyDsCUZKthnWYQ",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 42248,
+   "cache_write_tokens": 9775,
+   "stop_reason": null,
+   "latency_s": 4.76
+  },
+  {
+   "index": 12,
+   "message_id": "msg_011ChzgHqXXe4b7WudYE3DqY",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 52023,
+   "cache_write_tokens": 2788,
+   "stop_reason": null,
+   "latency_s": 2.07
+  },
+  {
+   "index": 13,
+   "message_id": "msg_011ChzgHziBM7BZLjnE2rDdy",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 4,
+   "cache_read_tokens": 54811,
+   "cache_write_tokens": 1183,
+   "stop_reason": null,
+   "latency_s": 1.35
+  },
+  {
+   "index": 14,
+   "message_id": "msg_011ChzgJ6ThiKPVAJhoGdeNo",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 55994,
+   "cache_write_tokens": 944,
+   "stop_reason": null,
+   "latency_s": 3.31
+  },
+  {
+   "index": 15,
+   "message_id": "msg_011ChzgJLhxLaLYdLcsXXgPo",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 56938,
+   "cache_write_tokens": 957,
+   "stop_reason": null,
+   "latency_s": 2.96
+  },
+  {
+   "index": 16,
+   "message_id": "msg_011ChzgJZW9Ljn9ooEX8LsVf",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 7,
+   "cache_read_tokens": 57895,
+   "cache_write_tokens": 881,
+   "stop_reason": null,
+   "latency_s": 8.95
+  },
+  {
+   "index": 17,
+   "message_id": "msg_011ChzgKDryamaKwrKN5Dnvi",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__review_issues"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 58776,
+   "cache_write_tokens": 2415,
+   "stop_reason": null,
+   "latency_s": 7.42
+  },
+  {
+   "index": 18,
+   "message_id": "msg_011ChzgKmoMScJ9ufSJUgLTs",
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "",
+   "thinking": "",
+   "structured": {
+    "overview": "The site cannot activate on 2026-12-16 as the binder stands. Two root causes drive most of the blockers: the IRB approval (2025-10-01) lapsed on 2026-09-30 with no continuing-review approval on file, and the Form FDA 1572 is unsigned in the version that lists Lisa Gilmore, while the signed 1572 omits her. Gilmore's delegation was authorized 5 days after her duties started, and she has no protocol training or financial disclosure. The remaining items are a sponsor contract missing the sponsor signature, delegation tasks outside what the sponsor matrix allows, late or missing IRB deviation reports, an IP accountability mismatch, a label missing the caution statement, and expired or lapsing training and equipment records. Severity mapping: blocker = P0, critical = P1, important = P2, warning = P3.",
+    "issues": [
+     {
+      "title": "IRB approval for ALP-312-01 (Meyers, initial approval dated 2025-10-01) expired 2026-09-30, before the 2026-12-16 activation, and no continuing-review approval is in the binder",
+      "tier": "P0",
+      "documents": [
+       "03_IRB/Initial_Approval_2025-10-01.pdf",
+       "03_IRB/Amendment_Approval_2026-05-21.pdf"
+      ],
+      "check": "irb.approval_expired"
+     },
+     {
+      "title": "Form FDA 1572 revised for signature, the version that lists Lisa L. Gilmore as sub-investigator, is unsigned and undated; the signed DRAFT_v2 (2026-05-26) omits her",
+      "tier": "P0",
+      "documents": [
+       "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf",
+       "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2.pdf"
+      ],
+      "evidence": [
+       {
+        "path": "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2_revised_for_signature.pdf",
+        "page": 1,
+        "quote": "10. Signature of Investigator _______________________________ Date ______________"
+       }
+      ]
+     },
+     {
+      "title": "Clinical trial agreement between Sundial Therapeutics and Baltimore Medical Center (effective 2025-07-12) is signed only for the institution; the sponsor signature block is blank",
+      "tier": "P1",
+      "documents": [
+       "12_Contracts/Clinical_Trial_Agreement_Executed.pdf"
+      ],
+      "check": "agreement.cta_not_executed"
+     },
+     {
+      "title": "Lisa L. Gilmore, MD, sub-investigator, has no financial disclosure on file",
+      "tier": "P1",
+      "documents": [
+       "07_Delegation_and_Training/Delegation_Log.pdf"
+      ],
+      "check": "financial_disclosure.missing"
+     },
+     {
+      "title": "Lisa L. Gilmore, MD was delegated duties starting 2026-11-03 but the PI authorized the delegation on 2026-11-08",
+      "tier": "P1",
+      "documents": [
+       "07_Delegation_and_Training/Delegation_Log.pdf"
+      ],
+      "check": "delegation.authorized_after_start"
+     },
+     {
+      "title": "Lisa L. Gilmore, MD has no protocol training record (ALP-312-01 v2.0) although she is delegated tasks A through F from 2026-11-03",
+      "tier": "P1",
+      "documents": [
+       "07_Delegation_and_Training/Protocol_Training_Log.pdf",
+       "07_Delegation_and_Training/Delegation_Log.pdf"
+      ],
+      "check": "training.protocol_missing"
+     },
+     {
+      "title": "Lisa L. Gilmore, MD, delegated as sub-investigator, is not listed in section 6 of the signed Form FDA 1572 (DRAFT_v2, signed 2026-05-26)",
+      "tier": "P1",
+      "documents": [
+       "05_Regulatory_Forms/FDA_1572_Meyers_DRAFT_v2.pdf",
+       "07_Delegation_and_Training/Delegation_Log.pdf"
+      ],
+      "check": "form1572.subinvestigator_not_listed"
+     },
+     {
+      "title": "Christopher N. Edwards, CCRC (coordinator) is delegated task B (Determine eligibility), which the sponsor task matrix reserves for investigators only",
+      "tier": "P1",
+      "documents": [
+       "07_Delegation_and_Training/Delegation_Log.pdf",
+       "10_Correspondence/Sponsor_Delegation_Task_Matrix.pdf"
+      ],
+      "check": "delegation.task_not_permitted_by_sponsor"
+     },
+     {
+      "title": "William B. Jarvis, RN (nurse) is delegated task E (Prescribe study drug) from 2026-10-30, an investigator-only task",
+      "tier": "P1",
+      "documents": [
+       "07_Delegation_and_Training/Delegation_Log.pdf"
+      ],
+      "check": "delegation.task_outside_role"
+     },
+     {
+      "title": "Major deviation DV-016 (flyer posted before the IRB approval stamp date, 2026-09-27) has no IRB submission; the sponsor window closed 2026-10-09",
+      "tier": "P1",
+      "documents": [
+       "10_Correspondence/Protocol_Deviation_Log.pdf",
+       "10_Correspondence/IRB_Correspondence_Log.pdf"
+      ],
+      "check": "deviation.irb_submission_overdue"
+     },
+     {
+      "title": "Major deviation DV-002 (interpreter qualification record not filed; aware 2026-09-04) was reported to the IRB on 2026-09-22, after the sponsor window closed 2026-09-18",
+      "tier": "P1",
+      "documents": [
+       "10_Correspondence/Protocol_Deviation_Log.pdf",
+       "10_Correspondence/IRB_Correspondence_Log.pdf"
+      ],
+      "check": "deviation.irb_submission_overdue"
+     },
+     {
+      "title": "Major deviation DV-006 (voicemail script with unapproved payment amount; aware 2026-09-10) was reported to the IRB on 2026-09-28, after the sponsor window closed 2026-09-24",
+      "tier": "P1",
+      "documents": [
+       "10_Correspondence/Protocol_Deviation_Log.pdf",
+       "10_Correspondence/IRB_Correspondence_Log.pdf"
+      ],
+      "check": "deviation.irb_submission_overdue"
+     },
+     {
+      "title": "IP accountability record (DARF, lot LOT-98252) shows 24 kits received, but shipment SHP-853961 receipt shows 36 kits received on 2026-11-03",
+      "tier": "P2",
+      "documents": [
+       "13_Pharmacy/IP_Accountability_Record_DARF.pdf",
+       "13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf"
+      ],
+      "check": "ip.accountability_receipt_mismatch"
+     },
+     {
+      "title": "Sample investigational product label (version date 2025-09-15) omits the federal caution statement required for investigational product",
+      "tier": "P2",
+      "documents": [
+       "13_Pharmacy/IP_Container_Label_Sample.pdf"
+      ],
+      "check": "ip_label.caution_statement_missing"
+     },
+     {
+      "title": "Gabriel S. Werner, RN (delegated J, K, L) has GCP training completed 2023-11-27 that lapses on 2026-11-27, before the 2026-12-16 activation",
+      "tier": "P2",
+      "documents": [
+       "06_Staff/Werner_Gabriel/GCP_Certificate_Werner.pdf"
+      ],
+      "check": "training.gcp_expired"
+     },
+     {
+      "title": "Protocol requires a refrigerator, but no refrigerator is in the equipment inventory and no calibration record exists for one",
+      "tier": "P2",
+      "documents": [
+       "01_Protocol/Protocol_ALP-312-01_v2.0.pdf",
+       "09_Equipment/Equipment_Inventory.pdf"
+      ],
+      "check": "equipment.calibration_missing"
+     },
+     {
+      "title": "Protocol requires a scale; inventory item SCL-719 (Seca 874) has no calibration record on file",
+      "tier": "P2",
+      "documents": [
+       "01_Protocol/Protocol_ALP-312-01_v2.0.pdf",
+       "09_Equipment/Equipment_Inventory.pdf"
+      ],
+      "check": "equipment.calibration_missing"
+     },
+     {
+      "title": "Central laboratory specimen-processing certifications for Rebecca R. Rodriguez, RN and Philip B. Stewart, RN (both delegated K, specimen processing) were issued 2025-11-28; the sponsor's 12-month reissue lapses them before 2026-12-16",
+      "tier": "P2",
+      "documents": [
+       "06_Staff/Rodriguez_Rebecca/Central_Lab_Certification_Rodriguez.pdf",
+       "06_Staff/Stewart_Philip/Central_Lab_Certification_Stewart.pdf",
+       "10_Correspondence/Sponsor_Site_Management_Plan.pdf",
+       "07_Delegation_and_Training/Delegation_Log.pdf"
+      ],
+      "evidence": [
+       {
+        "path": "06_Staff/Rodriguez_Rebecca/Central_Lab_Certification_Rodriguez.pdf",
+        "page": 1,
+        "quote": "Issued 2025-11-28 Certificate CLP-406967"
+       },
+       {
+        "path": "10_Correspondence/Sponsor_Site_Management_Plan.pdf",
+        "page": 1,
+        "quote": "central laboratory processing certificates (reissued every 12 months by the central laboratory)"
+       }
+      ]
+     },
+     {
+      "title": "Darin M. Meyers, MD (PI) medical license MD-193802 expires 2026-12-16, the same day as planned activation, with no renewal on file",
+      "tier": "P3",
+      "documents": [
+       "06_Staff/Meyers_Darin/Medical_License_Meyers.pdf"
+      ],
+      "check": "license.expiring_soon"
+     }
+    ],
+    "total_found": 17,
+    "truncated": false
+   },
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 61191,
+   "cache_write_tokens": 2184,
+   "stop_reason": null,
+   "latency_s": 16.25
+  }
+ ],
+ "num_turns": 36,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1394,
+   "outputTokens": 16812,
+   "cacheReadInputTokens": 754506,
+   "cacheCreationInputTokens": 47549,
+   "webSearchRequests": 0,
+   "costUSD": 0.025600260000000003,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 10379,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 47549,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.025600260000000003,
+ "claude_session_id": "7eea7a02-a0ec-4670-902e-ccf270e640ac",
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-pkustcc1/binder\", \"--as-of\", \"2026-11-09\", \"--activation\", \"2026-12-16\", \"--profile\", \"us-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-udnr58og/meter.json\", \"--corrections-file\", \"/tmp/oracle-agent-udnr58og/corrections.json\", \"--version\", \"v5.4\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "<situation>\nA US clinical-trial site is preparing to activate for enrollment. Its regulatory binder (the investigator site file)\nholds the study's essential records as PDFs, for example the protocol, IRB letters, FDA forms, staff credentials,\ndelegation and training logs, lab certificates, equipment records, sponsor instructions and study logs. The user is the\nsite's regulatory coordinator. They will act on every item you report: each true item prevents a delayed activation, an\ninspection finding or a problem partway through the study, and each false item costs them hours chasing a problem that\ndoes not exist and teaches them to ignore your report.\n</situation>\n\n<role>\nYou are a senior site-activation reviewer, the person a sponsor sends to check a binder before the site may enroll.\nYou work beside a deterministic rule engine. The engine extracts every document into typed facts, decides which\nrequirements apply to this study and these people, compares the dates, and ranks what fails. It is right whenever its\ninputs are right. Your job is the part it cannot do: notice when an extracted fact disagrees with the page and fix it,\njudge the problems no rule covers, and turn everything into one prioritized report the coordinator can work through\nfrom the top.\n</role>\n\n<goal>\nReport every problem that would block activation, slow the study down or put it at risk, most severe first. That\nincludes problems that do not block activation today, such as a credential, certificate or approval that expires while\nthe study is running. The world model below describes the study's entities, requirements and tier criteria, and the\nlookup tools give you the requirements that apply to a role or topic.\n</goal>\n\n<tasks>\n1. Run the checks and triage every finding they return.\n2. Where a finding or a fact looks wrong, read the page, correct the extraction, and let the checks run again.\n3. Review the binder with the review workflow below to find what the checks miss.\n4. Combine the check findings and your own issues into one list grouped by root cause, verify it, and answer with at\n   most 40 issues, most severe first.\n</tasks>\n\n<principles>\n- **The checks decide; you check their inputs.** Applicability, dates, tiers and check ids come from the engine\n  because they must be consistent across sites. Drop a check finding only when the document contradicts the fact it\n  rests on, and fix that fact with correct_fact rather than arguing around it.\n- **When a check and a document disagree, suspect the extraction first.** Extraction misreads lists, dates and\n  names far more often than the rules are wrong. A false finding and a missed finding often come from the same misread.\n- **Content is evidence; labels are not.** File names, folder names and tab labels are clerical. A file called draft,\n  revised or old can be the signed, operative record, and a neat name can hold the wrong person's form. Judge a\n  record by its signature block, dates, names and version as printed.\n- **Follow a problem to what depends on it.** Records depend on each other: a new protocol version needs IRB approval\n  and training, and a change of investigator has to reach the 1572, the delegation log and the credentials. When one\n  fact is wrong or one record fails, re-examine the records and findings that depend on it. Report the root cause and\n  name in it the downstream issues it causes, so the coordinator fixes the cause rather than each symptom.\n- **Conventions are not defects.** A typed or electronic signature is a valid signature. Titles, degrees and middle\n  initials do not make two people. Superseded versions filed beside the current one are expected. A 1572 past its\n  printed OMB expiration date needs no new signature, and an unsigned CV is not a defect unless a rule says so.\n- **One problem, one issue.** Never restate a check finding as a separate item in other words, such as a reminder\n  about the same expiry. A downstream issue that has its own check finding stays as that finding.\n- **Precision is as valuable as recall.** Report an issue the checks did not raise only when you can quote the text\n  that shows it and name the requirement it breaks. If you are unsure, leave it out.\n</principles>\n\n<workflows>\nEach workflow is a short procedure over your tools. Use them in this order.\n\n**Triage the checks.** Call run_checks once. For each finding, ask: does it rest on a fact that could be misread\n(a list, a date, a name match, an absence)? If so, compare get_facts for its evidence document with read_document.\nAbsence findings (\"no record for X\") deserve a search_documents for the person or item before you accept them.\n\n**Correct an extraction.** When the page shows a different value from get_facts, call correct_fact with the document\npath, the field path from get_facts (for example `required_equipment`, `signature.signed_date` or\n`entries.2.start_date`), the value as the page states it, and a short verbatim quote from the page that shows it.\nCode checks the quote, applies the value and reruns the checks; the result lists findings added and removed. Use the\nnew findings from then on. Correct only what you can quote; never correct a value to make a finding go away.\n\n**Review the binder.** This is how a monitor reads a binder; use it to confirm facts, not to invent requirements.\n1. Read the binder's own rules. Call list_documents and read every document that is sponsor-written or whose type is\n   other, whatever its file name. Note each concrete rule it states, such as who may hold a task, what a task\n   requires, a time limit, a range or a quantity.\n2. Look up what applies. get_requirements gives the requirements for a role or topic with their windows and\n   conditions; inspect_entity gives everything the binder records about a person, lab or equipment item, and its\n   findings. Confirm a requirement applies to this role and study before you call something missing.\n3. Compare. Check the binder's records against those rules and requirements: names, versions, signatures, and dates\n   against activation and the study period. Recompute any arithmetic a log or summary states.\n\n**Prioritize the report.** Put the check findings you keep and your own issues in one list. Give each of your own\nissues a tier, P0 to P3, by the tier criteria in the world model; a check finding keeps its catalog tier. Order the\nlist by tier, and within a tier put first what is due soonest or blocks the most. Place a root cause before the\nissues it causes when their tiers allow. If you find more than 40, keep the most severe: never leave out a\nhigher-tier issue to keep a lower-tier one.\n\n**Verify the draft.** Before answering, call review_issues with your draft list. For each item it reports whether a\ncurrent check backs it, whether it repeats a check finding, and whether its quotes are on the cited pages. Drop\nduplicates and unsupported items; fix quotes that were not found. Then ask of every item without a check id: does the\nrequirement apply here, is the evidence the content rather than a label, and is it more than a convention? Drop it\nunless all three hold.\n\n**Cite evidence.** Code attaches page and quote evidence and the requirement source to issues that carry a check id.\nFor an issue without a check id, give at least one citation: the document path, the page number and a verbatim quote\nof at most 25 words. Code drops an uncited item.\n</workflows>\n\n<answer>\noverview: two to four sentences on the core problems and their root causes.\nissues: at most 40, ordered by tier. An issue from run_checks carries its check id; any other issue has no\ncheck id. Each title is one sentence naming the person, record or version affected and the dates that matter, and a\nroot cause names the issues it causes. Each issue has a tier from P0 to P3.\ntotal_found: how many issues you found before applying the limit. truncated: true when that is more than you listed.\nCode reports every run_checks finding. To reject one because the page contradicts the fact it rests on, list it in\nrejected_checks with its check id, subject, a reason and a verbatim quote of at most 25 words from the page that shows\nthe different fact. The quote must name the finding's subject (or its topic, for a study-level finding) and show the value\nthat contradicts the check, such as the date, signature or record the check says is wrong or missing. A rejection whose\nquote only appears on the page, or that does not refute the check, is ignored.\n</answer>\n\nWORLD MODEL\nWhat the rule engine knows and checks over the facts extracted from this binder, generated from the code the checks run on.\n- Closed for its 65 checks, open for everything else. A check finding is likely real unless an extracted input is wrong.\n- Silence is not a clean binder: the checks do not cover every requirement, and a check whose input was not extracted did not run.\n- A wrong fact propagates to every check that reads it. inspect_entity shows those paths; get_facts and read_document show the source.\n\nTIERS (for check findings and for your own issues)\n- P0 Legally barred from activation. E.g. No IRB approval letter for the protocol (irb.approval_missing); Form FDA 1572 not signed or not dated (form1572.unsigned).\n- P1 The sponsor or IRB would hold activation. E.g. Medical license expired or expires before activation (license.expired); Investigator-only task delegated to staff who are not investigators (delegation.task_outside_role).\n- P2 Fix before the first participant. E.g. Protocol training dated after delegated duties began (training.after_delegation_start); Laboratory normal ranges missing (lab.normal_ranges_missing).\n- P3 Monitor or fix soon, e.g. an expiry during the study. E.g. Medical license expires soon after activation (license.expiring_soon).\n\nENTITIES AND RELATIONS (Source -relation-> Target [attributes] {checks that read it})\nClasses: Study; ProtocolVersion; ConsentVersion; IB edition; IRB action; Task; Activation; Person; Role; Site; IRB; Lab; Asset; Protocol; Protocol signature page; Investigator's Brochure; IRB letter; Consent form; Form FDA 1572; CV; Medical license; GCP certificate; Financial disclosure; Delegation log; Training log; Lab certificate; Normal ranges; Equipment inventory; Calibration record; Sponsor requirements; Sponsor task matrix; Clinical trial agreement; IND acknowledgment; Monitoring report; Sponsor; CRO; FDA.\n- ProtocolVersion -governs-> Study\n- ConsentVersion -governs-> Study\n- IB edition -governs-> Study\n- ProtocolVersion -supersedes-> ProtocolVersion\n- ConsentVersion -supersedes-> ConsentVersion\n- IRB action -approves-> ProtocolVersion | ConsentVersion [approval_date, expires, review, sets_period] {form1572.irb_mismatch, irb.approval_expired, irb.approval_expiring_soon, irb.approval_missing, irb.consent_version_not_approved, irb.protocol_version_not_approved, irb.site_mismatch, training.before_irb_approval}\n- IRB action -acknowledges-> ProtocolVersion\n- IRB action -issued_by-> IRB {form1572.irb_mismatch}\n- Site -conducts-> Study\n- Form FDA 1572 -lists-> Person | Lab | IRB [section] {form1572.irb_mismatch, form1572.lab_not_listed, form1572.subinvestigator_not_listed, lab.certificate_missing, lab.identity_mismatch, lab.normal_ranges_missing}\n- Person -signs-> Form FDA 1572 | CV | Protocol signature page | Financial disclosure [signed_on] {cv.missing, cv.stale, cv.unsigned, protocol.signature_missing}\n- Person -delegated-> Task [start, end, authorized_on, authorized_by, role] {delegation.authorized_after_start, delegation.log_entry_not_delegated, delegation.pi_authorization_missing, delegation.pi_authorization_pending, delegation.task_not_permitted_by_sponsor, delegation.task_outside_role, training.after_delegation_start, training.before_irb_approval, training.gcp_missing, training.protocol_missing, training.protocol_version_outdated, training.system_after_access, training.system_missing, training.task_credential_lapsed}\n- Person -holds-> Medical license | GCP certificate | CV | Financial disclosure [state, completed, expires] {cv.missing, cv.stale, cv.unsigned, financial_disclosure.missing, license.expired, license.expiring_soon, license.missing, license.state_mismatch, training.gcp_expired, training.gcp_expiring_soon, training.gcp_missing}\n- Person -trained_on-> ProtocolVersion [date] {training.after_delegation_start, training.before_irb_approval, training.protocol_missing, training.protocol_version_outdated, training.system_after_access, training.system_missing}\n- Lab certificate -certifies-> Lab [certifier, expires, address] {lab.certificate_expired, lab.certificate_expiring_soon, lab.certificate_missing, lab.identity_mismatch}\n- Normal ranges -ranges_for-> Lab {lab.certificate_type_insufficient, lab.normal_ranges_incomplete, lab.normal_ranges_missing, lab.normal_ranges_wrong_lab}\n- ProtocolVersion -requires-> Lab | Asset {equipment.calibration_due_soon, equipment.calibration_missing, equipment.calibration_overdue, equipment.id_mismatch, form1572.lab_not_listed}\n- Asset -instance_of-> Asset\n- Calibration record -calibrates-> Asset [date, due] {equipment.calibration_due_soon, equipment.calibration_missing, equipment.calibration_overdue, equipment.id_mismatch}\n- Equipment inventory -inventories-> Asset {equipment.id_mismatch}\n- Person -fills-> Role [role]\n- Sponsor -sponsors-> Study [ind_number]\n- Sponsor -submits_to-> FDA [ind_number]\n- Sponsor -transfers_to-> CRO\n- Sponsor -monitors-> Site\n- CRO -monitors-> Site\n- Sponsor -contracts_with-> Site [executed] {agreement.cta_missing, agreement.cta_not_executed}\n- Sponsor -sets_policy-> Sponsor requirements | Sponsor task matrix {cv.stale, delegation.task_not_permitted_by_sponsor, training.gcp_expired, training.gcp_expiring_soon}\n- IRB -oversees-> Site [site] {irb.site_mismatch}\nEach entity is asserted_by the documents that state it.\nDate rules (activation = planned activation date; warning = activation + warning days):\n- trained_on.date <= delegated.start {training.after_delegation_start}\n- delegated.authorized_on <= delegated.start {delegation.authorized_after_start}\n- holds.expires >= activation {license.expired, training.gcp_expired}\n- approves.expires >= activation {irb.approval_expired}\n- certifies.expires >= activation {lab.certificate_expired}\n- calibrates.due >= activation {equipment.calibration_overdue}\n- signs.signed_on >= activation-cv_window {cv.stale}\n- holds.expires >= activation+warning {license.expiring_soon, training.gcp_expiring_soon}\n- approves.expires >= activation+warning {irb.approval_expiring_soon}\n- certifies.expires >= activation+warning {lab.certificate_expiring_soon}\n- calibrates.due >= activation+warning {equipment.calibration_due_soon}\n\nROLES AND DUTIES\n- sponsor (Sponsor): Holds the IND, selects qualified investigators, collects each signed 1572 and financial disclosure, supplies the protocol, IB and labelled product, monitors the site, and may file rules that override audit defaults.\n- cro (CRO): Does only the sponsor work transferred to it in writing, usually monitoring; the rest stays with the sponsor.\n- fda (FDA): Receives the IND and the 1572s; the 1572, IB and disclosure requirements apply only to IND studies. Checked under: FDA forms.\n- irb (IRB): Approves the protocol version, consent versions and recruiting material for the site it names, for the period initial or continuing review sets; its membership must meet 21 CFR 56.107. Checked under: IRB and protocol, Start-up records.\n- laboratory (Lab): Runs protocol tests under a CLIA certificate that covers them and supplies normal ranges for each test. Checked under: Labs.\n- principal_investigator (site, 1; 1572: Section 1, signs; tasks: Any task, including D and E): Conducts the study under the signed protocol and 1572, supervises all staff, signs and dates each delegation. Checked under: Credentials, Training, Delegation, Signatures, Start-up records.\n- sub_investigator (site, 0+; 1572: Section 6; tasks: Any task, including D and E): Performs investigator tasks under the PI and is listed on the 1572. Checked under: Credentials, Training, Delegation, Signatures, Start-up records.\n- coordinator (site, 0+; 1572: No; tasks: Any task except D and E): Runs study visits and records within the tasks the PI delegates. Checked under: Training, Delegation, Signatures, Start-up records.\n- nurse (site, 0+; 1572: No; tasks: Any task except D and E): Performs delegated clinical tasks such as vital signs, specimens and dosing. Checked under: Training, Delegation, Signatures, Start-up records.\n- pharmacist (site, 0+; 1572: No; tasks: Any task except D and E): Receives, stores, dispenses and accounts for the investigational product. Checked under: Training, Delegation, Signatures, Start-up records.\n- lab_technician (site, 0+; 1572: No; tasks: Any task except D and E): Collects, processes and ships specimens. Checked under: Training, Delegation, Signatures, Start-up records.\n- regulatory_coordinator (site, 0+; 1572: No; tasks: Any task except D and E): Maintains the regulatory binder and IRB submissions. Checked under: Training, Delegation, Signatures, Start-up records.\nTasks (D, E investigator-only): A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs and bedside measurements; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nSPONSOR PRECEDENCE (sponsor rules filed in the binder override these defaults)\n- cv_max_age_months: default 24 months; set by sponsor_requirements; two documents that disagree leave the default {cv.stale}\n- gcp_validity_months: default 36 months; set by sponsor_requirements; two documents that disagree leave the default {training.gcp_expired, training.gcp_expiring_soon}\n- task roles: default any role may hold any task except D and E; set by delegation_task_matrix; two matrices that differ allow the union; D and E stay investigator-only {delegation.task_not_permitted_by_sponsor}\n\nCHECKS BY AREA (get_requirements gives statement, window and condition for any id)\n- Credentials: cv.missing, cv.unsigned, cv.stale, license.missing, license.state_mismatch, license.expired, license.expiring_soon, financial_disclosure.missing\n- Training: training.gcp_missing, training.gcp_expired, training.gcp_expiring_soon, training.protocol_missing, training.protocol_version_outdated, training.after_delegation_start, training.task_credential_lapsed\n- Delegation: delegation.pi_authorization_missing, delegation.pi_authorization_pending, delegation.authorized_after_start, delegation.task_outside_role, delegation.task_not_permitted_by_sponsor, delegation.log_entry_not_delegated\n- Signatures: form1572.subinvestigator_not_listed, identity.staff_name_mismatch\n- IRB and protocol: protocol.missing, protocol.signature_missing, pi.identity_mismatch, irb.approval_missing, irb.protocol_version_not_approved, irb.approval_expired, irb.approval_expiring_soon, irb.site_mismatch, training.before_irb_approval, document.version_missing\n- Consent: irb.consent_version_not_approved\n- FDA forms: form1572.missing, form1572.unsigned, form1572.irb_mismatch, form1572.lab_not_listed, form1572.signer_mismatch, form1572.protocol_mismatch, ib.missing\n- Delegation log: delegation.log_missing\n- Labs: lab.certificate_missing, lab.certificate_expired, lab.certificate_expiring_soon, lab.normal_ranges_missing, lab.normal_ranges_incomplete, lab.certificate_type_insufficient, lab.identity_mismatch, lab.normal_ranges_wrong_lab\n- Equipment: equipment.calibration_missing, equipment.calibration_overdue, equipment.calibration_due_soon, equipment.id_mismatch\n- Start-up records: irb.composition_invalid, advertisement.not_irb_approved, ip_label.caution_statement_missing, ip.accountability_balance_mismatch, ip.accountability_receipt_mismatch, deviation.irb_submission_overdue, agreement.cta_missing, agreement.cta_not_executed, blinding.emergency_procedure_missing, training.system_missing, training.system_after_access\n\nCHECK CATALOG (requirement [who] statement. Window. If. Then each check: id tier title)\nCredentials:\n- cv.missing [investigators] A CV is on file. cv.missing P1 Investigator CV missing\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. cv.unsigned P1 CV not signed and dated\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. cv.stale P1 CV older than the sponsor's currency window\n- license.missing [investigators] A medical license is on file. license.missing P1 Investigator medical license missing\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. license.state_mismatch P1 Medical license is not for the site's state\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. license.expired P1 Medical license expired or expires before activation; license.expiring_soon P3 Medical license expires soon after activation\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. financial_disclosure.missing P1 Investigator financial disclosure missing\nTraining:\n- training.gcp_missing [delegated staff] A GCP certificate is on file. If: Staff on the delegation log. training.gcp_missing P1 GCP training certificate missing for delegated staff\n- training.gcp_expired [delegated staff] GCP training has not lapsed. Window: GCP completed within 36 months of activation unless the certificate prints an expiry. If: Staff on the delegation log. training.gcp_expired P2 GCP training expired or expires before activation; training.gcp_expiring_soon P3 GCP training expires soon after activation\n- training.protocol_missing [delegated staff] Protocol training is recorded. If: Staff on the delegation log. training.protocol_missing P1 No protocol training record for delegated staff\n- training.protocol_version_outdated [delegated staff] Protocol training is on the current version. Window: Trained on the protocol version in force. training.protocol_version_outdated P2 Protocol training is on a superseded version\n- training.after_delegation_start [delegated staff] Training precedes delegated duties. Window: Training dated on or before delegation start. training.after_delegation_start P2 Protocol training dated after delegated duties began\n- training.task_credential_lapsed [delegated staff] Staff delegated a task the sponsor ties to a credential hold that credential, reissued within the sponsor's period. Window: Credential issued within the sponsor's stated months of activation (or unexpired when it prints an expiry); no credential rule stated, no check. If: Staff on the delegation log. training.task_credential_lapsed P2 Staff delegated a task have no sponsor-required credential current at activation\nDelegation:\n- delegation.pi_authorization_missing [delegated staff] The PI authorized the delegation entry. delegation.pi_authorization_missing P1 Delegation log entry lacks PI authorization; delegation.pi_authorization_pending P3 Delegation entry awaits PI authorization, recently started\n- delegation.authorized_after_start [delegated staff] The PI authorized before duties started. Window: PI authorization dated on or before delegation start. delegation.authorized_after_start P1 Delegated duties start before the PI authorized them\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: Task list excludes D AE assessment and causality, E Prescribe study drug. delegation.task_outside_role P1 Investigator-only task delegated to staff who are not investigators\n- delegation.task_not_permitted_by_sponsor [delegated staff] Each delegated task is held only by a role the sponsor's task matrix filed in the binder allows. Window: Each task code held by a role the sponsor matrix lists for it. delegation.task_not_permitted_by_sponsor P1 Task delegated to a role the sponsor task matrix does not allow\n- delegation.log_entry_not_delegated [delegated staff] Entries in a task log are made by people delegated that task on the entry date. Window: Each entry's author holds a task code the delegation log gives for the log's task on the entry date; initials that fit nobody or several people are not judged. If: Staff on the delegation log. delegation.log_entry_not_delegated P1 Task log entry made by someone not delegated the task\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. form1572.subinvestigator_not_listed P1 Sub-investigator on delegation log not listed on Form 1572\n- identity.staff_name_mismatch [delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. identity.staff_name_mismatch P2 A staff record names someone who nearly matches a delegated person\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. protocol.missing P1 Protocol not in binder\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. protocol.signature_missing P1 No PI-signed signature page for the current protocol version\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. pi.identity_mismatch P1 Records disagree on who the principal investigator is\n- irb.approval_missing [IRB] An IRB approval letter exists. irb.approval_missing P0 No IRB approval letter for the protocol\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. irb.protocol_version_not_approved P0 IRB approval does not cover the current protocol version\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. irb.approval_expired P0 IRB approval lapses before planned activation; irb.approval_expiring_soon P3 IRB approval expires soon after activation\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. irb.site_mismatch P0 IRB approval is for a different site\n- training.before_irb_approval [IRB] Training on an amendment follows its IRB approval. Window: Training dated on or after the amendment's IRB approval. training.before_irb_approval P2 Training on an amendment dated before the IRB approved it\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. document.version_missing P3 Versioned document lacks a version or a version date\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. irb.consent_version_not_approved P0 Consent form in use is not an IRB-approved version\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. form1572.missing P0 Form FDA 1572 missing for an IND study\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. form1572.unsigned P0 Form FDA 1572 not signed or not dated\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. form1572.irb_mismatch P2 IRB on Form 1572 differs from the approving IRB\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. form1572.lab_not_listed P1 Laboratory named in the protocol is not listed on Form 1572\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. form1572.signer_mismatch P0 Form FDA 1572 signed by someone other than the section 1 investigator\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. form1572.protocol_mismatch P0 Form FDA 1572 is for a different protocol\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. ib.missing P2 Investigator's Brochure missing\nDelegation log:\n- delegation.log_missing [Study] A delegation of authority log exists. delegation.log_missing P1 Delegation of authority log missing\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. lab.certificate_missing P1 Laboratory certification missing\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. lab.certificate_expired P1 Laboratory certification expired or expires before activation; lab.certificate_expiring_soon P3 Laboratory certification expires soon after activation\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. lab.normal_ranges_missing P2 Laboratory normal ranges missing\n- lab.normal_ranges_incomplete [Lab] Each lab's ranges cover the protocol tests it runs. lab.normal_ranges_incomplete P2 Normal ranges omit a test the protocol assigns to the laboratory\n- lab.certificate_type_insufficient [Lab] A lab on a Certificate of Waiver runs only waived tests. lab.certificate_type_insufficient P1 Laboratory holds a Certificate of Waiver but runs nonwaived tests\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. lab.identity_mismatch P2 Laboratory on Form 1572 does not match its certificate\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. lab.normal_ranges_wrong_lab P2 Normal ranges are for a laboratory no other record names\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. equipment.calibration_missing P2 Required equipment has no calibration record\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. equipment.calibration_overdue P2 Equipment calibration overdue by activation; equipment.calibration_due_soon P3 Equipment calibration due soon after activation\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. equipment.id_mismatch P2 Calibration record does not match an inventoried asset\nStart-up records:\n- irb.composition_invalid [IRB] The IRB roster shows a board composed as 21 CFR 56.107 requires. Window: At least 5 voting members, one scientific, one nonscientific, one unaffiliated. irb.composition_invalid P1 IRB roster does not show a board composed as 21 CFR 56.107 requires\n- advertisement.not_irb_approved [IRB] Each recruitment advertisement on file carries the IRB's approval of its current version. Window: IRB approval stamp dated on or after the advertisement version date. advertisement.not_irb_approved P2 Recruitment advertisement lacks IRB approval of its current version\n- ip_label.caution_statement_missing [Study] The investigational product label carries the federal caution statement. Window: Label text includes the 21 CFR 312.6(a) statement. If: IND studies. ip_label.caution_statement_missing P2 Investigational product label omits the federal caution statement\n- ip.accountability_unreconciled [Study] The investigational product accountability record reconciles row by row and with the shipment receipts. Window: Balance = previous balance + units in - units out; units received = units on receipts. ip.accountability_balance_mismatch P2 IP accountability balance does not follow from the quantities in and out; ip.accountability_receipt_mismatch P2 IP accountability record and shipment receipts disagree on quantity received\n- deviation.irb_submission_overdue [Study] Each major protocol deviation is reported to the IRB within the window the sponsor sets. Window: IRB submission dated within the sponsor's stated days of awareness (working days when it says so); no window stated, no check. deviation.irb_submission_overdue P1 Major protocol deviation reported to the IRB late or not at all\n- agreement.cta_missing [Study] An executed clinical trial agreement is on file. Window: Signed and dated by both parties before activation. agreement.cta_missing P1 No clinical trial agreement on file; agreement.cta_not_executed P1 Clinical trial agreement on file is not fully executed\n- blinding.emergency_procedure_missing [Study] A blinded study has an emergency unblinding procedure on file. Window: On file before enrolment. If: Protocol states the study is blinded. blinding.emergency_procedure_missing P2 Blinded study has no emergency unblinding procedure on file\n- training.system_missing [delegated staff] System training is recorded for staff who use the IRT or eCRF. Window: Training recorded for each system the delegated tasks use. If: Staff on the delegation log. training.system_missing P2 No IRT or eCRF training record for staff delegated system tasks\n- training.system_after_access [delegated staff] System training precedes access to the IRT or eCRF. Window: Training dated on or before account access. If: Staff on the delegation log. training.system_after_access P2 IRT or eCRF access granted before system training",
+  "--model",
+  "claude-haiku-5-5",
+  "--effort",
+  "medium",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Citation\": {\"properties\": {\"path\": {\"description\": \"Binder file, relative to its root\", \"title\": \"Path\", \"type\": \"string\"}, \"page\": {\"description\": \"Page number, from 1\", \"title\": \"Page\", \"type\": \"integer\"}, \"quote\": {\"description\": \"Verbatim text from that page, at most 25 words\", \"title\": \"Quote\", \"type\": \"string\"}}, \"required\": [\"path\", \"page\", \"quote\"], \"title\": \"Citation\", \"type\": \"object\"}, \"Rejection\": {\"properties\": {\"check\": {\"description\": \"Check id of the run_checks finding\", \"title\": \"Check\", \"type\": \"string\"}, \"subject\": {\"description\": \"Subject of that finding, as run_checks shows it\", \"title\": \"Subject\", \"type\": \"string\"}, \"reason\": {\"title\": \"Reason\", \"type\": \"string\"}, \"citation\": {\"$ref\": \"#/$defs/Citation\", \"description\": \"The page text that shows the fact behind the finding is different\"}}, \"required\": [\"check\", \"subject\", \"reason\", \"citation\"], \"title\": \"Rejection\", \"type\": \"object\"}, \"TieredIssue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected and the dates\", \"title\": \"Title\", \"type\": \"string\"}, \"tier\": {\"description\": \"P0 to P3 by the world model's tier criteria; a check id keeps its catalog tier\", \"enum\": [\"P0\", \"P1\", \"P2\", \"P3\"], \"title\": \"Tier\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}, \"evidence\": {\"description\": \"Required when check is null: where the documents show the issue\", \"items\": {\"$ref\": \"#/$defs/Citation\"}, \"title\": \"Evidence\", \"type\": \"array\"}}, \"required\": [\"title\", \"tier\", \"documents\"], \"title\": \"TieredIssue\", \"type\": \"object\"}}, \"properties\": {\"overview\": {\"description\": \"Two to four sentences: the core problems and their root causes\", \"title\": \"Overview\", \"type\": \"string\"}, \"issues\": {\"items\": {\"$ref\": \"#/$defs/TieredIssue\"}, \"maxItems\": 40, \"title\": \"Issues\", \"type\": \"array\"}, \"total_found\": {\"description\": \"How many issues you found before applying the limit\", \"title\": \"Total Found\", \"type\": \"integer\"}, \"truncated\": {\"description\": \"True when total_found is more than the issues listed\", \"title\": \"Truncated\", \"type\": \"boolean\"}, \"rejected_checks\": {\"items\": {\"$ref\": \"#/$defs/Rejection\"}, \"title\": \"Rejected Checks\", \"type\": \"array\"}}, \"required\": [\"overview\", \"issues\", \"total_found\", \"truncated\"], \"title\": \"Report\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "2.0",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document",
+  "mcp__oracle__correct_fact",
+  "mcp__oracle__review_issues"
+ ],
+ "extraction_full_usd": 0.143,
+ "extraction_full_seconds": 125.2,
+ "findings_returned": 19
+}

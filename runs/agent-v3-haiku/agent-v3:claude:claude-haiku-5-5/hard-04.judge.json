@@ -1,0 +1,322 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 1,
+   "quote": "Protocol MBP-386-06 v3.0 (Amendment 2) has no IRB approval; the IRB approved protocol v2.0",
+   "reason": "Same defect: current protocol v3.0 not IRB approved."
+  },
+  {
+   "index": 1,
+   "prediction": 0,
+   "quote": "Consent form v3.0 in use is not IRB-approved",
+   "reason": "Same defect: ICF v3.0 not approved."
+  },
+  {
+   "index": 2,
+   "prediction": 3,
+   "quote": "No PI-signed signature page exists for protocol v3.0",
+   "reason": "Same missing signature page for v3.0."
+  },
+  {
+   "index": 3,
+   "prediction": 4,
+   "quote": "The CLIA certificate for Atlas Clinical Lab Services expires 2026-12-28, before the planned activation on 2027-01-07.",
+   "reason": "Same lab certificate expiring before activation."
+  },
+  {
+   "index": 4,
+   "prediction": 5,
+   "quote": "No normal reference ranges are on file for Baltimore Medical Center Clinical Laboratory",
+   "reason": "Same lab missing normal ranges."
+  },
+  {
+   "index": 5,
+   "prediction": 2,
+   "quote": "Lynn E. Ramirez, RN (nurse) is delegated task E (Prescribe study drug) on the DOA log dated 2026-12-04, but E is reserved for investigators.",
+   "reason": "Same person and investigator-only task delegation defect."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0234,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"hard-04\",\n  \"audit_date\": \"2026-12-09\",\n  \"activation_date\": \"2027-01-07\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"irb.protocol_version_not_approved\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval does not cover the current protocol version\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Current protocol is version 3.0; IRB approved version(s) 1.0, 2.0\",\n      \"reference_paths\": [\n        \"protocol_MBP-386-06_v3.0.pdf\",\n        \"irb_Amendment_Approval_2026-06-29.pdf\",\n        \"irb_Continuing_Review_Approval_2026-08-19.pdf\",\n        \"irb_Initial_Approval_2025-09-24.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"irb.consent_version_not_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Consent form in use is not an IRB-approved version\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Consent form version 3.0 is not among IRB-approved versions (2.0, 2.0, 1.0)\",\n      \"reference_paths\": [\n        \"icf_v3.0.pdf\",\n        \"irb_Amendment_Approval_2026-06-29.pdf\",\n        \"irb_Continuing_Review_Approval_2026-08-19.pdf\",\n        \"irb_Initial_Approval_2025-09-24.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"protocol.signature_missing\",\n      \"subject\": \"study\",\n      \"title\": \"No PI-signed signature page for the current protocol version\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No signed investigator signature page for protocol version 3.0\",\n      \"reference_paths\": [\n        \"protocol_MBP-386-06_v3.0.pdf\",\n        \"PI_sig_page_v1.0.pdf\",\n        \"PI_sig_page_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 3,\n      \"check\": \"lab.certificate_expired\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Laboratory certification expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CLIA certificate for Atlas Clinical Lab Services expires before planned activation (2026-12-28)\",\n      \"reference_paths\": [\n        \"Atlas_Clinical_Lab_Services_CLIA.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-28\",\n      \"priority\": 5\n    },\n    {\n      \"index\": 4,\n      \"check\": \"lab.normal_ranges_missing\",\n      \"subject\": \"lab:baltimore-medical-center-clinical\",\n      \"title\": \"Laboratory normal ranges missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No normal ranges for Baltimore Medical Center Clinical Laboratory\",\n      \"reference_paths\": [\n        \"Baltimore_Medical_Center_Clinical_Laboratory_CAP.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 5,\n      \"check\": \"delegation.task_outside_role\",\n      \"subject\": \"person:lynn-ramirez\",\n      \"title\": \"Investigator-only task delegated to staff who are not investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Lynn E. Ramirez, RN (nurse) is delegated investigator-only task(s) E\",\n      \"reference_paths\": [\n        \"DOA_log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Consent form v3.0 in use is not IRB-approved; the IRB approved only ICF v2.0 (amendment 2026-06-29, continuing review 2026-08-19), so v3.0 cannot be used with participants.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"icf_v3.0.pdf\",\n      \"irb_Amendment_Approval_2026-06-29.pdf\",\n      \"irb_Continuing_Review_Approval_2026-08-19.pdf\",\n      \"irb_Initial_Approval_2025-09-24.pdf\"\n    ],\n    \"check\": \"irb.consent_version_not_approved\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Protocol MBP-386-06 v3.0 (Amendment 2) has no IRB approval; the IRB approved protocol v2.0 on 2026-06-29, so the version in force is unapproved.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"irb_Amendment_Approval_2026-06-29.pdf\",\n      \"irb_Continuing_Review_Approval_2026-08-19.pdf\",\n      \"irb_Initial_Approval_2025-09-24.pdf\",\n      \"protocol_MBP-386-06_v3.0.pdf\"\n    ],\n    \"check\": \"irb.protocol_version_not_approved\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Lynn E. Ramirez, RN (nurse) is delegated task E (Prescribe study drug) on the DOA log dated 2026-12-04, but E is reserved for investigators.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"DOA_log.pdf\"\n    ],\n    \"check\": \"delegation.task_outside_role\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"No PI-signed signature page exists for protocol v3.0; the only signature pages on file are for v1.0 and v2.0.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"PI_sig_page_v1.0.pdf\",\n      \"PI_sig_page_v2.0.pdf\",\n      \"protocol_MBP-386-06_v3.0.pdf\"\n    ],\n    \"check\": \"protocol.signature_missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"The CLIA certificate for Atlas Clinical Lab Services expires 2026-12-28, before the planned activation on 2027-01-07.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Atlas_Clinical_Lab_Services_CLIA.pdf\"\n    ],\n    \"check\": \"lab.certificate_expired\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"No normal reference ranges are on file for Baltimore Medical Center Clinical Laboratory, although its CAP certificate is in the binder.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Baltimore_Medical_Center_Clinical_Laboratory_CAP.pdf\"\n    ],\n    \"check\": \"lab.normal_ranges_missing\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 1,
+      "quote": "Protocol MBP-386-06 v3.0 (Amendment 2) has no IRB approval; the IRB approved protocol v2.0",
+      "reason": "Same defect: current protocol v3.0 not IRB approved."
+     },
+     "1": {
+      "prediction": 0,
+      "quote": "Consent form v3.0 in use is not IRB-approved",
+      "reason": "Same defect: ICF v3.0 not approved."
+     },
+     "2": {
+      "prediction": 3,
+      "quote": "No PI-signed signature page exists for protocol v3.0",
+      "reason": "Same missing signature page for v3.0."
+     },
+     "3": {
+      "prediction": 4,
+      "quote": "The CLIA certificate for Atlas Clinical Lab Services expires 2026-12-28, before the planned activation on 2027-01-07.",
+      "reason": "Same lab certificate expiring before activation."
+     },
+     "4": {
+      "prediction": 5,
+      "quote": "No normal reference ranges are on file for Baltimore Medical Center Clinical Laboratory",
+      "reason": "Same lab missing normal ranges."
+     },
+     "5": {
+      "prediction": 2,
+      "quote": "Lynn E. Ramirez, RN (nurse) is delegated task E (Prescribe study drug) on the DOA log dated 2026-12-04, but E is reserved for investigators.",
+      "reason": "Same person and investigator-only task delegation defect."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.2
+}

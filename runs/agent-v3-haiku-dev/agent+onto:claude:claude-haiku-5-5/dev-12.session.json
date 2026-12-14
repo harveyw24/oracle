@@ -1,0 +1,412 @@
+{
+ "binder": "dev-12",
+ "model": "agent+onto:claude:claude-haiku-5-5",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-11-11\nPlanned site activation date: 2026-12-14\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 10 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent+onto",
+ "agent_version": "v2",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 34.5,
+ "tool_cost_usd": 0.0,
+ "cost_usd": 0.0102,
+ "findings": [
+  {
+   "title": "Consent form version 3.0 (dated 10/30/2026) is not IRB-approved; the IRB approved only consent versions 1.0 and 2.0, so v3.0 must not be used.",
+   "severity": "blocker",
+   "documents": [
+    "icf_v3.0.pdf",
+    "irb_Initial_Approval_2026-05-25.pdf",
+    "irb_Amendment_Approval_2026-08-16.pdf"
+   ],
+   "check": "irb.consent_version_not_approved"
+  },
+  {
+   "title": "Chelsea J. Brown, RN has a delegation entry (tasks J, K, L, start 10/25/2026) on the DOA log with no PI authorization.",
+   "severity": "critical",
+   "documents": [
+    "DOA_log.pdf",
+    "training_log.pdf"
+   ],
+   "check": "delegation.pi_authorization_missing"
+  },
+  {
+   "title": "Shawn P. Mccarty, MD, listed on the 1572 as sub-investigator and delegated tasks D and E, holds only a New Jersey medical license, while the site is in Maryland.",
+   "severity": "critical",
+   "documents": [
+    "Mccarty_Shawn_license.pdf",
+    "1572_Walker.pdf",
+    "DOA_log.pdf"
+   ],
+   "check": "license.state_mismatch"
+  },
+  {
+   "title": "The protocol v2.0 requires a bp_monitor for vital signs, but the equipment inventory lists no blood pressure monitor and no calibration record exists for one.",
+   "severity": "important",
+   "documents": [
+    "protocol_CVB-322-01_v2.0.pdf",
+    "equipment_list.pdf"
+   ],
+   "check": "equipment.calibration_missing"
+  },
+  {
+   "title": "Form FDA 1572 Section 5 names the 'Baltimore Medical Center Research Unit Institutional Review Board' (Oakland, CA address), but the IRB approvals come from the Bayview Human Research Protection Board.",
+   "severity": "important",
+   "documents": [
+    "1572_Walker.pdf",
+    "irb_Initial_Approval_2026-05-25.pdf",
+    "irb_Amendment_Approval_2026-08-16.pdf"
+   ],
+   "check": "form1572.irb_mismatch"
+  },
+  {
+   "title": "Eileen T. Smith, MLS(ASCP) started delegated duties (tasks K, O) on 10/16/2026, but her only protocol training is dated 10/25/2026.",
+   "severity": "important",
+   "documents": [
+    "DOA_log.pdf",
+    "training_log.pdf"
+   ],
+   "check": "training.after_delegation_start"
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "irb.consent_version_not_approved",
+   "severity": "blocker",
+   "subject": "study",
+   "message": "Consent form is version 3.0. IRB-approved consent versions are 2.0, 1.0",
+   "blocks_on": null,
+   "documents": [
+    "icf_v3.0.pdf",
+    "irb_Amendment_Approval_2026-08-16.pdf",
+    "irb_Initial_Approval_2026-05-25.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "delegation.pi_authorization_missing",
+   "severity": "critical",
+   "subject": "person:chelsea-brown",
+   "message": "Delegation of Chelsea J. Brown, RN has no PI authorization",
+   "blocks_on": null,
+   "documents": [
+    "DOA_log.pdf"
+   ]
+  },
+  {
+   "rank": 3,
+   "check": "license.state_mismatch",
+   "severity": "critical",
+   "subject": "person:shawn-mccarty",
+   "message": "Shawn P. Mccarty, MD holds a medical license in NJ. The site is in MD",
+   "blocks_on": null,
+   "documents": [
+    "Mccarty_Shawn_license.pdf"
+   ]
+  },
+  {
+   "rank": 4,
+   "check": "equipment.calibration_missing",
+   "severity": "important",
+   "subject": "equipment:bp_monitor",
+   "message": "Protocol requires bp_monitor. No associated calibration record was found",
+   "blocks_on": null,
+   "documents": [
+    "protocol_CVB-322-01_v2.0.pdf"
+   ]
+  },
+  {
+   "rank": 5,
+   "check": "equipment.id_mismatch",
+   "severity": "important",
+   "subject": "equipment:",
+   "message": "Calibration record for asset unknown matches no inventoried asset",
+   "blocks_on": null,
+   "documents": [
+    "Freezer_Temperature_Log.pdf",
+    "equipment_list.pdf",
+    "protocol_CVB-322-01_v2.0.pdf"
+   ]
+  },
+  {
+   "rank": 6,
+   "check": "form1572.irb_mismatch",
+   "severity": "important",
+   "subject": "study",
+   "message": "Form FDA 1572 lists Baltimore Medical Center Research Unit Institutional Review Board. IRB approvals came from Bayview Human Research Protection Board",
+   "blocks_on": null,
+   "documents": [
+    "1572_Walker.pdf",
+    "irb_Amendment_Approval_2026-08-16.pdf",
+    "irb_Initial_Approval_2026-05-25.pdf"
+   ]
+  },
+  {
+   "rank": 7,
+   "check": "training.after_delegation_start",
+   "severity": "important",
+   "subject": "person:eileen-smith",
+   "message": "Eileen T. Smith, MLS(ASCP) began delegated duties on 2026-10-16. The earliest training record is dated 2026-10-25",
+   "blocks_on": "2026-10-16",
+   "documents": [
+    "DOA_log.pdf",
+    "training_log.pdf"
+   ]
+  }
+ ],
+ "extraction": {
+  "calls": 0,
+  "cost_usd": 0.0
+ },
+ "error": null,
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"irb.consent_version_not_approved\\\", \\\"severity\\\": \\\"blocker\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Consent form is version 3.0. IRB-approved consent versions are 2.0, 1.0\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"icf_v3.0.pdf\\\", \\\"irb_Amendment_Approval_2026-08-16.pdf\\\", \\\"irb_Initial_Approval_2026-05-25.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"delegation.pi_authorization_missing\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:chelsea-brown\\\", \\\"message\\\": \\\"Delegation of Chelsea J. Brown, RN has no PI authorization\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"DOA_log.pdf\\\"]}, {\\\"rank\\\": 3, \\\"check\\\": \\\"license.state_mismatch\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:shawn-mccarty\\\", \\\"message\\\": \\\"Shawn P. Mccarty, MD holds a medical license in NJ. The site is in MD\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Mccarty_Shawn_license.pdf\\\"]}, {\\\"rank\\\": 4, \\\"check\\\": \\\"equipment.calibration_missing\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"equipment:bp_monitor\\\", \\\"message\\\": \\\"Protocol requires bp_monitor. No associated calibration record was found\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"protocol_CVB-322-01_v2.0.pdf\\\"]}, {\\\"rank\\\": 5, \\\"check\\\": \\\"equipment.id_mismatch\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"equipment:\\\", \\\"message\\\": \\\"Calibration record for asset unknown matches no inventoried asset\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Freezer_Temperature_Log.pdf\\\", \\\"equipment_list.pdf\\\", \\\"protocol_CVB-322-01_v2.0.pdf\\\"]}, {\\\"rank\\\": 6, \\\"check\\\": \\\"form1572.irb_mismatch\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Form FDA 1572 lists Baltimore Medical Center Research Unit Institutional Review Board. IRB approvals came from Bayview Human Research Protection Board\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"1572_Walker.pdf\\\", \\\"irb_Amendment_Approval_2026-08-16.pdf\\\", \\\"irb_Initial_Approval_2026-05-25.pdf\\\"]}, {\\\"rank\\\": 7, \\\"check\\\": \\\"training.after_delegat"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "expir|valid through|version|signed|Principal Investigator|Section 1"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Walker.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"Atlas_Clinical_Lab_Services_CLIA.pdf: Expiration Date\\\", \\\"Baltimore_University_Hospital_Clinical_Laboratory_CLIA.pdf: Expiration Date\\\", \\\"Bell_Jessica_cv.pdf: Principal Investigator\\\", \\\"Bell_Jessica_cv.pdf: Principal Investigator\\\", \\\"Bell_Jessica_cv.pdf: Principal Investigator\\\", \\\"Bell_Jessica_cv.pdf: Principal Investigator\\\", \\\"Bell_Jessica_cv.pdf: Electronically signed by Jessica Bell on 11/01/2025 (Signature ID 82E9BF47)\\\", \\\"Bell_Jessica_gcp_cert.pdf: Expiration Date\\\", \\\"Bell_Jessica_license.pdf: Expiration Date\\\", \\\"Brown_Chelsea_gcp_cert.pdf: Expiration Date\\\", \\\"Cooper_Gary_cv.pdf: Electronically signed by Gary Cooper on 12/17/2025 (Signature ID DA477E34)\\\", \\\"DOA_log.pdf: Principal Investigator\\\", \\\"Gaines_Rebecca_cv.pdf: Electronically signed by Rebecca Gaines on 09/05/2026 (Signature ID A76E3BB6)\\\", \\\"Gaines_Rebecca_gcp_cert.pdf: Expiration Date\\\", \\\"Holland_Erica_gcp_cert.pdf: Expiration Date\\\", \\\"Mccarty_Shawn_cv.pdf: Principal Investigator\\\", \\\"Mccarty_Shawn_cv.pdf: Principal Investigator\\\", \\\"Mccarty_Shawn_gcp_cert.pdf: Expiration Date\\\", \\\"Mccarty_Shawn_license.pdf: Expiration Date\\\", \\\"PI_sig_page_v1.0.pdf: Protocol Version\\\", \\\"PI_sig_page_v2.0.pdf: Protocol Version\\\", \\\"SIV_Report.pdf: Principal Investigator\\\", \\\"Sanchez_Leah_cv.pdf: Electronically signed by Leah Sanchez on 01/16/2026 (Signature ID C5908AF5)\\\", \\\"Smith_Eileen_cv.pdf: Electronically signed by Eileen Smith on 09/18/2025 (Signature ID 11C2B147)\\\", \\\"Walker_Karen_cv.pdf: Principal Investigator, Baltimore Medical Center Research Unit\\\", \\\"Walker_Karen_cv.pdf: Principal Investigator\\\", \\\"Walker_Karen_cv.pdf: Principal Investigator\\\", \\\"Walker_Karen_cv.pdf: Principal Investigator\\\", \\\"Walker_Karen_cv.pdf: Principal Investigator\\\", \\\"Walker_Karen_cv.pdf: Electronically signed by Karen Walker on 01/26/2026 (Signature ID 964BE31D)\\\", \\"
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Chelsea J. Brown"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"delegate\\\", \\\"subject\\\": \\\"person:chelsea-brown\\\", \\\"name\\\": \\\"Chelsea J. Brown, RN\\\", \\\"authorized\\\": false, \\\"start\\\": \\\"2026-10-25\\\", \\\"investigator\\\": false, \\\"role\\\": \\\"nurse\\\", \\\"path\\\": \\\"DOA_log.pdf\\\"}, {\\\"kind\\\": \\\"gcp\\\", \\\"subject\\\": \\\"person:chelsea-brown\\\", \\\"name\\\": \\\"Chelsea J. Brown, RN\\\", \\\"expires\\\": \\\"2029-03-27\\\", \\\"path\\\": \\\"Brown_Chelsea_gcp_cert.pdf\\\"}, {\\\"kind\\\": \\\"training_history\\\", \\\"subject\\\": \\\"person:chelsea-brown\\\", \\\"paths\\\": \\\"('training_log.pdf',)\\\", \\\"versions\\\": \\\"Protocol v2.0 training (SIV)\\\", \\\"first_trained\\\": \\\"2026-10-25\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:chelsea-brown\\\", \\\"version\\\": \\\"2\\\", \\\"trained_on\\\": \\\"2026-10-25\\\", \\\"path\\\": \\\"training_log.pdf\\\"}], \\\"findings\\\": [\\\"Delegation of Chelsea J. Brown, RN has no PI authorization\\\"]}\"}]"
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Shawn P. Mccarty"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"form_listing\\\", \\\"subject\\\": \\\"person:shawn-mccarty\\\", \\\"path\\\": \\\"1572_Walker.pdf\\\"}, {\\\"kind\\\": \\\"investigator\\\", \\\"subject\\\": \\\"person:shawn-mccarty\\\", \\\"name\\\": \\\"Shawn P. Mccarty, MD\\\", \\\"subinvestigator\\\": true, \\\"delegation\\\": \\\"('DOA_log.pdf',)\\\"}, {\\\"kind\\\": \\\"cv\\\", \\\"subject\\\": \\\"person:shawn-mccarty\\\", \\\"name\\\": \\\"Shawn P. Mccarty, MD\\\", \\\"signed_on\\\": \\\"2026-07-04\\\", \\\"signed\\\": true, \\\"path\\\": \\\"Mccarty_Shawn_cv.pdf\\\"}, {\\\"kind\\\": \\\"license\\\", \\\"subject\\\": \\\"person:shawn-mccarty\\\", \\\"name\\\": \\\"Shawn P. Mccarty, MD\\\", \\\"states\\\": \\\"NJ\\\", \\\"paths\\\": \\\"('Mccarty_Shawn_license.pdf',)\\\"}, {\\\"kind\\\": \\\"disclosure\\\", \\\"subject\\\": \\\"person:shawn-mccarty\\\", \\\"path\\\": \\\"Mccarty_Shawn_financial_disclosure.pdf\\\"}, {\\\"kind\\\": \\\"delegate\\\", \\\"subject\\\": \\\"person:shawn-mccarty\\\", \\\"name\\\": \\\"Shawn P. Mccarty, MD\\\", \\\"authorized\\\": true, \\\"authorized_on\\\": \\\"2026-10-27\\\", \\\"start\\\": \\\"2026-10-27\\\", \\\"investigator\\\": true, \\\"role\\\": \\\"sub_investigator\\\", \\\"path\\\": \\\"DOA_log.pdf\\\"}, {\\\"kind\\\": \\\"investigator_tasks\\\", \\\"subject\\\": \\\"person:shawn-mccarty\\\", \\\"tasks\\\": \\\"D, E\\\"}, {\\\"kind\\\": \\\"gcp\\\", \\\"subject\\\": \\\"person:shawn-mccarty\\\", \\\"name\\\": \\\"Shawn P. Mccarty, MD\\\", \\\"expires\\\": \\\"2029-06-02\\\", \\\"path\\\": \\\"Mccarty_Shawn_gcp_cert.pdf\\\"}, {\\\"kind\\\": \\\"training_history\\\", \\\"subject\\\": \\\"person:shawn-mccarty\\\", \\\"paths\\\": \\\"('training_log.pdf',)\\\", \\\"versions\\\": \\\"Protocol v2.0 training (SIV)\\\", \\\"first_trained\\\": \\\"2026-10-25\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:shawn-mccarty\\\", \\\"version\\\": \\\"2\\\", \\\"trained_on\\\": \\\"2026-10-25\\\", \\\"path\\\": \\\"training_log.pdf\\\"}], \\\"findings\\\": [\\\"Shawn P. Mccarty, MD holds a medical license in NJ. The site is in MD\\\"]}\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "1572_Walker.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[1572_Walker.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 FOOD AND DRUG ADMINISTRATION\\nSTATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR)\\nPART 312)\\nForm Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\n1. Name and address of\\ninvestigator\\nKaren F. Walker, MD\\n306 Lyons Manor, Baltimore, MD 21287\\n2. Education, training and\\nexperience\\nCurriculum Vitae attached\\n3. Research facility where the\\nclinical investigation(s) will be\\nconducted\\nBaltimore Medical Center Research Unit\\n306 Lyons Manor, Baltimore, MD 21287\\n4. Clinical laboratory facilities to\\nbe used in the study\\nBaltimore University Hospital Clinical Laboratory\\n819 Whitaker Prairie, Baltimore, MD 21287\\nAtlas Clinical Lab Services\\n1 Discovery Parkway, Indianapolis, IN 46202\\n5. Institutional Review Board\\nresponsible for review and\\napproval\\nBaltimore Medical Center Research Unit Institutional Review Board\\n410 Harbor Blvd, Oakland, CA 94607\\n6. Names of sub-investigators\\nShawn P. Mccarty, MD\\nJessica T. Bell, MD\\n7. Name and code number of the\\nprotocol(s)\\nCVB-322-01: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of CVB-552 in\\nAdults with Chronic migraine\\n8. Clinical protocol information\\nPhase 2: protocol attached\\n9. Commitments: I agree to conduct the study in accordance with the relevant, current protocol; to personally conduct\\nor supervise the investigation; to inform subjects that the drugs are being used for investigational purposes; and to\\nensure IRB review in compliance with 21 CFR Part 56.\\n10. Signature of Investigator\\nKaren Walker\\nDate\\n08/21/2026\\nFORM FDA 1572 PREVIOUS EDITION IS OBSOLETE PSC Publishing Services (301) 443-6740 EF\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "irb_Amendment_Approval_2026-08-16.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[irb_Amendment_Approval_2026-08-16.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n08/16/2026\\nInvestigator\\nKaren F. Walker, MD\\nInstitution\\nBaltimore Medical Center Research Unit\\nProtocol\\nCVB-322-01: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of CVB-552 in\\nAdults with Chronic migraine\\nSponsor\\nCorvane Bio\\nNOTICE OF APPROVAL: MODIFICATION\\nThe IRB reviewed the requested modification and approved it on 08/16/2026. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nInvestigator's Brochure\\nAcknowledged\\nApproval Date\\n08/16/2026\\nThis approval does not change the expiration date of the study's current approval period.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nIRB Chair\\nDate\\n08/16/2026\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "irb_Initial_Approval_2026-05-25.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[irb_Initial_Approval_2026-05-25.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n05/25/2026\\nInvestigator\\nKaren F. Walker, MD\\nInstitution\\nBaltimore Medical Center Research Unit\\nProtocol\\nCVB-322-01: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of CVB-552 in\\nAdults with Chronic migraine\\nSponsor\\nCorvane Bio\\nNOTICE OF INITIAL APPROVAL\\nThe IRB conducted initial review of this research and approved it on 05/25/2026. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n1.0\\nInformed Consent Form\\n1.0\\nInvestigator's Brochure\\nAcknowledged\\nApproval Date\\n05/25/2026\\nApproval Expires / Continuing\\nReview Due\\n05/24/2027\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nElectronically signed by IRB Chair on 05/25/2026 (Signature ID AB779916)\\nDate\\n05/25/2026\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "DOA_log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[DOA_log.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nCVB-322-01\\nSite\\nBaltimore Medical Center Research Unit\\n306 Lyons Manor, Baltimore, MD 21287\\nPrincipal Investigator\\nKaren F. Walker, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nKaren F. Walker, MD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\n10/27/2026\\nKaren F. Walker\\nKFW 10/27/2026\\nShawn P. Mccarty, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n10/27/2026\\nShawn P.\\nMccarty\\nKFW 10/27/2026\\nJessica T. Bell, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n10/27/2026\\nJessica T. Bell\\nKFW 10/27/2026\\nJeremy C. Bradshaw,\\nCCRC\\nCoordinator\\nA, G, H, I\\n10/26/2026\\nJeremy C.\\nBradshaw\\nKFW 10/26/2026\\nGary S. Cooper, CCRC\\nCoordinator\\nA, G, H, I\\n10/27/2026\\nGary S. Cooper\\nKFW 10/27/2026\\nChelsea J. Brown, RN\\nNurse\\nJ, K, L\\n10/25/2026\\nChelsea J.\\nBrown\\nErica K. Holland, RN\\nNurse\\nJ, K, L\\n10/27/2026\\nErica K. Holland\\nKFW 10/27/2026\\nRebecca B. Gaines, RN\\nNurse\\nJ, K, L\\n10/27/2026\\nRebecca B.\\nGaines\\nKFW 10/27/2026\\nLeah B. Sanchez,\\nPharmD\\nPharmacist\\nM, N\\n10/26/2026\\nLeah B.\\nSanchez\\nKFW 10/26/2026\\nEileen T. Smith,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n10/16/2026\\nEileen T. Smith\\nKFW 10/16/2026\\nLorraine D. Hamilton,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n10/27/2026\\nLorraine D.\\nHamilton\\nKFW 10/27/2026\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe study drug; F = Review lab and ECG results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs,\\nweight and ECG; K = Specimen collection, processing and storage; L = Study drug administration; M = IP receipt, storage and accountability; N =\\nRandomization / IWRS; O = Specimen shipping\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "icf_v3.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[icf_v3.0.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nCONSENT TO PARTICIPATE IN A RESEARCH STUDY\\nStudy Title\\nA Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of CVB-552 in Adults with\\nChronic migraine\\nProtocol\\nCVB-322-01\\nSponsor\\nCorvane Bio\\nConsent Version\\n3.0\\nVersion Date\\n10/30/2026\\nWhy is this study being done?\\nThis study is being done to learn more about a new treatment called CVB-552 for people who have chronic migraine\\nheadaches. Chronic migraine means you get headache pain on 15 or more days each month, and these headaches\\noften stop your daily activities like work or school. The goal of this research is to see if taking CVB-552 can help\\nreduce how often you get headaches and make the pain less severe when it does happen. By joining this study, you\\nwill help doctors understand if this new medicine works better than current options for many people who suffer from\\nthese painful conditions.\\nTaking part in this study involves coming to our clinic or hospital for several visits over a period of time. During your\\nfirst visit, we will talk with you to make sure you are healthy enough to join and will explain everything about the study\\nso you can ask questions. If you agree to join, you will sign a paper called an informed consent form that says you\\nunderstand what is happening. After signing, you will take CVB-552 exactly as your doctor tells you to do. You will\\nalso need to keep a diary at home to write down when you have headaches and how bad they feel so we can track\\nyour progress.\\nYour safety is very important to us, which is why we will check on you regularly during the study. At each visit, a nurse\\nor doctor will ask about any side effects you might feel and will do simple checks to make sure CVB-552 is safe for\\nyou. You may need to come in for extra tests or appointments if something changes with your health. If you decide\\nyou no longer want to be in the study, you can stop at any time without l"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Walker_Karen_license.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Walker_Karen_license.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSTATE OF MD \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nKaren F. Walker, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nMD-676757\\nLicense State\\nMD\\nStatus\\nActive\\nOriginal Issue Date\\n02/13/2016\\nExpiration Date\\n02/10/2028\\nDisciplinary Actions\\nNone on record\\nVerification generated 11/11/2026 from the Board's online licensee lookup.\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "training_log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[training_log.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nPROTOCOL TRAINING LOG\\nProtocol\\nCVB-322-01\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nKaren Walker\\nProtocol v2.0 training (SIV)\\n10/25/2026\\nKaren Walker\\nShawn Mccarty\\nProtocol v2.0 training (SIV)\\n10/25/2026\\nShawn Mccarty\\nJessica Bell\\nProtocol v2.0 training (SIV)\\n10/25/2026\\nJessica Bell\\nJeremy Bradshaw\\nProtocol v2.0 training (SIV)\\n10/25/2026\\nJeremy Bradshaw\\nGary Cooper\\nProtocol v2.0 training (SIV)\\n10/25/2026\\nGary Cooper\\nChelsea Brown\\nProtocol v2.0 training (SIV)\\n10/25/2026\\nChelsea Brown\\nErica Holland\\nProtocol v2.0 training (SIV)\\n10/25/2026\\nErica Holland\\nRebecca Gaines\\nProtocol v2.0 training (SIV)\\n10/25/2026\\nRebecca Gaines\\nLeah Sanchez\\nProtocol v2.0 training (SIV)\\n10/25/2026\\nLeah Sanchez\\nEileen Smith\\nProtocol v2.0 training (SIV)\\n10/25/2026\\nEileen Smith\\nLorraine Hamilton\\nProtocol v2.0 training (SIV)\\n10/25/2026\\nLorraine Hamilton\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Atlas_Clinical_Lab_Services_CLIA.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Atlas_Clinical_Lab_Services_CLIA.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nAtlas Clinical Lab Services\\n1 Discovery Parkway, Indianapolis, IN 46202\\nCLIA ID Number\\n43D6783320\\nEffective Date\\n01/07/2026\\nExpiration Date\\n01/06/2028\\nLaboratory Director\\nCarolyn Pierce, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Baltimore_University_Hospital_Clinical_Laboratory_CLIA.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Baltimore_University_Hospital_Clinical_Laboratory_CLIA.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nBaltimore University Hospital Clinical Laboratory\\n819 Whitaker Prairie, Baltimore, MD 21287\\nCLIA ID Number\\n22D4814678\\nEffective Date\\n07/24/2025\\nExpiration Date\\n07/23/2027\\nLaboratory Director\\nMatthew Mcmahon, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "PI_sig_page_v2.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[PI_sig_page_v2.0.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nINVESTIGATOR'S AGREEMENT\\nProtocol Number\\nCVB-322-01\\nProtocol Version\\n2.0\\nI have read this protocol and agree to conduct the study as outlined herein, in accordance with ICH E6 Good Clinical\\nPractice and all applicable regulatory requirements.\\nInvestigator Name\\nKaren F. Walker, MD\\nInvestigator Signature\\n/s/ Karen Walker\\nDate\\n10/22/2026\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Mccarty_Shawn_license.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Mccarty_Shawn_license.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSTATE OF NJ \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nShawn P. Mccarty, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\n25MA754580\\nLicense State\\nNJ\\nStatus\\nActive\\nOriginal Issue Date\\n10/29/2017\\nExpiration Date\\n10/26/2028\\nDisciplinary Actions\\nNone on record\\nVerification generated 11/11/2026 from the Board's online licensee lookup.\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Bell_Jessica_license.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Bell_Jessica_license.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSTATE OF MD \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nJessica T. Bell, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nMD-378139\\nLicense State\\nMD\\nStatus\\nActive\\nOriginal Issue Date\\n11/01/2017\\nExpiration Date\\n10/30/2027\\nDisciplinary Actions\\nNone on record\\nVerification generated 11/11/2026 from the Board's online licensee lookup.\\n\"}]"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "calibrat|asset|bp_monitor|BP monitor|Freezer|Investigator:|Principal Investigator|Version|amend"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Atlas_Clinical_Lab_Services_CLIA.pdf: CLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\\", \\\"Baltimore_University_Hospital_Clinical_Laboratory_CLIA.pdf: CLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\\", \\\"Bell_Jessica_cv.pdf: Principal Investigator\\\", \\\"Bell_Jessica_cv.pdf: Principal Investigator\\\", \\\"Bell_Jessica_cv.pdf: Principal Investigator\\\", \\\"Bell_Jessica_cv.pdf: Principal Investigator\\\", \\\"DOA_log.pdf: Principal Investigator\\\", \\\"Freezer_Temperature_Log.pdf: TEMPERATURE LOG: ULTRA-LOW FREEZER (-70 \\\\u00b0C OR COLDER)\\\", \\\"Mccarty_Shawn_cv.pdf: Principal Investigator\\\", \\\"Mccarty_Shawn_cv.pdf: Principal Investigator\\\", \\\"PI_sig_page_v1.0.pdf: Protocol Version\\\", \\\"PI_sig_page_v2.0.pdf: Protocol Version\\\", \\\"SIV_Report.pdf: Principal Investigator\\\", \\\"SIV_Report.pdf: Protocol overview and amendment history; eligibility; informed consent process; investigational product receipt,\\\", \\\"Walker_Karen_cv.pdf: Principal Investigator, Baltimore Medical Center Research Unit\\\", \\\"Walker_Karen_cv.pdf: Principal Investigator\\\", \\\"Walker_Karen_cv.pdf: Principal Investigator\\\", \\\"Walker_Karen_cv.pdf: Principal Investigator\\\", \\\"Walker_Karen_cv.pdf: Principal Investigator\\\", \\\"cal_ECG-507.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"cal_ECG-507.pdf: Asset ID\\\", \\\"cal_ECG-507.pdf: Calibration Date\\\", \\\"cal_ECG-507.pdf: Next Calibration Due\\\", \\\"cal_ECG-507.pdf: Calibration performed with NIST-traceable standards.\\\", \\\"cal_FRZ-792.pdf: MedTech Calibration Group\\\", \\\"cal_FRZ-792.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"cal_FRZ-792.pdf: Asset ID\\\", \\\"cal_FRZ-792.pdf: freezer\\\", \\\"cal_FRZ-792.pdf: Calibration Date\\\", \\\"cal_FRZ-792.pdf: Next Calibration Due\\\", \\\"cal_FRZ-792.pdf: Calibration performed with NIST-traceable standards.\\\", \\\"cal_RFG-695.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"cal_RFG-695.pdf: Asset ID\\\", \\\"cal_RFG-695.pdf: Calibration Date\\\", \\\"cal_RFG-695.pdf: Next Calibration Due\\\", \\\"cal_RFG-695.pdf: Calibration performed with NIST-traceable standards.\\\", \\\"cal_S"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "equipment_list.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[equipment_list.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSTUDY EQUIPMENT INVENTORY\\nBaltimore Medical Center Research Unit\\nAsset ID\\nDescription\\nType\\nLocation\\nFRZ-792\\nThermo TSX -80C ultra-low\\nfreezer\\nfreezer\\nResearch clinic\\nECG-507\\nGE MAC 2000 12-lead ECG\\necg\\nResearch clinic\\nRFG-695\\nHelmer i.Series pharmacy\\nrefrigerator\\nrefrigerator\\nResearch clinic\\nSCL-351\\nSeca 874 digital patient scale\\nscale\\nResearch clinic\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Freezer_Temperature_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Freezer_Temperature_Log.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nTEMPERATURE LOG: ULTRA-LOW FREEZER (-70 \\u00b0C OR COLDER)\\nDate\\nCurrent\\nMin\\nMax\\nStatus\\nInitials\\n09/28/2026\\n-78.2 \\u00b0C\\n-78.8 \\u00b0C\\n-77.3 \\u00b0C\\nOK\\nJB\\n09/29/2026\\n-78.8 \\u00b0C\\n-79.4 \\u00b0C\\n-77.9 \\u00b0C\\nOK\\nJB\\n09/30/2026\\n-76.2 \\u00b0C\\n-76.8 \\u00b0C\\n-75.3 \\u00b0C\\nOK\\nJB\\n10/01/2026\\n-76.8 \\u00b0C\\n-77.4 \\u00b0C\\n-75.9 \\u00b0C\\nOK\\nJB\\n10/02/2026\\n-79.2 \\u00b0C\\n-79.8 \\u00b0C\\n-78.3 \\u00b0C\\nOK\\nJB\\n10/05/2026\\n-80.9 \\u00b0C\\n-81.5 \\u00b0C\\n-80.0 \\u00b0C\\nOK\\nJB\\n10/06/2026\\n-78.4 \\u00b0C\\n-79.0 \\u00b0C\\n-77.5 \\u00b0C\\nOK\\nJB\\n10/07/2026\\n-77.2 \\u00b0C\\n-77.8 \\u00b0C\\n-76.3 \\u00b0C\\nOK\\nJB\\n10/08/2026\\n-78.0 \\u00b0C\\n-78.6 \\u00b0C\\n-77.1 \\u00b0C\\nOK\\nJB\\n10/09/2026\\n-79.1 \\u00b0C\\n-79.7 \\u00b0C\\n-78.2 \\u00b0C\\nOK\\nJB\\n10/12/2026\\n-81.1 \\u00b0C\\n-81.7 \\u00b0C\\n-80.2 \\u00b0C\\nOK\\nJB\\n10/13/2026\\n-78.5 \\u00b0C\\n-79.1 \\u00b0C\\n-77.6 \\u00b0C\\nOK\\nJB\\n10/14/2026\\n-76.1 \\u00b0C\\n-76.7 \\u00b0C\\n-75.2 \\u00b0C\\nOK\\nJB\\n10/15/2026\\n-76.8 \\u00b0C\\n-77.4 \\u00b0C\\n-75.9 \\u00b0C\\nOK\\nJB\\n10/16/2026\\n-78.9 \\u00b0C\\n-79.5 \\u00b0C\\n-78.0 \\u00b0C\\nOK\\nJB\\n10/19/2026\\n-76.4 \\u00b0C\\n-77.0 \\u00b0C\\n-75.5 \\u00b0C\\nOK\\nJB\\n10/20/2026\\n-77.9 \\u00b0C\\n-78.5 \\u00b0C\\n-77.0 \\u00b0C\\nOK\\nJB\\n10/21/2026\\n-76.1 \\u00b0C\\n-76.7 \\u00b0C\\n-75.2 \\u00b0C\\nOK\\nJB\\n10/22/2026\\n-78.9 \\u00b0C\\n-79.5 \\u00b0C\\n-78.0 \\u00b0C\\nOK\\nJB\\n10/23/2026\\n-76.1 \\u00b0C\\n-76.7 \\u00b0C\\n-75.2 \\u00b0C\\nOK\\nJB\\n10/26/2026\\n-76.2 \\u00b0C\\n-76.8 \\u00b0C\\n-75.3 \\u00b0C\\nOK\\nJB\\n10/27/2026\\n-79.5 \\u00b0C\\n-80.1 \\u00b0C\\n-78.6 \\u00b0C\\nOK\\nJB\\n10/28/2026\\n-80.5 \\u00b0C\\n-81.1 \\u00b0C\\n-79.6 \\u00b0C\\nOK\\nJB\\n10/29/2026\\n-80.5 \\u00b0C\\n-81.1 \\u00b0C\\n-79.6 \\u00b0C\\nOK\\nJB\\n10/30/2026\\n-76.1 \\u00b0C\\n-76.7 \\u00b0C\\n-75.2 \\u00b0C\\nOK\\nJB\\n11/02/2026\\n-79.0 \\u00b0C\\n-79.6 \\u00b0C\\n-78.1 \\u00b0C\\nOK\\nJB\\n11/03/2026\\n-78.2 \\u00b0C\\n-78.8 \\u00b0C\\n-77.3 \\u00b0C\\nOK\\nJB\\n11/04/2026\\n-77.5 \\u00b0C\\n-78.1 \\u00b0C\\n-76.6 "
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "Next Calibration Due|Calibration Date|Asset ID"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"cal_ECG-507.pdf: Asset ID\\\", \\\"cal_ECG-507.pdf: Calibration Date\\\", \\\"cal_ECG-507.pdf: Next Calibration Due\\\", \\\"cal_FRZ-792.pdf: Asset ID\\\", \\\"cal_FRZ-792.pdf: Calibration Date\\\", \\\"cal_FRZ-792.pdf: Next Calibration Due\\\", \\\"cal_RFG-695.pdf: Asset ID\\\", \\\"cal_RFG-695.pdf: Calibration Date\\\", \\\"cal_RFG-695.pdf: Next Calibration Due\\\", \\\"cal_SCL-351.pdf: Asset ID\\\", \\\"cal_SCL-351.pdf: Calibration Date\\\", \\\"cal_SCL-351.pdf: Next Calibration Due\\\", \\\"equipment_list.pdf: Asset ID\\\"]\"}]"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "blood pressure|BP |sphygmo|equipment"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"cal_ECG-507.pdf: Equipment Type\\\", \\\"cal_FRZ-792.pdf: Equipment Type\\\", \\\"cal_RFG-695.pdf: Equipment Type\\\", \\\"cal_SCL-351.pdf: Equipment Type\\\", \\\"equipment_list.pdf: STUDY EQUIPMENT INVENTORY\\\", \\\"protocol_CVB-322-01_v1.0.pdf: 3. Subjects with uncontrolled hypertension defined as systolic blood pressure greater than 160 mmHg or diastolic\\\", \\\"protocol_CVB-322-01_v1.0.pdf: blood pressure greater than 100 mmHg at any screening visit are excluded.\\\", \\\"protocol_CVB-322-01_v1.0.pdf: potentially related to the use of CVB-552 is recorded regardless of attribution. Vital signs, including blood pressure,\\\", \\\"protocol_CVB-322-01_v1.0.pdf: Equipment used for study assessments is maintained and calibrated according to the manufacturer's instructions.\\\", \\\"protocol_CVB-322-01_v2.0.pdf: 3. Subjects with uncontrolled hypertension defined as systolic blood pressure greater than 160 mmHg or diastolic\\\", \\\"protocol_CVB-322-01_v2.0.pdf: blood pressure greater than 100 mmHg at any screening visit are excluded.\\\", \\\"protocol_CVB-322-01_v2.0.pdf: potentially related to the use of CVB-552 is recorded regardless of attribution. Vital signs, including blood pressure,\\\", \\\"protocol_CVB-322-01_v2.0.pdf: Equipment used for study assessments is maintained and calibrated according to the manufacturer's instructions.\\\"]\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "cal_FRZ-792.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[cal_FRZ-792.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nMedTech Calibration Group\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nBaltimore Medical Center Research Unit\\nAsset ID\\nFRZ-792\\nEquipment Type\\nfreezer\\nSerial Number\\nSN39927857\\nCalibration Date\\n08/05/2026\\nNext Calibration Due\\n08/05/2027\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nCaroline Myers\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "cal_ECG-507.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[cal_ECG-507.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nPrecision Metrology Inc.\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nBaltimore Medical Center Research Unit\\nAsset ID\\nECG-507\\nEquipment Type\\necg\\nSerial Number\\nSN96852793\\nCalibration Date\\n09/30/2026\\nNext Calibration Due\\n09/30/2027\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nDerek Johnston\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "cal_RFG-695.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[cal_RFG-695.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nPrecision Metrology Inc.\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nBaltimore Medical Center Research Unit\\nAsset ID\\nRFG-695\\nEquipment Type\\nrefrigerator\\nSerial Number\\nSN11914633\\nCalibration Date\\n10/06/2026\\nNext Calibration Due\\n10/06/2027\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nCarmen Jones\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "cal_SCL-351.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[cal_SCL-351.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nBioCal Services\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nBaltimore Medical Center Research Unit\\nAsset ID\\nSCL-351\\nEquipment Type\\nscale\\nSerial Number\\nSN44248433\\nCalibration Date\\n06/01/2026\\nNext Calibration Due\\n06/01/2027\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nLisa Carpenter\\n\"}]"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "Expiration Date|Expires|Valid Through|Date of Training|Completion Date"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Walker.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"Atlas_Clinical_Lab_Services_CLIA.pdf: Expiration Date\\\", \\\"Baltimore_University_Hospital_Clinical_Laboratory_CLIA.pdf: Expiration Date\\\", \\\"Bell_Jessica_gcp_cert.pdf: Completion Date\\\", \\\"Bell_Jessica_gcp_cert.pdf: Expiration Date\\\", \\\"Bell_Jessica_license.pdf: Expiration Date\\\", \\\"Bradshaw_Jeremy_gcp_cert.pdf: Completion Date\\\", \\\"Brown_Chelsea_gcp_cert.pdf: Completion Date\\\", \\\"Brown_Chelsea_gcp_cert.pdf: Expiration Date\\\", \\\"Cooper_Gary_gcp_cert.pdf: Completion Date\\\", \\\"Gaines_Rebecca_gcp_cert.pdf: Completion Date\\\", \\\"Gaines_Rebecca_gcp_cert.pdf: Expiration Date\\\", \\\"Hamilton_Lorraine_gcp_cert.pdf: Completion Date\\\", \\\"Holland_Erica_gcp_cert.pdf: Completion Date\\\", \\\"Holland_Erica_gcp_cert.pdf: Expiration Date\\\", \\\"Mccarty_Shawn_gcp_cert.pdf: Completion Date\\\", \\\"Mccarty_Shawn_gcp_cert.pdf: Expiration Date\\\", \\\"Mccarty_Shawn_license.pdf: Expiration Date\\\", \\\"Sanchez_Leah_gcp_cert.pdf: Completion Date\\\", \\\"Smith_Eileen_gcp_cert.pdf: Completion Date\\\", \\\"Walker_Karen_gcp_cert.pdf: Completion Date\\\", \\\"Walker_Karen_gcp_cert.pdf: Expiration Date\\\", \\\"Walker_Karen_license.pdf: Expiration Date\\\", \\\"irb_Amendment_Approval_2026-08-16.pdf: This approval does not change the expiration date of the study's current approval period.\\\", \\\"irb_Initial_Approval_2026-05-25.pdf: Approval Expires / Continuing\\\", \\\"irb_Initial_Approval_2026-05-25.pdf: Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\\"]\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Smith_Eileen_cv.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Smith_Eileen_cv.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nEileen T. Smith\\nBaltimore Medical Center Research Unit, 306 Lyons Manor, Baltimore, MD 21287 \\u00b7 eileen.smith@flynn.com\\nCurrent Position\\nLab Technician, Baltimore Medical Center Research Unit\\nDegrees\\nBS, MLS(ASCP)\\nEducation\\nYear\\nDegree\\nInstitution\\n2006\\nMLS(ASCP)\\nUniversity of Pennsylvania\\n2002\\nBS\\nUniversity of Maryland\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2007-present\\nBaltimore Medical Center Research Unit\\nLab Technician\\n2007-2007\\nCantu Hospital\\nPhlebotomist\\n2006-2007\\nPowers Hospital\\nLaboratory Assistant\\nClinical Research Experience\\nYear\\nPhase\\nTherapeutic Area\\nRole\\n2024\\nPhase 2\\nEndocrinology\\nLaboratory Scientist\\n2020\\nPhase 2\\nCardiology\\nLaboratory Scientist\\n2013\\nPhase 2\\nCardiology\\nLaboratory Scientist\\n2012\\nPhase 3\\nNeurology\\nLaboratory Scientist\\n2009\\nPhase 2\\nGastroenterology\\nLaboratory Scientist\\nSelected Publications\\n1. Keller D, Smith E, et al. Synergized fault-tolerant graphical user interface in adults with heart failure. Ann Intern\\nMed. 2018;217:394-408.\\n2. Davis W, Smith E, et al. Self-enabling multimedia capability in adults with heart failure. Clin Trials.\\n2015;194:191-198.\\nProfessional Memberships\\nAmerican Medical Association\\nI certify that this curriculum vitae is a current and accurate statement of my qualifications.\\nSignature\\nElectronically signed by Eileen Smith on 09/18/2025 (Signature ID 11C2B147)\\nDate\\n09/18/2025\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "protocol_CVB-322-01_v2.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[protocol_CVB-322-01_v2.0.pdf page 1 of 3]\\n--- page 1 ---\\nPage 1\\nCorvane Bio\\nCLINICAL STUDY PROTOCOL\\nA Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of CVB-552 in Adults\\nwith Chronic migraine\\nProtocol Number\\nCVB-322-01\\nVersion\\n2.0 (Amendment 1)\\nVersion Date\\n08/02/2026\\nInvestigational Product\\nCVB-552\\nPhase\\n2\\nIND Number\\n133,765\\nSponsor\\nCorvane Bio\\nCONFIDENTIAL: This document contains confidential information belonging to the sponsor.\\n\\n--- page 2 ---\\nPage 2\\nSummary of Changes\\nSection\\nChange\\nRationale\\nThroughout\\nCorrected typographical and formatting\\nerrors\\nAdministrative\\n5\\nClarified the wording of eligibility criteria\\nInvestigator feedback\\n10\\nClarified adverse event follow-up language\\nSponsor safety review\\n\\n--- page 3 ---\\nPage 3\\nSynopsis\\nPopulation\\nAdults with chronic migraine\\nDesign\\nRandomized, double-blind, placebo-controlled, parallel-group\\nTreatment period\\n24 weeks, followed by a 4-week safety follow-up\\nPlanned enrollment\\n180 participants at about 40 sites\\n1 Background\\nChronic migraine represents a debilitating neurological disorder characterized by headache occurring on 15 or more\\ndays per month for at least three months, often accompanied by associated symptoms such as nausea, photophobia,\\nand phonophobia. The epidemiological burden of this condition is substantial, affecting approximately 2% to 4% of\\nthe general adult population globally, with a notably higher prevalence observed in women compared to men. This\\ndisproportionate impact underscores the significant socioeconomic consequences associated with the disease,\\nincluding reduced workforce productivity, increased healthcare utilization, and diminished quality of life for patients\\nand their families.\\nThe pathophysiology of chronic migraine is multifactorial and complex, involving a dysregulation of central pain\\nprocessing mechanisms within the trigeminovascular system. Current understanding suggests that repea"
+  }
+ ],
+ "num_turns": 30,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1374,
+   "outputTokens": 7203,
+   "cacheReadInputTokens": 138479,
+   "cacheCreationInputTokens": 25307,
+   "webSearchRequests": 0,
+   "costUSD": 0.01018509,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 4375,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 25307,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.01018509,
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-cpixmk81/binder\", \"--as-of\", \"2026-11-11\", \"--activation\", \"2026-12-14\", \"--profile\", \"us-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-and6ymx2/meter.json\", \"--version\", \"v2\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.\n\nWORLD MODEL. Terms used by the checks. A check finding names its rule id.\n\nEntities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).\nRelations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.\n\nRole slots (people: count; 1572; tasks):\n- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E\n- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E\n- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E\n- nurse (Research nurse): 0+; 1572 No; Any task except D and E\n- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E\n- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E\n- lab_director (Lab director): 0+; 1572 Lab named in Section 4; No delegated tasks\n- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E\nInvestigator roles: principal_investigator, sub_investigator.\nTasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs, weight and ECG; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nDated events (the dates the rules compare):\n- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.\n- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.\n- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.\n- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.\n- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.\n- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.\n\nDelegation and training requirements and their time windows:\n- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1\n- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2\n- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1\n- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2\n- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2\n- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2\n- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1\n- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1\n- delegation.log_missing [study] A delegation of authority log exists. P1\n\nOther requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):\nCredentials:\n- cv.missing [investigators] A CV is on file. P1\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P3\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P3\n- license.missing [investigators] A medical license is on file. P1\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1\n- planned.licensed_task_license [nurse, pharmacist] A license for the state covers each licensed task. Window: License valid through activation; warn if it expires within 90 days after. If: Task needs licensure (needs a cited rule for which tasks). planned P1\n- planned.lab_director_qualification [lab_director] The lab director's CV is on file. If: Lab named on the 1572. planned P2\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1\n- planned.investigator_tasks_on_1572 [non-investigators] Anyone doing investigator-level work is listed on 1572 Section 6. If: IND studies. Held by delegation.task_outside_role and form1572.subinvestigator_not_listed. planned P1\n- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2\n- planned.lab_director_signature [lab_director] The director named on the CLIA or CAP certificate matches the lab. Window: Director on the certificate is the lab's director. planned P2\nDelegation:\n- planned.log_resignature [all delegated staff] Delegation log entries are re-signed on the sponsor's cycle. Window: Annual re-signature (policy-conditional). If: Sponsor or institution policy. planned P2\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. P1\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1\n- irb.approval_missing [IRB] An IRB approval letter exists. P0\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2\n- planned.ranges_not_superseded [Lab] The ranges on file are the lab's current revision. Window: Latest effective date on file. planned P2\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2",
+  "--model",
+  "claude-haiku-5-5",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Issue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected\", \"title\": \"Title\", \"type\": \"string\"}, \"severity\": {\"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"], \"title\": \"Severity\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}}, \"required\": [\"title\", \"severity\", \"documents\"], \"title\": \"Issue\", \"type\": \"object\"}}, \"properties\": {\"issues\": {\"items\": {\"$ref\": \"#/$defs/Issue\"}, \"maxItems\": 10, \"title\": \"Issues\", \"type\": \"array\"}}, \"required\": [\"issues\"], \"title\": \"Answer\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "0.5",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document"
+ ],
+ "findings_returned": 6
+}

@@ -1,0 +1,118 @@
+{
+ "binder": "dev-12",
+ "model": "codex:gpt-5.6-terra",
+ "prompt": "Today's date: 2026-11-11\nPlanned site activation date: 2026-12-14\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report. To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path. Use only this binder and the supplied dates for the case facts.",
+ "input_mode": "pdf_directory",
+ "wall_seconds": 113.1,
+ "findings": [
+  {
+   "title": "Sponsor activation authorization is not on file",
+   "description": "No site activation notice was found. The SIV report says Corvane Bio issues this notice after its binder review, and the IP shipment cannot be released until it is issued. Obtain and file the sponsor authorization before the planned 2026-12-14 activation; the site must not open enrollment beforehand.",
+   "severity": "blocker",
+   "documents": [
+    "SIV_Report.pdf",
+    "IP_Shipment_Notice.pdf",
+    "Sponsor_Welcome_Letter.pdf"
+   ]
+  },
+  {
+   "title": "Dr. Mccarty lacks documented authority to practice at the Maryland site",
+   "description": "Shawn P. Mccarty is delegated eligibility, examinations, AE causality, prescribing, and lab/ECG review at the Baltimore, MD site, but the only license verification on file is an active New Jersey physician license. Obtain and file a current Maryland authorization/license or remove/revise his clinical delegation before activation.",
+   "severity": "critical",
+   "documents": [
+    "DOA_log.pdf",
+    "Mccarty_Shawn_license.pdf",
+    "1572_Walker.pdf"
+   ]
+  },
+  {
+   "title": "Chelsea Brown's delegation was not approved by the PI",
+   "description": "Chelsea J. Brown signed the delegation log for vital signs, weight/ECG, specimen handling, and study-drug administration starting 2026-10-25, but her PI-initial/date field is blank. Karen Walker must document approval (or the site must correct the delegation) before Brown performs study tasks.",
+   "severity": "critical",
+   "documents": [
+    "DOA_log.pdf",
+    "training_log.pdf"
+   ]
+  },
+  {
+   "title": "FDA Form 1572 identifies a different IRB than the approval records",
+   "description": "Dr. Walker's signed 1572 names \u201cBaltimore Medical Center Research Unit Institutional Review Board,\u201d while the initial and amendment approvals were issued by Bayview Human Research Protection Board. Reconcile the responsible-IRB identity and submit/file an updated 1572 or documented sponsor resolution before activation.",
+   "severity": "critical",
+   "documents": [
+    "1572_Walker.pdf",
+    "irb_Initial_Approval_2026-05-25.pdf",
+    "irb_Amendment_Approval_2026-08-16.pdf",
+    "IRB_Registration_and_Roster.pdf"
+   ]
+  },
+  {
+   "title": "Latest consent version is not IRB-approved",
+   "description": "ICF v3.0 is dated 2026-10-30 but has no Bayview approval stamp or corresponding approval letter. ICF v2.0 remains the documented approved consent (approved 2026-08-16). Segregate v3.0 as an unapproved draft and use v2.0 only, or obtain IRB approval of v3.0 before any participant is consented with it.",
+   "severity": "important",
+   "documents": [
+    "icf_v3.0.pdf",
+    "icf_v2.0.pdf",
+    "irb_Amendment_Approval_2026-08-16.pdf"
+   ]
+  },
+  {
+   "title": "Professional-license records are absent for delegated nursing and pharmacy staff",
+   "description": "The binder contains CVs and GCP certificates but no active professional-license/credential verification for Chelsea J. Brown, Erica K. Holland, Rebecca B. Gaines, or Leah B. Sanchez. These personnel are delegated clinical specimen/study-drug tasks (and Sanchez IP receipt, storage, accountability, and randomization). Obtain current applicable state/institutional credential evidence before they perform those tasks.",
+   "severity": "important",
+   "documents": [
+    "DOA_log.pdf",
+    "Brown_Chelsea_cv.pdf",
+    "Holland_Erica_cv.pdf",
+    "Gaines_Rebecca_cv.pdf",
+    "Sanchez_Leah_cv.pdf"
+   ]
+  },
+  {
+   "title": "Pharmacy temperature logs may be completed outside documented IP delegation",
+   "description": "The refrigerator temperature log is initialed \u201cJB\u201d through the audit date; Jessica T. Bell is the apparent matching staff member, but her delegation excludes IP receipt, storage, and accountability (task M). Confirm the logger's identity and either document appropriate delegation/training or assign the log to authorized IP staff before study drug is received.",
+   "severity": "important",
+   "documents": [
+    "Temperature_Log.pdf",
+    "DOA_log.pdf",
+    "equipment_list.pdf"
+   ]
+  }
+ ],
+ "usage": {
+  "input_tokens": 229672,
+  "cached_input_tokens": 181504,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 3640,
+  "reasoning_output_tokens": 1717
+ },
+ "commands": [
+  {
+   "command": "/bin/bash -lc \"rg --files -g '*.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in protocol_CVB-322-01_v1.0.pdf protocol_CVB-322-01_v2.0.pdf irb_Initial_Approval_2026-05-25.pdf irb_Amendment_Approval_2026-08-16.pdf icf_v1.0.pdf icf_v2.0.pdf icf_v3.0.pdf IB_ed9.pdf PI_sig_page_v1.0.pdf PI_sig_page_v2.0.pdf; do echo \"### $f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in irb_Initial_Approval_2026-05-25.pdf irb_Amendment_Approval_2026-08-16.pdf protocol_CVB-322-01_v2.0.pdf icf_v1.0.pdf icf_v2.0.pdf; do echo \"### $f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in 1572_Walker.pdf DOA_log.pdf training_log.pdf SIV_Agenda.pdf SIV_Report.pdf Sponsor_Welcome_Letter.pdf Monitoring_Visit_Schedule.pdf IP_Shipment_Notice.pdf IRB_Registration_and_Roster.pdf Note_to_File_-_Electronic_Records.pdf Protocol_Deviation_Log.pdf Screening_and_Enrollment_Log.pdf; do echo \"### $f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in Walker_Karen_cv.pdf Walker_Karen_gcp_cert.pdf Walker_Karen_license.pdf Walker_Karen_financial_disclosure.pdf Mccarty_Shawn_cv.pdf Mccarty_Shawn_gcp_cert.pdf Mccarty_Shawn_license.pdf Mccarty_Shawn_financial_disclosure.pdf Bell_Jessica_cv.pdf Bell_Jessica_gcp_cert.pdf Bell_Jessica_license.pdf Bell_Jessica_financial_disclosure.pdf; do echo \"### $f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in Bradshaw_Jeremy_cv.pdf Bradshaw_Jeremy_gcp_cert.pdf Cooper_Gary_cv.pdf Cooper_Gary_gcp_cert.pdf Brown_Chelsea_cv.pdf Brown_Chelsea_gcp_cert.pdf Gaines_Rebecca_cv.pdf Gaines_Rebecca_gcp_cert.pdf Holland_Erica_cv.pdf Holland_Erica_gcp_cert.pdf Sanchez_Leah_cv.pdf Sanchez_Leah_gcp_cert.pdf Smith_Eileen_cv.pdf Smith_Eileen_gcp_cert.pdf Hamilton_Lorraine_cv.pdf Hamilton_Lorraine_gcp_cert.pdf; do echo \"### $f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in Baltimore_University_Hospital_Clinical_Laboratory_CLIA.pdf Baltimore_University_Hospital_Clinical_Laboratory_CAP.pdf Baltimore_University_Hospital_Clinical_Laboratory_normals.pdf Atlas_Clinical_Lab_Services_CLIA.pdf Atlas_Clinical_Lab_Services_normals.pdf equipment_list.pdf cal_ECG-507.pdf cal_FRZ-792.pdf cal_RFG-695.pdf cal_SCL-351.pdf Temperature_Log.pdf Freezer_Temperature_Log.pdf; do echo \"### $f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  }
+ ]
+}

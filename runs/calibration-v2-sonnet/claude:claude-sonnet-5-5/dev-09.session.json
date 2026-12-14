@@ -1,0 +1,261 @@
+{
+ "binder": "dev-09",
+ "model": "claude:claude-sonnet-5-5",
+ "prompt": "Today's date: 2026-11-24\nPlanned site activation date: 2026-12-22\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-sonnet-5-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 124.1,
+ "cost_usd": 1.0179242999999998,
+ "num_turns": 67,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 18,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017940000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-sonnet-5-5": {
+   "inputTokens": 20,
+   "outputTokens": 17863,
+   "cacheReadInputTokens": 849469,
+   "cacheCreationInputTokens": 188532,
+   "webSearchRequests": 0,
+   "costUSD": 1.0177448999999998,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 7757,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 188532,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "Form FDA 1572 for Dr. Rangel is unsigned and undated",
+   "severity": "blocker",
+   "description": "The file named 1572_Rangel_FINAL_signed.pdf has blank Signature of Investigator (item 10) and Date lines, so it is not signed despite the filename. No other executed 1572 is in the binder. Principal Investigator Tyler K. Rangel must sign and date the 1572 (21 CFR 312.53(c)) before activation on 2026-12-22. It should list the current sub-investigators and labs, and a corrected, dated copy should replace this file. The blank template is not a substitute.",
+   "documents": [
+    "1572_Rangel_FINAL_signed.pdf",
+    "1572_Rangel_blank_template.pdf",
+    "protocol_CVB-299-08_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Sub-investigator Christian Hunter has no financial disclosure form",
+   "severity": "critical",
+   "description": "Dr. Hunter is listed in 1572 Section 6 and delegated tasks A-F on the DOA. The binder holds a financial disclosure form (21 CFR Part 54) for Rangel, Gaines and Suarez, but none for Hunter. Protocol section 13 requires each investigator to provide this before participating. Obtain a signed, dated Hunter form before activation, or remove him from the 1572 and DOA.",
+   "documents": [
+    "1572_Rangel_FINAL_signed.pdf",
+    "DOA_log.pdf",
+    "Rangel_Tyler_financial_disclosure.pdf",
+    "Gaines_Ronnie_financial_disclosure.pdf",
+    "Suarez_Kyle_financial_disclosure.pdf",
+    "Hunter_Christian_cv.pdf",
+    "protocol_CVB-299-08_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Protocol v2.0 summary of changes does not match the document text",
+   "severity": "important",
+   "description": "The Amendment 1 summary lists a \u00b13-day visit window for Weeks 2-16 in section 9, and updated safety-reporting contacts in section 11. Section 9 shows no visit window. Section 11 is Statistical Considerations; safety reporting is section 10, which has no contacts. Planned enrollment also doubled from 180 (v1.0) to 360 (v2.0), and the summary does not list this. Get a corrected protocol or a sponsor clarification, and confirm Northstar's 2026-09-22 approval covered the actual changes. The site needs the safety-reporting contacts before first participation.",
+   "documents": [
+    "protocol_CVB-299-08_v2.0.pdf",
+    "protocol_CVB-299-08_v1.0.pdf",
+    "irb_Amendment_Approval_2026-09-22.pdf"
+   ]
+  },
+  {
+   "title": "Protocol v2.0 contradicts itself on randomization ratio and primary endpoint",
+   "severity": "important",
+   "description": "The synopsis says 2:1 randomization; section 4 says 1:1. The primary endpoint in section 3 is change in migraine days at Week 12; section 8 says the primary analysis is pain intensity at 24 hours. Inclusion 6 excludes anyone taking triptans, while section 7 permits sumatriptan rescue. The same text appears in v1.0. Ask the sponsor to clarify before IWRS setup, dispensing and eligibility training.",
+   "documents": [
+    "protocol_CVB-299-08_v2.0.pdf",
+    "protocol_CVB-299-08_v1.0.pdf"
+   ]
+  },
+  {
+   "title": "No licenses on file for nurses and pharmacist; no certifications for lab techs or coordinators",
+   "severity": "important",
+   "description": "Ohio license verifications are filed for the three physicians only. Nurses Sullivan, Thomas and Watts (RN) and pharmacist Fields (PharmD) are delegated clinical and IP tasks, and no license verification is in the binder. Lab technicians Adams and Andrews (MLS(ASCP)) and coordinators Fuller and Harris (CCRC) have no certification evidence. File current verifications before first participation; license status can lapse between now and 2026-12-22.",
+   "documents": [
+    "DOA_log.pdf",
+    "Sullivan_Carmen_cv.pdf",
+    "Thomas_Elizabeth_cv.pdf",
+    "Watts_Michael_cv.pdf",
+    "Fields_Anthony_cv.pdf",
+    "Adams_David_cv.pdf",
+    "Andrews_Jay_cv.pdf",
+    "Fuller_Levi_cv.pdf",
+    "Harris_Alan_cv.pdf"
+   ]
+  },
+  {
+   "title": "Activation checklist and sponsor study documents are missing from the binder",
+   "severity": "important",
+   "description": "The SIV report says outstanding binder items are tracked on a site activation checklist and confirmed before the activation notice. No checklist or SIV follow-up letter is filed. Also absent: a clinical trial agreement, the lab manual and kits referenced in the protocol, SAE reporting forms and contacts, and IP handling and temperature-log procedures. The IP shipment notice says IP ships only after the sponsor's activation notice, so these gaps can delay the 2026-12-22 date.",
+   "documents": [
+    "SIV_Report.pdf",
+    "SIV_Agenda.pdf",
+    "IP_Shipment_Notice.pdf",
+    "Sponsor_Welcome_Letter.pdf"
+   ]
+  },
+  {
+   "title": "Delegation log has gaps and a late PI sign-off",
+   "severity": "important",
+   "description": "The protocol requires ECG recording and signing, body weight, and study-drug dispensing at visits, but no DOA task code covers ECG, weight or dispensing. Code L is drug administration and M is IP receipt and accountability. Assign these tasks explicitly. Dr. Hunter's PI initials are dated 2026-11-24, though his start date is 2026-11-18. Confirm he performed no delegated tasks before the PI sign-off.",
+   "documents": [
+    "DOA_log.pdf",
+    "protocol_CVB-299-08_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Training log entries for Adams and Andrews conflict with the SIV report",
+   "severity": "important",
+   "description": "The training log shows lab technicians David Adams and Jay Andrews signed Protocol v2.0 training at the SIV on 2026-11-17. The SIV report attendee list does not include either of them. Reconcile whether they attended or were trained separately, and correct the record. The training log also shows no training on the IB, ICF v2.0, or sample shipping, and no trainer name.",
+   "documents": [
+    "training_log.pdf",
+    "SIV_Report.pdf",
+    "DOA_log.pdf"
+   ]
+  },
+  {
+   "title": "No dangerous-goods (dry-ice/IATA) training for staff delegated specimen shipping",
+   "severity": "important",
+   "description": "Appendix A requires frozen samples to ship on dry ice under IATA PI 650 to Covalent. Adams and Andrews are delegated specimen shipping (task O), and their files hold only GCP certificates. File current dangerous-goods shipping training before the first shipment, because samples ship Monday to Wednesday only.",
+   "documents": [
+    "protocol_CVB-299-08_v2.0.pdf",
+    "DOA_log.pdf",
+    "Adams_David_gcp_cert.pdf",
+    "Andrews_Jay_gcp_cert.pdf"
+   ]
+  },
+  {
+   "title": "IB Edition 8 acknowledgment is not documented",
+   "severity": "important",
+   "description": "IB Edition 8 was released 2026-07-02, after the IRB's initial approval of 2026-06-20. Both IRB letters say only 'Acknowledged' and do not name an edition. No investigator acknowledgment of Edition 8 and no Edition 7 are filed. Confirm Northstar received Edition 8 and have the PI document review of it. Safety reporting relies on the current edition's reference safety information.",
+   "documents": [
+    "IB_ed8.pdf",
+    "irb_Initial_Approval_2026-06-20.pdf",
+    "irb_Amendment_Approval_2026-09-22.pdf"
+   ]
+  },
+  {
+   "title": "IRB-approved recruitment materials are not in the binder",
+   "severity": "important",
+   "description": "Both IRB approval letters approve a recruitment flyer and screening script. Neither is filed. Add the approved, stamped versions before any recruitment starts.",
+   "documents": [
+    "irb_Initial_Approval_2026-06-20.pdf",
+    "irb_Amendment_Approval_2026-09-22.pdf"
+   ]
+  },
+  {
+   "title": "ICF v2.0 appears to be missing required content",
+   "severity": "important",
+   "description": "ICF v2.0 refers to a payment schedule 'at the end of this form' and a phone number 'on this form'; neither appears. It does not mention placebo or random assignment. It also lacks the clinical trial registration statement and any investigator or IRB contact details. ICF v1.0 has the same text. The IRB-approved text may differ from this copy; compare with the approved version. Only v2.0 may be used for consent after activation, and v1.0 must be marked superseded.",
+   "documents": [
+    "icf_v2.0.pdf",
+    "icf_v1.0.pdf",
+    "irb_Amendment_Approval_2026-09-22.pdf"
+   ]
+  },
+  {
+   "title": "IRB roster is not provided and the amendment letter's signature is weaker",
+   "severity": "warning",
+   "description": "The IRB registration document says the roster is 'available on request', so no membership roster is filed. Request Northstar's current roster. The 2026-09-22 amendment letter carries only '/s/ IRB Chair', while the initial approval has a signature ID. Obtain a verifiable signed copy.",
+   "documents": [
+    "IRB_Registration_and_Roster.pdf",
+    "irb_Amendment_Approval_2026-09-22.pdf",
+    "irb_Initial_Approval_2026-06-20.pdf"
+   ]
+  },
+  {
+   "title": "IRB approval expires 2027-06-19; continuing review is due about 2027-05-05",
+   "severity": "warning",
+   "description": "Initial IRB approval expires 2027-06-19, and the amendment did not change that date. Continuing review materials are due at least 45 days earlier, by about 2027-05-05, and activation on 2026-12-22 leaves roughly six months of runway. If approval lapses, all research activities must stop. Calendar this and the interim monitoring visits, which run every 6-8 weeks from first enrollment.",
+   "documents": [
+    "irb_Initial_Approval_2026-06-20.pdf",
+    "irb_Amendment_Approval_2026-09-22.pdf",
+    "Monitoring_Visit_Schedule.pdf"
+   ]
+  },
+  {
+   "title": "GCP certificates without expiry dates, and refresher-only certificates",
+   "severity": "warning",
+   "description": "Certificates for Rangel (2024-06-10), Gaines (2024-08-04) and Harris (2025-09-21) show no expiration date. They are valid at activation, but assuming a typical three-year cycle they would expire in 2027-06, 2027-08 and 2028-09. Adams (2026-03-04) and Thomas (2025-05-07) hold only 'GCP Refresher' certificates, with no basic GCP course on file. Confirm each meets sponsor and site GCP requirements.",
+   "documents": [
+    "Rangel_Tyler_gcp_cert.pdf",
+    "Gaines_Ronnie_gcp_cert.pdf",
+    "Harris_Alan_gcp_cert.pdf",
+    "Adams_David_gcp_cert.pdf",
+    "Thomas_Elizabeth_gcp_cert.pdf"
+   ]
+  },
+  {
+   "title": "Equipment and lab documentation gaps",
+   "severity": "warning",
+   "description": "All four calibrations are current at activation: scale to 2027-07-13, centrifuge to 2027-08-04, ECG to 2027-10-25, freezer to 2027-07-26. The inventory lists no blood pressure or temperature devices, though vitals are collected at every visit, and no freezer temperature-monitoring records are filed. The Covalent lab file has a CLIA certificate (to 2027-08-07) but no accrediting-body certificate. The local lab's reference ranges do not include a pregnancy test, which the protocol assigns to the local lab. Obtain these records.",
+   "documents": [
+    "equipment_list.pdf",
+    "cal_SCL-514.pdf",
+    "cal_CFG-247.pdf",
+    "cal_ECG-257.pdf",
+    "cal_FRZ-804.pdf",
+    "Covalent_Central_Laboratories_CLIA.pdf",
+    "Columbus_Regional_Clinical_Laboratory_normals.pdf",
+    "Columbus_Regional_Clinical_Laboratory_CLIA.pdf",
+    "Columbus_Regional_Clinical_Laboratory_CAP.pdf"
+   ]
+  },
+  {
+   "title": "Document hygiene: CV inconsistencies and superseded files",
+   "severity": "warning",
+   "description": "Dr. Rangel's CV lists the email dbrown@gmail.com, which does not match the investigator's name. Andrews's CV (lab technician) lists sub-investigator and pharmacist roles, Adams's (lab technician) lists nurse and coordinator roles, and Fuller's (coordinator) lists sub-investigator roles. Ask staff to verify and re-sign their CVs. Mark superseded Protocol v1.0, ICF v1.0 and PI_sig_page_v1.0 as superseded. The blank 1572 template should not sit beside the executed form, and the screening log and deviation log are blank, which is expected before activation.",
+   "documents": [
+    "Rangel_Tyler_cv.pdf",
+    "Andrews_Jay_cv.pdf",
+    "Adams_David_cv.pdf",
+    "Fuller_Levi_cv.pdf",
+    "protocol_CVB-299-08_v1.0.pdf",
+    "icf_v1.0.pdf",
+    "PI_sig_page_v1.0.pdf",
+    "1572_Rangel_blank_template.pdf"
+   ]
+  }
+ ]
+}

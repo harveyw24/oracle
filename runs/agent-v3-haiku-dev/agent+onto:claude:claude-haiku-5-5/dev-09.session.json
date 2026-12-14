@@ -1,0 +1,245 @@
+{
+ "binder": "dev-09",
+ "model": "agent+onto:claude:claude-haiku-5-5",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-11-24\nPlanned site activation date: 2026-12-22\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 10 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent+onto",
+ "agent_version": "v2",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 15.0,
+ "tool_cost_usd": 0.0,
+ "cost_usd": 0.0035,
+ "findings": [
+  {
+   "title": "The Form FDA 1572 for PI Tyler K. Rangel, MD is unsigned and undated, despite its file name saying \"signed\".",
+   "severity": "blocker",
+   "documents": [
+    "1572_Rangel_FINAL_signed.pdf"
+   ],
+   "check": "form1572.unsigned"
+  },
+  {
+   "title": "Consent form version 2.0 is in use, but the IRB approved only consent version 1.0.",
+   "severity": "blocker",
+   "documents": [
+    "icf_v2.0.pdf",
+    "irb_Initial_Approval_2026-06-20.pdf"
+   ],
+   "check": "irb.consent_version_not_approved"
+  },
+  {
+   "title": "Protocol CVB-299-08 version 2.0 is the version in force, but the IRB approval covers only version 1.0.",
+   "severity": "blocker",
+   "documents": [
+    "irb_Initial_Approval_2026-06-20.pdf",
+    "protocol_CVB-299-08_v2.0.pdf"
+   ],
+   "check": "irb.protocol_version_not_approved"
+  },
+  {
+   "title": "Sub-investigator Christian J. Hunter, MD has no financial disclosure form on file, while the other 1572 investigators (Rangel, Gaines, Suarez) do.",
+   "severity": "critical",
+   "documents": [
+    "1572_Rangel_FINAL_signed.pdf",
+    "DOA_log.pdf"
+   ],
+   "check": "financial_disclosure.missing"
+  },
+  {
+   "title": "Christian J. Hunter, MD began delegated duties on 2026-11-18, but PI Rangel did not authorize the delegation until 2026-11-24 (initials dated 2026-11-24).",
+   "severity": "critical",
+   "documents": [
+    "DOA_log.pdf"
+   ],
+   "check": "delegation.authorized_after_start"
+  },
+  {
+   "title": "The bp_monitor required by protocol v2.0 has no calibration record; the calibration certificates on file cover only CFG-247, ECG-257, FRZ-804 and SCL-514.",
+   "severity": "important",
+   "documents": [
+    "protocol_CVB-299-08_v2.0.pdf",
+    "cal_CFG-247.pdf",
+    "cal_ECG-257.pdf",
+    "cal_FRZ-804.pdf",
+    "cal_SCL-514.pdf"
+   ],
+   "check": "equipment.calibration_missing"
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "form1572.unsigned",
+   "severity": "blocker",
+   "subject": "study",
+   "message": "Form FDA 1572 is missing the investigator signature or date",
+   "blocks_on": null,
+   "documents": [
+    "1572_Rangel_FINAL_signed.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "irb.consent_version_not_approved",
+   "severity": "blocker",
+   "subject": "study",
+   "message": "Consent form is version 2.0. IRB-approved consent versions are 1.0",
+   "blocks_on": null,
+   "documents": [
+    "icf_v2.0.pdf",
+    "irb_Initial_Approval_2026-06-20.pdf"
+   ]
+  },
+  {
+   "rank": 3,
+   "check": "irb.protocol_version_not_approved",
+   "severity": "blocker",
+   "subject": "study",
+   "message": "Current protocol is version 2.0. IRB-approved protocol versions are 1.0",
+   "blocks_on": null,
+   "documents": [
+    "irb_Initial_Approval_2026-06-20.pdf",
+    "protocol_CVB-299-08_v2.0.pdf"
+   ]
+  },
+  {
+   "rank": 4,
+   "check": "financial_disclosure.missing",
+   "severity": "critical",
+   "subject": "person:christian-hunter",
+   "message": "No financial disclosure for investigator Christian J. Hunter, MD",
+   "blocks_on": null,
+   "documents": []
+  },
+  {
+   "rank": 5,
+   "check": "delegation.authorized_after_start",
+   "severity": "critical",
+   "subject": "person:christian-hunter",
+   "message": "Christian J. Hunter, MD starts delegated duties on 2026-11-18 but the PI authorized them on 2026-11-24",
+   "blocks_on": "2026-11-18",
+   "documents": [
+    "DOA_log.pdf"
+   ]
+  },
+  {
+   "rank": 6,
+   "check": "equipment.calibration_missing",
+   "severity": "important",
+   "subject": "equipment:bp_monitor",
+   "message": "Protocol requires bp_monitor. No associated calibration record was found",
+   "blocks_on": null,
+   "documents": [
+    "protocol_CVB-299-08_v2.0.pdf"
+   ]
+  }
+ ],
+ "extraction": {
+  "calls": 0,
+  "cost_usd": 0.0
+ },
+ "error": null,
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"form1572.unsigned\\\", \\\"severity\\\": \\\"blocker\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Form FDA 1572 is missing the investigator signature or date\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"1572_Rangel_FINAL_signed.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"irb.consent_version_not_approved\\\", \\\"severity\\\": \\\"blocker\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Consent form is version 2.0. IRB-approved consent versions are 1.0\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"icf_v2.0.pdf\\\", \\\"irb_Initial_Approval_2026-06-20.pdf\\\"]}, {\\\"rank\\\": 3, \\\"check\\\": \\\"irb.protocol_version_not_approved\\\", \\\"severity\\\": \\\"blocker\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Current protocol is version 2.0. IRB-approved protocol versions are 1.0\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"irb_Initial_Approval_2026-06-20.pdf\\\", \\\"protocol_CVB-299-08_v2.0.pdf\\\"]}, {\\\"rank\\\": 4, \\\"check\\\": \\\"financial_disclosure.missing\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"message\\\": \\\"No financial disclosure for investigator Christian J. Hunter, MD\\\", \\\"blocks_on\\\": null, \\\"documents\\\": []}, {\\\"rank\\\": 5, \\\"check\\\": \\\"delegation.authorized_after_start\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"message\\\": \\\"Christian J. Hunter, MD starts delegated duties on 2026-11-18 but the PI authorized them on 2026-11-24\\\", \\\"blocks_on\\\": \\\"2026-11-18\\\", \\\"documents\\\": [\\\"DOA_log.pdf\\\"]}, {\\\"rank\\\": 6, \\\"check\\\": \\\"equipment.calibration_missing\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"equipment:bp_monitor\\\", \\\"message\\\": \\\"Protocol requires bp_monitor. No associated calibration record was found\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"protocol_CVB-299-08_v2.0.pdf\\\"]}]\"}]"
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "1572_Rangel_FINAL_signed.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"form_1572\\\", \\\"investigator_name\\\": \\\"Tyler K. Rangel, MD\\\", \\\"investigator_address\\\": {\\\"line\\\": \\\"548 Craig Parkway\\\", \\\"city\\\": \\\"Columbus\\\", \\\"state\\\": \\\"OH\\\", \\\"zip\\\": \\\"43210\\\"}, \\\"facility\\\": {\\\"name\\\": \\\"Columbus Regional Health Clinical Trials Office\\\", \\\"address\\\": {\\\"line\\\": \\\"548 Craig Parkway\\\", \\\"city\\\": \\\"Columbus\\\", \\\"state\\\": \\\"OH\\\", \\\"zip\\\": \\\"43210\\\"}}, \\\"laboratories\\\": [{\\\"name\\\": \\\"Columbus Regional Clinical Laboratory\\\", \\\"address\\\": {\\\"line\\\": \\\"442 Perez Mission\\\", \\\"city\\\": \\\"Columbus\\\", \\\"state\\\": \\\"OH\\\", \\\"zip\\\": \\\"43210\\\"}}, {\\\"name\\\": \\\"Covalent Central Laboratories\\\", \\\"address\\\": {\\\"line\\\": \\\"2400 Ellis Road\\\", \\\"city\\\": \\\"Durham\\\", \\\"state\\\": \\\"NC\\\", \\\"zip\\\": \\\"27703\\\"}}], \\\"irb\\\": {\\\"name\\\": \\\"Northstar Independent Review Board\\\", \\\"address\\\": {\\\"line\\\": \\\"1200 Commerce Way, Suite 400\\\", \\\"city\\\": \\\"Columbia\\\", \\\"state\\\": \\\"MD\\\", \\\"zip\\\": \\\"21046\\\"}}, \\\"sub_investigators\\\": [\\\"Christian J. Hunter, MD\\\", \\\"Ronnie E. Gaines, MD\\\", \\\"Kyle J. Suarez, MD\\\"], \\\"protocol_number\\\": \\\"CVB-299-08\\\", \\\"signature\\\": {\\\"signed\\\": false, \\\"signer\\\": null, \\\"signed_date\\\": null}}\"}]"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "financial|disclosure|Hunter"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Rangel_FINAL_signed.pdf: Christian J. Hunter, MD\\\", \\\"1572_Rangel_blank_template.pdf: Christian J. Hunter, MD\\\", \\\"DOA_log.pdf: Christian J. Hunter, MD\\\", \\\"DOA_log.pdf: Hunter\\\", \\\"Gaines_Ronnie_financial_disclosure.pdf: CLINICAL INVESTIGATOR FINANCIAL DISCLOSURE FORM\\\", \\\"Gaines_Ronnie_financial_disclosure.pdf: Any disclosable financial\\\", \\\"Hunter_Christian_cv.pdf: Christian J. Hunter\\\", \\\"Hunter_Christian_cv.pdf: Columbus Regional Health Clinical Trials Office, 548 Craig Parkway, Columbus, OH 43210 \\\\u00b7 christian.hunter@williams-rosario.com\\\", \\\"Hunter_Christian_cv.pdf: 1. Sexton S, Hunter C, et al. Digitized real-time installation in adults with migraine. BMJ Open. 2019;275:1031-1036.\\\", \\\"Hunter_Christian_cv.pdf: 2. Thompson P, Hunter C, et al. Reduced well-modulated task-force in adults with migraine. Clin Trials.\\\", \\\"Hunter_Christian_cv.pdf: 3. Anderson E, Hunter C, et al. Robust human-resource synergy in adults with lymphoma. J Clin Oncol.\\\", \\\"Hunter_Christian_cv.pdf: 4. Johnson K, Hunter C, et al. Centralized systematic encoding in adults with psoriasis. JAMA Netw Open.\\\", \\\"Hunter_Christian_cv.pdf: 5. Russell A, Hunter C, et al. Persevering object-oriented alliance in adults with heart failure. N Engl J Med.\\\", \\\"Hunter_Christian_cv.pdf: 6. Brown S, Hunter C, et al. Devolved 24hour open system in adults with type 2 diabetes. Ann Intern Med.\\\", \\\"Hunter_Christian_cv.pdf: 7. Choi I, Hunter C, et al. Reverse-engineered mobile groupware in adults with migraine. Ann Intern Med.\\\", \\\"Hunter_Christian_cv.pdf: 8. Wiggins Q, Hunter C, et al. Integrated well-modulated adapter in adults with lymphoma. BMJ Open.\\\", \\\"Hunter_Christian_cv.pdf: 9. Martin F, Hunter C, et al. Pre-emptive client-driven challenge in adults with type 2 diabetes. Ann Intern Med.\\\", \\\"Hunter_Christian_cv.pdf: Christian Hunter\\\", \\\"Hunter_Christian_gcp_cert.pdf: Christian Hunter\\\", \\\"Hunter_Christian_license.pdf: Christian J. Hunter, MD\\\", \\\"Rangel_Tyler_"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "DOA_log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[DOA_log.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nCVB-299-08\\nSite\\nColumbus Regional Health Clinical Trials Office\\n548 Craig Parkway, Columbus, OH 43210\\nPrincipal Investigator\\nTyler K. Rangel, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nTyler K. Rangel, MD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\n2026-11-17\\nTyler K. Rangel\\nTKR 2026-11-17\\nChristian J. Hunter, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-11-18\\nChristian J.\\nHunter\\nTKR 2026-11-24\\nRonnie E. Gaines, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-11-18\\nRonnie E.\\nGaines\\nTKR 2026-11-18\\nKyle J. Suarez, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-11-17\\nKyle J. Suarez\\nTKR 2026-11-17\\nLevi A. Fuller, CCRC\\nCoordinator\\nA, G, H, I\\n2026-11-17\\nLevi A. Fuller\\nTKR 2026-11-17\\nAlan M. Harris, CCRC\\nCoordinator\\nA, G, H, I\\n2026-11-18\\nAlan M. Harris\\nTKR 2026-11-18\\nCarmen H. Sullivan, RN\\nNurse\\nJ, K, L\\n2026-11-18\\nCarmen H.\\nSullivan\\nTKR 2026-11-18\\nElizabeth M. Thomas,\\nRN\\nNurse\\nJ, K, L\\n2026-11-19\\nElizabeth M.\\nThomas\\nTKR 2026-11-19\\nMichael J. Watts, RN\\nNurse\\nJ, K, L\\n2026-11-19\\nMichael J. Watts\\nTKR 2026-11-19\\nAnthony N. Fields,\\nPharmD\\nPharmacist\\nM, N\\n2026-11-19\\nAnthony N.\\nFields\\nTKR 2026-11-19\\nDavid M. Adams,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n2026-11-19\\nDavid M. Adams\\nTKR 2026-11-19\\nJay S. Andrews,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n2026-11-19\\nJay S. Andrews\\nTKR 2026-11-19\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe study drug; F = Review lab and ECG results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs,\\nweight and ECG; K = Specimen collection, processing and storage; L = Study drug administration; M = IP receipt, storage and accountability; N =\\nRandomization / IWRS; O = Specim"
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "Christian J. Hunter, MD"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"form_listing\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"path\\\": \\\"1572_Rangel_FINAL_signed.pdf\\\"}, {\\\"kind\\\": \\\"investigator\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"name\\\": \\\"Christian J. Hunter, MD\\\", \\\"subinvestigator\\\": true, \\\"delegation\\\": \\\"('DOA_log.pdf',)\\\"}, {\\\"kind\\\": \\\"cv\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"name\\\": \\\"Christian J. Hunter, MD\\\", \\\"signed_on\\\": \\\"2026-06-21\\\", \\\"signed\\\": true, \\\"path\\\": \\\"Hunter_Christian_cv.pdf\\\"}, {\\\"kind\\\": \\\"license\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"name\\\": \\\"Christian J. Hunter, MD\\\", \\\"states\\\": \\\"OH\\\", \\\"paths\\\": \\\"('Hunter_Christian_license.pdf',)\\\"}, {\\\"kind\\\": \\\"local_license\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"name\\\": \\\"Christian J. Hunter, MD\\\", \\\"path\\\": \\\"Hunter_Christian_license.pdf\\\", \\\"expires\\\": \\\"2028-10-03\\\"}, {\\\"kind\\\": \\\"delegate\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"name\\\": \\\"Christian J. Hunter, MD\\\", \\\"authorized\\\": true, \\\"authorized_on\\\": \\\"2026-11-24\\\", \\\"start\\\": \\\"2026-11-18\\\", \\\"investigator\\\": true, \\\"role\\\": \\\"sub_investigator\\\", \\\"path\\\": \\\"DOA_log.pdf\\\"}, {\\\"kind\\\": \\\"investigator_tasks\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"tasks\\\": \\\"D, E\\\"}, {\\\"kind\\\": \\\"gcp\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"name\\\": \\\"Christian J. Hunter, MD\\\", \\\"expires\\\": \\\"2029-08-05\\\", \\\"path\\\": \\\"Hunter_Christian_gcp_cert.pdf\\\"}, {\\\"kind\\\": \\\"training_history\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"paths\\\": \\\"('training_log.pdf',)\\\", \\\"versions\\\": \\\"v2.0\\\", \\\"first_trained\\\": \\\"2026-11-17\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:christian-hunter\\\", \\\"version\\\": \\\"2\\\", \\\"trained_on\\\": \\\"2026-11-17\\\", \\\"path\\\": \\\"training_log.pdf\\\"}], \\\"findings\\\": [\\\"No financial disclosure for investigator Christian J. Hunter, MD\\\", \\\"Christian J. Hunter, MD starts delegated duties on 2026-11-18 but the PI authorized them on 2026-11-24\\\"]}\"}]"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "calibrat|CLIA|CAP certificate|expir|valid through|bp_monitor|Covalent"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Rangel_FINAL_signed.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"1572_Rangel_FINAL_signed.pdf: Covalent Central Laboratories\\\", \\\"1572_Rangel_blank_template.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"1572_Rangel_blank_template.pdf: Covalent Central Laboratories\\\", \\\"Adams_David_gcp_cert.pdf: Expiration Date\\\", \\\"Andrews_Jay_gcp_cert.pdf: Expiration Date\\\", \\\"Columbus_Regional_Clinical_Laboratory_CLIA.pdf: CLIA ID Number\\\", \\\"Columbus_Regional_Clinical_Laboratory_CLIA.pdf: Expiration Date\\\", \\\"Covalent_Central_Laboratories_CLIA.pdf: Covalent Central Laboratories\\\", \\\"Covalent_Central_Laboratories_CLIA.pdf: CLIA ID Number\\\", \\\"Covalent_Central_Laboratories_CLIA.pdf: Expiration Date\\\", \\\"Covalent_Central_Laboratories_normals.pdf: Covalent Central Laboratories\\\", \\\"Fields_Anthony_gcp_cert.pdf: Expiration Date\\\", \\\"Fuller_Levi_gcp_cert.pdf: Expiration Date\\\", \\\"Gaines_Ronnie_license.pdf: Expiration Date\\\", \\\"Hunter_Christian_gcp_cert.pdf: Expiration Date\\\", \\\"Hunter_Christian_license.pdf: Expiration Date\\\", \\\"Rangel_Tyler_license.pdf: Expiration Date\\\", \\\"Suarez_Kyle_gcp_cert.pdf: Expiration Date\\\", \\\"Suarez_Kyle_license.pdf: Expiration Date\\\", \\\"Sullivan_Carmen_gcp_cert.pdf: Expiration Date\\\", \\\"Thomas_Elizabeth_gcp_cert.pdf: Expiration Date\\\", \\\"Watts_Michael_gcp_cert.pdf: Expiration Date\\\", \\\"cal_CFG-247.pdf: MedTech Calibration Group\\\", \\\"cal_CFG-247.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"cal_CFG-247.pdf: Calibration Date\\\", \\\"cal_CFG-247.pdf: Next Calibration Due\\\", \\\"cal_CFG-247.pdf: Calibration performed with NIST-traceable standards.\\\", \\\"cal_ECG-257.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"cal_ECG-257.pdf: Calibration Date\\\", \\\"cal_ECG-257.pdf: Next Calibration Due\\\", \\\"cal_ECG-257.pdf: Calibration performed with NIST-traceable standards.\\\", \\\"cal_FRZ-804.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"cal_FRZ-80"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "Next Calibration Due|Expiration Date:|valid through|bp|blood pressure"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Rangel_FINAL_signed.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"1572_Rangel_blank_template.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"cal_CFG-247.pdf: Next Calibration Due\\\", \\\"cal_ECG-257.pdf: Next Calibration Due\\\", \\\"cal_FRZ-804.pdf: Next Calibration Due\\\", \\\"cal_SCL-514.pdf: Next Calibration Due\\\", \\\"protocol_CVB-299-08_v1.0.pdf: 3. Subjects with uncontrolled hypertension defined as systolic blood pressure greater than 160 mmHg or diastolic\\\", \\\"protocol_CVB-299-08_v1.0.pdf: blood pressure greater than 100 mmHg at any screening visit are excluded.\\\", \\\"protocol_CVB-299-08_v1.0.pdf: potentially related to the use of CVB-552 is recorded regardless of attribution. Vital signs, including blood pressure,\\\", \\\"protocol_CVB-299-08_v1.0.pdf: (WOCBP)\\\", \\\"protocol_CVB-299-08_v2.0.pdf: 3. Subjects with uncontrolled hypertension defined as systolic blood pressure greater than 160 mmHg or diastolic\\\", \\\"protocol_CVB-299-08_v2.0.pdf: blood pressure greater than 100 mmHg at any screening visit are excluded.\\\", \\\"protocol_CVB-299-08_v2.0.pdf: potentially related to the use of CVB-552 is recorded regardless of attribution. Vital signs, including blood pressure,\\\", \\\"protocol_CVB-299-08_v2.0.pdf: (WOCBP)\\\"]\"}]"
+  }
+ ],
+ "num_turns": 9,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1366,
+   "outputTokens": 2449,
+   "cacheReadInputTokens": 42263,
+   "cacheCreationInputTokens": 8809,
+   "webSearchRequests": 0,
+   "costUSD": 0.00354553,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 1133,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 8809,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.00354553,
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-0ovqdrit/binder\", \"--as-of\", \"2026-11-24\", \"--activation\", \"2026-12-22\", \"--profile\", \"us-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-z_0p31t_/meter.json\", \"--version\", \"v2\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.\n\nWORLD MODEL. Terms used by the checks. A check finding names its rule id.\n\nEntities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).\nRelations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.\n\nRole slots (people: count; 1572; tasks):\n- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E\n- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E\n- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E\n- nurse (Research nurse): 0+; 1572 No; Any task except D and E\n- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E\n- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E\n- lab_director (Lab director): 0+; 1572 Lab named in Section 4; No delegated tasks\n- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E\nInvestigator roles: principal_investigator, sub_investigator.\nTasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs, weight and ECG; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nDated events (the dates the rules compare):\n- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.\n- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.\n- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.\n- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.\n- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.\n- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.\n\nDelegation and training requirements and their time windows:\n- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1\n- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2\n- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1\n- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2\n- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2\n- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2\n- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1\n- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1\n- delegation.log_missing [study] A delegation of authority log exists. P1\n\nOther requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):\nCredentials:\n- cv.missing [investigators] A CV is on file. P1\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P3\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P3\n- license.missing [investigators] A medical license is on file. P1\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1\n- planned.licensed_task_license [nurse, pharmacist] A license for the state covers each licensed task. Window: License valid through activation; warn if it expires within 90 days after. If: Task needs licensure (needs a cited rule for which tasks). planned P1\n- planned.lab_director_qualification [lab_director] The lab director's CV is on file. If: Lab named on the 1572. planned P2\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1\n- planned.investigator_tasks_on_1572 [non-investigators] Anyone doing investigator-level work is listed on 1572 Section 6. If: IND studies. Held by delegation.task_outside_role and form1572.subinvestigator_not_listed. planned P1\n- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2\n- planned.lab_director_signature [lab_director] The director named on the CLIA or CAP certificate matches the lab. Window: Director on the certificate is the lab's director. planned P2\nDelegation:\n- planned.log_resignature [all delegated staff] Delegation log entries are re-signed on the sponsor's cycle. Window: Annual re-signature (policy-conditional). If: Sponsor or institution policy. planned P2\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. P1\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1\n- irb.approval_missing [IRB] An IRB approval letter exists. P0\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2\n- planned.ranges_not_superseded [Lab] The ranges on file are the lab's current revision. Window: Latest effective date on file. planned P2\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2",
+  "--model",
+  "claude-haiku-5-5",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Issue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected\", \"title\": \"Title\", \"type\": \"string\"}, \"severity\": {\"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"], \"title\": \"Severity\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}}, \"required\": [\"title\", \"severity\", \"documents\"], \"title\": \"Issue\", \"type\": \"object\"}}, \"properties\": {\"issues\": {\"items\": {\"$ref\": \"#/$defs/Issue\"}, \"maxItems\": 10, \"title\": \"Issues\", \"type\": \"array\"}}, \"required\": [\"issues\"], \"title\": \"Answer\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "0.5",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document"
+ ],
+ "findings_returned": 6
+}

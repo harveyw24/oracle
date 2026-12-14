@@ -1,0 +1,89 @@
+{
+ "binder": "dev-12",
+ "model": "codex:gpt-5.6-terra",
+ "prompt": "Today's date: 2026-11-11\nPlanned site activation date: 2026-12-14\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report. To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path. Use only this binder and the supplied dates for the case facts.",
+ "input_mode": "pdf_directory",
+ "wall_seconds": 91.7,
+ "findings": [
+  {
+   "title": "No IRB-approved consent form available for enrollment",
+   "description": "Block activation: the only consent form in the binder is Consent Version 3.0 dated October 30, 2026, while Northstar IRB's approval covers ICF Version 2.0 only (approved August 23, 2026; continuing review due August 22, 2027). Obtain documented IRB approval of Version 3.0 before it is used, or replace it with the IRB-approved Version 2.0; ensure consent staff are trained on the version ultimately approved.",
+   "severity": "blocker",
+   "documents": [
+    "icf_v2.0.pdf",
+    "irb_Approval_Letter_2026-08-23.pdf",
+    "training_log.pdf"
+   ]
+  },
+  {
+   "title": "FDA 1572 identifies a different IRB than the approving IRB",
+   "description": "Block activation until the sponsor has a corrected, signed FDA 1572: Karen F. Walker's August 28, 2026 Form FDA 1572 names \u201cSt. Anne's Hospital Baltimore Institutional Review Board,\u201d whereas the approval letter and roster identify Northstar Independent Review Board at the same address. Reconcile the responsible IRB entity and retain the updated 1572.",
+   "severity": "blocker",
+   "documents": [
+    "1572_Walker.pdf",
+    "irb_Approval_Letter_2026-08-23.pdf",
+    "IRB_Registration_and_Roster.pdf"
+   ]
+  },
+  {
+   "title": "Maryland licensure record is absent for sub-investigator Shawn P. Mccarty",
+   "description": "Resolve before activation: Dr. Mccarty is delegated eligibility assessment, medical examination, adverse-event assessment, prescribing/dispensing, and laboratory review at the Baltimore, Maryland site beginning October 26, 2026. The only license record is an active New Jersey physician license (through June 5, 2028); no Maryland authorization record was found. Obtain and file current Maryland licensure/authorization, or remove/restrict his delegated clinical duties before first use.",
+   "severity": "critical",
+   "documents": [
+    "DOA_log.pdf",
+    "Mccarty_Shawn_license.pdf",
+    "1572_Walker.pdf"
+   ]
+  },
+  {
+   "title": "Erica Holland has delegated specimen duties without documented protocol training",
+   "description": "Resolve before activation: Erica K. Holland is delegated specimen collection/processing and shipping effective October 26, 2026, but she is absent from the protocol training log. Her GCP certificate remains current through December 12, 2027, but it does not document study-specific training. Document training on Protocol v2.0 and applicable sample procedures before she performs those tasks.",
+   "severity": "critical",
+   "documents": [
+    "DOA_log.pdf",
+    "training_log.pdf",
+    "Holland_Erica_gcp_cert.pdf",
+    "protocol_CVB-217-04_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Professional-license qualification records are absent for delegated nurse and pharmacist",
+   "description": "Before Gary S. Cooper performs vital-signs, specimen, or study-drug-administration duties, and before Chelsea J. Brown performs investigational-product accountability duties, obtain and file their applicable current nursing and pharmacy license/credential verification. Their CVs and GCP certificates are present, but no professional-license records were found.",
+   "severity": "important",
+   "documents": [
+    "DOA_log.pdf",
+    "Cooper_Gary_cv.pdf",
+    "Cooper_Gary_gcp_cert.pdf",
+    "Brown_Chelsea_cv.pdf",
+    "Brown_Chelsea_gcp_cert.pdf"
+   ]
+  },
+  {
+   "title": "Scale calibration will become due shortly after activation",
+   "description": "Monitor and renew calibration for scale SCL-563 by January 8, 2027\u201425 days after the planned December 14, 2026 activation. The protocol requires calibrated equipment for study procedures, including weight assessments.",
+   "severity": "warning",
+   "documents": [
+    "cal_SCL-563.pdf",
+    "equipment_list.pdf",
+    "protocol_CVB-217-04_v2.0.pdf"
+   ]
+  }
+ ],
+ "usage": {
+  "input_tokens": 46015,
+  "cached_input_tokens": 25088,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 3276,
+  "reasoning_output_tokens": 2277
+ },
+ "commands": [
+  {
+   "command": "/bin/bash -lc \"pwd && rg --files -g '*.pdf' -g '*.PDF'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in $(rg --files -g '\"'*.pdf' -g '*.PDF' | sort); do echo \\\"===== \"'$f =====\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  }
+ ]
+}

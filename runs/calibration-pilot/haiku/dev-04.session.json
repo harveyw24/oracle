@@ -1,0 +1,206 @@
+{
+ "binder": "dev-04",
+ "model": "haiku",
+ "prompt": "Today's date: 2026-12-10\nPlanned site activation date: 2027-01-05\n\nThis folder is a clinical trial site's regulatory binder (eISF) for a study about to activate. Review every document. Identify everything that is missing, expired or expiring soon, or inconsistent across documents, and rank by what would block site activation first.",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "haiku",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 119.9,
+ "cost_usd": 0.03266674,
+ "num_turns": 40,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1280,
+   "outputTokens": 29718,
+   "cacheReadInputTokens": 91774,
+   "cacheCreationInputTokens": 83810,
+   "webSearchRequests": 0,
+   "costUSD": 0.03266674,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 20132,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 83810,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "FDA 1572 is unsigned and undated",
+   "description": "Section 10 signature and date are blank although the file is named 'FINAL_signed'. A signed 1572 is required before the study starts (21 CFR 312.53(c)). Dr. Smith must sign and date it, and the file should be renamed.",
+   "severity": "blocker",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Smith_FINAL_signed.pdf"
+   ]
+  },
+  {
+   "title": "Covalent Central Laboratories CLIA certificate expires 12/26/2026",
+   "description": "CLIA ID 51D6531522 expires 10 days before the 01/05/2027 activation (16 days from 12/10/2026). The lab is listed on the 1572 (Section 4) and receives PK and biomarker samples (Protocol section 8). A renewed certificate is needed and the 1572 should match it.",
+   "severity": "blocker",
+   "documents": [
+    "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf",
+    "05_Regulatory_Forms/FDA_1572_Smith_FINAL_signed.pdf",
+    "01_Protocol/Protocol_KBS-337-04_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "No sponsor activation authorization; SIV documentation is agenda only",
+   "description": "The sponsor welcome letter is generic and says a study manager will follow up. There is no site activation or green-light letter. The SIV agenda records a 12/05/2026 SIV but there is no attendance record, signed SIV checklist or sponsor sign-off.",
+   "severity": "critical",
+   "documents": [
+    "10_Correspondence/Sponsor_Welcome_Letter.pdf",
+    "10_Correspondence/SIV_Agenda.pdf"
+   ]
+  },
+  {
+   "title": "Protocol, IB and ICF in binder appear to be excerpts",
+   "description": "The protocol file has only the cover, synopsis and schedule of assessments. The IB is a cover page only. The ICF has a header and two sentences and none of the 21 CFR 50.25 required elements. The IRB-stamped full versions must be filed to verify the consent process. The protocol v2.0 (07/21/2026) also predates IB Edition 3 (08/17/2026); confirm the protocol references the current IB.",
+   "severity": "critical",
+   "documents": [
+    "01_Protocol/Protocol_KBS-337-04_v2.0.pdf",
+    "02_Investigators_Brochure/IB_Edition_3.pdf",
+    "04_Informed_Consent/ICF_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "No license verification for RN and pharmacist with licensed-role delegations",
+   "description": "Michelle Myers (RN) is delegated vital signs, specimen collection and study drug administration. Marcus Fuller (PharmD) is delegated IP accountability and randomization. Both have been delegated since 12/07/2026, and neither license verification is in the binder.",
+   "severity": "critical",
+   "documents": [
+    "06_Staff/Myers_Michelle/CV_Myers.pdf",
+    "06_Staff/Fuller_Marcus/CV_Fuller.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "title": "PI and sub-I licensure history inconsistent with CVs",
+   "description": "Dr. Smith's MD-940744 was first issued 09/26/2021, but her CV lists a residency (2002-2006) and a fellowship (2014-2018). Dr. Wilson's MD-534942 was first issued 01/16/2022, but his CV lists attending and fellow positions from 2005-2013. Prior licensure is not documented. Both are attested on the 1572, so the gap needs an explanation or prior license records.",
+   "severity": "critical",
+   "documents": [
+    "06_Staff/Smith_Jennifer/CV_Smith.pdf",
+    "06_Staff/Smith_Jennifer/Medical_License_Smith.pdf",
+    "06_Staff/Wilson_Garrett/CV_Wilson.pdf",
+    "06_Staff/Wilson_Garrett/Medical_License_Wilson.pdf",
+    "05_Regulatory_Forms/FDA_1572_Smith_FINAL_signed.pdf"
+   ]
+  },
+  {
+   "title": "Non-physician CVs list physician roles; Brewer credential unsupported",
+   "description": "Brewer (BS) lists 'Attending Physician' 2017-2020 and the delegation log says 'CCRC' but her CV has no certification. Myers (RN) lists 'Attending Physician' 2018-2020. Herrera (MLS) lists 'Attending Physician' 2017-2022, overlapping a CRA role. Fuller (PharmD) lists 'Staff Nurse' 2000-2002, overlapping a residency. These look templated or wrong and need correcting and re-signing before filing.",
+   "severity": "critical",
+   "documents": [
+    "06_Staff/Brewer_Diana/CV_Brewer.pdf",
+    "06_Staff/Myers_Michelle/CV_Myers.pdf",
+    "06_Staff/Herrera_Robert/CV_Herrera.pdf",
+    "06_Staff/Fuller_Marcus/CV_Fuller.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "title": "Stale CVs; Herrera's passes 12 months before activation",
+   "description": "Fuller's CV (10/04/2025) and Myers' CV (11/16/2025) are already more than 12 months old. Herrera's (01/01/2026) passes 12 months on 01/01/2027, before activation. Sponsor SOPs commonly require CVs within 12 months.",
+   "severity": "important",
+   "documents": [
+    "06_Staff/Fuller_Marcus/CV_Fuller.pdf",
+    "06_Staff/Myers_Michelle/CV_Myers.pdf",
+    "06_Staff/Herrera_Robert/CV_Herrera.pdf"
+   ]
+  },
+  {
+   "title": "Training records incomplete",
+   "description": "The protocol training log covers only 'Protocol v2.0 (SIV)'. Nothing documents training on ICF v2.0 (Brewer is delegated consent), IB Edition 3, IP handling, safety/AE reporting, or EDC and IWRS. The SIV agenda says EDC training was held but there is no log of it.",
+   "severity": "important",
+   "documents": [
+    "07_Delegation_and_Training/Protocol_Training_Log.pdf",
+    "10_Correspondence/SIV_Agenda.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "title": "IRB roster not in binder",
+   "description": "The IRB registration document says the membership roster is available on request. It is not filed.",
+   "severity": "important",
+   "documents": [
+    "10_Correspondence/IRB_Registration_and_Roster.pdf"
+   ]
+  },
+  {
+   "title": "Core contracting and site documents not in binder",
+   "description": "No clinical trial agreement, budget, insurance, IP shipment and receipt records, or IP temperature logs are in the binder. If the sponsor requires them before activation, they block it. Not verifiable from this binder.",
+   "severity": "important",
+   "documents": [
+    "10_Correspondence/Sponsor_Welcome_Letter.pdf"
+   ]
+  },
+  {
+   "title": "Lab reference ranges have no approval or signature",
+   "description": "Neither the BMC (effective 08/17/2026) nor the Covalent (effective 06/25/2026) normal-ranges sheet has a lab director approval or signature. The BMC lab runs the protocol's safety labs at screening, so its sheet is needed before the first draw.",
+   "severity": "important",
+   "documents": [
+    "08_Laboratory/Baltimore_Medical_Center_Clinical_Laboratory/Normal_Ranges.pdf",
+    "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf"
+   ]
+  },
+  {
+   "title": "Monitoring visit schedule has no dates",
+   "description": "The file states visits are every 6-8 weeks after first enrollment but gives no planned dates or content.",
+   "severity": "warning",
+   "documents": [
+    "10_Correspondence/Monitoring_Visit_Schedule.pdf"
+   ]
+  },
+  {
+   "title": "Equipment inventory lacks serial numbers; no freezer temperature logs",
+   "description": "The calibration certificates list serial numbers (SN93406440, SN50146275, SN72592261) that the inventory does not include, so the certificates cannot be tied to the inventory items. No temperature logs for FRZ-743, which holds PK samples, are in the binder.",
+   "severity": "warning",
+   "documents": [
+    "09_Equipment/Equipment_Inventory.pdf",
+    "09_Equipment/Calibration_CFG-430.pdf",
+    "09_Equipment/Calibration_FRZ-743.pdf",
+    "09_Equipment/Calibration_SCL-141.pdf"
+   ]
+  },
+  {
+   "title": "Name formats differ across documents",
+   "description": "CITI certificates read 'Jennifer Smith', 'Garrett Wilson' and 'Michelle Myers', while the 1572, licenses and delegation log use full names with middle initials. The investigator agreement is signed 'Jennifer Smith' with printed name 'Jennifer L. Smith, MD'. Minor, but monitors will query it.",
+   "severity": "warning",
+   "documents": [
+    "06_Staff/Smith_Jennifer/GCP_Certificate_Smith.pdf",
+    "06_Staff/Wilson_Garrett/GCP_Certificate_Wilson.pdf",
+    "06_Staff/Myers_Michelle/GCP_Certificate_Myers.pdf",
+    "01_Protocol/Protocol_Signature_Page_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Herrera's MLS(ASCP) certification and CV date unverified",
+   "description": "The CV states MLS(ASCP) but no certificate is on file. The CV date 01/01/2026 is a holiday and may be a placeholder.",
+   "severity": "warning",
+   "documents": [
+    "06_Staff/Herrera_Robert/CV_Herrera.pdf"
+   ]
+  }
+ ]
+}

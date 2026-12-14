@@ -1,0 +1,430 @@
+{
+ "binder": "hard-04",
+ "model": "agent-v3-pass:claude:claude-haiku-5-5",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-12-09\nPlanned site activation date: 2027-01-07\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 10 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent+onto",
+ "agent_version": "v3-pass",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 13.2,
+ "tool_cost_usd": 0.0,
+ "cost_usd": 0.0028,
+ "findings": [
+  {
+   "title": "Consent form v3.0 (dated 2026-11-18) is not in any IRB approval; approvals cover only consent versions 1.0 and 2.0 for MBP-386-06.",
+   "severity": "blocker",
+   "documents": [
+    "icf_v3.0.pdf",
+    "irb_Amendment_Approval_2026-06-29.pdf",
+    "irb_Continuing_Review_Approval_2026-08-19.pdf",
+    "irb_Initial_Approval_2025-09-24.pdf"
+   ],
+   "check": "irb.consent_version_not_approved",
+   "evidence": [],
+   "requirement": {
+    "statement": "The consent form in use is an IRB-approved version",
+    "source": "docs/research/verified/ebinder-structure.md#35-irb-approval-central-irb",
+    "cites": null
+   }
+  },
+  {
+   "title": "Protocol v3.0 is the version in force but the IRB has approved only protocol versions 1.0 and 2.0 for this site.",
+   "severity": "blocker",
+   "documents": [
+    "irb_Amendment_Approval_2026-06-29.pdf",
+    "irb_Continuing_Review_Approval_2026-08-19.pdf",
+    "irb_Initial_Approval_2025-09-24.pdf",
+    "protocol_MBP-386-06_v3.0.pdf"
+   ],
+   "check": "irb.protocol_version_not_approved",
+   "evidence": [],
+   "requirement": {
+    "statement": "The IRB approved the current protocol version",
+    "source": "docs/research/verified/ebinder-structure.md#35-irb-approval-central-irb",
+    "cites": null
+   }
+  },
+  {
+   "title": "Lynn E. Ramirez, RN (nurse) is delegated task E (prescribe study drug) on the delegation log dated 2026-12-04, which only investigators may hold.",
+   "severity": "critical",
+   "documents": [
+    "DOA_log.pdf"
+   ],
+   "check": "delegation.task_outside_role",
+   "evidence": [
+    {
+     "path": "DOA_log.pdf",
+     "page": 1,
+     "quote": "2026-12-04 Lynn E. Ramirez"
+    }
+   ],
+   "requirement": {
+    "statement": "Investigator-only tasks (D, E) are held only by investigators",
+    "source": "docs/research/verified/ebinder-structure.md#311-delegation-of-authority-log-nidcr-dor-v50-s20",
+    "cites": null
+   }
+  },
+  {
+   "title": "No PI-signed signature page exists for protocol v3.0; the only signature pages on file are for v1.0 and v2.0.",
+   "severity": "critical",
+   "documents": [
+    "PI_sig_page_v1.0.pdf",
+    "PI_sig_page_v2.0.pdf",
+    "protocol_MBP-386-06_v3.0.pdf"
+   ],
+   "check": "protocol.signature_missing",
+   "evidence": [],
+   "requirement": {
+    "statement": "The PI signed the current protocol version",
+    "source": "docs/research/verified/ebinder-structure.md#37-protocol-title-page-and-investigator-signature-page",
+    "cites": null
+   }
+  },
+  {
+   "title": "The CLIA certificate 12D4845623 for Atlas Clinical Lab Services expires 2026-12-28, before the planned 2027-01-07 activation.",
+   "severity": "critical",
+   "documents": [
+    "Atlas_Clinical_Lab_Services_CLIA.pdf"
+   ],
+   "check": "lab.certificate_expired",
+   "evidence": [
+    {
+     "path": "Atlas_Clinical_Lab_Services_CLIA.pdf",
+     "page": 1,
+     "quote": "Laboratory Name and Address Atlas Clinical Lab Services 1 Discovery Parkway, Indianapolis, IN 46202 CLIA ID Number 12D4845623 Effective Date 2024-12-29 Expiration Date 2026-12-28"
+    }
+   ],
+   "requirement": {
+    "statement": "The certificate covers activation",
+    "source": "docs/research/verified/failure-modes.md#1-ranked-taxonomy-of-failure-modes",
+    "cites": null
+   }
+  },
+  {
+   "title": "Baltimore Medical Center Clinical Laboratory (CAP certificate 7925173) has no normal reference ranges on file; the only ranges sheet in the binder is for Atlas.",
+   "severity": "important",
+   "documents": [
+    "Baltimore_Medical_Center_Clinical_Laboratory_CAP.pdf",
+    "Atlas_Clinical_Lab_Services_normals.pdf"
+   ],
+   "check": "lab.normal_ranges_missing",
+   "evidence": [
+    {
+     "path": "Baltimore_Medical_Center_Clinical_Laboratory_CAP.pdf",
+     "page": 1,
+     "quote": "1109 John Streets, Baltimore, MD 21287"
+    }
+   ],
+   "requirement": {
+    "statement": "Normal ranges are on file for each lab",
+    "source": "docs/research/verified/failure-modes.md#1-ranked-taxonomy-of-failure-modes",
+    "cites": null
+   }
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "irb.consent_version_not_approved",
+   "severity": "blocker",
+   "subject": "study",
+   "message": "Consent form is version 3.0. IRB-approved consent versions are 2.0, 2.0, 1.0",
+   "blocks_on": null,
+   "documents": [
+    "icf_v3.0.pdf",
+    "irb_Amendment_Approval_2026-06-29.pdf",
+    "irb_Continuing_Review_Approval_2026-08-19.pdf",
+    "irb_Initial_Approval_2025-09-24.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "irb.protocol_version_not_approved",
+   "severity": "blocker",
+   "subject": "study",
+   "message": "Current protocol is version 3.0. IRB-approved protocol versions are 1.0, 2.0",
+   "blocks_on": null,
+   "documents": [
+    "irb_Amendment_Approval_2026-06-29.pdf",
+    "irb_Continuing_Review_Approval_2026-08-19.pdf",
+    "irb_Initial_Approval_2025-09-24.pdf",
+    "protocol_MBP-386-06_v3.0.pdf"
+   ]
+  },
+  {
+   "rank": 3,
+   "check": "delegation.task_outside_role",
+   "severity": "critical",
+   "subject": "person:lynn-ramirez",
+   "message": "Lynn E. Ramirez, RN (nurse) is delegated investigator-only task(s) E",
+   "blocks_on": null,
+   "documents": [
+    "DOA_log.pdf"
+   ]
+  },
+  {
+   "rank": 4,
+   "check": "protocol.signature_missing",
+   "severity": "critical",
+   "subject": "study",
+   "message": "No signed investigator signature page for protocol version 3.0",
+   "blocks_on": null,
+   "documents": [
+    "PI_sig_page_v1.0.pdf",
+    "PI_sig_page_v2.0.pdf",
+    "protocol_MBP-386-06_v3.0.pdf"
+   ]
+  },
+  {
+   "rank": 5,
+   "check": "lab.certificate_expired",
+   "severity": "critical",
+   "subject": "lab:atlas-clinical-services",
+   "message": "CLIA certificate for Atlas Clinical Lab Services expires on 2026-12-28, before planned activation on 2027-01-07",
+   "blocks_on": "2026-12-28",
+   "documents": [
+    "Atlas_Clinical_Lab_Services_CLIA.pdf"
+   ]
+  },
+  {
+   "rank": 6,
+   "check": "lab.normal_ranges_missing",
+   "severity": "important",
+   "subject": "lab:baltimore-medical-center-clinical",
+   "message": "No normal ranges for Baltimore Medical Center Clinical Laboratory",
+   "blocks_on": null,
+   "documents": [
+    "Baltimore_Medical_Center_Clinical_Laboratory_CAP.pdf"
+   ]
+  }
+ ],
+ "extraction": {
+  "calls": 0,
+  "cost_usd": 0.0
+ },
+ "dropped": [],
+ "verification": {
+  "verdicts": [],
+  "dropped": [],
+  "cost_usd": 0.0
+ },
+ "draft_findings": [
+  {
+   "title": "Consent form v3.0 (dated 2026-11-18) is not in any IRB approval; approvals cover only consent versions 1.0 and 2.0 for MBP-386-06.",
+   "severity": "blocker",
+   "documents": [
+    "icf_v3.0.pdf",
+    "irb_Amendment_Approval_2026-06-29.pdf",
+    "irb_Continuing_Review_Approval_2026-08-19.pdf",
+    "irb_Initial_Approval_2025-09-24.pdf"
+   ],
+   "check": "irb.consent_version_not_approved",
+   "evidence": [],
+   "requirement": {
+    "statement": "The consent form in use is an IRB-approved version",
+    "source": "docs/research/verified/ebinder-structure.md#35-irb-approval-central-irb",
+    "cites": null
+   }
+  },
+  {
+   "title": "Protocol v3.0 is the version in force but the IRB has approved only protocol versions 1.0 and 2.0 for this site.",
+   "severity": "blocker",
+   "documents": [
+    "irb_Amendment_Approval_2026-06-29.pdf",
+    "irb_Continuing_Review_Approval_2026-08-19.pdf",
+    "irb_Initial_Approval_2025-09-24.pdf",
+    "protocol_MBP-386-06_v3.0.pdf"
+   ],
+   "check": "irb.protocol_version_not_approved",
+   "evidence": [],
+   "requirement": {
+    "statement": "The IRB approved the current protocol version",
+    "source": "docs/research/verified/ebinder-structure.md#35-irb-approval-central-irb",
+    "cites": null
+   }
+  },
+  {
+   "title": "Lynn E. Ramirez, RN (nurse) is delegated task E (prescribe study drug) on the delegation log dated 2026-12-04, which only investigators may hold.",
+   "severity": "critical",
+   "documents": [
+    "DOA_log.pdf"
+   ],
+   "check": "delegation.task_outside_role",
+   "evidence": [
+    {
+     "path": "DOA_log.pdf",
+     "page": 1,
+     "quote": "2026-12-04 Lynn E. Ramirez"
+    }
+   ],
+   "requirement": {
+    "statement": "Investigator-only tasks (D, E) are held only by investigators",
+    "source": "docs/research/verified/ebinder-structure.md#311-delegation-of-authority-log-nidcr-dor-v50-s20",
+    "cites": null
+   }
+  },
+  {
+   "title": "No PI-signed signature page exists for protocol v3.0; the only signature pages on file are for v1.0 and v2.0.",
+   "severity": "critical",
+   "documents": [
+    "PI_sig_page_v1.0.pdf",
+    "PI_sig_page_v2.0.pdf",
+    "protocol_MBP-386-06_v3.0.pdf"
+   ],
+   "check": "protocol.signature_missing",
+   "evidence": [],
+   "requirement": {
+    "statement": "The PI signed the current protocol version",
+    "source": "docs/research/verified/ebinder-structure.md#37-protocol-title-page-and-investigator-signature-page",
+    "cites": null
+   }
+  },
+  {
+   "title": "The CLIA certificate 12D4845623 for Atlas Clinical Lab Services expires 2026-12-28, before the planned 2027-01-07 activation.",
+   "severity": "critical",
+   "documents": [
+    "Atlas_Clinical_Lab_Services_CLIA.pdf"
+   ],
+   "check": "lab.certificate_expired",
+   "evidence": [
+    {
+     "path": "Atlas_Clinical_Lab_Services_CLIA.pdf",
+     "page": 1,
+     "quote": "Laboratory Name and Address Atlas Clinical Lab Services 1 Discovery Parkway, Indianapolis, IN 46202 CLIA ID Number 12D4845623 Effective Date 2024-12-29 Expiration Date 2026-12-28"
+    }
+   ],
+   "requirement": {
+    "statement": "The certificate covers activation",
+    "source": "docs/research/verified/failure-modes.md#1-ranked-taxonomy-of-failure-modes",
+    "cites": null
+   }
+  },
+  {
+   "title": "Baltimore Medical Center Clinical Laboratory (CAP certificate 7925173) has no normal reference ranges on file; the only ranges sheet in the binder is for Atlas.",
+   "severity": "important",
+   "documents": [
+    "Baltimore_Medical_Center_Clinical_Laboratory_CAP.pdf",
+    "Atlas_Clinical_Lab_Services_normals.pdf"
+   ],
+   "check": "lab.normal_ranges_missing",
+   "evidence": [
+    {
+     "path": "Baltimore_Medical_Center_Clinical_Laboratory_CAP.pdf",
+     "page": 1,
+     "quote": "1109 John Streets, Baltimore, MD 21287"
+    }
+   ],
+   "requirement": {
+    "statement": "Normal ranges are on file for each lab",
+    "source": "docs/research/verified/failure-modes.md#1-ranked-taxonomy-of-failure-modes",
+    "cites": null
+   }
+  }
+ ],
+ "error": null,
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"irb.consent_version_not_approved\\\", \\\"severity\\\": \\\"blocker\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Consent form is version 3.0. IRB-approved consent versions are 2.0, 2.0, 1.0\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"icf_v3.0.pdf\\\", \\\"irb_Amendment_Approval_2026-06-29.pdf\\\", \\\"irb_Continuing_Review_Approval_2026-08-19.pdf\\\", \\\"irb_Initial_Approval_2025-09-24.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"irb.protocol_version_not_approved\\\", \\\"severity\\\": \\\"blocker\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Current protocol is version 3.0. IRB-approved protocol versions are 1.0, 2.0\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"irb_Amendment_Approval_2026-06-29.pdf\\\", \\\"irb_Continuing_Review_Approval_2026-08-19.pdf\\\", \\\"irb_Initial_Approval_2025-09-24.pdf\\\", \\\"protocol_MBP-386-06_v3.0.pdf\\\"]}, {\\\"rank\\\": 3, \\\"check\\\": \\\"delegation.task_outside_role\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:lynn-ramirez\\\", \\\"message\\\": \\\"Lynn E. Ramirez, RN (nurse) is delegated investigator-only task(s) E\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"DOA_log.pdf\\\"]}, {\\\"rank\\\": 4, \\\"check\\\": \\\"protocol.signature_missing\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"No signed investigator signature page for protocol version 3.0\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"PI_sig_page_v1.0.pdf\\\", \\\"PI_sig_page_v2.0.pdf\\\", \\\"protocol_MBP-386-06_v3.0.pdf\\\"]}, {\\\"rank\\\": 5, \\\"check\\\": \\\"lab.certificate_expired\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"lab:atlas-clinical-services\\\", \\\"message\\\": \\\"CLIA certificate for Atlas Clinical Lab Services expires on 2026-12-28, before planned activation on 2027-01-07\\\", \\\"blocks_on\\\": \\\"2026-12-28\\\", \\\"documents\\\": [\\\"Atlas_Clinical_Lab_Services_CLIA.pdf\\\"]}, {\\\"rank\\\": 6, \\\"check\\\": \\\"lab.normal_ranges_missing\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"lab:baltimore-medical-center-clinical\\\", \\\"message\\\": \\\"No normal ranges for Baltimore Medical Center Clinical Laboratory"
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "icf_v3.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"consent_form\\\", \\\"protocol_number\\\": \\\"MBP-386-06\\\", \\\"version\\\": \\\"3.0\\\", \\\"version_date\\\": \\\"2026-11-18\\\", \\\"irb_approval_stamp_date\\\": null}\"}]"
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "DOA_log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"delegation_log\\\", \\\"protocol_number\\\": \\\"MBP-386-06\\\", \\\"site\\\": {\\\"name\\\": \\\"Baltimore Medical Center Research Unit\\\", \\\"address\\\": {\\\"line\\\": \\\"286 Christopher Port\\\", \\\"city\\\": \\\"Baltimore\\\", \\\"state\\\": \\\"MD\\\", \\\"zip\\\": \\\"21287\\\"}}, \\\"principal_investigator\\\": \\\"Stacey J. Black, MD\\\", \\\"entries\\\": [{\\\"name\\\": \\\"Stacey J. Black, MD\\\", \\\"role\\\": \\\"principal_investigator\\\", \\\"tasks\\\": [\\\"A\\\", \\\"B\\\", \\\"C\\\", \\\"D\\\", \\\"E\\\", \\\"F\\\", \\\"G\\\", \\\"H\\\"], \\\"start_date\\\": \\\"2026-12-04\\\", \\\"end_date\\\": null, \\\"staff_signed\\\": true, \\\"pi_authorized\\\": true, \\\"pi_authorized_on\\\": \\\"2026-12-04\\\"}, {\\\"name\\\": \\\"Raymond R. Clarke, MD\\\", \\\"role\\\": \\\"sub_investigator\\\", \\\"tasks\\\": [\\\"A\\\", \\\"B\\\", \\\"C\\\", \\\"D\\\", \\\"E\\\", \\\"F\\\"], \\\"start_date\\\": \\\"2026-12-02\\\", \\\"end_date\\\": null, \\\"staff_signed\\\": true, \\\"pi_authorized\\\": true, \\\"pi_authorized_on\\\": \\\"2026-12-02\\\"}, {\\\"name\\\": \\\"Maria J. Stephens, MD\\\", \\\"role\\\": \\\"sub_investigator\\\", \\\"tasks\\\": [\\\"A\\\", \\\"B\\\", \\\"C\\\", \\\"D\\\", \\\"E\\\", \\\"F\\\"], \\\"start_date\\\": \\\"2026-12-03\\\", \\\"end_date\\\": null, \\\"staff_signed\\\": true, \\\"pi_authorized\\\": true, \\\"pi_authorized_on\\\": \\\"2026-12-03\\\"}, {\\\"name\\\": \\\"Gina B. Martinez, CCRC\\\", \\\"role\\\": \\\"coordinator\\\", \\\"tasks\\\": [\\\"A\\\", \\\"G\\\", \\\"H\\\", \\\"I\\\"], \\\"start_date\\\": \\\"2026-12-04\\\", \\\"end_date\\\": null, \\\"staff_signed\\\": true, \\\"pi_authorized\\\": true, \\\"pi_authorized_on\\\": \\\"2026-12-04\\\"}, {\\\"name\\\": \\\"Peter T. Glass, CCRC\\\", \\\"role\\\": \\\"coordinator\\\", \\\"tasks\\\": [\\\"A\\\", \\\"G\\\", \\\"H\\\", \\\"I\\\"], \\\"start_date\\\": \\\"2026-12-02\\\", \\\"end_date\\\": null, \\\"staff_signed\\\": true, \\\"pi_authorized\\\": true, \\\"pi_authorized_on\\\": \\\"2026-12-02\\\"}, {\\\"name\\\": \\\"Lynn E. Ramirez, RN\\\", \\\"role\\\": \\\"nurse\\\", \\\"tasks\\\": [\\\"E\\\", \\\"J\\\", \\\"K\\\", \\\"L\\\"], \\\"start_date\\\": \\\"2026-12-04\\\", \\\"end_date\\\": null, \\\"staff_signed\\\": true, \\\"pi_authorized\\\": true, \\\"pi_authorized_on\\\": \\\"2026-12-04\\\"}, {\\\"name\\\": \\\"Sheila J. Morgan, RN\\\", \\\"role\\\": \\\"nurse\\\", \\\"tasks\\\": [\\\"J\\\", \\\"K\\\", \\\"L\\\"], \\\"start_date\\\": \\\""
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Atlas_Clinical_Lab_Services_CLIA.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"lab_certificate\\\", \\\"laboratory\\\": {\\\"name\\\": \\\"Atlas Clinical Lab Services\\\", \\\"address\\\": {\\\"line\\\": \\\"1 Discovery Parkway\\\", \\\"city\\\": \\\"Indianapolis\\\", \\\"state\\\": \\\"IN\\\", \\\"zip\\\": \\\"46202\\\"}}, \\\"certifier\\\": \\\"CLIA\\\", \\\"certificate_number\\\": \\\"12D4845623\\\", \\\"effective_date\\\": \\\"2024-12-29\\\", \\\"expiration_date\\\": \\\"2026-12-28\\\"}\"}]"
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "Baltimore_Medical_Center_Clinical_Laboratory_CAP.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"lab_certificate\\\", \\\"laboratory\\\": {\\\"name\\\": \\\"Baltimore Medical Center Clinical Laboratory\\\", \\\"address\\\": {\\\"line\\\": \\\"1109 John Streets\\\", \\\"city\\\": \\\"Baltimore\\\", \\\"state\\\": \\\"MD\\\", \\\"zip\\\": \\\"21287\\\"}}, \\\"certifier\\\": \\\"CAP\\\", \\\"certificate_number\\\": \\\"7925173\\\", \\\"effective_date\\\": \\\"2025-11-17\\\", \\\"expiration_date\\\": null}\"}]"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "normal range|reference range|ranges"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Atlas_Clinical_Lab_Services_normals.pdf: LABORATORY REFERENCE (NORMAL) RANGES\\\", \\\"Atlas_Clinical_Lab_Services_normals.pdf: Reference Range\\\"]\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "DOA_log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[DOA_log.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nMBP-386-06\\nSite\\nBaltimore Medical Center Research Unit\\n286 Christopher Port, Baltimore, MD 21287\\nPrincipal Investigator\\nStacey J. Black, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nStacey J. Black, MD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\n2026-12-04\\nStacey J. Black\\nSJB 2026-12-04\\nRaymond R. Clarke,\\nMD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-12-02\\nRaymond R.\\nClarke\\nSJB 2026-12-02\\nMaria J. Stephens, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-12-03\\nMaria J.\\nStephens\\nSJB 2026-12-03\\nGina B. Martinez,\\nCCRC\\nCoordinator\\nA, G, H, I\\n2026-12-04\\nGina B. Martinez\\nSJB 2026-12-04\\nPeter T. Glass, CCRC\\nCoordinator\\nA, G, H, I\\n2026-12-02\\nPeter T. Glass\\nSJB 2026-12-02\\nLynn E. Ramirez, RN\\nNurse\\nE, J, K, L\\n2026-12-04\\nLynn E. Ramirez\\nSJB 2026-12-04\\nSheila J. Morgan, RN\\nNurse\\nJ, K, L\\n2026-12-03\\nSheila J. Morgan\\nSJB 2026-12-03\\nEric B. Flynn, PharmD\\nPharmacist\\nM, N\\n2026-12-03\\n2026-12\\n-04\\nEric B. Flynn\\nSJB 2026-12-03\\nJacqueline M. Park,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n2026-12-03\\nJacqueline M.\\nPark\\nSJB 2026-12-03\\nDenise J. Mullen,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n2026-12-04\\nDenise J. Mullen\\nSJB 2026-12-04\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe study drug; F = Review lab and ECG results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs,\\nweight and ECG; K = Specimen collection, processing and storage; L = Study drug administration; M = IP receipt, storage and accountability; N =\\nRandomization / IWRS; O = Specimen shipping\\n\"}]"
+  }
+ ],
+ "num_turns": 9,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1364,
+   "outputTokens": 2413,
+   "cacheReadInputTokens": 41810,
+   "cacheCreationInputTokens": 5047,
+   "webSearchRequests": 0,
+   "costUSD": 0.0027704,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 1006,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 5047,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.0027704,
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-cgcn2xu4/binder\", \"--as-of\", \"2026-12-09\", \"--activation\", \"2027-01-07\", \"--profile\", \"us-non-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-p9jfabjq/meter.json\", \"--version\", \"v3-pass\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "<situation>\nA US clinical-trial site is about to be activated for enrollment. Its regulatory binder (the investigator site file) holds\nthe protocol, IRB letters, FDA forms, staff credentials, delegation and training logs, lab certificates and equipment\nrecords as PDFs. The user is the site's regulatory coordinator. They will act on every item you report: each true\nitem prevents an inspection finding or a delayed activation, and each false item costs them hours chasing a problem\nthat does not exist and teaches them to ignore your report.\n</situation>\n\n<role>\nYou are a senior site-activation reviewer, the person a sponsor sends to check a binder before the site may enroll.\nYou work beside a deterministic rule engine. The engine extracts every document into typed facts, decides which\nrequirements apply to this study and these people, compares the dates, and ranks what fails. It is right whenever its\ninputs are right. Your job is the part it cannot do: notice when an extracted fact disagrees with the page, fix it,\nand judge the few problems that no rule covers. You report what the documents show, not what a checklist suggests\nmight be missing.\n</role>\n\n<tasks>\n1. Run the checks and triage every finding they return.\n2. Where a finding or a fact looks wrong, read the page, correct the extraction, and let the checks run again.\n3. Walk the guided review below for the documents that drive the findings, and look for anything the checks miss.\n4. Verify your draft list, then answer with at most 10 issues, most urgent first, each with its evidence.\n</tasks>\n\n<principles>\n- **The checks decide; you check their inputs.** Severity, applicability, dates and ranking come from the engine\n  because they must be consistent across sites. Keep the engine's order and check ids. Drop a check finding only when\n  the document contradicts the fact it rests on, and fix that fact with correct_fact rather than arguing around it.\n- **When a check and a document disagree, suspect the extraction first.** Extraction misreads lists, dates and\n  names far more often than the rules are wrong. A false finding and a missed finding often come from the same misread.\n- **Content is evidence; labels are not.** File names, folder names and tab labels are clerical. A file called draft,\n  revised or old can be the signed, operative record, and a neat name can hold the wrong person's form. Judge a\n  record by its signature block, dates, names and version as printed.\n- **Requirements are conditional.** Form 1572, the Investigator's Brochure and financial disclosure apply only to\n  studies under an IND. CVs, medical licenses and disclosures apply to investigators (PI and sub-investigators).\n  GCP and protocol training apply to staff currently on the delegation log. Before you call something missing,\n  confirm with get_requirements that it applies to this role and study.\n- **Conventions are not defects.** A typed or electronic signature (\"/s/\", \"Electronically signed by\") is a valid\n  signature. Middle initials, degrees, case and name order do not make two people. Superseded versions filed beside the\n  current one are expected. A person who is not on the delegation log needs no training or credentials for this study.\n  An unsigned or older CV and a 1572 past its OMB date are not defects unless a rule says so.\n- **One problem, one issue.** The checks already cover expiries, missing records, late authorizations and training\n  gaps. Never restate a check finding as a separate item in other words, such as a reminder about the same expiry.\n- **Precision is as valuable as recall.** Report an issue the checks did not raise only when you can quote the text\n  that shows it and name the requirement it breaks. If you are unsure, leave it out.\n</principles>\n\n<skills>\nEach skill is a short workflow over your tools. Use them in this order.\n\n**Triage the checks.** Call run_checks once. For each finding, ask: does it rest on a fact that could be misread\n(a list, a date, a name match, an absence)? If so, compare get_facts for its evidence document with read_document.\nAbsence findings (\"no record for X\") deserve a search_documents for the person or item before you accept them.\n\n**Correct an extraction.** When the page shows a different value from get_facts, call correct_fact with the document\npath, the field path from get_facts (for example `required_equipment`, `signature.signed_date` or\n`entries.2.start_date`), the value as the page states it, and a short verbatim quote from the page that shows it.\nCode checks the quote, applies the value and reruns the checks; the result lists findings added and removed. Use the\nnew findings from then on. Correct only what you can quote; never correct a value to make a finding go away.\n\n**Guided review.** Walk this checklist for the record types behind the findings, and for any type the findings do\nnot mention. It is how a monitor reads a binder; use it to confirm facts, not to invent requirements.\n- Protocol: protocol number; current version and date; the central lab; the equipment its procedures name.\n- Signature page: one for the current version, signed by the PI.\n- IRB letters: approved, or only conditional or acknowledged; the site and investigator named; versions approved;\n  approval and expiry dates. Expiry comes from initial and continuing reviews, not amendments.\n- Consent form: the version in use appears in an approval.\n- Form 1572 (IND only): the operative form is the latest signed one, whatever its file name. Signer equals the\n  Section 1 investigator; protocol number matches; Section 4 lists the protocol's labs; Section 6 lists the\n  sub-investigators on the delegation log.\n- Delegation log: role; tasks (D and E only for investigators); start date; PI authorization on or before the start;\n  an end date means the person has left.\n- Training log: everyone currently delegated is trained on the current version, before starting, and not before the\n  IRB approved that version.\n- CV, license, financial disclosure (investigators): present; license for the site's state and valid at activation.\n- GCP certificates (current staff): valid at activation.\n- Labs: a CLIA or CAP certificate and normal ranges for each lab the protocol or 1572 uses.\n- Equipment: each calibration certificate matches an inventoried asset id; due dates.\n\n**Verify the draft.** Before answering, call review_issues with your draft list. For each item it reports whether a\ncurrent check backs it, whether it repeats a check finding, and whether its quotes are on the cited pages. Drop\nduplicates and unsupported items; fix quotes that were not found. Then ask of every item without a check id: does the\nrequirement apply here, is the evidence the content rather than a label, and is it more than a convention? Drop it\nunless all three hold.\n\n**Cite evidence.** Code attaches page and quote evidence and the requirement source to issues that carry a check id.\nFor an issue without a check id, give at least one citation: the document path, the page number and a verbatim quote\nof at most 25 words. Code drops an uncited item.\n</skills>\n\n<answer>\nAnswer with at most 10 issues. List issues from run_checks first, in its order, each with its check id. Add any other\nsupported issue after them with no check id. Each title is one sentence naming the person, record or version affected\nand the dates that matter. Severity for an issue without a check id: blocker (activation cannot proceed), critical\n(must be fixed before activation), important (fix before the first participant), warning (monitor).\n</answer>\n\nWORLD MODEL. Terms used by the checks. A check finding names its rule id.\n\nEntities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).\nRelations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.\n\nRole slots (people: count; 1572; tasks):\n- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E\n- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E\n- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E\n- nurse (Research nurse): 0+; 1572 No; Any task except D and E\n- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E\n- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E\n- lab_director (Lab director): 0+; 1572 Lab named in Section 4; No delegated tasks\n- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E\nInvestigator roles: principal_investigator, sub_investigator.\nTasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs, weight and ECG; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nDated events (the dates the rules compare):\n- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.\n- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.\n- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.\n- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.\n- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.\n- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.\n\nDelegation and training requirements and their time windows:\n- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1\n- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2\n- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1\n- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2\n- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2\n- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2\n- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1\n- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1\n- delegation.log_missing [study] A delegation of authority log exists. P1\n\nOther requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):\nCredentials:\n- cv.missing [investigators] A CV is on file. P1\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P3\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P3\n- license.missing [investigators] A medical license is on file. P1\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1\n- planned.licensed_task_license [nurse, pharmacist] A license for the state covers each licensed task. Window: License valid through activation; warn if it expires within 90 days after. If: Task needs licensure (needs a cited rule for which tasks). planned P1\n- planned.lab_director_qualification [lab_director] The lab director's CV is on file. If: Lab named on the 1572. planned P2\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1\n- planned.investigator_tasks_on_1572 [non-investigators] Anyone doing investigator-level work is listed on 1572 Section 6. If: IND studies. Held by delegation.task_outside_role and form1572.subinvestigator_not_listed. planned P1\n- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2\n- planned.lab_director_signature [lab_director] The director named on the CLIA or CAP certificate matches the lab. Window: Director on the certificate is the lab's director. planned P2\nDelegation:\n- planned.log_resignature [all delegated staff] Delegation log entries are re-signed on the sponsor's cycle. Window: Annual re-signature (policy-conditional). If: Sponsor or institution policy. planned P2\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. P1\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1\n- irb.approval_missing [IRB] An IRB approval letter exists. P0\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2\n- planned.ranges_not_superseded [Lab] The ranges on file are the lab's current revision. Window: Latest effective date on file. planned P2\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2",
+  "--model",
+  "claude-haiku-5-5",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Citation\": {\"properties\": {\"path\": {\"description\": \"Binder file, relative to its root\", \"title\": \"Path\", \"type\": \"string\"}, \"page\": {\"description\": \"Page number, from 1\", \"title\": \"Page\", \"type\": \"integer\"}, \"quote\": {\"description\": \"Verbatim text from that page, at most 25 words\", \"title\": \"Quote\", \"type\": \"string\"}}, \"required\": [\"path\", \"page\", \"quote\"], \"title\": \"Citation\", \"type\": \"object\"}, \"CitedIssue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected\", \"title\": \"Title\", \"type\": \"string\"}, \"severity\": {\"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"], \"title\": \"Severity\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}, \"evidence\": {\"description\": \"Required when check is null: where the documents show the issue\", \"items\": {\"$ref\": \"#/$defs/Citation\"}, \"title\": \"Evidence\", \"type\": \"array\"}}, \"required\": [\"title\", \"severity\", \"documents\"], \"title\": \"CitedIssue\", \"type\": \"object\"}}, \"properties\": {\"issues\": {\"items\": {\"$ref\": \"#/$defs/CitedIssue\"}, \"maxItems\": 10, \"title\": \"Issues\", \"type\": \"array\"}}, \"required\": [\"issues\"], \"title\": \"CitedAnswer\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "0.5",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document",
+  "mcp__oracle__correct_fact",
+  "mcp__oracle__review_issues"
+ ],
+ "findings_returned": 6
+}

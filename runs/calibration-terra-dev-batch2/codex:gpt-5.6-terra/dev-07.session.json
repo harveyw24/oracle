@@ -1,0 +1,77 @@
+{
+ "binder": "dev-07",
+ "model": "codex:gpt-5.6-terra",
+ "prompt": "Today's date: 2026-11-26\nPlanned site activation date: 2027-01-06\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report. To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path. Use only this binder and the supplied dates for the case facts.",
+ "input_mode": "pdf_directory",
+ "wall_seconds": 93.0,
+ "findings": [
+  {
+   "title": "FDA 1572 omits active sub-investigator David K. Johnson",
+   "description": "Blocker before the 06-Jan-2027 activation: the executed FDA 1572 lists only Donna S. Bruce as a sub-investigator, but the current delegation log assigns David K. Johnson sub-investigator duties including consent, eligibility, examinations, AE assessment, prescribing/dispensing, and lab review. Update and execute a current 1572 that reflects Johnson before activation.",
+   "severity": "blocker",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Stephens.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "05_Regulatory_Forms/Financial_Disclosure/Johnson_David_FDF.pdf"
+   ]
+  },
+  {
+   "title": "Eric A. Sanchez lacks documented GCP qualification",
+   "description": "Important before Sanchez performs delegated study work: no GCP training certificate was found for Eric A. Sanchez. His CV, protocol-training entry, and delegation record support his role, but he is authorized for vital signs, specimen collection/processing, and study-drug administration. Obtain and file current role-appropriate GCP training evidence before first participation.",
+   "severity": "important",
+   "documents": [
+    "06_Staff/Sanchez_Eric/CV_Sanchez.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+   ]
+  },
+  {
+   "title": "James R. Lee's training record is future-dated and postdates delegation",
+   "description": "At the 26-Nov-2026 audit date, the log's 27-Nov-2026 entry cannot evidence completed protocol v2.0 training for coordinator James R. Lee; his delegation began 18-Nov-2026. Confirm training actually occurs on 27-Nov-2026 and retain a contemporaneous, correctly dated record before activation; assess whether Lee performed any delegated work before training.",
+   "severity": "important",
+   "documents": [
+    "07_Delegation_and_Training/Protocol_Training_Log.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "title": "Continuing IRB approval must be maintained after activation",
+   "description": "Warning for post-activation monitoring: Pinecrest Central IRB approval for protocol and ICF v2.0 expires/has continuing review due 17-Jul-2027. Obtain continuing approval before that date if the site remains active; no participant activity may continue under an expired approval.",
+   "severity": "warning",
+   "documents": [
+    "03_IRB/Approval_Letter_2026-07-18.pdf",
+    "04_Informed_Consent/ICF_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Several GCP qualifications expire during the likely active-study period",
+   "description": "Warning for post-activation monitoring: Jacob S. Davis expires 01-Jul-2027, James R. Lee 16-Jul-2027, Susan R. Stephens 22-Jul-2027, and David K. Johnson 12-Sep-2027. With activation planned for 06-Jan-2027 and 24-week participant treatment, obtain renewed GCP evidence before each applicable expiry if the person remains delegated.",
+   "severity": "warning",
+   "documents": [
+    "06_Staff/Davis_Jacob/GCP_Certificate_Davis.pdf",
+    "06_Staff/Lee_James/GCP_Certificate_Lee.pdf",
+    "06_Staff/Stephens_Susan/GCP_Certificate_Stephens.pdf",
+    "06_Staff/Johnson_David/GCP_Certificate_Johnson.pdf",
+    "01_Protocol/Protocol_KBS-262-05_v2.0.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  }
+ ],
+ "usage": {
+  "input_tokens": 50254,
+  "cached_input_tokens": 27136,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 3203,
+  "reasoning_output_tokens": 2233
+ },
+ "commands": [
+  {
+   "command": "/bin/bash -lc \"pwd && rg --files -g '*.pdf' -g '*.PDF'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in $(rg --files -g '\"'*.pdf' | sort); do printf '\\\\n===== %s =====\\\\n' \\\"\"'$f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  }
+ ]
+}

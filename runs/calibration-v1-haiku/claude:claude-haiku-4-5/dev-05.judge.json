@@ -1,0 +1,267 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction reports the missing Form FDA 1572 for the IND study. Prediction 1 mentions a '1572' only by mislabeling the financial disclosure form."
+  },
+  {
+   "index": 1,
+   "prediction": 0,
+   "quote": "Ashley K. Horn, MD (Principal Investigator) has no CV in the binder.",
+   "reason": "Same defect and same subject: Ashley Horn's CV is missing."
+  },
+  {
+   "index": 2,
+   "prediction": 1,
+   "quote": "Gabriel P. Garcia, MD (Sub-Investigator) has no FDA Form 1572 financial disclosure form on file.",
+   "reason": "Same defect and same subject: Gabriel Garcia has no financial disclosure on file. The prediction mislabels the form as a 1572."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "The license (GA-718715) is Active and expires 2027-11-22, about 11 months after the 2026-12-10 activation. It is valid throughout the planned site activity. The prediction only says the timeline is 'tight' and needs monitoring. It names no actual defect or requirement violation."
+  },
+  {
+   "prediction": 3,
+   "label": "valid_unlabeled",
+   "reason": "Melendez's CV lists his current role as Lab Technician (BS, MLS(ASCP)). It also lists 'Attending Physician' for 2004-2009 and 2018-2022, and 'Staff Nurse' for 2014-2019. The 2014-2019 and 2018-2022 ranges overlap, and the physician/nurse history conflicts with his lab credentials. This is a real inconsistency that needs verification. It is not in the answer key, and 'warning' severity is reasonable."
+  }
+ ],
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index. The expected list is in priority order and each item has a stable index.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-05\",\n  \"audit_date\": \"2026-11-04\",\n  \"activation_date\": \"2026-12-10\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 missing for an IND study\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"IND study but no Form FDA 1572 found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"cv.missing\",\n      \"subject\": \"person:ashley-horn\",\n      \"title\": \"Investigator CV missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No CV for investigator Ashley K. Horn, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 2,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:gabriel-garcia\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Gabriel P. Garcia, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 3\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Missing Curriculum Vitae for Principal Investigator\",\n    \"description\": \"Ashley K. Horn, MD (Principal Investigator) has no CV in the binder. All other study personnel have CVs on file (Gabriel Garcia, Christina Crawford, Isaac Melendez, Monica Mann, and Randy Bradford dated 2025-2026). A current CV is a required document for the investigator site file per ICH E6 and FDA guidance.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Missing Financial Disclosure Form for Sub-investigator\",\n    \"description\": \"Gabriel P. Garcia, MD (Sub-Investigator) has no FDA Form 1572 financial disclosure form on file. Only Ashley K. Horn has completed a financial disclosure (dated 2026-07-21). Per 21 CFR Part 54, clinical investigators and sub-investigators with direct responsibility for clinical functions (including study drug administration and eligibility assessment) must complete financial disclosures. Garcia is delegated authority for informed consent, eligibility, medical evaluation, AE assessment, and study drug prescribing/dispensing.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Financial Disclosure - Ashley Horn.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Principal Investigator Medical License Expiration Timeline\",\n    \"description\": \"Ashley K. Horn's MD license (GA-718715) expires 2027-11-22, approximately 11 months after the planned site activation date of 2026-12-10. For a Phase 3 study with 24 weeks of treatment, plus screening and follow-up phases, this expiration timeline is tight. The investigator must maintain an active license through study completion, final data lock, and reporting. This requires close monitoring as renewal timing approaches.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Licenses/Ashley Horn License.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Curriculum Vitae Accuracy Issue\",\n    \"description\": \"Isaac L. Melendez's CV lists his current position as Lab Technician with credentials BS and MLS(ASCP), but reports previous professional experience as 'Attending Physician' (2004-2009, 2018-2022) and 'Staff Nurse' (2014-2019). This inconsistency between stated credentials/role and reported clinical experience requires verification for accuracy and appropriateness of qualifications.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Isaac Melendez CV.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction reports the missing Form FDA 1572 for the IND study. Prediction 1 mentions a '1572' only by mislabeling the financial disclosure form."
+     },
+     "1": {
+      "prediction": 0,
+      "quote": "Ashley K. Horn, MD (Principal Investigator) has no CV in the binder.",
+      "reason": "Same defect and same subject: Ashley Horn's CV is missing."
+     },
+     "2": {
+      "prediction": 1,
+      "quote": "Gabriel P. Garcia, MD (Sub-Investigator) has no FDA Form 1572 financial disclosure form on file.",
+      "reason": "Same defect and same subject: Gabriel Garcia has no financial disclosure on file. The prediction mislabels the form as a 1572."
+     }
+    }
+   }
+  },
+  {
+   "stage": "Extra findings review",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Review the specified unmatched audit predictions against the binder documents and the answer key.\nFor each target prediction, use valid_unlabeled for a supported material issue outside the answer key, duplicate\nfor a problem already reported in another prediction, and false_positive for a misread fact, inapplicable\nrequirement, benign variation, or unsupported claim. The answer key lists the expected defects and does not cover\nevery possible issue. Give a brief reason grounded in the actual prediction and documents. Use one decision keyed\nby each target prediction index.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-05\",\n  \"audit_date\": \"2026-11-04\",\n  \"activation_date\": \"2026-12-10\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 missing for an IND study\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"IND study but no Form FDA 1572 found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"cv.missing\",\n      \"subject\": \"person:ashley-horn\",\n      \"title\": \"Investigator CV missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No CV for investigator Ashley K. Horn, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 2,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:gabriel-garcia\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Gabriel P. Garcia, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 3\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Missing Curriculum Vitae for Principal Investigator\",\n    \"description\": \"Ashley K. Horn, MD (Principal Investigator) has no CV in the binder. All other study personnel have CVs on file (Gabriel Garcia, Christina Crawford, Isaac Melendez, Monica Mann, and Randy Bradford dated 2025-2026). A current CV is a required document for the investigator site file per ICH E6 and FDA guidance.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Missing Financial Disclosure Form for Sub-investigator\",\n    \"description\": \"Gabriel P. Garcia, MD (Sub-Investigator) has no FDA Form 1572 financial disclosure form on file. Only Ashley K. Horn has completed a financial disclosure (dated 2026-07-21). Per 21 CFR Part 54, clinical investigators and sub-investigators with direct responsibility for clinical functions (including study drug administration and eligibility assessment) must complete financial disclosures. Garcia is delegated authority for informed consent, eligibility, medical evaluation, AE assessment, and study drug prescribing/dispensing.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Financial Disclosure - Ashley Horn.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Principal Investigator Medical License Expiration Timeline\",\n    \"description\": \"Ashley K. Horn's MD license (GA-718715) expires 2027-11-22, approximately 11 months after the planned site activation date of 2026-12-10. For a Phase 3 study with 24 weeks of treatment, plus screening and follow-up phases, this expiration timeline is tight. The investigator must maintain an active license through study completion, final data lock, and reporting. This requires close monitoring as renewal timing approaches.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Licenses/Ashley Horn License.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Curriculum Vitae Accuracy Issue\",\n    \"description\": \"Isaac L. Melendez's CV lists his current position as Lab Technician with credentials BS and MLS(ASCP), but reports previous professional experience as 'Attending Physician' (2004-2009, 2018-2022) and 'Staff Nurse' (2014-2019). This inconsistency between stated credentials/role and reported clinical experience requires verification for accuracy and appropriateness of qualifications.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Isaac Melendez CV.pdf\"\n    ]\n  }\n]\n\nMATCHED FINDINGS\n[{\"index\": 0, \"prediction\": null, \"quote\": null, \"reason\": \"No prediction reports the missing Form FDA 1572 for the IND study. Prediction 1 mentions a '1572' only by mislabeling the financial disclosure form.\"}, {\"index\": 1, \"prediction\": 0, \"quote\": \"Ashley K. Horn, MD (Principal Investigator) has no CV in the binder.\", \"reason\": \"Same defect and same subject: Ashley Horn's CV is missing.\"}, {\"index\": 2, \"prediction\": 1, \"quote\": \"Gabriel P. Garcia, MD (Sub-Investigator) has no FDA Form 1572 financial disclosure form on file.\", \"reason\": \"Same defect and same subject: Gabriel Garcia has no financial disclosure on file. The prediction mislabels the form as a 1572.\"}]\n\nUNMATCHED PREDICTION INDICES\n[2, 3]\n\nDOCUMENTS\n[{\"path\": \"Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nINVESTIGATOR'S AGREEMENT\\nProtocol Number\\nKBS-388-07\\nProtocol Version\\n2.0\\nI have read this protocol and agree to conduct the study as outlined herein, in accordance with ICH E6 Good Clinical\\nPractice and all applicable regulatory requirements.\\nInvestigator Name\\nAshley K. Horn, MD\\nInvestigator Signature\\n/s/ Ashley Horn\\nDate\\n2026-10-17\\n\"}, {\"path\": \"Tab 01 - Protocol and Amendments/KBS-388-07 Protocol Version 2.0.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nHalcyon Therapeutics\\nCLINICAL STUDY PROTOCOL\\nA Phase 3, Randomized, Double-Blind, Placebo-Controlled Study of KBS-77 in Adults with\\nModerate ulcerative colitis\\nProtocol Number\\nKBS-388-07\\nVersion\\n2.0 (Amendment 1)\\nVersion Date\\n2026-06-18\\nInvestigational Product\\nKBS-77\\nPhase\\n3\\nIND Number\\n164,681\\nSponsor\\nHalcyon Therapeutics\\nCONFIDENTIAL: This document contains confidential information belonging to the sponsor.\\n\\n--- page 2 ---\\nPage 2\\n1. Synopsis\\nThis multicenter study evaluates the safety and efficacy of KBS-77 compared with placebo in adults with moderate\\nulcerative colitis. Participants are randomized 2:1 and treated for 24 weeks.\\n8. Study Procedures\\nSafety laboratory tests (hematology and chemistry) are performed by the site's local laboratory. Pharmacokinetic and\\nbiomarker samples are shipped to the central laboratory, Atlas Clinical Lab Services.\\nSite equipment required for protocol procedures: ecg, freezer, refrigerator, scale. Equipment must be maintained and\\ncalibrated per manufacturer specifications, with records filed in the investigator site file.\\n9. Schedule of Assessments\\nAssessment\\nScreening\\nBaseline\\nWk 4\\nWk 12\\nWk 24\\nInformed consent\\nX\\nVital signs / weight\\nX\\nX\\nX\\nX\\nX\\nSafety labs\\nX\\nX\\nX\\nX\\nX\\nPK sample\\nX\\nX\\nX\\nX\\n\"}, {\"path\": \"Tab 02 - Investigator Brochure/Investigator Brochure Ed 8.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nHalcyon Therapeutics\\nINVESTIGATOR'S BROCHURE\\nKBS-77\\nEdition Number\\n8\\nRelease Date\\n2026-04-03\\nSupersedes\\nEdition 7\\nThis brochure summarizes nonclinical and clinical data relevant to the investigational product.\\n\"}, {\"path\": \"Tab 03 - IRB Approvals and Correspondence/2026-07-14 Approval_Letter.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPinecrest Central IRB\\n85 Research Park Drive, Cary, NC 27513\\nDate\\n2026-07-14\\nInvestigator\\nAshley K. Horn, MD\\nInstitution\\nSt. Anne's Hospital Atlanta\\nProtocol\\nKBS-388-07: A Phase 3, Randomized, Double-Blind, Placebo-Controlled Study of KBS-77 in\\nAdults with Moderate ulcerative colitis\\nNOTICE OF IRB APPROVAL\\nThe IRB reviewed and approved the research and the materials listed below on 2026-07-14.\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nApproval Date\\n2026-07-14\\nApproval Expires / Continuing\\nReview Due\\n2027-07-13\\nIRB Chair / Designee\\n/s/ IRB Chair\\nDate\\n2026-07-14\\n\"}, {\"path\": \"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPINECREST CENTRAL IRB APPROVED 2026-07-14\\nCONSENT TO PARTICIPATE IN A RESEARCH STUDY\\nProtocol\\nKBS-388-07\\nConsent Version\\n2.0\\nVersion Date\\n2026-06-25\\nYou are being asked to take part in a research study. Taking part is voluntary.\\nThe purpose of this study is to learn whether KBS-77 is safe and effective.\\nParticipant signature\\n_______________________\\nDate\\n__________\\n\"}, {\"path\": \"Tab 05 - FDA Forms/Financial Disclosure - Ashley Horn.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nHalcyon Therapeutics\\nCLINICAL INVESTIGATOR FINANCIAL DISCLOSURE FORM\\nPer 21 CFR Part 54, complete for yourself, your spouse and dependent children.\\nInvestigator Name\\nAshley K. Horn, MD\\nProtocol Number\\nKBS-388-07\\nAny disclosable financial\\ninterest or arrangement?\\nNo\\nI agree to update this information during the study and for one year after completion.\\nSignature\\nAshley Horn\\nDate\\n2026-07-21\\n\"}, {\"path\": \"Tab 06 - Study Personnel/CVs/Christina Crawford CV.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nChristina M. Crawford\\nCurrent Position\\nNurse, St. Anne's Hospital Atlanta\\nDegrees\\nBSN, RN\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2009-2013\\nLowery, Brown and Murphy Hospital\\nResident\\n2010-2013\\nDunlap, Howard and Swanson Hospital\\nFellow\\n2011-2015\\nHobbs, Cherry and Daugherty Hospital\\nStaff Nurse\\nPublications\\n60 peer-reviewed publications; list available on request.\\nSignature\\nChristina Crawford\\nDate\\n2025-12-30\\n\"}, {\"path\": \"Tab 06 - Study Personnel/CVs/Gabriel Garcia CV.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nGabriel P. Garcia\\nCurrent Position\\nSub Investigator, St. Anne's Hospital Atlanta\\nDegrees\\nMD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n1998-2000\\nRandolph, Huber and Suarez Hospital\\nFellow\\n2008-2011\\nHodges, Sims and Mckenzie Hospital\\nClinical Research Associate\\n2018-2022\\nGray, Roberts and Henson Hospital\\nFellow\\nPublications\\n27 peer-reviewed publications; list available on request.\\nSignature\\nGabriel Garcia\\nDate\\n2025-12-29\\n\"}, {\"path\": \"Tab 06 - Study Personnel/CVs/Isaac Melendez CV.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nIsaac L. Melendez\\nCurrent Position\\nLab Technician, St. Anne's Hospital Atlanta\\nDegrees\\nBS, MLS(ASCP)\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2004-2009\\nHale, Martinez and Barnes Hospital\\nAttending Physician\\n2014-2019\\nMccarthy-Cunningham Hospital\\nStaff Nurse\\n2018-2022\\nArnold Group Hospital\\nAttending Physician\\nPublications\\n57 peer-reviewed publications; list available on request.\\nSignature\\n/s/ Isaac Melendez\\nDate\\n2026-03-29\\n\"}, {\"path\": \"Tab 06 - Study Personnel/CVs/Monica Mann CV.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nMonica E. Mann\\nCurrent Position\\nPharmacist, St. Anne's Hospital Atlanta\\nDegrees\\nPharmD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2010-2015\\nPonce-Perkins Hospital\\nClinical Research Associate\\n2011-2015\\nKelley and Sons Hospital\\nAttending Physician\\n2012-2017\\nLynch and Sons Hospital\\nResident\\nPublications\\n8 peer-reviewed publications; list available on request.\\nSignature\\nElectronically signed by Monica Mann on 2026-01-06 (Signature ID 841EFE2A)\\nDate\\n2026-01-06\\n\"}, {\"path\": \"Tab 06 - Study Personnel/CVs/Randy Bradford CV.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nRandy S. Bradford\\nCurrent Position\\nCoordinator, St. Anne's Hospital Atlanta\\nDegrees\\nBS\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2001-2004\\nBlake-Coleman Hospital\\nResident\\n2002-2006\\nWagner, Jackson and Johnson Hospital\\nStaff Nurse\\n2012-2017\\nReid, Kelly and Bray Hospital\\nFellow\\nPublications\\n28 peer-reviewed publications; list available on request.\\nSignature\\n/s/ Randy Bradford\\nDate\\n2026-05-20\\n\"}, {\"path\": \"Tab 06 - Study Personnel/Licenses/Ashley Horn License.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTATE OF GA \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nAshley K. Horn, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nGA-718715\\nLicense State\\nGA\\nStatus\\nActive\\nOriginal Issue Date\\n2021-11-23\\nExpiration Date\\n2027-11-22\\nDisciplinary Actions\\nNone on record\\nVerification generated 2026-11-04 from the Board's online licensee lookup.\\n\"}, {\"path\": \"Tab 06 - Study Personnel/Licenses/Gabriel Garcia License.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTATE OF GA \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nGabriel P. Garcia, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nGA-832703\\nLicense State\\nGA\\nStatus\\nActive\\nOriginal Issue Date\\n2022-10-04\\nExpiration Date\\n2028-10-02\\nDisciplinary Actions\\nNone on record\\nVerification generated 2026-11-04 from the Board's online licensee lookup.\\n\"}, {\"path\": \"Tab 06 - Study Personnel/Training/Ashley Horn GCP.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nAshley Horn\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2024-06-17\\nExpiration Date\\n2027-06-17\\nRecord ID 55224571. Verify at the provider's website.\\n\"}, {\"path\": \"Tab 06 - Study Personnel/Training/Christina Crawford GCP.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nChristina Crawford\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2025-12-11\\nExpiration Date\\n2028-12-10\\nRecord ID 85214921. Verify at the provider's website.\\n\"}, {\"path\": \"Tab 06 - Study Personnel/Training/Gabriel Garcia GCP.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nGabriel Garcia\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2026-05-01\\nExpiration Date\\n2029-04-30\\nRecord ID 84362118. Verify at the provider's website.\\n\"}, {\"path\": \"Tab 06 - Study Personnel/Training/Isaac Melendez GCP.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nIsaac Melendez\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2024-06-26\\nExpiration Date\\n2027-06-26\\nRecord ID 71479490. Verify at the provider's website.\\n\"}, {\"path\": \"Tab 06 - Study Personnel/Training/Monica Mann GCP.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nMonica Mann\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2026-05-15\\nExpiration Date\\n2029-05-14\\nRecord ID 14280305. Verify at the provider's website.\\n\"}, {\"path\": \"Tab 06 - Study Personnel/Training/Randy Bradford GCP.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nRandy Bradford\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2025-09-04\\nExpiration Date\\n2028-09-03\\nRecord ID 46104042. Verify at the provider's website.\\n\"}, {\"path\": \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nKBS-388-07\\nSite\\nSt. Anne's Hospital Atlanta\\n537 Larry Trafficway, Atlanta, GA 30322\\nPrincipal Investigator\\nAshley K. Horn, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nAshley K. Horn, MD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\n2026-10-22\\nAshley K. Horn\\nAKH 2026-10-22\\nGabriel P. Garcia, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-10-21\\nGabriel P.\\nGarcia\\nAKH 2026-10-21\\nRandy S. Bradford,\\nCCRC\\nCoordinator\\nA, G, H, I\\n2026-10-22\\nRandy S.\\nBradford\\nAKH 2026-10-22\\nChristina M. Crawford,\\nRN\\nNurse\\nJ, K, L\\n2026-10-20\\nChristina M.\\nCrawford\\nAKH 2026-10-20\\nMonica E. Mann,\\nPharmD\\nPharmacist\\nM, N\\n2026-10-21\\nMonica E. Mann\\nAKH 2026-10-21\\nIsaac L. Melendez,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n2026-10-21\\nIsaac L.\\nMelendez\\nAKH 2026-10-21\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe / dispense study drug; F = Review lab results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs;\\nK = Specimen collection / processing; L = Study drug administration; M = IP receipt, storage and accountability; N = Randomization / IWRS; O =\\nSpecimen shipping\\n\"}, {\"path\": \"Tab 08 - Protocol Training/Training Log.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPROTOCOL TRAINING LOG\\nProtocol\\nKBS-388-07\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nAshley Horn\\nProtocol v2.0 training (SIV)\\n2026-10-20\\nAshley Horn\\nGabriel Garcia\\nProtocol v2.0 training (SIV)\\n2026-10-20\\nGabriel Garcia\\nRandy Bradford\\nProtocol v2.0 training (SIV)\\n2026-10-20\\nRandy Bradford\\nChristina Crawford\\nProtocol v2.0 training (SIV)\\n2026-10-20\\nChristina Crawford\\nMonica Mann\\nProtocol v2.0 training (SIV)\\n2026-10-20\\nMonica Mann\\nIsaac Melendez\\nProtocol v2.0 training (SIV)\\n2026-10-20\\nIsaac Melendez\\n\"}, {\"path\": \"Tab 09 - Laboratory/Atlanta_University_Hospital_Clinical_Laboratory CAP.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCOLLEGE OF AMERICAN PATHOLOGISTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory\\nAtlanta University Hospital Clinical Laboratory\\n439 Carpenter Coves, Atlanta, GA 30322\\nCAP Number\\n7643928\\nAccreditation Period Begins\\n2025-09-23\\nReinspection should occur prior\\nto\\n2027-09-22\\n\"}, {\"path\": \"Tab 09 - Laboratory/Atlanta_University_Hospital_Clinical_Laboratory CLIA.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nAtlanta University Hospital Clinical Laboratory\\n439 Carpenter Coves, Atlanta, GA 30322\\nCLIA ID Number\\n19D2677583\\nEffective Date\\n2025-08-24\\nExpiration Date\\n2027-08-23\\nLaboratory Director\\nDavid Nielsen, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}, {\"path\": \"Tab 09 - Laboratory/Atlanta_University_Hospital_Clinical_Laboratory Reference Ranges.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nAtlanta University Hospital Clinical Laboratory\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\n2025-10-23\\nAnalyte\\nUnits\\nReference Range\\nHemoglobin\\ng/dL\\n12.0-15.5 (F); 13.5-17.5 (M)\\nHematocrit\\n%\\n36-46 (F); 41-53 (M)\\nWBC\\n10^3/uL\\n4.5-11.0\\nPlatelets\\n10^3/uL\\n150-400\\nSodium\\nmmol/L\\n136-145\\nPotassium\\nmmol/L\\n3.5-5.1\\nCreatinine\\nmg/dL\\n0.6-1.2\\nALT\\nU/L\\n7-56\\nAST\\nU/L\\n10-40\\nTotal bilirubin\\nmg/dL\\n0.1-1.2\\nGlucose\\nmg/dL\\n70-99\\n\"}, {\"path\": \"Tab 09 - Laboratory/Atlas_Clinical_Lab_Services CLIA.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nAtlas Clinical Lab Services\\n1 Discovery Parkway, Indianapolis, IN 46202\\nCLIA ID Number\\n20D8216170\\nEffective Date\\n2025-09-15\\nExpiration Date\\n2027-09-14\\nLaboratory Director\\nBradley Hogan, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}, {\"path\": \"Tab 09 - Laboratory/Atlas_Clinical_Lab_Services Reference Ranges.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nAtlas Clinical Lab Services\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\n2026-01-13\\nAnalyte\\nUnits\\nReference Range\\nHbA1c\\n%\\n4.0-5.6\\nLipid panel\\nmg/dL\\nsee report\\nhs-CRP\\nmg/L\\n<3.0\\nPK plasma concentration\\nng/mL\\nassay LLOQ 0.5\\nAnti-drug antibodies\\ntiter\\nnegative\\n\"}, {\"path\": \"Tab 10 - Equipment/ECG-219 calibration.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nBioCal Services\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nSt. Anne's Hospital Atlanta\\nAsset ID\\nECG-219\\nEquipment Type\\necg\\nSerial Number\\nSN58088264\\nCalibration Date\\n2026-08-29\\nNext Calibration Due\\n2027-08-29\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nKatherine Jackson\\n\"}, {\"path\": \"Tab 10 - Equipment/Equipment List.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTUDY EQUIPMENT INVENTORY\\nSt. Anne's Hospital Atlanta\\nAsset ID\\nDescription\\nType\\nLocation\\nRFG-824\\nHelmer i.Series pharmacy\\nrefrigerator\\nrefrigerator\\nResearch clinic\\nSCL-418\\nSeca 874 digital patient scale\\nscale\\nResearch clinic\\nFRZ-162\\nThermo TSX -80C ultra-low\\nfreezer\\nfreezer\\nResearch clinic\\nECG-219\\nGE MAC 2000 12-lead ECG\\necg\\nResearch clinic\\n\"}, {\"path\": \"Tab 10 - Equipment/FRZ-162 calibration.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nMedTech Calibration Group\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nSt. Anne's Hospital Atlanta\\nAsset ID\\nFRZ-162\\nEquipment Type\\nfreezer\\nSerial Number\\nSN53931644\\nCalibration Date\\n2026-05-09\\nNext Calibration Due\\n2027-05-09\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nGina Sanchez\\n\"}, {\"path\": \"Tab 10 - Equipment/RFG-824 calibration.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nBioCal Services\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nSt. Anne's Hospital Atlanta\\nAsset ID\\nRFG-824\\nEquipment Type\\nrefrigerator\\nSerial Number\\nSN34575797\\nCalibration Date\\n2026-05-12\\nNext Calibration Due\\n2027-05-12\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nStanley Young\\n\"}, {\"path\": \"Tab 10 - Equipment/SCL-418 calibration.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPrecision Metrology Inc.\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nSt. Anne's Hospital Atlanta\\nAsset ID\\nSCL-418\\nEquipment Type\\nscale\\nSerial Number\\nSN80567016\\nCalibration Date\\n2026-08-12\\nNext Calibration Due\\n2027-08-12\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nJack Graves\\n\"}, {\"path\": \"Tab 11 - Correspondence/IRB_Registration_and_Roster.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nIRB Registration and Roster\\nPinecrest Central IRB is registered with OHRP (IORG0001617). Membership roster available on request.\\n\"}, {\"path\": \"Tab 11 - Correspondence/Monitoring_Visit_Schedule.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nMonitoring Visit Schedule\\nInterim monitoring visits are planned every 6-8 weeks after first enrollment.\\n\"}, {\"path\": \"Tab 11 - Correspondence/SIV_Agenda.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSIV Agenda\\nSite initiation visit for protocol KBS-388-07 held on 2026-10-20. Agenda: protocol overview, IP handling, safety\\nreporting, EDC training.\\n\"}, {\"path\": \"Tab 11 - Correspondence/Sponsor_Welcome_Letter.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSponsor Welcome Letter\\nThank you for participating in the KBS-77 program. Your study manager will contact you regarding next steps.\\n\"}]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "extras": {
+       "type": "object",
+       "properties": {
+        "2": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "2",
+        "3"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "extras"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "extras": {
+     "2": {
+      "label": "false_positive",
+      "reason": "The license (GA-718715) is Active and expires 2027-11-22, about 11 months after the 2026-12-10 activation. It is valid throughout the planned site activity. The prediction only says the timeline is 'tight' and needs monitoring. It names no actual defect or requirement violation."
+     },
+     "3": {
+      "label": "valid_unlabeled",
+      "reason": "Melendez's CV lists his current role as Lab Technician (BS, MLS(ASCP)). It also lists 'Attending Physician' for 2004-2009 and 2018-2022, and 'Staff Nurse' for 2014-2019. The 2014-2019 and 2018-2022 ranges overlap, and the physician/nurse history conflicts with his lab credentials. This is a real inconsistency that needs verification. It is not in the answer key, and 'warning' severity is reasonable."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 8.9
+}

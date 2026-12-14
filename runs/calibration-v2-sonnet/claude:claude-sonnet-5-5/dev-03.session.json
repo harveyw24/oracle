@@ -1,0 +1,238 @@
+{
+ "binder": "dev-03",
+ "model": "claude:claude-sonnet-5-5",
+ "prompt": "Today's date: 2026-11-12\nPlanned site activation date: 2026-12-09\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-sonnet-5-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 112.6,
+ "cost_usd": 0.8782672,
+ "num_turns": 57,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 18,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017940000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-sonnet-5-5": {
+   "inputTokens": 12,
+   "outputTokens": 16668,
+   "cacheReadInputTokens": 279598,
+   "cacheCreationInputTokens": 170856,
+   "webSearchRequests": 0,
+   "costUSD": 0.8780878000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 7459,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 170856,
+   "canonicalModel": "claude-sonnet-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "No IRB approval of Protocol v2.0 or ICF v2.0; amendment still pending",
+   "severity": "blocker",
+   "description": "Northstar's only approvals (initial 28-Jul-2025, continuing review 02-Jul-2026, valid to 01-Jul-2027) cover Protocol v1.0 and ICF v1.0. The 03-Sep-2026 letter only acknowledges receipt of the amendment and says it 'is not an approval' and that changes may not be implemented until written approval. No approval for Protocol v2.0 (17-Aug-2026) or ICF v2.0 (24-Aug-2026) is in the binder. ICF v2.0 has no IRB approval stamp, unlike v1.0, which is stamped 'approved 28-Jul-2025'. The site has nonetheless signed the v2.0 PI agreement (02-Nov-2026) and trained all staff on v2.0 (05-Nov-2026). Protocol section 13 says no participant is enrolled until written IRB approval of the current protocol and consent form is on file. Before 09-Dec-2026, obtain the IRB approval letter for v2.0 and ICF v2.0, with a stamped ICF. If approval is not issued, the site can only operate under v1.0 and must not use ICF v2.0. Once approved, confirm that staff training, the PI agreement and the 1572 match the approved version.",
+   "documents": [
+    "irb_Amendment_Submission_2026-09-03.pdf",
+    "irb_Continuing_Review_Approval_2026-07-02.pdf",
+    "irb_Initial_Approval_2025-07-28.pdf",
+    "icf_v2.0.pdf",
+    "icf_v1.0.pdf",
+    "protocol_HTX-393-09_v2.0.pdf",
+    "PI_sig_page_v2.0.pdf",
+    "training_log.pdf"
+   ]
+  },
+  {
+   "title": "Sub-Investigator Matthew Burns has no CV on file",
+   "severity": "critical",
+   "description": "Burns is a sub-investigator on Form FDA 1572 (signed 08-Sep-2026), is on the delegation log with tasks A\u2013F from 06-Nov-2026, and attended the SIV. His license (MD-637726, active to 03-Nov-2027), GCP certificate (CITI, 03-Jun-2026 to 02-Jun-2029) and financial disclosure (10-Sep-2026) are filed. There is no Burns_Matthew_cv.pdf, although every other staff member and the other investigators have one. Obtain, sign and date a current CV before activation, since sub-investigators on the 1572 need a CV on file.",
+   "documents": [
+    "1572_Murray.pdf",
+    "DOA_log.pdf",
+    "Burns_Matthew_license.pdf",
+    "Burns_Matthew_gcp_cert.pdf",
+    "Burns_Matthew_financial_disclosure.pdf",
+    "Dudley_David_cv.pdf"
+   ]
+  },
+  {
+   "title": "Training log lists Harris and Hicks at the SIV, but they are not SIV attendees",
+   "severity": "important",
+   "description": "The training log shows Christina Harris (pharmacist, IP receipt/randomization) and Jeffery Hicks (lab technician, specimen collection/shipping) signed for 'Protocol v2.0 training (SIV)' on 05-Nov-2026. The SIV report attendee list for that date (nine staff in the log, seven attendees) omits both. The SIV agenda also lists only four topics, fewer than the report. Confirm when and how Harris and Hicks were actually trained, and correct the record or document a separate training session. Their delegated tasks start 06-Nov-2026. All training was also on Protocol v2.0, which is not yet IRB-approved, so retraining or a training addendum may be needed once the final approved version is known.",
+   "documents": [
+    "training_log.pdf",
+    "SIV_Report.pdf",
+    "SIV_Agenda.pdf",
+    "DOA_log.pdf"
+   ]
+  },
+  {
+   "title": "No IATA dry-ice/biological shipping training for the delegated shipper",
+   "severity": "important",
+   "description": "Protocol Appendix A requires frozen central-lab samples to ship on dry ice under IATA PI 650, Monday to Wednesday only, to Atlas Clinical Lab Services in Indianapolis. The delegation log gives specimen shipping (task O) to Jeffery Hicks, MLS(ASCP). The binder has no IATA or dangerous-goods shipping certification for Hicks or anyone else, and no shipping procedure or lab manual. File current IATA training before first sample shipment.",
+   "documents": [
+    "DOA_log.pdf",
+    "protocol_HTX-393-09_v2.0.pdf",
+    "Hicks_Jeffery_gcp_cert.pdf",
+    "Hicks_Jeffery_cv.pdf"
+   ]
+  },
+  {
+   "title": "Delegation log omits several protocol-required procedures",
+   "severity": "important",
+   "description": "The delegation log's task list has no entry for 12-lead ECG acquisition (triplicate), body weight measurement for the dose band, pregnancy testing, plasma-aliquot freezer storage, or photography for central review. Protocol sections 8 and 9 require these at most visits. Protocol section 13 requires everyone performing study tasks to be on the log with tasks authorized by the PI. Add these tasks and assign them to named, trained staff before first participant visit. Confirm that the investigator ECG signature and date requirement is covered, for example under task C or F.",
+   "documents": [
+    "DOA_log.pdf",
+    "protocol_HTX-393-09_v2.0.pdf",
+    "equipment_list.pdf"
+   ]
+  },
+  {
+   "title": "Protocol v2.0 summary of changes does not match its content; internal design inconsistencies",
+   "severity": "important",
+   "description": "The v2.0 summary of changes lists a \u00b13-day visit window (section 9), updated safety-reporting contacts (section 11), a clarified biologic exclusion (Synopsis/section 6) and revised Appendix A shipping instructions. The text does not show these: section 9 has no visit window, section 11 is Statistical Considerations (safety is section 10), and the exclusion criteria and Appendix A appear unchanged from v1.0. The planned enrollment change from 360 to 300 is not listed. The protocol also conflicts internally: the synopsis says 2:1 placebo-controlled, while section 4 says active control at 1:1. The Week 16 IGA primary endpoint conflicts with the PASI 75 central-review description in section 8. Ask the sponsor for a corrected or clarified v2.0 and a tracked-changes comparison before IRB approval and training are finalized.",
+   "documents": [
+    "protocol_HTX-393-09_v2.0.pdf",
+    "protocol_HTX-393-09_v1.0.pdf"
+   ]
+  },
+  {
+   "title": "Consent form lacks key required elements",
+   "severity": "important",
+   "description": "Both ICF v1.0 and v2.0 (identical apart from header/date) have no statement of randomization or chance of receiving placebo (the study is randomized and placebo-controlled). They also have no study-specific contact for questions or research injury, no ClinicalTrials.gov statement, and no HIPAA authorization or data-sharing language. They only say to contact the IRB for rights questions. Have the sponsor and IRB confirm that the ICF v2.0 submitted for approval includes the required elements, and note the ICF content gaps in the amendment follow-up.",
+   "documents": [
+    "icf_v2.0.pdf",
+    "icf_v1.0.pdf"
+   ]
+  },
+  {
+   "title": "IRB-approved recruitment materials are not in the binder",
+   "severity": "important",
+   "description": "Both IRB approval letters list 'Flyer and screening script' as approved recruitment materials. No such documents are filed, so the site cannot show which approved versions it may use. File the approved flyer and screening script with their approval dates.",
+   "documents": [
+    "irb_Initial_Approval_2025-07-28.pdf",
+    "irb_Continuing_Review_Approval_2026-07-02.pdf"
+   ]
+  },
+  {
+   "title": "Licensure and credentials not filed for nurses, pharmacist, lab technician and coordinators",
+   "severity": "important",
+   "description": "Licenses are on file only for the three physicians. Nurses Chambers and Wise (vital signs, specimen collection, study drug administration), pharmacist Harris (IP receipt/randomization), lab technician Hicks (MLS-ASCP) and coordinators Holt and Reese (CCRC, consent) have CVs but no license or certification verification. Obtain current license or certification verifications and file them before activation.",
+   "documents": [
+    "DOA_log.pdf",
+    "Chambers_Michelle_cv.pdf",
+    "Wise_Jeremy_cv.pdf",
+    "Harris_Christina_cv.pdf",
+    "Hicks_Jeffery_cv.pdf",
+    "Holt_Bradley_cv.pdf",
+    "Reese_Catherine_cv.pdf"
+   ]
+  },
+  {
+   "title": "IRB membership roster not in binder",
+   "severity": "warning",
+   "description": "The 'IRB Registration and Roster' file only states that Northstar is OHRP-registered (IORG0007717) and that the 'membership roster [is] available on request'. No roster or FDA registration information is filed. Request and file the current roster.",
+   "documents": [
+    "IRB_Registration_and_Roster.pdf"
+   ]
+  },
+  {
+   "title": "GCP certificates for Holt, Wise and Hicks have no expiration date",
+   "severity": "warning",
+   "description": "Holt (NIDA, 26-May-2024), Wise (NIDA, 18-Sep-2024) and Hicks (ACRP, 10-Jan-2025) have completion dates but no expiration dates. If a three-year validity is assumed, as for the CITI certificates, Holt's lapses 26-May-2027 and Wise's 18-Sep-2027. Confirm the site's GCP validity rule and track renewals. Hicks's course is E6(R3) Introduction rather than a full GCP course. Dudley's CITI certificate expires 03-Jun-2027 and needs renewal soon after activation.",
+   "documents": [
+    "Holt_Bradley_gcp_cert.pdf",
+    "Wise_Jeremy_gcp_cert.pdf",
+    "Hicks_Jeffery_gcp_cert.pdf",
+    "Dudley_David_gcp_cert.pdf"
+   ]
+  },
+  {
+   "title": "No freezer temperature monitoring records for the -70 \u00b0C plasma storage",
+   "severity": "warning",
+   "description": "Protocol section 8 requires plasma aliquots stored at -70 \u00b0C or colder in a monitored ultra-low freezer. Only a calibration certificate for FRZ-622 (20-Aug-2026, due 20-Aug-2027) is filed. There are no temperature logs, alarm or monitoring setup records, or excursion procedure. Add these before the first sample is stored.",
+   "documents": [
+    "cal_FRZ-622.pdf",
+    "equipment_list.pdf",
+    "protocol_HTX-393-09_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "Local lab documents do not show scope for required tests",
+   "severity": "warning",
+   "description": "The protocol requires hematology, chemistry and pregnancy tests at a local lab certified for the tests performed. The Baltimore Medical Center lab has CLIA 18D9781614 (to 05-Mar-2028) and CAP (reinspection before 04-Apr-2028), both current. The reference-range sheet (effective 06-May-2026) has no pregnancy test (hCG) and no analytes for the Child-Pugh and eGFR exclusions beyond creatinine. The certificates do not list test scope, and no lab director CV or license is filed. Obtain test-scope confirmation and any missing ranges.",
+   "documents": [
+    "Baltimore_Medical_Center_Clinical_Laboratory_CLIA.pdf",
+    "Baltimore_Medical_Center_Clinical_Laboratory_CAP.pdf",
+    "Baltimore_Medical_Center_Clinical_Laboratory_normals.pdf",
+    "Atlas_Clinical_Lab_Services_CLIA.pdf",
+    "Atlas_Clinical_Lab_Services_normals.pdf"
+   ]
+  },
+  {
+   "title": "SIV outstanding items and activation checklist are not documented",
+   "severity": "warning",
+   "description": "The SIV report (05-Nov-2026) says outstanding binder items will be tracked on a 'site activation checklist' and confirmed before the activation notice, and the IP shipment is released only after that notice. No checklist, monitor name or signature, or confirmation letter is in the binder. The report also lists topics (amendment history, consent, laboratory kits, binder review) that the SIV agenda does not. File the checklist and signed follow-up, and track closure of the findings above before 09-Dec-2026.",
+   "documents": [
+    "SIV_Report.pdf",
+    "SIV_Agenda.pdf",
+    "IP_Shipment_Notice.pdf",
+    "Sponsor_Welcome_Letter.pdf"
+   ]
+  },
+  {
+   "title": "Post-activation watch list",
+   "severity": "warning",
+   "description": "For monitoring after activation: ECG-694 calibration is due 18-May-2027, FRZ-622 on 20-Aug-2027 and SCL-829 on 29-Aug-2027. IRB approval expires 01-Jul-2027, with continuing review materials due at least 45 days earlier (by 17-May-2027). Dudley's GCP expires 03-Jun-2027 and Burns's license 03-Nov-2027. Holt's and Wise's GCP expiry should be confirmed. The monitoring schedule calls for visits every 6\u20138 weeks after first enrollment. The screening/enrollment log and protocol deviation log are blank templates. Retain the superseded v1.0 documents as historical only.",
+   "documents": [
+    "cal_ECG-694.pdf",
+    "cal_FRZ-622.pdf",
+    "cal_SCL-829.pdf",
+    "irb_Continuing_Review_Approval_2026-07-02.pdf",
+    "Dudley_David_gcp_cert.pdf",
+    "Burns_Matthew_license.pdf",
+    "Monitoring_Visit_Schedule.pdf",
+    "Screening_and_Enrollment_Log.pdf",
+    "Protocol_Deviation_Log.pdf"
+   ]
+  }
+ ]
+}

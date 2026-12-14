@@ -1,0 +1,411 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Delegation of authority log missing",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction mentions a missing delegation log."
+  },
+  {
+   "index": 1,
+   "finding": "Protocol not in binder",
+   "prediction": 3,
+   "quote": "is not in the binder",
+   "reason": "Prediction reports the protocol SDL-353-04 v2.0 missing from binder."
+  },
+  {
+   "index": 2,
+   "finding": "IRB on Form 1572 differs from the approving IRB",
+   "prediction": 4,
+   "quote": "Form FDA 1572 for Gregory names St. Anne's Hospital Philadelphia IRB, but all IRB approvals were issued by Pinecrest Central IRB.",
+   "reason": "Same defect and subject."
+  },
+  {
+   "index": 3,
+   "finding": "IRB approval lapses before planned activation",
+   "prediction": 0,
+   "quote": "approval for SDL-353-04 at St. Anne's (Investigator Gregory) expired 2026-06-25",
+   "reason": "Same IRB expiration date issue."
+  },
+  {
+   "index": 4,
+   "finding": "Medical license expired or expires before activation",
+   "prediction": 1,
+   "quote": "medical license expires 2026-12-13, six days before the 2026-12-19 activation",
+   "reason": "Same person and expiry before activation."
+  },
+  {
+   "index": 5,
+   "finding": "Investigator CV missing",
+   "prediction": 2,
+   "quote": "has no CV in the binder",
+   "reason": "Same person, missing CV."
+  },
+  {
+   "index": 6,
+   "finding": "Laboratory on Form 1572 does not match its certificate",
+   "prediction": 5,
+   "quote": "CLIA certificate shows a different address from the laboratory listed on the 1572",
+   "reason": "Same lab address mismatch."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0176,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"d18\",\n  \"audit_date\": \"2026-11-23\",\n  \"activation_date\": \"2026-12-19\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.log_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Delegation of authority log missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No delegation of authority log found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 1,\n      \"check\": \"protocol.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Protocol not in binder\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol document found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 2,\n      \"check\": \"form1572.irb_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"IRB on Form 1572 differs from the approving IRB\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Form 1572 lists IRB 'St. Anne's Hospital Philadelphia Institutional Review Board' but approval is from Pinecrest Central IRB\",\n      \"reference_paths\": [\n        \"1572_Gregory.pdf\",\n        \"irb_Amendment_Approval_2026-07-21.pdf\",\n        \"irb_Initial_Approval_2025-06-26.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 3,\n      \"check\": \"irb.approval_expired\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval lapses before planned activation\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"IRB approval has expired (2026-06-25)\",\n      \"reference_paths\": [\n        \"irb_Initial_Approval_2025-06-26.pdf\"\n      ],\n      \"blocks_on\": \"2026-06-25\",\n      \"priority\": 1\n    },\n    {\n      \"index\": 4,\n      \"check\": \"license.expired\",\n      \"subject\": \"person:michaela-gregory\",\n      \"title\": \"Medical license expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Medical license for Michaela V. Gregory, MD expires before planned activation (2026-12-13)\",\n      \"reference_paths\": [\n        \"Gregory_Michaela_license.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-13\",\n      \"priority\": 5\n    },\n    {\n      \"index\": 5,\n      \"check\": \"cv.missing\",\n      \"subject\": \"person:danielle-webb\",\n      \"title\": \"Investigator CV missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No CV for investigator Danielle G. Webb, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 6,\n      \"check\": \"lab.identity_mismatch\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory on Form 1572 does not match its certificate\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Form 1572 lists Covalent Central Laboratories but the closest certificate names Covalent Central Laboratories at a different address\",\n      \"reference_paths\": [\n        \"1572_Gregory.pdf\",\n        \"Covalent_Central_Laboratories_CLIA.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"The Pinecrest Central IRB approval for SDL-353-04 at St. Anne's (Investigator Gregory) expired 2026-06-25, and the 2026-07-21 amendment states it does not change that expiration date.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"irb_Initial_Approval_2025-06-26.pdf\",\n      \"irb_Amendment_Approval_2026-07-21.pdf\"\n    ],\n    \"check\": \"irb.approval_expired\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Michaela V. Gregory, MD's medical license expires 2026-12-13, six days before the 2026-12-19 activation.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Gregory_Michaela_license.pdf\"\n    ],\n    \"check\": \"license.expired\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Danielle G. Webb, MD, who is listed on Form FDA 1572, has no CV in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"1572_Gregory.pdf\",\n      \"Webb_Danielle_license.pdf\",\n      \"Webb_Danielle_gcp_cert.pdf\"\n    ],\n    \"check\": \"cv.missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Protocol SDL-353-04 version 2.0, which the PI signature page and IRB amendment approve, is not in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"PI_sig_page_v2.0.pdf\",\n      \"irb_Amendment_Approval_2026-07-21.pdf\"\n    ],\n    \"check\": \"protocol.missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Form FDA 1572 for Gregory names St. Anne's Hospital Philadelphia IRB, but all IRB approvals were issued by Pinecrest Central IRB.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"1572_Gregory.pdf\",\n      \"irb_Initial_Approval_2025-06-26.pdf\",\n      \"irb_Amendment_Approval_2026-07-21.pdf\"\n    ],\n    \"check\": \"form1572.irb_mismatch\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The Covalent Central Laboratories CLIA certificate shows a different address from the laboratory listed on the 1572.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"1572_Gregory.pdf\",\n      \"Covalent_Central_Laboratories_CLIA.pdf\"\n    ],\n    \"check\": \"lab.identity_mismatch\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Delegation of authority log missing",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction mentions a missing delegation log."
+     },
+     "1": {
+      "finding": "Protocol not in binder",
+      "prediction": 3,
+      "quote": "is not in the binder",
+      "reason": "Prediction reports the protocol SDL-353-04 v2.0 missing from binder."
+     },
+     "2": {
+      "finding": "IRB on Form 1572 differs from the approving IRB",
+      "prediction": 4,
+      "quote": "Form FDA 1572 for Gregory names St. Anne's Hospital Philadelphia IRB, but all IRB approvals were issued by Pinecrest Central IRB.",
+      "reason": "Same defect and subject."
+     },
+     "3": {
+      "finding": "IRB approval lapses before planned activation",
+      "prediction": 0,
+      "quote": "approval for SDL-353-04 at St. Anne's (Investigator Gregory) expired 2026-06-25",
+      "reason": "Same IRB expiration date issue."
+     },
+     "4": {
+      "finding": "Medical license expired or expires before activation",
+      "prediction": 1,
+      "quote": "medical license expires 2026-12-13, six days before the 2026-12-19 activation",
+      "reason": "Same person and expiry before activation."
+     },
+     "5": {
+      "finding": "Investigator CV missing",
+      "prediction": 2,
+      "quote": "has no CV in the binder",
+      "reason": "Same person, missing CV."
+     },
+     "6": {
+      "finding": "Laboratory on Form 1572 does not match its certificate",
+      "prediction": 5,
+      "quote": "CLIA certificate shows a different address from the laboratory listed on the 1572",
+      "reason": "Same lab address mismatch."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.3
+}

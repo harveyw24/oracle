@@ -275,7 +275,7 @@ Old ids are retired rather than reused, so a run on an old id can never be joine
 
 ## Validation on dev
 
-Two rounds of Haiku auditor sessions (`claude:claude-haiku-5-5`, agent harness, isolated temp folder), graded by Sonnet (`claude:claude-sonnet-5-5`) with `--review-extras`. Each unmatched finding was read as either a generator flaw or a model error. Run folders are `runs/v5-records-haiku` and `runs/v5-records-haiku-2`; `runs/` is git-ignored.
+Two rounds of Haiku auditor sessions (`claude:claude-haiku-5-5`, agent harness, isolated temp folder), graded by Sonnet (`claude:claude-sonnet-5-5`) with `--review-extras`. Each unmatched finding was read as either a generator flaw or a model error. Run folders are `runs/v5-records-haiku` and `runs/v5-records-haiku-2`.
 
 | Round | Binders | Data | Score | F1 | Found | False positives |
 |---|---|---|---|---|---|---|

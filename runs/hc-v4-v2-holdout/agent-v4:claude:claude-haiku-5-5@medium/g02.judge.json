@@ -1,0 +1,615 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Consent form in use is not an IRB-approved version",
+   "prediction": 0,
+   "quote": "Consent form v3.0 (dated 25-Oct-2026) is not IRB-approved",
+   "reason": "Same defect and subject."
+  },
+  {
+   "index": 1,
+   "finding": "GCP training expired or expires before activation",
+   "prediction": 10,
+   "quote": "Sara L. Rose, CCRC's CITI GCP certificate expired on 17-Sep-2026",
+   "reason": "Same person and expiry."
+  },
+  {
+   "index": 2,
+   "finding": "Normal ranges omit a test the protocol assigns to the laboratory",
+   "prediction": 9,
+   "quote": "normal-range sheet (effective 21-Feb-2026) omits HbA1c, which the protocol tests",
+   "reason": "Same lab and omitted test."
+  },
+  {
+   "index": 3,
+   "finding": "No clinical trial agreement on file",
+   "prediction": 1,
+   "quote": "No executed clinical trial agreement with Arbor Lane Pharmaceuticals for protocol ALP-292-07 is on file in the binder.",
+   "reason": "Same defect."
+  },
+  {
+   "index": 4,
+   "finding": "IRT or eCRF access granted before system training",
+   "prediction": 13,
+   "quote": "Raven T. Schroeder, CCRC had EDC access on 27-Oct-2026 but her EDC system training is dated 30-Oct-2026.",
+   "reason": "Same person and dates."
+  },
+  {
+   "index": 5,
+   "finding": "CV older than the sponsor's currency window",
+   "prediction": 2,
+   "quote": "has a CV signed 22-Jun-2024, which is more than 24 months old",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 6,
+   "finding": "Medical license is not for the site's state",
+   "prediction": 5,
+   "quote": "holds only a New Jersey license (25MA903156), but the site is in Denver, Colorado.",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 7,
+   "finding": "Protocol training dated after delegated duties began",
+   "prediction": 12,
+   "quote": "began delegated duties on 21-Oct-2026 but his protocol v2.0 training is dated 30-Oct-2026.",
+   "reason": "Same person and dates."
+  },
+  {
+   "index": 8,
+   "finding": "Investigator medical license missing",
+   "prediction": 4,
+   "quote": "with no medical license in the binder.",
+   "reason": "Same person and defect."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 3,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 8,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 11,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0259,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"g02\",\n  \"audit_date\": \"2026-11-06\",\n  \"activation_date\": \"2026-11-29\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"irb.consent_version_not_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Consent form in use is not an IRB-approved version\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Consent form version 3.0 is not among IRB-approved versions (2.0, 2.0, 1.0)\",\n      \"reference_paths\": [\n        \"icf_v3.0.pdf\",\n        \"irb_Amendment_Approval_2026-07-15.pdf\",\n        \"irb_Continuing_Review_Approval_2026-08-02.pdf\",\n        \"irb_Initial_Approval_2025-09-10.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"training.gcp_expired\",\n      \"subject\": \"person:sara-rose\",\n      \"title\": \"GCP training expired or expires before activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"GCP training for Sara L. Rose, CCRC has expired (2026-09-17)\",\n      \"reference_paths\": [\n        \"Rose_Sara_gcp_cert.pdf\"\n      ],\n      \"blocks_on\": \"2026-09-17\",\n      \"priority\": 7\n    },\n    {\n      \"index\": 2,\n      \"check\": \"lab.normal_ranges_incomplete\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Normal ranges omit a test the protocol assigns to the laboratory\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Ranges for Covalent Central Laboratories omit protocol test(s) HbA1c\",\n      \"reference_paths\": [\n        \"Covalent_Central_Laboratories_normals.pdf\",\n        \"protocol_ALP-292-07_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 3,\n      \"check\": \"agreement.cta_missing\",\n      \"subject\": \"study\",\n      \"title\": \"No clinical trial agreement on file\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No clinical trial agreement found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 4,\n      \"check\": \"training.system_after_access\",\n      \"subject\": \"person:raven-schroeder\",\n      \"title\": \"IRT or eCRF access granted before system training\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Raven T. Schroeder, CCRC had EDC access on 2026-10-27; training is dated 2026-10-30\",\n      \"reference_paths\": [\n        \"System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-27\",\n      \"priority\": 9\n    },\n    {\n      \"index\": 5,\n      \"check\": \"cv.stale\",\n      \"subject\": \"person:elaine-mays\",\n      \"title\": \"CV older than the sponsor's currency window\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CV for Elaine E. Mays, MD dated 2024-06-22 is older than 24 months\",\n      \"reference_paths\": [\n        \"Mays_Elaine_cv.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 6,\n      \"check\": \"license.state_mismatch\",\n      \"subject\": \"person:thomas-castro\",\n      \"title\": \"Medical license is not for the site's state\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Thomas N. Castro, MD holds a license in NJ but the site is in CO\",\n      \"reference_paths\": [\n        \"Castro_Thomas_license.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 7,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:brian-cox\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Brian R. Cox, RN was delegated from 2026-10-21 but first trained 2026-10-30\",\n      \"reference_paths\": [\n        \"DOA_log.pdf\",\n        \"training_log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-21\",\n      \"priority\": 8\n    },\n    {\n      \"index\": 8,\n      \"check\": \"license.missing\",\n      \"subject\": \"person:kayla-daniels\",\n      \"title\": \"Investigator medical license missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No medical license for investigator Kayla V. Daniels, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 4\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Consent form v3.0 (dated 25-Oct-2026) is not IRB-approved; the only approved consent is v2.0 (approved 15-Jul-2026 amendment), so v3.0 cannot be used at activation.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"icf_v3.0.pdf\",\n      \"irb_Amendment_Approval_2026-07-15.pdf\",\n      \"irb_Continuing_Review_Approval_2026-08-02.pdf\",\n      \"irb_Initial_Approval_2025-09-10.pdf\"\n    ],\n    \"check\": \"irb.consent_version_not_approved\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"No executed clinical trial agreement with Arbor Lane Pharmaceuticals for protocol ALP-292-07 is on file in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [],\n    \"check\": \"agreement.cta_missing\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Elaine E. Mays, MD (PI) has a CV signed 22-Jun-2024, which is more than 24 months old at the 29-Nov-2026 activation date.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Mays_Elaine_cv.pdf\"\n    ],\n    \"check\": \"cv.stale\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Covalent Central Laboratories, the protocol's central lab for PK and antibody testing, has no CLIA or CAP certificate in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"protocol_ALP-292-07_v2.0.pdf\"\n    ],\n    \"check\": \"lab.certificate_missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Kayla V. Daniels, MD is a delegated sub-investigator (tasks A\\u2013F from 31-Oct-2026) with no medical license in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"DOA_log.pdf\",\n      \"Daniels_Kayla_cv.pdf\"\n    ],\n    \"check\": \"license.missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Thomas N. Castro, MD, a delegated sub-investigator, holds only a New Jersey license (25MA903156), but the site is in Denver, Colorado.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Castro_Thomas_license.pdf\",\n      \"DOA_log.pdf\"\n    ],\n    \"check\": \"license.state_mismatch\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"The only PI signature page is for protocol v1.0; there is no PI-signed signature page for protocol v2.0, the version in force.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"PI_sig_page_v1.0.pdf\",\n      \"protocol_ALP-292-07_v2.0.pdf\"\n    ],\n    \"check\": \"protocol.signature_missing\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Amanda R. Hernandez, RN, delegated tasks J, K and L from 01-Nov-2026, has no GCP certificate in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"DOA_log.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"ECG-179, the 12-lead ECG equipment the protocol requires, has no calibration certificate in the binder.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"equipment_list.pdf\",\n      \"protocol_ALP-292-07_v2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Covalent Central Laboratories' normal-range sheet (effective 21-Feb-2026) omits HbA1c, which the protocol tests.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Covalent_Central_Laboratories_normals.pdf\"\n    ],\n    \"check\": \"lab.normal_ranges_incomplete\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"Sara L. Rose, CCRC's CITI GCP certificate expired on 17-Sep-2026, before the 29-Nov-2026 activation, and she remains on the delegation log.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Rose_Sara_gcp_cert.pdf\",\n      \"DOA_log.pdf\"\n    ],\n    \"check\": \"training.gcp_expired\"\n  },\n  {\n    \"index\": 11,\n    \"title\": \"Freezer FRZ-657's calibration was due 11-Oct-2026 and is overdue at the 29-Nov-2026 activation date.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"cal_FRZ-657_2025.pdf\",\n      \"protocol_ALP-292-07_v2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_overdue\"\n  },\n  {\n    \"index\": 12,\n    \"title\": \"Brian R. Cox, RN began delegated duties on 21-Oct-2026 but his protocol v2.0 training is dated 30-Oct-2026.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"DOA_log.pdf\",\n      \"training_log.pdf\"\n    ],\n    \"check\": \"training.after_delegation_start\"\n  },\n  {\n    \"index\": 13,\n    \"title\": \"Raven T. Schroeder, CCRC had EDC access on 27-Oct-2026 but her EDC system training is dated 30-Oct-2026.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.system_after_access\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Consent form in use is not an IRB-approved version",
+      "prediction": 0,
+      "quote": "Consent form v3.0 (dated 25-Oct-2026) is not IRB-approved",
+      "reason": "Same defect and subject."
+     },
+     "1": {
+      "finding": "GCP training expired or expires before activation",
+      "prediction": 10,
+      "quote": "Sara L. Rose, CCRC's CITI GCP certificate expired on 17-Sep-2026",
+      "reason": "Same person and expiry."
+     },
+     "2": {
+      "finding": "Normal ranges omit a test the protocol assigns to the laboratory",
+      "prediction": 9,
+      "quote": "normal-range sheet (effective 21-Feb-2026) omits HbA1c, which the protocol tests",
+      "reason": "Same lab and omitted test."
+     },
+     "3": {
+      "finding": "No clinical trial agreement on file",
+      "prediction": 1,
+      "quote": "No executed clinical trial agreement with Arbor Lane Pharmaceuticals for protocol ALP-292-07 is on file in the binder.",
+      "reason": "Same defect."
+     },
+     "4": {
+      "finding": "IRT or eCRF access granted before system training",
+      "prediction": 13,
+      "quote": "Raven T. Schroeder, CCRC had EDC access on 27-Oct-2026 but her EDC system training is dated 30-Oct-2026.",
+      "reason": "Same person and dates."
+     },
+     "5": {
+      "finding": "CV older than the sponsor's currency window",
+      "prediction": 2,
+      "quote": "has a CV signed 22-Jun-2024, which is more than 24 months old",
+      "reason": "Same person and defect."
+     },
+     "6": {
+      "finding": "Medical license is not for the site's state",
+      "prediction": 5,
+      "quote": "holds only a New Jersey license (25MA903156), but the site is in Denver, Colorado.",
+      "reason": "Same person and defect."
+     },
+     "7": {
+      "finding": "Protocol training dated after delegated duties began",
+      "prediction": 12,
+      "quote": "began delegated duties on 21-Oct-2026 but his protocol v2.0 training is dated 30-Oct-2026.",
+      "reason": "Same person and dates."
+     },
+     "8": {
+      "finding": "Investigator medical license missing",
+      "prediction": 4,
+      "quote": "with no medical license in the binder.",
+      "reason": "Same person and defect."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.4
+}

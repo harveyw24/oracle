@@ -1,0 +1,794 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Form FDA 1572 signed by someone other than the section 1 investigator",
+   "prediction": 1,
+   "quote": "the form was signed by Heather Rodriguez on 2026-08-08",
+   "reason": "Same signer mismatch defect."
+  },
+  {
+   "index": 1,
+   "finding": "Form FDA 1572 is for a different protocol",
+   "prediction": 0,
+   "quote": "names protocol HTX-246-02, but the binder's protocol is HTX-229-02",
+   "reason": "Same protocol mismatch."
+  },
+  {
+   "index": 2,
+   "finding": "Training on an amendment dated before the IRB approved it",
+   "prediction": 9,
+   "quote": "was trained on protocol v2.0 on 2026-07-28, before the IRB approved v2.0 on 2026-08-03",
+   "reason": "Same person and dates."
+  },
+  {
+   "index": 3,
+   "finding": "No protocol training record for delegated staff",
+   "prediction": 5,
+   "quote": "Craig T. Wilson, PharmD has no protocol training record",
+   "reason": "Same missing training record for Wilson."
+  },
+  {
+   "index": 4,
+   "finding": "A staff record names someone who nearly matches a delegated person",
+   "prediction": 6,
+   "quote": "reads 'Craig Wilsoe', which does not match the name on the delegation log",
+   "reason": "Same name mismatch."
+  },
+  {
+   "index": 5,
+   "finding": "Investigator financial disclosure missing",
+   "prediction": 4,
+   "quote": "has no financial disclosure on file",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 6,
+   "finding": "CV older than the sponsor's currency window",
+   "prediction": 3,
+   "quote": "The CV for Donald M. Hart, MD is signed 2024-07-15, more than 24 months",
+   "reason": "Same stale CV."
+  },
+  {
+   "index": 7,
+   "finding": "GCP training expired or expires before activation",
+   "prediction": 10,
+   "quote": "GCP certificate expired on 2026-10-15",
+   "reason": "Same person and expiry."
+  },
+  {
+   "index": 8,
+   "finding": "Normal ranges omit a test the protocol assigns to the laboratory",
+   "prediction": 7,
+   "quote": "reference ranges omit HbA1c",
+   "reason": "Same lab and test omitted."
+  },
+  {
+   "index": 9,
+   "finding": "No clinical trial agreement on file",
+   "prediction": 2,
+   "quote": "No executed clinical trial agreement is on file",
+   "reason": "Same missing CTA."
+  },
+  {
+   "index": 10,
+   "finding": "No IRT or eCRF training record for staff delegated system tasks",
+   "prediction": 8,
+   "quote": "is delegated IRT tasks but has no IRT training entry in the system training log",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 11,
+   "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction addresses Ellison's delegation matrix violation."
+  },
+  {
+   "index": 12,
+   "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction addresses Rodriguez's delegation matrix violation."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0425,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"k14\",\n  \"audit_date\": \"2026-12-04\",\n  \"activation_date\": \"2026-12-22\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.signer_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 signed by someone other than the section 1 investigator\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Form 1572 section 1 names Tracey J. Jones, MD but Heather Rodriguez signed it\",\n      \"reference_paths\": [\n        \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Jones.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"form1572.protocol_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 is for a different protocol\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Form 1572 is for protocol HTX-246-02; the binder's protocol is HTX-229-02\",\n      \"reference_paths\": [\n        \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Jones.pdf\",\n        \"05 Site Management/05.01 Protocol/HTX-229-02_Protocol_v2.0_FINAL.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.before_irb_approval\",\n      \"subject\": \"person:sabrina-webb\",\n      \"title\": \"Training on an amendment dated before the IRB approved it\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Sabrina B. Webb, RN trained on protocol version 2.0 on 2026-07-28; the IRB approved it on 2026-08-03\",\n      \"reference_paths\": [\n        \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\",\n        \"05 Site Management/05.08 Training/Protocol_Training_Record.pdf\",\n        \"05 Site Management/05.03 IRB-IEC/Approvals/2026-08-03_Amendment_Approval.pdf\"\n      ],\n      \"blocks_on\": \"2026-08-03\",\n      \"priority\": 12\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.protocol_missing\",\n      \"subject\": \"person:craig-wilson\",\n      \"title\": \"No protocol training record for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol training record for Craig T. Wilson, PharmD\",\n      \"reference_paths\": [\n        \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 8\n    },\n    {\n      \"index\": 4,\n      \"check\": \"identity.staff_name_mismatch\",\n      \"subject\": \"person:craig-wilson\",\n      \"title\": \"A staff record names someone who nearly matches a delegated person\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Craig T. Wilson, PharmD is on file, but a record names Craig Wilsoe\",\n      \"reference_paths\": [\n        \"05 Site Management/05.08 Training/Protocol_Training_Record.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 9\n    },\n    {\n      \"index\": 5,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:kimberly-thompson\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Kimberly J. Thompson, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 6,\n      \"check\": \"cv.stale\",\n      \"subject\": \"person:donald-hart\",\n      \"title\": \"CV older than the sponsor's currency window\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CV for Donald M. Hart, MD dated 2024-07-15 is older than 24 months\",\n      \"reference_paths\": [\n        \"05 Site Management/05.06 Site Staff/Hart, Donald/Hart_CV.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 7,\n      \"check\": \"training.gcp_expired\",\n      \"subject\": \"person:abigail-bishop\",\n      \"title\": \"GCP training expired or expires before activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"GCP training for Abigail D. Bishop, MLS(ASCP) has expired (2026-10-15)\",\n      \"reference_paths\": [\n        \"05 Site Management/05.06 Site Staff/Bishop, Abigail/Bishop_GCP.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-15\",\n      \"priority\": 13\n    },\n    {\n      \"index\": 8,\n      \"check\": \"lab.normal_ranges_incomplete\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Normal ranges omit a test the protocol assigns to the laboratory\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Ranges for Covalent Central Laboratories omit protocol test(s) HbA1c\",\n      \"reference_paths\": [\n        \"05 Site Management/05.09 Laboratory/Covalent_Central_Laboratories/Covalent_Central_Laboratories_Reference_Ranges.pdf\",\n        \"05 Site Management/05.01 Protocol/HTX-229-02_Protocol_v2.0_FINAL.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 10\n    },\n    {\n      \"index\": 9,\n      \"check\": \"agreement.cta_missing\",\n      \"subject\": \"study\",\n      \"title\": \"No clinical trial agreement on file\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No clinical trial agreement found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 10,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:michelle-gutierrez\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Michelle A. Gutierrez, PharmD is delegated IRT tasks but has no IRT training record\",\n      \"reference_paths\": [\n        \"09 Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 11\n    },\n    {\n      \"index\": 11,\n      \"check\": \"delegation.sponsor_matrix_task\",\n      \"subject\": \"person:derek-ellison\",\n      \"title\": \"Non-investigator delegated a task the sponsor's task matrix limits to investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Derek A. Ellison, RN (nurse) is delegated task(s) C, which the sponsor task matrix limits to investigators\",\n      \"reference_paths\": [\n        \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 12,\n      \"check\": \"delegation.sponsor_matrix_task\",\n      \"subject\": \"person:heather-rodriguez\",\n      \"title\": \"Non-investigator delegated a task the sponsor's task matrix limits to investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Heather K. Rodriguez, CCRC (coordinator) is delegated task(s) B, which the sponsor task matrix limits to investigators\",\n      \"reference_paths\": [\n        \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"The Form FDA 1572 for Tracey J. Jones, MD names protocol HTX-246-02, but the binder's protocol is HTX-229-02, so the 1572 does not cover this study.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Jones.pdf\",\n      \"05 Site Management/05.01 Protocol/HTX-229-02_Protocol_v2.0_FINAL.pdf\"\n    ],\n    \"check\": \"form1572.protocol_mismatch\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"The Form FDA 1572 Section 1 investigator is Tracey J. Jones, MD, but the form was signed by Heather Rodriguez on 2026-08-08.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Jones.pdf\"\n    ],\n    \"check\": \"form1572.signer_mismatch\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"No executed clinical trial agreement is on file for this study at the site.\",\n    \"severity\": \"critical\",\n    \"documents\": [],\n    \"check\": \"agreement.cta_missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"The CV for Donald M. Hart, MD is signed 2024-07-15, more than 24 months before the 2026-12-22 activation.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Hart, Donald/Hart_CV.pdf\"\n    ],\n    \"check\": \"cv.stale\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Kimberly J. Thompson, MD, a sub-investigator with delegated tasks D and E, has no financial disclosure on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [],\n    \"check\": \"financial_disclosure.missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Craig T. Wilson, PharmD has no protocol training record, because his only entry (protocol v2.0, 2026-11-16) is signed as 'Craig Wilsoe'.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.08 Training/Protocol_Training_Record.pdf\",\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n    ],\n    \"check\": \"training.protocol_missing\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"The protocol training entry for Craig T. Wilson, PharmD reads 'Craig Wilsoe', which does not match the name on the delegation log.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.08 Training/Protocol_Training_Record.pdf\"\n    ],\n    \"check\": \"identity.staff_name_mismatch\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"The Covalent Central Laboratories reference ranges omit HbA1c, a test the protocol requires.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.09 Laboratory/Covalent_Central_Laboratories/Covalent_Central_Laboratories_Reference_Ranges.pdf\",\n      \"05 Site Management/05.01 Protocol/HTX-229-02_Protocol_v2.0_FINAL.pdf\"\n    ],\n    \"check\": \"lab.normal_ranges_incomplete\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Michelle A. Gutierrez, PharmD is delegated IRT tasks but has no IRT training entry in the system training log.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"09 Systems/System_Training_Log.pdf\",\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n    ],\n    \"check\": \"training.system_missing\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Sabrina B. Webb, RN was trained on protocol v2.0 on 2026-07-28, before the IRB approved v2.0 on 2026-08-03.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.03 IRB-IEC/Approvals/2026-08-03_Amendment_Approval.pdf\",\n      \"05 Site Management/05.08 Training/Protocol_Training_Record.pdf\"\n    ],\n    \"check\": \"training.before_irb_approval\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"Abigail D. Bishop, MLS(ASCP)'s GCP certificate expired on 2026-10-15, before the 2026-12-22 activation.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Bishop, Abigail/Bishop_GCP.pdf\"\n    ],\n    \"check\": \"training.gcp_expired\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "10": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "11": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "12": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Form FDA 1572 signed by someone other than the section 1 investigator",
+      "prediction": 1,
+      "quote": "the form was signed by Heather Rodriguez on 2026-08-08",
+      "reason": "Same signer mismatch defect."
+     },
+     "1": {
+      "finding": "Form FDA 1572 is for a different protocol",
+      "prediction": 0,
+      "quote": "names protocol HTX-246-02, but the binder's protocol is HTX-229-02",
+      "reason": "Same protocol mismatch."
+     },
+     "2": {
+      "finding": "Training on an amendment dated before the IRB approved it",
+      "prediction": 9,
+      "quote": "was trained on protocol v2.0 on 2026-07-28, before the IRB approved v2.0 on 2026-08-03",
+      "reason": "Same person and dates."
+     },
+     "3": {
+      "finding": "No protocol training record for delegated staff",
+      "prediction": 5,
+      "quote": "Craig T. Wilson, PharmD has no protocol training record",
+      "reason": "Same missing training record for Wilson."
+     },
+     "4": {
+      "finding": "A staff record names someone who nearly matches a delegated person",
+      "prediction": 6,
+      "quote": "reads 'Craig Wilsoe', which does not match the name on the delegation log",
+      "reason": "Same name mismatch."
+     },
+     "5": {
+      "finding": "Investigator financial disclosure missing",
+      "prediction": 4,
+      "quote": "has no financial disclosure on file",
+      "reason": "Same person and defect."
+     },
+     "6": {
+      "finding": "CV older than the sponsor's currency window",
+      "prediction": 3,
+      "quote": "The CV for Donald M. Hart, MD is signed 2024-07-15, more than 24 months",
+      "reason": "Same stale CV."
+     },
+     "7": {
+      "finding": "GCP training expired or expires before activation",
+      "prediction": 10,
+      "quote": "GCP certificate expired on 2026-10-15",
+      "reason": "Same person and expiry."
+     },
+     "8": {
+      "finding": "Normal ranges omit a test the protocol assigns to the laboratory",
+      "prediction": 7,
+      "quote": "reference ranges omit HbA1c",
+      "reason": "Same lab and test omitted."
+     },
+     "9": {
+      "finding": "No clinical trial agreement on file",
+      "prediction": 2,
+      "quote": "No executed clinical trial agreement is on file",
+      "reason": "Same missing CTA."
+     },
+     "10": {
+      "finding": "No IRT or eCRF training record for staff delegated system tasks",
+      "prediction": 8,
+      "quote": "is delegated IRT tasks but has no IRT training entry in the system training log",
+      "reason": "Same person and defect."
+     },
+     "11": {
+      "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction addresses Ellison's delegation matrix violation."
+     },
+     "12": {
+      "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction addresses Rodriguez's delegation matrix violation."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 6.4
+}

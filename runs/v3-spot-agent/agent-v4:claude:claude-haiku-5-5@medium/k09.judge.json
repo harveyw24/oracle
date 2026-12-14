@@ -1,0 +1,666 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Recruitment advertisement lacks IRB approval of its current version",
+   "prediction": 4,
+   "quote": "Recruitment flyer v1.0 (dated September 16, 2025) is marked draft and not yet reviewed by the IRB.",
+   "reason": "Same flyer, not IRB approved."
+  },
+  {
+   "index": 1,
+   "finding": "Investigational product label omits the federal caution statement",
+   "prediction": 8,
+   "quote": "lacks the federal caution statement",
+   "reason": "Same label defect."
+  },
+  {
+   "index": 2,
+   "finding": "Blinded study has no emergency unblinding procedure on file",
+   "prediction": 5,
+   "quote": "no such procedure is on file",
+   "reason": "Same defect on the protocol."
+  },
+  {
+   "index": 3,
+   "finding": "IRT or eCRF access granted before system training",
+   "prediction": 10,
+   "quote": "granted EDC access on 2025-10-09, three days before her EDC training on 2025-10-12",
+   "reason": "Same person and dates."
+  },
+  {
+   "index": 4,
+   "finding": "Medical license expires soon after activation",
+   "prediction": 11,
+   "quote": "medical license MA-161300 expires 2026-12-08, the planned activation date",
+   "reason": "Same license expiry."
+  },
+  {
+   "index": 5,
+   "finding": "Delegated duties start before the PI authorized them",
+   "prediction": 3,
+   "quote": "delegated duties start 2026-10-28 but the PI initialed the delegation on 2026-11-03",
+   "reason": "Same person and dates."
+  },
+  {
+   "index": 6,
+   "finding": "GCP training expires soon after activation",
+   "prediction": 12,
+   "quote": "GCP training expires 2026-12-29, within 90 days after activation",
+   "reason": "Same person and expiry."
+  },
+  {
+   "index": 7,
+   "finding": "Laboratory normal ranges missing",
+   "prediction": 9,
+   "quote": "no normal reference ranges on file",
+   "reason": "Same lab, same defect."
+  },
+  {
+   "index": 8,
+   "finding": "Investigational product accountability record does not reconcile",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction mentions IP accountability."
+  },
+  {
+   "index": 9,
+   "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction mentions Jody Cox or the sponsor task matrix."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 0,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 1,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0372,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"k09\",\n  \"audit_date\": \"2026-11-07\",\n  \"activation_date\": \"2026-12-08\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"advertisement.not_irb_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Recruitment advertisement lacks IRB approval of its current version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Advertisement without IRB approval of its current version: 06 Study Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\",\n      \"reference_paths\": [\n        \"06 Study Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 1,\n      \"check\": \"ip_label.caution_statement_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product label omits the federal caution statement\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The sample investigational product label omits the federal caution statement\",\n      \"reference_paths\": [\n        \"08 Investigational Product/IP_Container_Label_Sample.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 2,\n      \"check\": \"blinding.emergency_procedure_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Blinded study has no emergency unblinding procedure on file\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The protocol describes a blinded study but no emergency unblinding procedure is on file\",\n      \"reference_paths\": [\n        \"05 Site Management/05.01 Protocol/MBP-377-04_Protocol_v2.0_FINAL.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.system_after_access\",\n      \"subject\": \"person:laura-francis\",\n      \"title\": \"IRT or eCRF access granted before system training\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Laura A. Francis, MD had EDC access on 2025-10-09; training is dated 2025-10-12\",\n      \"reference_paths\": [\n        \"09 Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": \"2025-10-09\",\n      \"priority\": 8\n    },\n    {\n      \"index\": 4,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:amy-jones\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for Amy T. Jones, MD expires 2026-12-08, within 90 days of activation\",\n      \"reference_paths\": [\n        \"05 Site Management/05.06 Site Staff/Jones, Amy/Jones_License_Verification.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-08\",\n      \"priority\": 9\n    },\n    {\n      \"index\": 5,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:brian-yoder\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Brian A. Yoder, RN starts delegated duties on 2026-10-28 but the PI authorized them on 2026-11-03\",\n      \"reference_paths\": [\n        \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-28\",\n      \"priority\": 2\n    },\n    {\n      \"index\": 6,\n      \"check\": \"training.gcp_expiring_soon\",\n      \"subject\": \"person:andre-love\",\n      \"title\": \"GCP training expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"GCP training for Andre S. Love, PharmD expires 2026-12-29, within 90 days of activation\",\n      \"reference_paths\": [\n        \"05 Site Management/05.06 Site Staff/Love, Andre/Love_GCP.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-29\",\n      \"priority\": 10\n    },\n    {\n      \"index\": 7,\n      \"check\": \"lab.normal_ranges_missing\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory normal ranges missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No normal ranges for Covalent Central Laboratories\",\n      \"reference_paths\": [\n        \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Francis.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 8,\n      \"check\": \"ip.accountability_discrepancy\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product accountability record does not reconcile\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"IP accountability record does not reconcile: 2026-10-29 balance 24, expected 23\",\n      \"reference_paths\": [\n        \"08 Investigational Product/IP_Accountability_Record_DARF.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 9,\n      \"check\": \"delegation.sponsor_matrix_task\",\n      \"subject\": \"person:jody-cox\",\n      \"title\": \"Non-investigator delegated a task the sponsor's task matrix limits to investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Jody C. Cox, CCRC (coordinator) is delegated task(s) B, which the sponsor task matrix limits to investigators\",\n      \"reference_paths\": [\n        \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Laura A. Francis, MD (PI, Section 1 of the 1572) has no readable financial disclosure; the file Financial_Disclosure_Francis_Laura.pdf returns no text, so confirm by eye whether it is blank or unscanned.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.05 Regulatory/Financial_Disclosure_Francis_Laura.pdf\"\n    ],\n    \"check\": \"financial_disclosure.missing\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Peter M. Miller, MD (sub-investigator, delegated from 2026-10-27) has no GCP certificate; Miller_GCP.pdf returns no text, so confirm by eye whether it is blank or unscanned.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Miller, Peter/Miller_GCP.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Taylor N. Nelson, RN (nurse, delegated from 2026-10-28) has no GCP certificate; Nelson_GCP.pdf returns no text, so confirm by eye whether it is blank or unscanned.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Nelson, Taylor/Nelson_GCP.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Brian A. Yoder, RN: delegated duties start 2026-10-28 but the PI initialed the delegation on 2026-11-03.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n    ],\n    \"check\": \"delegation.authorized_after_start\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Recruitment flyer v1.0 (dated September 16, 2025) is marked draft and not yet reviewed by the IRB.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"06 Study Materials/Recruitment/Recruitment_Flyer_v1.0.pdf\"\n    ],\n    \"check\": \"advertisement.not_irb_approved\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The blinded protocol MBP-377-04 v2.0 directs investigators to the site's emergency unblinding procedure, and no such procedure is on file.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.01 Protocol/MBP-377-04_Protocol_v2.0_FINAL.pdf\"\n    ],\n    \"check\": \"blinding.emergency_procedure_missing\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"BP monitor BPM-221 (Welch Allyn Connex) is protocol-required and the file BPM-221_Calibration_Certificate.pdf exists but returns no text, so the engine found no calibration record; verify the certificate by eye.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.10 Equipment/Site_Equipment_Inventory.pdf\",\n      \"05 Site Management/05.10 Equipment/BPM-221_Calibration_Certificate.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Freezer FRZ-659 (Thermo TSX -80C) is protocol-required and the file FRZ-659_Calibration_Certificate.pdf exists but returns no text, so the engine found no calibration record; verify the certificate by eye.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.10 Equipment/Site_Equipment_Inventory.pdf\",\n      \"05 Site Management/05.10 Equipment/FRZ-659_Calibration_Certificate.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Sample IP container label for MBP-118 (label version date September 11, 2025) lacks the federal caution statement.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"08 Investigational Product/IP_Container_Label_Sample.pdf\"\n    ],\n    \"check\": \"ip_label.caution_statement_missing\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Covalent Central Laboratories (listed in 1572 Section 4) has a CLIA certificate but no normal reference ranges on file.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Francis.pdf\",\n      \"05 Site Management/05.09 Laboratory/Covalent_Central_Laboratories/Covalent_Central_Laboratories_CLIA.pdf\"\n    ],\n    \"check\": \"lab.normal_ranges_missing\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"Laura A. Francis, MD was granted EDC access on 2025-10-09, three days before her EDC training on 2025-10-12.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"09 Systems/System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.system_after_access\"\n  },\n  {\n    \"index\": 11,\n    \"title\": \"Amy T. Jones, MD (sub-investigator) MA medical license MA-161300 expires 2026-12-08, the planned activation date; renewal should be tracked.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Jones, Amy/Jones_License_Verification.pdf\"\n    ],\n    \"check\": \"license.expiring_soon\"\n  },\n  {\n    \"index\": 12,\n    \"title\": \"Andre S. Love, PharmD (delegated pharmacist) GCP training expires 2026-12-29, within 90 days after activation; renewal should be tracked.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Love, Andre/Love_GCP.pdf\"\n    ],\n    \"check\": \"training.gcp_expiring_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Recruitment advertisement lacks IRB approval of its current version",
+      "prediction": 4,
+      "quote": "Recruitment flyer v1.0 (dated September 16, 2025) is marked draft and not yet reviewed by the IRB.",
+      "reason": "Same flyer, not IRB approved."
+     },
+     "1": {
+      "finding": "Investigational product label omits the federal caution statement",
+      "prediction": 8,
+      "quote": "lacks the federal caution statement",
+      "reason": "Same label defect."
+     },
+     "2": {
+      "finding": "Blinded study has no emergency unblinding procedure on file",
+      "prediction": 5,
+      "quote": "no such procedure is on file",
+      "reason": "Same defect on the protocol."
+     },
+     "3": {
+      "finding": "IRT or eCRF access granted before system training",
+      "prediction": 10,
+      "quote": "granted EDC access on 2025-10-09, three days before her EDC training on 2025-10-12",
+      "reason": "Same person and dates."
+     },
+     "4": {
+      "finding": "Medical license expires soon after activation",
+      "prediction": 11,
+      "quote": "medical license MA-161300 expires 2026-12-08, the planned activation date",
+      "reason": "Same license expiry."
+     },
+     "5": {
+      "finding": "Delegated duties start before the PI authorized them",
+      "prediction": 3,
+      "quote": "delegated duties start 2026-10-28 but the PI initialed the delegation on 2026-11-03",
+      "reason": "Same person and dates."
+     },
+     "6": {
+      "finding": "GCP training expires soon after activation",
+      "prediction": 12,
+      "quote": "GCP training expires 2026-12-29, within 90 days after activation",
+      "reason": "Same person and expiry."
+     },
+     "7": {
+      "finding": "Laboratory normal ranges missing",
+      "prediction": 9,
+      "quote": "no normal reference ranges on file",
+      "reason": "Same lab, same defect."
+     },
+     "8": {
+      "finding": "Investigational product accountability record does not reconcile",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction mentions IP accountability."
+     },
+     "9": {
+      "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction mentions Jody Cox or the sponsor task matrix."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.5
+}

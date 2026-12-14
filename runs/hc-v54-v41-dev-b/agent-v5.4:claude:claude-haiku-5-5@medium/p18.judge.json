@@ -1,0 +1,748 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Delegation of authority log missing",
+   "prediction": 4,
+   "quote": "No delegation of authority log for protocol SDL-387-08 is in the binder",
+   "reason": "Same defect."
+  },
+  {
+   "index": 1,
+   "finding": "Protocol not in binder",
+   "prediction": 5,
+   "quote": "The full protocol SDL-387-08 version 2.0 is not in the binder",
+   "reason": "Same defect."
+  },
+  {
+   "index": 2,
+   "finding": "IRB on Form 1572 differs from the approving IRB",
+   "prediction": 9,
+   "quote": "names University Hospital of Boston IRB, but the approving IRB for SDL-387-08 is Northstar Independent Review Board",
+   "reason": "Same defect."
+  },
+  {
+   "index": 3,
+   "finding": "IRB approval lapses before planned activation",
+   "prediction": 0,
+   "quote": "initial approval of protocol SDL-387-08 expired 2026-11-03 with no continuing review on file",
+   "reason": "Same defect and date."
+  },
+  {
+   "index": 4,
+   "finding": "Medical license expired or expires before activation",
+   "prediction": 1,
+   "quote": "medical license MA-446200 expires 2026-12-21, before activation on 2026-12-27",
+   "reason": "Same defect."
+  },
+  {
+   "index": 5,
+   "finding": "Investigator CV missing",
+   "prediction": 2,
+   "quote": "has no CV in the binder",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 6,
+   "finding": "Laboratory on Form 1572 does not match its certificate",
+   "prediction": 10,
+   "quote": "address on the 1572 (1 Discovery Parkway, IN 46202) differs from its CLIA certificate (2201 Industrial Parkway, IN 46209)",
+   "reason": "Same lab mismatch."
+  },
+  {
+   "index": 7,
+   "finding": "CV not signed and dated",
+   "prediction": 3,
+   "quote": "CV has a blank signature and date line",
+   "reason": "Same defect."
+  },
+  {
+   "index": 8,
+   "finding": "Investigational product accountability record does not reconcile",
+   "prediction": 11,
+   "quote": "shows 36 kits received, against 48 kits on the 2026-11-17 shipment receipt",
+   "reason": "Same discrepancy."
+  },
+  {
+   "index": 9,
+   "finding": "Major protocol deviation not reported to the IRB within the sponsor's window",
+   "prediction": 8,
+   "quote": "Major deviation DV-004 (interpreter qualifications, aware 2026-09-19) was reported to the IRB on 2026-10-01, after the 2026-09-29 window",
+   "reason": "DV-004 late report."
+  },
+  {
+   "index": 10,
+   "finding": "Major protocol deviation not reported to the IRB within the sponsor's window",
+   "prediction": 7,
+   "quote": "Major deviation DV-011 (uncredentialed system user, aware 2026-10-07) was reported to the IRB on 2026-10-20, after the 2026-10-16 window",
+   "reason": "DV-011 late report."
+  },
+  {
+   "index": 11,
+   "finding": "Major protocol deviation not reported to the IRB within the sponsor's window",
+   "prediction": 6,
+   "quote": "has no IRB submission; the window closed 2026-10-30",
+   "reason": "DV-014 never reported."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0425,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"p18\",\n  \"audit_date\": \"2026-12-03\",\n  \"activation_date\": \"2026-12-27\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.log_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Delegation of authority log missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No delegation of authority log found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 1,\n      \"check\": \"protocol.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Protocol not in binder\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol document found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 8\n    },\n    {\n      \"index\": 2,\n      \"check\": \"form1572.irb_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"IRB on Form 1572 differs from the approving IRB\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Form 1572 lists IRB 'University Hospital of Boston Institutional Review Board' but approval is from Northstar Independent Review Board\",\n      \"reference_paths\": [\n        \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Green.pdf\",\n        \"05 Site Management/05.03 IRB-IEC/Approvals/2025-11-04_Initial_Approval.pdf\",\n        \"05 Site Management/05.03 IRB-IEC/Approvals/2026-03-14_Amendment_Approval.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 10\n    },\n    {\n      \"index\": 3,\n      \"check\": \"irb.approval_expired\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval lapses before planned activation\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"IRB approval has expired (2026-11-03)\",\n      \"reference_paths\": [\n        \"05 Site Management/05.03 IRB-IEC/Approvals/2025-11-04_Initial_Approval.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-03\",\n      \"priority\": 1\n    },\n    {\n      \"index\": 4,\n      \"check\": \"license.expired\",\n      \"subject\": \"person:kristen-green\",\n      \"title\": \"Medical license expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Medical license for Kristen B. Green, MD expires before planned activation (2026-12-21)\",\n      \"reference_paths\": [\n        \"05 Site Management/05.06 Site Staff/Green, Kristen/Green_License_Verification.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-21\",\n      \"priority\": 9\n    },\n    {\n      \"index\": 5,\n      \"check\": \"cv.missing\",\n      \"subject\": \"person:david-lewis\",\n      \"title\": \"Investigator CV missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No CV for investigator David J. Lewis, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 6,\n      \"check\": \"lab.identity_mismatch\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Laboratory on Form 1572 does not match its certificate\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Form 1572 lists Atlas Clinical Lab Services but the closest certificate names Atlas Clinical Lab Services at a different address\",\n      \"reference_paths\": [\n        \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Green.pdf\",\n        \"05 Site Management/05.09 Laboratory/Atlas_Clinical_Lab_Services/Atlas_Clinical_Lab_Services_CLIA.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 12\n    },\n    {\n      \"index\": 7,\n      \"check\": \"cv.unsigned\",\n      \"subject\": \"person:michael-pruitt\",\n      \"title\": \"CV not signed and dated\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CV for Michael S. Pruitt, MD is not signed and dated\",\n      \"reference_paths\": [\n        \"05 Site Management/05.06 Site Staff/Pruitt, Michael/Pruitt_CV.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 8,\n      \"check\": \"ip.accountability_discrepancy\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product accountability record does not reconcile\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"IP accountability record does not reconcile: received 36 on the record, 48 on the shipment receipts\",\n      \"reference_paths\": [\n        \"08 Investigational Product/IP_Accountability_Record_DARF.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 11\n    },\n    {\n      \"index\": 9,\n      \"check\": \"deviation.irb_report_late\",\n      \"subject\": \"deviation:DV-004\",\n      \"title\": \"Major protocol deviation not reported to the IRB within the sponsor's window\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Major deviation DV-004 of 2026-09-19 was reported 2026-10-01; the sponsor window is 7 business days\",\n      \"reference_paths\": [\n        \"11 Correspondence/Deviation_Log.pdf\",\n        \"11 Correspondence/IRB_Correspondence_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 10,\n      \"check\": \"deviation.irb_report_late\",\n      \"subject\": \"deviation:DV-011\",\n      \"title\": \"Major protocol deviation not reported to the IRB within the sponsor's window\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Major deviation DV-011 of 2026-10-07 was reported 2026-10-20; the sponsor window is 7 business days\",\n      \"reference_paths\": [\n        \"11 Correspondence/Deviation_Log.pdf\",\n        \"11 Correspondence/IRB_Correspondence_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 11,\n      \"check\": \"deviation.irb_report_late\",\n      \"subject\": \"deviation:DV-014\",\n      \"title\": \"Major protocol deviation not reported to the IRB within the sponsor's window\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Major deviation DV-014 of 2026-10-21 was never reported; the sponsor window is 7 business days\",\n      \"reference_paths\": [\n        \"11 Correspondence/Deviation_Log.pdf\",\n        \"11 Correspondence/IRB_Correspondence_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Northstar IRB initial approval of protocol SDL-387-08 expired 2026-11-03 with no continuing review on file, before the 2026-12-27 activation\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05 Site Management/05.03 IRB-IEC/Approvals/2025-11-04_Initial_Approval.pdf\",\n      \"05 Site Management/05.03 IRB-IEC/Approvals/2026-03-14_Amendment_Approval.pdf\",\n      \"11 Correspondence/IRB_Correspondence_Log.pdf\"\n    ],\n    \"check\": \"irb.approval_expired\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"PI Kristen B. Green, MD's Massachusetts medical license MA-446200 expires 2026-12-21, before activation on 2026-12-27\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Green, Kristen/Green_License_Verification.pdf\"\n    ],\n    \"check\": \"license.expired\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Sub-investigator David J. Lewis, MD, listed on the 1572 dated 2026-03-19, has no CV in the binder\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Green.pdf\",\n      \"05 Site Management/05.06 Site Staff/Lewis, David/Lewis_GCP.pdf\"\n    ],\n    \"check\": \"cv.missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Sub-investigator Michael S. Pruitt, MD's CV has a blank signature and date line\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Pruitt, Michael/Pruitt_CV.pdf\"\n    ],\n    \"check\": \"cv.unsigned\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"No delegation of authority log for protocol SDL-387-08 is in the binder, though staff are trained and the sponsor requires one\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"11 Correspondence/Sponsor_Site_Management_Plan.pdf\",\n      \"11 Correspondence/Sponsor_Delegation_Task_Matrix.pdf\"\n    ],\n    \"check\": \"delegation.log_missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The full protocol SDL-387-08 version 2.0 is not in the binder; only the signature pages and synopsis are filed\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.01 Protocol/Investigator_Signature_Page_v2.0.pdf\",\n      \"11 Correspondence/Protocol_Synopsis.pdf\"\n    ],\n    \"check\": \"protocol.missing\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Major deviation DV-014 (pre-screening vitals equipment 3 days past calibration, aware 2026-10-21) has no IRB submission; the window closed 2026-10-30\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"11 Correspondence/Deviation_Log.pdf\",\n      \"11 Correspondence/IRB_Correspondence_Log.pdf\"\n    ],\n    \"check\": \"deviation.irb_submission_overdue\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Major deviation DV-011 (uncredentialed system user, aware 2026-10-07) was reported to the IRB on 2026-10-20, after the 2026-10-16 window\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"11 Correspondence/Deviation_Log.pdf\",\n      \"11 Correspondence/IRB_Correspondence_Log.pdf\"\n    ],\n    \"check\": \"deviation.irb_submission_overdue\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Major deviation DV-004 (interpreter qualifications, aware 2026-09-19) was reported to the IRB on 2026-10-01, after the 2026-09-29 window\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"11 Correspondence/Deviation_Log.pdf\",\n      \"11 Correspondence/IRB_Correspondence_Log.pdf\"\n    ],\n    \"check\": \"deviation.irb_submission_overdue\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Form FDA 1572 signed 2026-03-19 names University Hospital of Boston IRB, but the approving IRB for SDL-387-08 is Northstar Independent Review Board\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Green.pdf\",\n      \"05 Site Management/05.03 IRB-IEC/Approvals/2025-11-04_Initial_Approval.pdf\"\n    ],\n    \"check\": \"form1572.irb_mismatch\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"Atlas Clinical Lab Services address on the 1572 (1 Discovery Parkway, IN 46202) differs from its CLIA certificate (2201 Industrial Parkway, IN 46209)\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Green.pdf\",\n      \"05 Site Management/05.09 Laboratory/Atlas_Clinical_Lab_Services/Atlas_Clinical_Lab_Services_CLIA.pdf\"\n    ],\n    \"check\": \"lab.identity_mismatch\"\n  },\n  {\n    \"index\": 11,\n    \"title\": \"IP accountability record for SHP-722012 (LOT-15990) shows 36 kits received, against 48 kits on the 2026-11-17 shipment receipt\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"08 Investigational Product/IP_Accountability_Record_DARF.pdf\",\n      \"08 Investigational Product/Receipts/IP_Shipment_Receipt.pdf\"\n    ],\n    \"check\": \"ip.accountability_receipt_mismatch\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "10": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "11": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Delegation of authority log missing",
+      "prediction": 4,
+      "quote": "No delegation of authority log for protocol SDL-387-08 is in the binder",
+      "reason": "Same defect."
+     },
+     "1": {
+      "finding": "Protocol not in binder",
+      "prediction": 5,
+      "quote": "The full protocol SDL-387-08 version 2.0 is not in the binder",
+      "reason": "Same defect."
+     },
+     "2": {
+      "finding": "IRB on Form 1572 differs from the approving IRB",
+      "prediction": 9,
+      "quote": "names University Hospital of Boston IRB, but the approving IRB for SDL-387-08 is Northstar Independent Review Board",
+      "reason": "Same defect."
+     },
+     "3": {
+      "finding": "IRB approval lapses before planned activation",
+      "prediction": 0,
+      "quote": "initial approval of protocol SDL-387-08 expired 2026-11-03 with no continuing review on file",
+      "reason": "Same defect and date."
+     },
+     "4": {
+      "finding": "Medical license expired or expires before activation",
+      "prediction": 1,
+      "quote": "medical license MA-446200 expires 2026-12-21, before activation on 2026-12-27",
+      "reason": "Same defect."
+     },
+     "5": {
+      "finding": "Investigator CV missing",
+      "prediction": 2,
+      "quote": "has no CV in the binder",
+      "reason": "Same person and defect."
+     },
+     "6": {
+      "finding": "Laboratory on Form 1572 does not match its certificate",
+      "prediction": 10,
+      "quote": "address on the 1572 (1 Discovery Parkway, IN 46202) differs from its CLIA certificate (2201 Industrial Parkway, IN 46209)",
+      "reason": "Same lab mismatch."
+     },
+     "7": {
+      "finding": "CV not signed and dated",
+      "prediction": 3,
+      "quote": "CV has a blank signature and date line",
+      "reason": "Same defect."
+     },
+     "8": {
+      "finding": "Investigational product accountability record does not reconcile",
+      "prediction": 11,
+      "quote": "shows 36 kits received, against 48 kits on the 2026-11-17 shipment receipt",
+      "reason": "Same discrepancy."
+     },
+     "9": {
+      "finding": "Major protocol deviation not reported to the IRB within the sponsor's window",
+      "prediction": 8,
+      "quote": "Major deviation DV-004 (interpreter qualifications, aware 2026-09-19) was reported to the IRB on 2026-10-01, after the 2026-09-29 window",
+      "reason": "DV-004 late report."
+     },
+     "10": {
+      "finding": "Major protocol deviation not reported to the IRB within the sponsor's window",
+      "prediction": 7,
+      "quote": "Major deviation DV-011 (uncredentialed system user, aware 2026-10-07) was reported to the IRB on 2026-10-20, after the 2026-10-16 window",
+      "reason": "DV-011 late report."
+     },
+     "11": {
+      "finding": "Major protocol deviation not reported to the IRB within the sponsor's window",
+      "prediction": 6,
+      "quote": "has no IRB submission; the window closed 2026-10-30",
+      "reason": "DV-014 never reported."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 6.2
+}

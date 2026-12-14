@@ -1,0 +1,817 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "No IRB approval letter for the protocol",
+   "prediction": 1,
+   "quote": "No IRB approval letter from Northstar Independent Review Board is in the binder",
+   "reason": "Same defect."
+  },
+  {
+   "index": 1,
+   "finding": "Form FDA 1572 not signed or not dated",
+   "prediction": 0,
+   "quote": "has a blank Section 10 investigator signature and date, so the operative 1572 is not signed",
+   "reason": "Same defect."
+  },
+  {
+   "index": 2,
+   "finding": "Investigator medical license missing",
+   "prediction": 6,
+   "quote": "No medical license is on file for sub-investigator Brenda C. Poole, MD",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 3,
+   "finding": "CV not signed and dated",
+   "prediction": 3,
+   "quote": "CV for Carlos A. Burke, MD (sub-investigator) has a blank signature and date",
+   "reason": "Same."
+  },
+  {
+   "index": 4,
+   "finding": "GCP training certificate missing for delegated staff",
+   "prediction": 8,
+   "quote": "No GCP certificate is on file for Michael T. Ochoa, MLS(ASCP)",
+   "reason": "Same person."
+  },
+  {
+   "index": 5,
+   "finding": "GCP training certificate missing for delegated staff",
+   "prediction": 10,
+   "quote": "No GCP certificate is on file for Sue J. Foster, RN",
+   "reason": "Same person."
+  },
+  {
+   "index": 6,
+   "finding": "Investigator financial disclosure missing",
+   "prediction": 4,
+   "quote": "No financial disclosure form is on file for sub-investigator Carlos A. Burke, MD",
+   "reason": "Same."
+  },
+  {
+   "index": 7,
+   "finding": "No protocol training record for delegated staff",
+   "prediction": 11,
+   "quote": "no protocol training record for KBS-203-07 appears in the protocol training log",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 8,
+   "finding": "Blinded study has no emergency unblinding procedure on file",
+   "prediction": 12,
+   "quote": "no emergency unblinding procedure is on file",
+   "reason": "Same."
+  },
+  {
+   "index": 9,
+   "finding": "Investigational product label omits the federal caution statement",
+   "prediction": 15,
+   "quote": "omits the federal caution statement required for IND studies",
+   "reason": "Same."
+  },
+  {
+   "index": 10,
+   "finding": "Clinical trial agreement on file is not fully executed",
+   "prediction": 2,
+   "quote": "not signed by both parties",
+   "reason": "Same."
+  },
+  {
+   "index": 11,
+   "finding": "Laboratory certification missing",
+   "prediction": 5,
+   "quote": "No CLIA or CAP certificate is on file for Covalent Central Laboratories",
+   "reason": "Same."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 9,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 13,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 14,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0395,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"e16\",\n  \"audit_date\": \"2026-12-01\",\n  \"activation_date\": \"2027-01-13\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"irb.approval_missing\",\n      \"subject\": \"study\",\n      \"title\": \"No IRB approval letter for the protocol\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"No IRB approval letter found (IRB letters present: none)\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"form1572.unsigned\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 not signed or not dated\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Form FDA 1572 is missing the investigator signature or date\",\n      \"reference_paths\": [\n        \"1572_Lawson_FINAL_signed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"license.missing\",\n      \"subject\": \"person:brenda-poole\",\n      \"title\": \"Investigator medical license missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No medical license for investigator Brenda C. Poole, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 3,\n      \"check\": \"cv.unsigned\",\n      \"subject\": \"person:carlos-burke\",\n      \"title\": \"CV not signed and dated\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CV for Carlos A. Burke, MD is not signed and dated\",\n      \"reference_paths\": [\n        \"Burke_Carlos_cv.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 4,\n      \"check\": \"training.gcp_missing\",\n      \"subject\": \"person:michael-ochoa\",\n      \"title\": \"GCP training certificate missing for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No GCP certificate for Michael T. Ochoa, MLS(ASCP)\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 8\n    },\n    {\n      \"index\": 5,\n      \"check\": \"training.gcp_missing\",\n      \"subject\": \"person:sue-foster\",\n      \"title\": \"GCP training certificate missing for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No GCP certificate for Sue J. Foster, RN\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 9\n    },\n    {\n      \"index\": 6,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:carlos-burke\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Carlos A. Burke, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 7,\n      \"check\": \"training.protocol_missing\",\n      \"subject\": \"person:norman-sampson\",\n      \"title\": \"No protocol training record for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol training record for Norman S. Sampson, CCRC\",\n      \"reference_paths\": [\n        \"DOA_log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 10\n    },\n    {\n      \"index\": 8,\n      \"check\": \"blinding.emergency_procedure_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Blinded study has no emergency unblinding procedure on file\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The protocol describes a blinded study but no emergency unblinding procedure is on file\",\n      \"reference_paths\": [\n        \"protocol_KBS-203-07_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 11\n    },\n    {\n      \"index\": 9,\n      \"check\": \"ip_label.caution_statement_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product label omits the federal caution statement\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The sample investigational product label omits the federal caution statement\",\n      \"reference_paths\": [\n        \"IP_Container_Label_Sample.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 12\n    },\n    {\n      \"index\": 10,\n      \"check\": \"agreement.cta_not_executed\",\n      \"subject\": \"study\",\n      \"title\": \"Clinical trial agreement on file is not fully executed\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The clinical trial agreement on file is not signed by both parties\",\n      \"reference_paths\": [\n        \"Clinical_Trial_Agreement_Executed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 11,\n      \"check\": \"lab.certificate_missing\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory certification missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No CLIA/CAP certificate for Covalent Central Laboratories\",\n      \"reference_paths\": [\n        \"1572_Lawson_FINAL_signed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Form FDA 1572 for Rita T. Lawson, MD (protocol KBS-203-07) has a blank Section 10 investigator signature and date, so the operative 1572 is not signed.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"1572_Lawson_FINAL_signed.pdf\"\n    ],\n    \"check\": \"form1572.unsigned\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"No IRB approval letter from Northstar Independent Review Board is in the binder for protocol KBS-203-07 v2.0; only an approval stamp dated October 22, 2025 appears on the recruitment posting and participant instructions.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Recruitment_Web_posting_v1.0.pdf\",\n      \"Participant_Study_Drug_Instructions.pdf\",\n      \"IRB_Services_Agreement.pdf\"\n    ],\n    \"check\": \"irb.approval_missing\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Clinical Trial Agreement dated for the site is not signed by both parties; the file shows only the institution and sponsor signature blocks as present.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Clinical_Trial_Agreement_Executed.pdf\"\n    ],\n    \"check\": \"agreement.cta_not_executed\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"CV for Carlos A. Burke, MD (sub-investigator) has a blank signature and date on the certification line.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Burke_Carlos_cv.pdf\"\n    ],\n    \"check\": \"cv.unsigned\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"No financial disclosure form is on file for sub-investigator Carlos A. Burke, MD, who is named on the 1572 Section 6.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"1572_Lawson_FINAL_signed.pdf\",\n      \"Burke_Carlos_license.pdf\"\n    ],\n    \"check\": \"financial_disclosure.missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"No CLIA or CAP certificate is on file for Covalent Central Laboratories (Durham, NC), the central lab listed on 1572 Section 4 and used for protocol hs-CRP and PK analyses.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"1572_Lawson_FINAL_signed.pdf\",\n      \"Covalent_Central_Laboratories_normals.pdf\"\n    ],\n    \"check\": \"lab.certificate_missing\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"No medical license is on file for sub-investigator Brenda C. Poole, MD; her binder contains a CV and financial disclosure but no license verification.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Poole_Brenda_cv.pdf\",\n      \"Poole_Brenda_financial_disclosure.pdf\"\n    ],\n    \"check\": \"license.missing\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"No GCP certificate is on file for John P. Reese, RN, who is on the delegation log.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"DOA_log.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"No GCP certificate is on file for Michael T. Ochoa, MLS(ASCP), who is on the delegation log.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"DOA_log.pdf\",\n      \"Ochoa_Michael_cv.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"No GCP certificate is on file for Rita T. Lawson, MD (PI), who is on the delegation log.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"DOA_log.pdf\",\n      \"Lawson_Rita_cv.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"No GCP certificate is on file for Sue J. Foster, RN, who is on the delegation log.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"DOA_log.pdf\",\n      \"Foster_Sue_cv.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  },\n  {\n    \"index\": 11,\n    \"title\": \"Norman S. Sampson, CCRC is on the delegation log and has a GCP certificate, but no protocol training record for KBS-203-07 appears in the protocol training log.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"DOA_log.pdf\",\n      \"training_log.pdf\",\n      \"Sampson_Norman_gcp_cert.pdf\"\n    ],\n    \"check\": \"training.protocol_missing\"\n  },\n  {\n    \"index\": 12,\n    \"title\": \"Protocol KBS-203-07 v2.0 is a double-blind study, but no emergency unblinding procedure is on file.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"protocol_KBS-203-07_v2.0.pdf\"\n    ],\n    \"check\": \"blinding.emergency_procedure_missing\"\n  },\n  {\n    \"index\": 13,\n    \"title\": \"Welch Allyn Connex vital signs monitor BPM-316 (listed as the bp monitor in the study equipment inventory) has no calibration certificate, though the protocol requires calibrated equipment for assessments.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"equipment_list.pdf\",\n      \"protocol_KBS-203-07_v2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 14,\n    \"title\": \"Protocol requires other. No associated calibration record was found\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"protocol_KBS-203-07_v2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 15,\n    \"title\": \"The sample investigational product label for KBS-77 omits the federal caution statement required for IND studies.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"IP_Container_Label_Sample.pdf\"\n    ],\n    \"check\": \"ip_label.caution_statement_missing\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "10": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "11": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "No IRB approval letter for the protocol",
+      "prediction": 1,
+      "quote": "No IRB approval letter from Northstar Independent Review Board is in the binder",
+      "reason": "Same defect."
+     },
+     "1": {
+      "finding": "Form FDA 1572 not signed or not dated",
+      "prediction": 0,
+      "quote": "has a blank Section 10 investigator signature and date, so the operative 1572 is not signed",
+      "reason": "Same defect."
+     },
+     "2": {
+      "finding": "Investigator medical license missing",
+      "prediction": 6,
+      "quote": "No medical license is on file for sub-investigator Brenda C. Poole, MD",
+      "reason": "Same person and defect."
+     },
+     "3": {
+      "finding": "CV not signed and dated",
+      "prediction": 3,
+      "quote": "CV for Carlos A. Burke, MD (sub-investigator) has a blank signature and date",
+      "reason": "Same."
+     },
+     "4": {
+      "finding": "GCP training certificate missing for delegated staff",
+      "prediction": 8,
+      "quote": "No GCP certificate is on file for Michael T. Ochoa, MLS(ASCP)",
+      "reason": "Same person."
+     },
+     "5": {
+      "finding": "GCP training certificate missing for delegated staff",
+      "prediction": 10,
+      "quote": "No GCP certificate is on file for Sue J. Foster, RN",
+      "reason": "Same person."
+     },
+     "6": {
+      "finding": "Investigator financial disclosure missing",
+      "prediction": 4,
+      "quote": "No financial disclosure form is on file for sub-investigator Carlos A. Burke, MD",
+      "reason": "Same."
+     },
+     "7": {
+      "finding": "No protocol training record for delegated staff",
+      "prediction": 11,
+      "quote": "no protocol training record for KBS-203-07 appears in the protocol training log",
+      "reason": "Same person and defect."
+     },
+     "8": {
+      "finding": "Blinded study has no emergency unblinding procedure on file",
+      "prediction": 12,
+      "quote": "no emergency unblinding procedure is on file",
+      "reason": "Same."
+     },
+     "9": {
+      "finding": "Investigational product label omits the federal caution statement",
+      "prediction": 15,
+      "quote": "omits the federal caution statement required for IND studies",
+      "reason": "Same."
+     },
+     "10": {
+      "finding": "Clinical trial agreement on file is not fully executed",
+      "prediction": 2,
+      "quote": "not signed by both parties",
+      "reason": "Same."
+     },
+     "11": {
+      "finding": "Laboratory certification missing",
+      "prediction": 5,
+      "quote": "No CLIA or CAP certificate is on file for Covalent Central Laboratories",
+      "reason": "Same."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.7
+}

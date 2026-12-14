@@ -1,0 +1,311 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "No IRB approval letter for the protocol",
+   "prediction": 1,
+   "quote": "No IRB approval letter from Pinecrest Central IRB exists in the binder for CVB-376-01",
+   "reason": "Same defect: missing IRB approval letter."
+  },
+  {
+   "index": 1,
+   "finding": "Form FDA 1572 not signed or not dated",
+   "prediction": 0,
+   "quote": "is unsigned and undated in Section 10",
+   "reason": "Same form unsigned/undated."
+  },
+  {
+   "index": 2,
+   "finding": "Investigator medical license missing",
+   "prediction": 4,
+   "quote": "No medical license is on file for sub-investigator Carlos D. Evans, MD",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 3,
+   "finding": "CV not signed and dated",
+   "prediction": 3,
+   "quote": "CV for sub-investigator Carlos D. Evans, MD is unsigned and undated.",
+   "reason": "Same person and defect."
+  },
+  {
+   "index": 4,
+   "finding": "GCP training certificate missing for delegated staff",
+   "prediction": 5,
+   "quote": "No GCP certificate is on file for Christina D. Johnson, MLS(ASCP)",
+   "reason": "Same person and defect."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.02,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"d16\",\n  \"audit_date\": \"2026-12-10\",\n  \"activation_date\": \"2027-01-10\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"irb.approval_missing\",\n      \"subject\": \"study\",\n      \"title\": \"No IRB approval letter for the protocol\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"No IRB approval letter found (IRB letters present: none)\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"form1572.unsigned\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 not signed or not dated\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Form FDA 1572 is missing the investigator signature or date\",\n      \"reference_paths\": [\n        \"Tab 05 - FDA Forms/Form FDA 1572_FINAL_signed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"license.missing\",\n      \"subject\": \"person:carlos-evans\",\n      \"title\": \"Investigator medical license missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No medical license for investigator Carlos D. Evans, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 3,\n      \"check\": \"cv.unsigned\",\n      \"subject\": \"person:carlos-evans\",\n      \"title\": \"CV not signed and dated\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CV for Carlos D. Evans, MD is not signed and dated\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/CVs/Carlos Evans CV.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 4,\n      \"check\": \"training.gcp_missing\",\n      \"subject\": \"person:christina-johnson\",\n      \"title\": \"GCP training certificate missing for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No GCP certificate for Christina D. Johnson, MLS(ASCP)\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 5\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Form FDA 1572 for protocol CVB-376-01 (Michael S. Johnson, MD) is unsigned and undated in Section 10, so the site cannot submit it as the operative form.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Form FDA 1572_FINAL_signed.pdf\"\n    ],\n    \"check\": \"form1572.unsigned\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"No IRB approval letter from Pinecrest Central IRB exists in the binder for CVB-376-01 at St. Anne's Hospital Boston; the IRB folder holds only the membership roster.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 03 - IRB Approvals and Correspondence/IRB_Membership_Roster.pdf\"\n    ],\n    \"check\": \"irb.approval_missing\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Clinical Trial Agreement effective 07/08/2025 between Sundial Therapeutics and St. Anne's Hospital Boston has no sponsor signature; only the institution's signature (/s/ Zachary Holmes) is present.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 13 - Contracts and Finance/Clinical_Trial_Agreement_Executed.pdf\"\n    ],\n    \"check\": \"agreement.cta_not_executed\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"CV for sub-investigator Carlos D. Evans, MD is unsigned and undated.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Carlos Evans CV.pdf\"\n    ],\n    \"check\": \"cv.unsigned\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"No medical license is on file for sub-investigator Carlos D. Evans, MD, who is delegated tasks D and E from 2026-11-26.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"license.missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"No GCP certificate is on file for Christina D. Johnson, MLS(ASCP), lab technician on the delegation log from 2026-11-27.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 08 - Protocol Training/Training Log.pdf\"\n    ],\n    \"check\": \"training.gcp_missing\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "No IRB approval letter for the protocol",
+      "prediction": 1,
+      "quote": "No IRB approval letter from Pinecrest Central IRB exists in the binder for CVB-376-01",
+      "reason": "Same defect: missing IRB approval letter."
+     },
+     "1": {
+      "finding": "Form FDA 1572 not signed or not dated",
+      "prediction": 0,
+      "quote": "is unsigned and undated in Section 10",
+      "reason": "Same form unsigned/undated."
+     },
+     "2": {
+      "finding": "Investigator medical license missing",
+      "prediction": 4,
+      "quote": "No medical license is on file for sub-investigator Carlos D. Evans, MD",
+      "reason": "Same person and defect."
+     },
+     "3": {
+      "finding": "CV not signed and dated",
+      "prediction": 3,
+      "quote": "CV for sub-investigator Carlos D. Evans, MD is unsigned and undated.",
+      "reason": "Same person and defect."
+     },
+     "4": {
+      "finding": "GCP training certificate missing for delegated staff",
+      "prediction": 5,
+      "quote": "No GCP certificate is on file for Christina D. Johnson, MLS(ASCP)",
+      "reason": "Same person and defect."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 3.7
+}

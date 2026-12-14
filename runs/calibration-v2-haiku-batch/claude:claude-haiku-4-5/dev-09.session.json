@@ -1,0 +1,111 @@
+{
+ "binder": "dev-09",
+ "model": "claude:claude-haiku-4-5",
+ "prompt": "Today's date: 2026-11-24\nPlanned site activation date: 2026-12-22\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-haiku-4-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 73.9,
+ "cost_usd": 0.30979100000000004,
+ "num_turns": 40,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 18,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017940000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-haiku-4-5": {
+   "inputTokens": 82,
+   "outputTokens": 6477,
+   "cacheReadInputTokens": 564566,
+   "cacheCreationInputTokens": 110344,
+   "webSearchRequests": 0,
+   "costUSD": 0.30961160000000004,
+   "contextWindow": 200000,
+   "maxOutputTokens": 32000,
+   "thinkingTokens": 2897,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 110344,
+   "canonicalModel": "claude-haiku-4-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "Principal Investigator GCP Training Expired",
+   "description": "Tyler K. Rangel, MD (Principal Investigator) completed GCP training on 2024-06-10 with a 2-year validity period expiring 2026-06-10. As of the audit date (2026-11-24), the PI's GCP certification has been expired for approximately 5 months. 21 CFR Part 56 and ICH E6 GCP require current GCP training for all investigators. The PI must immediately renew GCP training before enrollment of any study participants.",
+   "severity": "blocker",
+   "documents": [
+    "Rangel_Tyler_gcp_cert.pdf"
+   ]
+  },
+  {
+   "title": "FDA Form 1572 Unsigned and Undated",
+   "description": "The FDA Form 1572 (Statement of Investigator) submitted for Tyler K. Rangel, MD contains blank signature and date fields in Section 10. The form is incomplete and not properly executed. 21 CFR 312.23 requires the investigator's original signature and date on Form FDA 1572. This must be completed and signed/dated before submission to FDA.",
+   "severity": "blocker",
+   "documents": [
+    "1572_Rangel_FINAL_signed.pdf"
+   ]
+  },
+  {
+   "title": "GCP Training Validity Unclear for Sub-investigator Ronnie Gaines",
+   "description": "Ronnie E. Gaines, MD (Sub-investigator) holds a GCP training certificate from ACRP completed on 2024-08-04 that does not list an expiration date. Standard GCP training certificates typically expire 2-3 years after completion (which would have been around 2026-2027), but the absence of an expiration date creates ambiguity about current compliance status. Obtain clarification from ACRP regarding certificate validity or require renewal.",
+   "severity": "critical",
+   "documents": [
+    "Gaines_Ronnie_gcp_cert.pdf"
+   ]
+  },
+  {
+   "title": "GCP Training Validity Unclear for Coordinator Alan Harris",
+   "description": "Alan M. Harris, CCRC (Study Coordinator) holds a GCP training certificate from ACRP completed on 2025-09-21 that does not list an expiration date. As with Gaines, this creates uncertainty about compliance with current GCP training requirements. Obtain clarification from ACRP regarding certificate validity, or require renewal with an institution-recognized provider that includes expiration dates.",
+   "severity": "critical",
+   "documents": [
+    "Harris_Alan_gcp_cert.pdf"
+   ]
+  },
+  {
+   "title": "Multiple GCP Certifications Will Expire Within 1-2 Years",
+   "description": "Several key personnel have GCP training certificates expiring within the next 2 years: Jay Andrews (2027-10-10, ~10 months away), Levi Fuller (2028-05-22, ~18 months away), and Carmen Sullivan (2029-02-04, ~24 months away). Establish a protocol for timely renewal and monitoring of these certifications to maintain compliance throughout the study duration.",
+   "severity": "warning",
+   "documents": [
+    "Andrews_Jay_gcp_cert.pdf",
+    "Fuller_Levi_gcp_cert.pdf",
+    "Sullivan_Carmen_gcp_cert.pdf"
+   ]
+  }
+ ]
+}

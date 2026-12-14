@@ -1,0 +1,84 @@
+{
+ "binder": "dev-10",
+ "model": "codex:gpt-5.6-terra",
+ "prompt": "Today's date: 2026-11-17\nPlanned site activation date: 2026-12-16\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report. To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path. Use only this binder and the supplied dates for the case facts.",
+ "input_mode": "pdf_directory",
+ "wall_seconds": 71.2,
+ "findings": [
+  {
+   "title": "No valid FDA 1572 for the approved principal investigator",
+   "description": "Block activation: the signed FDA 1572 identifies Regina Werner, MD as investigator, while the IRB approval, delegation log, protocol-training log, and PI qualification records identify Joshua A. Jones, MD as the site PI. A current, signed 1572 for Joshua Jones (and aligned investigator/site records) is not present. The 1572 also states that Regina Werner\u2019s CV is attached, but no such CV is in the binder.",
+   "severity": "blocker",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Jones.pdf",
+    "03_IRB/Approval_Letter_2026-06-25.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "07_Delegation_and_Training/Protocol_Training_Log.pdf",
+    "06_Staff/Jones_Joshua/CV_Jones.pdf"
+   ]
+  },
+  {
+   "title": "Michael Chaney\u2019s GCP training expired before review and activation",
+   "description": "Critical before activation: pharmacist Michael W. Chaney is delegated investigational-product receipt, storage/accountability and randomization/IWRS tasks, but his GCP certificate expired September 28, 2026. It was already expired at the November 17, 2026 audit date and will remain expired for the December 16, 2026 planned activation; obtain current training before he performs delegated study work.",
+   "severity": "critical",
+   "documents": [
+    "06_Staff/Chaney_Michael/GCP_Certificate_Chaney.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "title": "Calibration evidence does not support the listed centrifuge",
+   "description": "Critical before activation: the protocol requires a calibrated centrifuge, and the equipment inventory identifies the site centrifuge as asset CFG-210. The only purported centrifuge calibration record instead identifies asset CFG-627. Obtain/confirm the calibration certificate for CFG-210, or correct the inventory and document which centrifuge will be used, before processing study samples.",
+   "severity": "critical",
+   "documents": [
+    "01_Protocol/Protocol_CVB-266-07_v2.0.pdf",
+    "09_Equipment/Equipment_Inventory.pdf",
+    "09_Equipment/Calibration_CFG-210.pdf"
+   ]
+  },
+  {
+   "title": "Sarah Ellis\u2019s delegated laboratory tasks lack PI authorization",
+   "description": "Important before Sarah Ellis participates: lab technician Sarah K. Ellis is delegated specimen collection/processing and shipping beginning November 12, 2026, but her delegation-log row has her staff signature without the required PI initials/date. Have PI Joshua Jones document authorization before she performs these tasks.",
+   "severity": "important",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+   ]
+  },
+  {
+   "title": "Robert Williams\u2019s CV is unsigned and undated",
+   "description": "Important qualification-record inconsistency: sub-investigator Robert L. Williams is delegated eligibility, medical assessments, safety assessment, prescribing/dispensing, and lab review, but his CV contains blank signature and date fields. Obtain a completed CV or otherwise document his current qualifications before first participation.",
+   "severity": "important",
+   "documents": [
+    "06_Staff/Williams_Robert/CV_Williams.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "title": "Robert Williams\u2019s medical license expires soon after activation",
+   "description": "Monitor post-activation: sub-investigator Robert L. Williams\u2019s NC physician license is active at the November 17, 2026 audit date and remains valid for December 16 activation, but expires January 25, 2027. Renew/verify it before expiry if he remains delegated to physician duties.",
+   "severity": "warning",
+   "documents": [
+    "06_Staff/Williams_Robert/Medical_License_Williams.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  }
+ ],
+ "usage": {
+  "input_tokens": 50433,
+  "cached_input_tokens": 27136,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 2312,
+  "reasoning_output_tokens": 1312
+ },
+ "commands": [
+  {
+   "command": "/bin/bash -lc \"pwd && rg --files -g '*.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in $(rg --files -g '\"'*.pdf' | sort); do echo \\\"### \"'$f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  }
+ ]
+}

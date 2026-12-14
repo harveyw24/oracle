@@ -1,0 +1,197 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 0,
+   "quote": "Form FDA 1572 is unsigned and undated in Section 10",
+   "reason": "Same defect: the 1572 is missing the investigator signature and date."
+  },
+  {
+   "index": 1,
+   "prediction": 4,
+   "quote": "delegated duties start 2026-11-18, but the PI initialed the delegation on 2026-11-24",
+   "reason": "Same person and the same date relationship: duties start before PI authorization."
+  },
+  {
+   "index": 2,
+   "prediction": 3,
+   "quote": "Christian J. Hunter, MD, a sub-investigator, has no financial disclosure form in the binder",
+   "reason": "Same investigator and the same defect: no financial disclosure."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 1,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 5,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0115,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-09\",\n  \"audit_date\": \"2026-11-24\",\n  \"activation_date\": \"2026-12-22\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.unsigned\",\n      \"subject\": \"study\",\n      \"title\": \"Form FDA 1572 not signed or not dated\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Form FDA 1572 is missing the investigator signature or date\",\n      \"reference_paths\": [\n        \"1572_Rangel_FINAL_signed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:christian-hunter\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Christian J. Hunter, MD starts delegated duties on 2026-11-18 but the PI authorized them on 2026-11-24\",\n      \"reference_paths\": [\n        \"DOA_log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-18\",\n      \"priority\": 3\n    },\n    {\n      \"index\": 2,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:christian-hunter\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Christian J. Hunter, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Tyler K. Rangel, MD's Form FDA 1572 is unsigned and undated in Section 10, so it cannot be used for activation.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"1572_Rangel_FINAL_signed.pdf\"\n    ],\n    \"check\": \"form1572.unsigned\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Consent form v2.0 is in use, but the IRB approved only Informed Consent Form v1.0 on 2026-06-20.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"icf_v2.0.pdf\",\n      \"irb_Initial_Approval_2026-06-20.pdf\"\n    ],\n    \"check\": \"irb.consent_version_not_approved\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Protocol CVB-299-08 v2.0 is in force, but the IRB approval of 2026-06-20 covers only protocol v1.0.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"irb_Initial_Approval_2026-06-20.pdf\",\n      \"protocol_CVB-299-08_v2.0.pdf\"\n    ],\n    \"check\": \"irb.protocol_version_not_approved\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Christian J. Hunter, MD, a sub-investigator, has no financial disclosure form in the binder (Rangel, Gaines and Suarez have one).\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"1572_Rangel_FINAL_signed.pdf\",\n      \"Rangel_Tyler_financial_disclosure.pdf\",\n      \"Gaines_Ronnie_financial_disclosure.pdf\",\n      \"Suarez_Kyle_financial_disclosure.pdf\"\n    ],\n    \"check\": \"financial_disclosure.missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Christian J. Hunter, MD's delegated duties start 2026-11-18, but the PI initialed the delegation on 2026-11-24.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"DOA_log.pdf\"\n    ],\n    \"check\": \"delegation.authorized_after_start\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The protocol v2.0 requires a bp_monitor, and no calibration record for a blood pressure monitor is in the binder.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"protocol_CVB-299-08_v2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 0,
+      "quote": "Form FDA 1572 is unsigned and undated in Section 10",
+      "reason": "Same defect: the 1572 is missing the investigator signature and date."
+     },
+     "1": {
+      "prediction": 4,
+      "quote": "delegated duties start 2026-11-18, but the PI initialed the delegation on 2026-11-24",
+      "reason": "Same person and the same date relationship: duties start before PI authorization."
+     },
+     "2": {
+      "prediction": 3,
+      "quote": "Christian J. Hunter, MD, a sub-investigator, has no financial disclosure form in the binder",
+      "reason": "Same investigator and the same defect: no financial disclosure."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 3.1
+}

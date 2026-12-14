@@ -1,0 +1,840 @@
+{
+ "binder": "h02",
+ "model": "agent-v2:claude:claude-haiku-5-5@medium",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-11-17\nPlanned site activation date: 2026-12-31\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 10 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent+onto",
+ "agent_version": "v2",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 30.7,
+ "tool_cost_usd": 0.0,
+ "cost_usd": 0.0084,
+ "findings": [
+  {
+   "title": "Consent Form Version 3.0 (dated November 5, 2026) is in use but the IRB has approved only versions 1.0 and 2.0, so it cannot be used for enrollment.",
+   "severity": "blocker",
+   "documents": [
+    "Tab 04 - Informed Consent/Consent Form Version 3.0.pdf",
+    "Tab 03 - IRB Approvals and Correspondence/2026-08-30 Amendment_Approval.pdf",
+    "Tab 03 - IRB Approvals and Correspondence/2026-05-26 Initial_Approval.pdf"
+   ],
+   "check": "irb.consent_version_not_approved"
+  },
+  {
+   "title": "No executed clinical trial agreement for study KBS-245-04 is in the binder; the Contracts tab holds only an IRB services agreement and a budget/payment terms document.",
+   "severity": "critical",
+   "documents": [
+    "Tab 13 - Contracts and Finance/IRB_Services_Agreement.pdf",
+    "Tab 13 - Contracts and Finance/Study_Budget_and_Payment_Terms.pdf"
+   ],
+   "check": "agreement.cta_missing"
+  },
+  {
+   "title": "Tanya R. Rosales, MD (PI) has a CV signed July 24, 2024, which is more than 24 months old at the December 31, 2026 activation date.",
+   "severity": "critical",
+   "documents": [
+    "Tab 06 - Study Personnel/CVs/Tanya Rosales CV.pdf"
+   ],
+   "check": "cv.stale"
+  },
+  {
+   "title": "Barry A. Harris, MD holds a New Jersey medical license, but the site is in North Carolina.",
+   "severity": "critical",
+   "documents": [
+    "Tab 06 - Study Personnel/Licenses/Barry Harris License.pdf"
+   ],
+   "check": "license.state_mismatch"
+  },
+  {
+   "title": "Atlas Clinical Lab Services reference ranges have no entry for HbA1c, a protocol test, and list lipid panel only as 'see report'.",
+   "severity": "important",
+   "documents": [
+    "Tab 09 - Laboratory/Atlas_Clinical_Lab_Services Reference Ranges.pdf"
+   ],
+   "check": "lab.normal_ranges_incomplete"
+  },
+  {
+   "title": "David S. Espinoza, CCRC's GCP certificate expired September 28, 2026, before the planned activation, and he is still on the delegation log.",
+   "severity": "important",
+   "documents": [
+    "Tab 06 - Study Personnel/Training/David Espinoza GCP.pdf"
+   ],
+   "check": "training.gcp_expired"
+  },
+  {
+   "title": "David Espinoza received EDC account access on November 8, 2026 but completed system training only on November 11, 2026.",
+   "severity": "important",
+   "documents": [
+    "Tab 15 - Systems/System_Training_Log.pdf"
+   ],
+   "check": "training.system_after_access"
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "irb.consent_version_not_approved",
+   "severity": "blocker",
+   "subject": "study",
+   "message": "Consent form is version 3.0. IRB-approved consent versions are 1.0, 2.0",
+   "blocks_on": null,
+   "documents": [
+    "Tab 03 - IRB Approvals and Correspondence/2026-05-26 Initial_Approval.pdf",
+    "Tab 03 - IRB Approvals and Correspondence/2026-08-30 Amendment_Approval.pdf",
+    "Tab 04 - Informed Consent/Consent Form Version 3.0.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "agreement.cta_missing",
+   "severity": "critical",
+   "subject": "study",
+   "message": "No clinical trial agreement found",
+   "blocks_on": null,
+   "documents": []
+  },
+  {
+   "rank": 3,
+   "check": "cv.stale",
+   "severity": "critical",
+   "subject": "person:tanya-rosales",
+   "message": "CV for Tanya R. Rosales, MD dated 2024-07-24 is older than 24 months at activation",
+   "blocks_on": null,
+   "documents": [
+    "Tab 06 - Study Personnel/CVs/Tanya Rosales CV.pdf"
+   ]
+  },
+  {
+   "rank": 4,
+   "check": "license.state_mismatch",
+   "severity": "critical",
+   "subject": "person:barry-harris",
+   "message": "Barry A. Harris, MD holds a medical license in NJ. The site is in NC",
+   "blocks_on": null,
+   "documents": [
+    "Tab 06 - Study Personnel/Licenses/Barry Harris License.pdf"
+   ]
+  },
+  {
+   "rank": 5,
+   "check": "equipment.calibration_missing",
+   "severity": "important",
+   "subject": "equipment:other",
+   "message": "Protocol requires other. No associated calibration record was found",
+   "blocks_on": null,
+   "documents": [
+    "Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf"
+   ]
+  },
+  {
+   "rank": 6,
+   "check": "lab.normal_ranges_incomplete",
+   "severity": "important",
+   "subject": "lab:atlas-clinical-services",
+   "message": "Ranges for Atlas Clinical Lab Services omit protocol test(s) HbA1c",
+   "blocks_on": null,
+   "documents": [
+    "Tab 09 - Laboratory/Atlas_Clinical_Lab_Services Reference Ranges.pdf"
+   ]
+  },
+  {
+   "rank": 7,
+   "check": "training.gcp_expired",
+   "severity": "important",
+   "subject": "person:david-espinoza",
+   "message": "GCP training for David S. Espinoza, CCRC expires on 2026-09-28, before planned activation on 2026-12-31",
+   "blocks_on": "2026-09-28",
+   "documents": [
+    "Tab 06 - Study Personnel/Training/David Espinoza GCP.pdf"
+   ]
+  },
+  {
+   "rank": 8,
+   "check": "training.system_after_access",
+   "severity": "important",
+   "subject": "person:david-espinoza",
+   "message": "David S. Espinoza, CCRC had EDC access on 2026-11-08 and trained on 2026-11-11",
+   "blocks_on": "2026-11-08",
+   "documents": [
+    "Tab 15 - Systems/System_Training_Log.pdf"
+   ]
+  }
+ ],
+ "extraction": {
+  "calls": 0,
+  "cost_usd": 0.0
+ },
+ "system_prompt": "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.\n\nWORLD MODEL. Terms used by the checks. A check finding names its rule id.\n\nEntities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).\nRelations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.\n\nRole slots (people: count; 1572; tasks):\n- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E\n- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E\n- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E\n- nurse (Research nurse): 0+; 1572 No; Any task except D and E\n- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E\n- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E\n- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E\nInvestigator roles: principal_investigator, sub_investigator.\nTasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs and bedside measurements; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nDated events (the dates the rules compare):\n- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.\n- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.\n- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.\n- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.\n- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.\n- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.\n\nDelegation and training requirements and their time windows:\n- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1\n- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2\n- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1\n- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2\n- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2\n- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2\n- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1\n- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1\n- delegation.log_missing [study] A delegation of authority log exists. P1\n\nOther requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):\nCredentials:\n- cv.missing [investigators] A CV is on file. P1\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P1\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P1\n- license.missing [investigators] A medical license is on file. P1\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1\n- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. P1\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1\n- irb.approval_missing [IRB] An IRB approval letter exists. P0\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2\n- lab.normal_ranges_incomplete [Lab] Each lab's ranges cover the protocol tests it runs. P2\n- lab.certificate_type_insufficient [Lab] A lab on a Certificate of Waiver runs only waived tests. P1\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2\nStart-up records:\n- irb.composition_invalid [IRB] The IRB roster shows a board composed as 21 CFR 56.107 requires. Window: At least 5 voting members, one scientific, one nonscientific, one unaffiliated. P1\n- advertisement.not_irb_approved [IRB] Each recruitment advertisement on file carries the IRB's approval of its current version. Window: IRB approval stamp dated on or after the advertisement version date. P2\n- ip_label.caution_statement_missing [Study] The investigational product label carries the federal caution statement. Window: Label text includes the 21 CFR 312.6(a) statement. If: IND studies. P2\n- agreement.cta_missing [Study] An executed clinical trial agreement is on file. Window: Signed and dated by both parties before activation. P1\n- blinding.emergency_procedure_missing [Study] A blinded study has an emergency unblinding procedure on file. Window: On file before enrolment. If: Protocol states the study is blinded. P2\n- training.system_missing [all delegated staff] System training is recorded for staff who use the IRT or eCRF. Window: Training recorded for each system the delegated tasks use. If: Staff on the delegation log. P2\n- training.system_after_access [all delegated staff] System training precedes access to the IRT or eCRF. Window: Training dated on or before account access. If: Staff on the delegation log. P2",
+ "tool_definitions": [
+  {
+   "name": "run_checks",
+   "description": "Extract every document and run the deterministic activation checks. Findings come ranked, most urgent first.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_facts",
+   "description": "Return the facts extracted from one document, to compare against its text.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "inspect_entity",
+   "description": "Everything the extracted binder records about one person, lab or equipment item, and its findings.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_requirements",
+   "description": "Requirements for a site role (e.g. sub_investigator, nurse) or a topic word (e.g. IRB, calibration).",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "topic": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "topic"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "search_documents",
+   "description": "Search every PDF's text for a case-insensitive regular expression. Returns file: matching line.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "pattern": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "pattern"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_documents",
+   "description": "List every PDF in the binder, relative to its root.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "read_document",
+   "description": "Read one PDF's text, 8000 characters per page. Pages count from 1.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "page": {
+      "default": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  }
+ ],
+ "answer_schema": {
+  "$defs": {
+   "Issue": {
+    "properties": {
+     "title": {
+      "description": "One sentence naming the person, record or version affected",
+      "title": "Title",
+      "type": "string"
+     },
+     "severity": {
+      "enum": [
+       "blocker",
+       "critical",
+       "important",
+       "warning"
+      ],
+      "title": "Severity",
+      "type": "string"
+     },
+     "documents": {
+      "description": "Binder files that show the issue",
+      "items": {
+       "type": "string"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "check": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Check id from run_checks, if the issue came from it",
+      "title": "Check"
+     }
+    },
+    "required": [
+     "title",
+     "severity",
+     "documents"
+    ],
+    "title": "Issue",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "issues": {
+    "items": {
+     "$ref": "#/$defs/Issue"
+    },
+    "maxItems": 10,
+    "title": "Issues",
+    "type": "array"
+   }
+  },
+  "required": [
+   "issues"
+  ],
+  "title": "Answer",
+  "type": "object"
+ },
+ "error": null,
+ "reply": null,
+ "raw_output": {
+  "issues": [
+   {
+    "check": "irb.consent_version_not_approved",
+    "severity": "blocker",
+    "title": "Consent Form Version 3.0 (dated November 5, 2026) is in use but the IRB has approved only versions 1.0 and 2.0, so it cannot be used for enrollment.",
+    "documents": [
+     "Tab 04 - Informed Consent/Consent Form Version 3.0.pdf",
+     "Tab 03 - IRB Approvals and Correspondence/2026-08-30 Amendment_Approval.pdf",
+     "Tab 03 - IRB Approvals and Correspondence/2026-05-26 Initial_Approval.pdf"
+    ]
+   },
+   {
+    "check": "agreement.cta_missing",
+    "severity": "critical",
+    "title": "No executed clinical trial agreement for study KBS-245-04 is in the binder; the Contracts tab holds only an IRB services agreement and a budget/payment terms document.",
+    "documents": [
+     "Tab 13 - Contracts and Finance/IRB_Services_Agreement.pdf",
+     "Tab 13 - Contracts and Finance/Study_Budget_and_Payment_Terms.pdf"
+    ]
+   },
+   {
+    "check": "cv.stale",
+    "severity": "critical",
+    "title": "Tanya R. Rosales, MD (PI) has a CV signed July 24, 2024, which is more than 24 months old at the December 31, 2026 activation date.",
+    "documents": [
+     "Tab 06 - Study Personnel/CVs/Tanya Rosales CV.pdf"
+    ]
+   },
+   {
+    "check": "license.state_mismatch",
+    "severity": "critical",
+    "title": "Barry A. Harris, MD holds a New Jersey medical license, but the site is in North Carolina.",
+    "documents": [
+     "Tab 06 - Study Personnel/Licenses/Barry Harris License.pdf"
+    ]
+   },
+   {
+    "check": "lab.normal_ranges_incomplete",
+    "severity": "important",
+    "title": "Atlas Clinical Lab Services reference ranges have no entry for HbA1c, a protocol test, and list lipid panel only as 'see report'.",
+    "documents": [
+     "Tab 09 - Laboratory/Atlas_Clinical_Lab_Services Reference Ranges.pdf"
+    ]
+   },
+   {
+    "check": "training.gcp_expired",
+    "severity": "important",
+    "title": "David S. Espinoza, CCRC's GCP certificate expired September 28, 2026, before the planned activation, and he is still on the delegation log.",
+    "documents": [
+     "Tab 06 - Study Personnel/Training/David Espinoza GCP.pdf"
+    ]
+   },
+   {
+    "check": "training.system_after_access",
+    "severity": "important",
+    "title": "David Espinoza received EDC account access on November 8, 2026 but completed system training only on November 11, 2026.",
+    "documents": [
+     "Tab 15 - Systems/System_Training_Log.pdf"
+    ]
+   }
+  ]
+ },
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"irb.consent_version_not_approved\\\", \\\"severity\\\": \\\"blocker\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Consent form is version 3.0. IRB-approved consent versions are 1.0, 2.0\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Tab 03 - IRB Approvals and Correspondence/2026-05-26 Initial_Approval.pdf\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-08-30 Amendment_Approval.pdf\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 3.0.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"agreement.cta_missing\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"No clinical trial agreement found\\\", \\\"blocks_on\\\": null, \\\"documents\\\": []}, {\\\"rank\\\": 3, \\\"check\\\": \\\"cv.stale\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:tanya-rosales\\\", \\\"message\\\": \\\"CV for Tanya R. Rosales, MD dated 2024-07-24 is older than 24 months at activation\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Tab 06 - Study Personnel/CVs/Tanya Rosales CV.pdf\\\"]}, {\\\"rank\\\": 4, \\\"check\\\": \\\"license.state_mismatch\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"person:barry-harris\\\", \\\"message\\\": \\\"Barry A. Harris, MD holds a medical license in NJ. The site is in NC\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Tab 06 - Study Personnel/Licenses/Barry Harris License.pdf\\\"]}, {\\\"rank\\\": 5, \\\"check\\\": \\\"equipment.calibration_missing\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"equipment:other\\\", \\\"message\\\": \\\"Protocol requires other. No associated calibration record was found\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf\\\"]}, {\\\"rank\\\": 6, \\\"check\\\": \\\"lab.normal_ranges_incomplete\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"lab:atlas-clinical-services\\\", \\\"message\\\": \\\"Ranges for Atlas Clinical Lab Services omit protocol test(s) HbA1c\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"Tab 09 - Laboratory/Atlas_Clinical_Lab_Services Reference Ranges.pdf\\\"]}, {\\\"rank\\\": 7, \\\"check\\\": \\\"training.gcp_expired\\",
+   "latency_s": 0.51,
+   "result_chars": 2627,
+   "in_sidecar": true
+  },
+  {
+   "tool": "list_documents",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 01 - Protocol and Amendments/Investigator Signature Page v1.0.pdf\\\", \\\"Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-05-26 Initial_Approval.pdf\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-08-30 Amendment_Approval.pdf\\\", \\\"Tab 03 - IRB Approvals and Correspondence/IRB_Membership_Roster.pdf\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 1.0.pdf\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf\\\", \\\"Tab 04 - Informed Consent/Consent Form Version 3.0.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Alexandra Murphy CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Barry Harris CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/David Espinoza CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/David Walker CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Jean Wright CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Jonathan Hensley CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Jose Herman CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Joseph Villanueva CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Misty Williams CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Tanya Rosales CV.pdf\\\", \\\"Tab 06 - Study Personnel/CVs/Troy Chase CV.pdf\\\", \\\"Tab 06 - Study Personnel/Licenses/Alexandra Murphy License.pdf\\\", \\\"Tab 06 - Study Personnel/Licenses/Barry Harris License.pdf\\\", \\\"Tab 06 - Study Personnel/Licenses/Tanya Rosales License.pdf\\\", \\\"Tab 06 - Study Personnel/Licenses/Troy Chase License.pdf\\\", \\\"Tab 06 - Study Personnel/Training/Alexandra Murphy GCP.pdf\\\", \\\"Tab 06 - Study Personnel/Training/Barry Harris GCP.pdf\\\", \\\"Tab 06 - Study Personnel/Training/David Espinoza GCP.pdf\\\", \\\"Tab 06 - Study Personnel/Training/David Walker GCP.pdf\\\", \\\"Tab 06 - Study Personnel/Training/Jean Wright GCP.pdf\\\", \\\"Tab 06 - Study Personnel/Training/Jonathan Hensley GCP.pdf\\\", \\\"Tab 06 - Study Personne",
+   "latency_s": 0.02,
+   "result_chars": 4515,
+   "in_sidecar": true
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "clinical trial agreement|CTA|sponsor.*agreement|executed"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: calculated based on four distinct components: frequency of bloody stools, intensity of rectal bleeding, physician's\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf: calculated based on four distinct components: frequency of bloody stools, intensity of rectal bleeding, physician's\\\"]\"}]",
+   "latency_s": 0.25,
+   "result_chars": 412
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "version|approved"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 01 - Protocol and Amendments/Investigator Signature Page v1.0.pdf: Protocol Version\\\", \\\"Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf: Protocol Version\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: Version\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: Version Date\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: KBS-245-04 | Clinical Study Protocol | Version 1.0\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: KBS-245-04 | Clinical Study Protocol | Version 1.0\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: KBS-245-04 | Clinical Study Protocol | Version 1.0\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: KBS-245-04 | Clinical Study Protocol | Version 1.0\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: approved by the study protocol, allowing direct visualization of the colonic mucosa. During these procedures,\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: KBS-245-04 | Clinical Study Protocol | Version 1.0\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: KBS-245-04 | Clinical Study Protocol | Version 1.0\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: KBS-245-04 | Clinical Study Protocol | Version 1.0\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: The protocol, informed consent form and any amendments are reviewed and approved by the IRB before\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: KBS-245-04 | Clinical Study Protocol | Version 1.0\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: and not utilizing an approved contraceptive method shall be excluded from participation. The sponsor reserves the\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Vers",
+   "latency_s": 0.17,
+   "result_chars": 5417,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 03 - IRB Approvals and Correspondence/2026-08-30 Amendment_Approval.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 03 - IRB Approvals and Correspondence/2026-08-30 Amendment_Approval.pdf page 1 of 1]\\n--- page 1 ---\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\nAugust 30, 2026\\nInvestigator\\nTanya R. Rosales, MD\\nInstitution\\nDurham Medical Center Research Unit\\nProtocol\\nKBS-245-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of KBS-77 in\\nAdults with Moderate ulcerative colitis\\nSponsor\\nMeridian Biopharma\\nNOTICE OF APPROVAL: MODIFICATION\\nThe IRB reviewed the requested modification and approved it on August 30, 2026. The following items were\\napproved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nApproval Date\\nAugust 30, 2026\\nThis approval does not change the expiration date of the study's current approval period.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\n/s/ IRB Chair\\nDate\\nAugust 30, 2026\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1205
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 04 - Informed Consent/Consent Form Version 3.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 04 - Informed Consent/Consent Form Version 3.0.pdf page 1 of 2]\\n--- page 1 ---\\nCONSENT TO PARTICIPATE IN A RESEARCH STUDY\\nStudy Title\\nA Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of KBS-77 in Adults with\\nModerate ulcerative colitis\\nProtocol\\nKBS-245-04\\nSponsor\\nMeridian Biopharma\\nConsent Version\\n3.0\\nVersion Date\\nNovember 5, 2026\\nWhy is this study being done?\\nThis study is being done to learn more about a new treatment called KBS-77 for adults who have\\nmoderate ulcerative colitis. Ulcerative colitis is a sickness that makes the lining of your large\\nintestine get red and swollen, which can cause pain, diarrhea, and blood in your stool. The goal\\nof this research is to see if taking KBS-77 helps calm these symptoms better than other\\ntreatments so you can feel better and live a normal life.\\nBefore you agree to join this study, it is very important that you understand everything we have\\ntold you today. You can ask questions at any time, and we will answer them in a way that is easy\\nfor you to understand. If you decide to stop taking part in the study at any time, you can do so\\nwithout losing any of your regular medical care or insurance benefits. Please read this form\\ncarefully and talk with someone you trust before you sign it.\\nWhat will happen if I take part?\\nYou will be assigned by chance, like flipping a coin, to receive either KBS-77 or a placebo. A placebo looks like the\\nstudy drug but contains no active medicine. Neither you nor the study team will know which one you receive. You will\\ntake the study drug for about 24 weeks and return for a safety visit about 4 weeks later. Visits include blood tests, a\\nphysical examination and questionnaires about your symptoms.\\nWhat is new in this version?\\nThis version corrects typographical and formatting errors. The study visits, risks and procedures are unchanged. If\\nyou already signed an earlier version, the study team will tell you about this versi",
+   "latency_s": 0.02,
+   "result_chars": 8211,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 06 - Study Personnel/Training/David Espinoza GCP.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 06 - Study Personnel/Training/David Espinoza GCP.pdf page 1 of 1]\\n--- page 1 ---\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nDavid Espinoza\\nCourse\\nGCP Refresher Course\\nProvider\\nCITI Program\\nCompletion Date\\nSeptember 29, 2023\\nExpiration Date\\nSeptember 28, 2026\\nRecord ID 94115151. Verify at the provider's website.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 462
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 06 - Study Personnel/CVs/Tanya Rosales CV.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 06 - Study Personnel/CVs/Tanya Rosales CV.pdf page 1 of 1]\\n--- page 1 ---\\nCURRICULUM VITAE\\nTanya R. Rosales\\nDurham Medical Center Research Unit, 909 James Locks, Durham, NC 27710 \\u00b7 tanya.rosales@lewis-smith.info\\nCurrent Position\\nPrincipal Investigator, Durham Medical Center Research Unit\\nDegrees\\nMD\\nEducation\\nYear\\nDegree\\nInstitution\\n2007\\nMD\\nUniversity of Washington\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2012-present\\nDurham Medical Center Research Unit\\nPrincipal Investigator\\n2010-2012\\nContreras Medical Center\\nAssistant Professor of Medicine\\n2009-2010\\nMiller Health\\nClinical Fellow\\n2007-2009\\nTapia Medical Center\\nResident\\nClinical Research Experience\\nYear\\nPhase\\nTherapeutic Area\\nRole\\n2021\\nPhase 3\\nOncology\\nPrincipal Investigator\\n2020\\nPhase 2\\nGastroenterology\\nSub-Investigator\\n2015\\nPhase 3\\nGastroenterology\\nSub-Investigator\\nBoard Certification\\nAmerican Board of Internal Medicine\\nSelected Publications\\n1. Williams E, Rosales T, et al. Front-line zero-defect process improvement in adults with heart failure. Ann Intern\\nMed. 2014;196:1427-1440.\\n2. Chambers Z, Rosales T, et al. Team-oriented composite paradigm in adults with psoriasis. J Clin Oncol.\\n2020;191:1433-1447.\\n3. Green T, Rosales T, et al. Cross-platform neutral strategy in adults with colitis. N Engl J Med. 2023;136:521-526.\\n4. Vasquez Z, Rosales T, et al. Compatible 3rdgeneration alliance in adults with type 2 diabetes. Clin Trials.\\n2024;278:1905-1918.\\n5. Leach A, Rosales T, et al. Fully-configurable high-level hub in adults with heart failure. J Clin Oncol.\\n2017;233:1297-1309.\\nProfessional Memberships\\nAssociation of Clinical Research Professionals\\nI certify that this curriculum vitae is a current and accurate statement of my qualifications.\\nSignature\\nTanya Rosales\\nPage 1 of 2\\n\\n--- page 2 ---\\nDate\\nJuly 24, 2024\\nPage 2 of 2\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1923
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "1572|expir|valid through|approval period"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 03 - IRB Approvals and Correspondence/2026-05-26 Initial_Approval.pdf: Approval Expires / Continuing\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-05-26 Initial_Approval.pdf: Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\\", \\\"Tab 03 - IRB Approvals and Correspondence/2026-08-30 Amendment_Approval.pdf: This approval does not change the expiration date of the study's current approval period.\\\", \\\"Tab 06 - Study Personnel/Licenses/Alexandra Murphy License.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Licenses/Barry Harris License.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Licenses/Tanya Rosales License.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Licenses/Troy Chase License.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Training/Alexandra Murphy GCP.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Training/David Espinoza GCP.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Training/David Walker GCP.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Training/Jonathan Hensley GCP.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Training/Joseph Villanueva GCP.pdf: Expiration Date\\\", \\\"Tab 06 - Study Personnel/Training/Misty Williams GCP.pdf: Expiration Date\\\", \\\"Tab 09 - Laboratory/Atlas_Clinical_Lab_Services CLIA.pdf: Expiration Date\\\", \\\"Tab 09 - Laboratory/Durham_University_Hospital_Clinical_Laboratory CLIA.pdf: Expiration Date\\\", \\\"Tab 14 - Pharmacy/Shipping/Certificate_of_Analysis.pdf: Retest or expiry\\\", \\\"Tab 14 - Pharmacy/Shipping/IP_Shipment_Receipt.pdf: Expiry\\\", \\\"Tab 14 - Pharmacy/Shipping/Study_Supplies_Shipment_Receipt.pdf: Expiry\\\"]\"}]",
+   "latency_s": 0.2,
+   "result_chars": 1706
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 03 - IRB Approvals and Correspondence/2026-05-26 Initial_Approval.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 03 - IRB Approvals and Correspondence/2026-05-26 Initial_Approval.pdf page 1 of 1]\\n--- page 1 ---\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\nMay 26, 2026\\nInvestigator\\nTanya R. Rosales, MD\\nInstitution\\nDurham Medical Center Research Unit\\nProtocol\\nKBS-245-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of KBS-77 in\\nAdults with Moderate ulcerative colitis\\nSponsor\\nMeridian Biopharma\\nNOTICE OF INITIAL APPROVAL\\nThe IRB conducted initial review of this research and approved it on May 26, 2026. The following items were\\napproved:\\nDocument\\nVersion\\nProtocol\\n1.0\\nInformed Consent Form\\n1.0\\nParticipant instructions: taking and storing the study drug\\n1.0\\nSymptom questionnaire\\n1.0\\nRecruitment Flyer\\n1.0\\nApproval Date\\nMay 26, 2026\\nApproval Expires / Continuing\\nReview Due\\nMay 25, 2027\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nIRB Chair\\nDate\\nMay 26, 2026\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 1408
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 06 - Study Personnel/Licenses/Barry Harris License.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 06 - Study Personnel/Licenses/Barry Harris License.pdf page 1 of 1]\\n--- page 1 ---\\nSTATE OF NJ \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nBarry A. Harris, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\n25MA556887\\nLicense State\\nNJ\\nStatus\\nActive\\nOriginal Issue Date\\nNovember 19, 2017\\nExpiration Date\\nNovember 17, 2027\\nDisciplinary Actions\\nNone on record\\nVerification generated November 17, 2026 from the Board's online licensee lookup.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.03,
+   "result_chars": 526
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "form fda|form 1572|sponsor.*investigator|Section 1|Section 6"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: investigator to be related to the administration of KBS-77, the sponsor may request, or the investigator may decide, to\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: product must be returned to the sponsor or destroyed under the investigator's supervision in accordance with\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: benefits, and their right to withdraw at any time without penalty. The sponsor ensures that all investigators and study\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: presentation, the sponsor will provide all participating investigators with a comprehensive copy of the relevant data\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf: investigator to be related to the administration of KBS-77, the sponsor may request, or the investigator may decide, to\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf: product must be returned to the sponsor or destroyed under the investigator's supervision in accordance with\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf: benefits, and their right to withdraw at any time without penalty. The sponsor ensures that all investigators and study\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf: presentation, the sponsor will provide all participating investigators with a comprehensive copy of the relevant data\\\"]\"}]",
+   "latency_s": 0.25,
+   "result_chars": 1564
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 15 - Systems/System_Training_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 15 - Systems/System_Training_Log.pdf page 1 of 1]\\n--- page 1 ---\\nSYSTEM TRAINING AND ACCESS LOG: IRT AND EDC\\nProtocol\\nKBS-245-04\\nUser\\nSystem\\nTraining date\\nAccount access granted\\nTanya Rosales\\nEDC\\nNovember 11, 2026\\nNovember 11, 2026\\nDavid Espinoza\\nEDC\\nNovember 11, 2026\\nNovember 8, 2026\\nJean Wright\\nEDC\\nNovember 11, 2026\\nNovember 13, 2026\\nMisty Williams\\nIRT\\nNovember 11, 2026\\nNovember 12, 2026\\nDavid Walker\\nIRT\\nNovember 14, 2026\\nNovember 14, 2026\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.15,
+   "result_chars": 523
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "\\bIND\\b|Investigational New Drug"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: IND Number\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: Not applicable (study not conducted under an IND)\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: current protocol and consent form is on file. This study is not conducted under an IND.\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf: IND Number\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf: Not applicable (study not conducted under an IND)\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf: current protocol and consent form is on file. This study is not conducted under an IND.\\\"]\"}]",
+   "latency_s": 0.18,
+   "result_chars": 778
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 09 - Laboratory/Atlas_Clinical_Lab_Services Reference Ranges.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 09 - Laboratory/Atlas_Clinical_Lab_Services Reference Ranges.pdf page 1 of 1]\\n--- page 1 ---\\nAtlas Clinical Lab Services\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\nMay 4, 2026\\nAnalyte\\nUnits\\nReference Range\\nLipid panel\\nmg/dL\\nsee report\\nhs-CRP\\nmg/L\\n<3.0\\nPK plasma concentration\\nng/mL\\nassay LLOQ 0.5\\nAnti-drug antibodies\\ntiter\\nnegative\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 411
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Tab 10 - Equipment/Equipment List.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Tab 10 - Equipment/Equipment List.pdf page 1 of 1]\\n--- page 1 ---\\nSTUDY EQUIPMENT INVENTORY\\nDurham Medical Center Research Unit\\nAsset ID\\nDescription\\nSerial\\nType\\nLocation\\nECG-582\\nGE MAC 2000 12-lead\\nECG\\nSN76076588\\necg\\nResearch clinic\\nCFG-146\\nEppendorf 5810R\\nrefrigerated centrifuge\\nSN33787157\\ncentrifuge\\nResearch clinic\\nRFG-889\\nHelmer i.Series\\npharmacy refrigerator\\nSN23402676\\nrefrigerator\\nResearch clinic\\nFRZ-489\\nThermo TSX -80C\\nultra-low freezer\\nSN44992007\\nfreezer\\nResearch clinic\\nBPM-178\\nWelch Allyn Connex\\nvital signs monitor\\nSN19106502\\nbp monitor\\nResearch clinic\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.02,
+   "result_chars": 650
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "calibrat|equipment"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: Equipment used for study assessments is maintained and calibrated according to the manufacturer's instructions.\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 1.0.pdf: Maintenance and calibration records are filed in the investigator site file.\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf: Equipment used for study assessments is maintained and calibrated according to the manufacturer's instructions.\\\", \\\"Tab 01 - Protocol and Amendments/KBS-245-04 Protocol Version 2.0.pdf: Maintenance and calibration records are filed in the investigator site file.\\\", \\\"Tab 10 - Equipment/BPM-178 calibration.pdf: MedTech Calibration Group\\\", \\\"Tab 10 - Equipment/BPM-178 calibration.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"Tab 10 - Equipment/BPM-178 calibration.pdf: Equipment Type\\\", \\\"Tab 10 - Equipment/BPM-178 calibration.pdf: Calibration Date\\\", \\\"Tab 10 - Equipment/BPM-178 calibration.pdf: Next Calibration Due\\\", \\\"Tab 10 - Equipment/BPM-178 calibration.pdf: Calibration performed with NIST-traceable standards.\\\", \\\"Tab 10 - Equipment/CFG-146 calibration.pdf: MedTech Calibration Group\\\", \\\"Tab 10 - Equipment/CFG-146 calibration.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"Tab 10 - Equipment/CFG-146 calibration.pdf: Equipment Type\\\", \\\"Tab 10 - Equipment/CFG-146 calibration.pdf: Calibration Date\\\", \\\"Tab 10 - Equipment/CFG-146 calibration.pdf: Next Calibration Due\\\", \\\"Tab 10 - Equipment/CFG-146 calibration.pdf: Calibration performed with NIST-traceable standards.\\\", \\\"Tab 10 - Equipment/ECG-582 calibration.pdf: CERTIFICATE OF CALIBRATION\\\", \\\"Tab 10 - Equipment/ECG-582 calibration.pdf: Equipment Type\\\", \\\"Tab 10 - Equipment/ECG-582 calibration.pdf: Calibration Date\\\", \\\"Tab 10 - Equipment/ECG-582 calibration.pdf: Next Calibration Due\\\", \\\"Tab 10 - Equipment/ECG-582 calibration.pdf: Calibration performed with NIST-traceable standards.\\\", \\\"Tab 10 -",
+   "latency_s": 0.27,
+   "result_chars": 2946,
+   "in_sidecar": true
+  }
+ ],
+ "model_calls": [
+  {
+   "index": 0,
+   "message_id": "msg_011ChyNXJgg6fDH9Nu1C5AVa",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__run_checks"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 5505,
+   "cache_write_tokens": 853,
+   "stop_reason": null,
+   "latency_s": 3.22
+  },
+  {
+   "index": 1,
+   "message_id": "msg_011ChyNXQc8Ggi2ty9NQmt6Q",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__list_documents",
+    "mcp__oracle__search_documents",
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 6358,
+   "cache_write_tokens": 1243,
+   "stop_reason": null,
+   "latency_s": 1.96
+  },
+  {
+   "index": 2,
+   "message_id": "msg_011ChyNXZaNd1Y74tWMNE1yb",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 2,
+   "cache_read_tokens": 7601,
+   "cache_write_tokens": 5729,
+   "stop_reason": null,
+   "latency_s": 1.9
+  },
+  {
+   "index": 3,
+   "message_id": "msg_011ChyNXhvB41WmajWTaecLA",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 13330,
+   "cache_write_tokens": 4614,
+   "stop_reason": null,
+   "latency_s": 2.96
+  },
+  {
+   "index": 4,
+   "message_id": "msg_011ChyNXvi7bmgzLAcctrYJK",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 17944,
+   "cache_write_tokens": 2437,
+   "stop_reason": null,
+   "latency_s": 3.96
+  },
+  {
+   "index": 5,
+   "message_id": "msg_011ChyNYEB6MoGv2uNan3u4H",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 20381,
+   "cache_write_tokens": 1686,
+   "stop_reason": null,
+   "latency_s": 1.51
+  },
+  {
+   "index": 6,
+   "message_id": "msg_011ChyNYMNSF3XY7a7JRhfv9",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 7,
+   "cache_read_tokens": 22067,
+   "cache_write_tokens": 646,
+   "stop_reason": null,
+   "latency_s": 2.34
+  },
+  {
+   "index": 7,
+   "message_id": "msg_011ChyNYXWsiDD7pj7TMbUbU",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__search_documents"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 22713,
+   "cache_write_tokens": 1129,
+   "stop_reason": null,
+   "latency_s": 1.67
+  },
+  {
+   "index": 8,
+   "message_id": "msg_011ChyNYfnxYDr5mBDnFnC9F",
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "",
+   "thinking": "",
+   "structured": {
+    "issues": [
+     {
+      "check": "irb.consent_version_not_approved",
+      "severity": "blocker",
+      "title": "Consent Form Version 3.0 (dated November 5, 2026) is in use but the IRB has approved only versions 1.0 and 2.0, so it cannot be used for enrollment.",
+      "documents": [
+       "Tab 04 - Informed Consent/Consent Form Version 3.0.pdf",
+       "Tab 03 - IRB Approvals and Correspondence/2026-08-30 Amendment_Approval.pdf",
+       "Tab 03 - IRB Approvals and Correspondence/2026-05-26 Initial_Approval.pdf"
+      ]
+     },
+     {
+      "check": "agreement.cta_missing",
+      "severity": "critical",
+      "title": "No executed clinical trial agreement for study KBS-245-04 is in the binder; the Contracts tab holds only an IRB services agreement and a budget/payment terms document.",
+      "documents": [
+       "Tab 13 - Contracts and Finance/IRB_Services_Agreement.pdf",
+       "Tab 13 - Contracts and Finance/Study_Budget_and_Payment_Terms.pdf"
+      ]
+     },
+     {
+      "check": "cv.stale",
+      "severity": "critical",
+      "title": "Tanya R. Rosales, MD (PI) has a CV signed July 24, 2024, which is more than 24 months old at the December 31, 2026 activation date.",
+      "documents": [
+       "Tab 06 - Study Personnel/CVs/Tanya Rosales CV.pdf"
+      ]
+     },
+     {
+      "check": "license.state_mismatch",
+      "severity": "critical",
+      "title": "Barry A. Harris, MD holds a New Jersey medical license, but the site is in North Carolina.",
+      "documents": [
+       "Tab 06 - Study Personnel/Licenses/Barry Harris License.pdf"
+      ]
+     },
+     {
+      "check": "lab.normal_ranges_incomplete",
+      "severity": "important",
+      "title": "Atlas Clinical Lab Services reference ranges have no entry for HbA1c, a protocol test, and list lipid panel only as 'see report'.",
+      "documents": [
+       "Tab 09 - Laboratory/Atlas_Clinical_Lab_Services Reference Ranges.pdf"
+      ]
+     },
+     {
+      "check": "training.gcp_expired",
+      "severity": "important",
+      "title": "David S. Espinoza, CCRC's GCP certificate expired September 28, 2026, before the planned activation, and he is still on the delegation log.",
+      "documents": [
+       "Tab 06 - Study Personnel/Training/David Espinoza GCP.pdf"
+      ]
+     },
+     {
+      "check": "training.system_after_access",
+      "severity": "important",
+      "title": "David Espinoza received EDC account access on November 8, 2026 but completed system training only on November 11, 2026.",
+      "documents": [
+       "Tab 15 - Systems/System_Training_Log.pdf"
+      ]
+     }
+    ]
+   },
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 23842,
+   "cache_write_tokens": 1795,
+   "stop_reason": null,
+   "latency_s": 9.4
+  }
+ ],
+ "num_turns": 19,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1374,
+   "outputTokens": 5615,
+   "cacheReadInputTokens": 139741,
+   "cacheCreationInputTokens": 20132,
+   "webSearchRequests": 0,
+   "costUSD": 0.008368710000000001,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 3344,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 20132,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.008368710000000001,
+ "claude_session_id": "528227cf-1ab8-44f1-88f8-e7ce4f524e3e",
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-qpc93txw/binder\", \"--as-of\", \"2026-11-17\", \"--activation\", \"2026-12-31\", \"--profile\", \"us-non-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-d4kqqedn/meter.json\", \"--corrections-file\", \"/tmp/oracle-agent-d4kqqedn/corrections.json\", \"--version\", \"v2\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.\n\nWORLD MODEL. Terms used by the checks. A check finding names its rule id.\n\nEntities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).\nRelations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.\n\nRole slots (people: count; 1572; tasks):\n- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E\n- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E\n- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E\n- nurse (Research nurse): 0+; 1572 No; Any task except D and E\n- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E\n- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E\n- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E\nInvestigator roles: principal_investigator, sub_investigator.\nTasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs and bedside measurements; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nDated events (the dates the rules compare):\n- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.\n- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.\n- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.\n- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.\n- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.\n- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.\n\nDelegation and training requirements and their time windows:\n- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1\n- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2\n- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1\n- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2\n- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2\n- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2\n- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1\n- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1\n- delegation.log_missing [study] A delegation of authority log exists. P1\n\nOther requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):\nCredentials:\n- cv.missing [investigators] A CV is on file. P1\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P1\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P1\n- license.missing [investigators] A medical license is on file. P1\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1\n- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. P1\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1\n- irb.approval_missing [IRB] An IRB approval letter exists. P0\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2\n- lab.normal_ranges_incomplete [Lab] Each lab's ranges cover the protocol tests it runs. P2\n- lab.certificate_type_insufficient [Lab] A lab on a Certificate of Waiver runs only waived tests. P1\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2\nStart-up records:\n- irb.composition_invalid [IRB] The IRB roster shows a board composed as 21 CFR 56.107 requires. Window: At least 5 voting members, one scientific, one nonscientific, one unaffiliated. P1\n- advertisement.not_irb_approved [IRB] Each recruitment advertisement on file carries the IRB's approval of its current version. Window: IRB approval stamp dated on or after the advertisement version date. P2\n- ip_label.caution_statement_missing [Study] The investigational product label carries the federal caution statement. Window: Label text includes the 21 CFR 312.6(a) statement. If: IND studies. P2\n- agreement.cta_missing [Study] An executed clinical trial agreement is on file. Window: Signed and dated by both parties before activation. P1\n- blinding.emergency_procedure_missing [Study] A blinded study has an emergency unblinding procedure on file. Window: On file before enrolment. If: Protocol states the study is blinded. P2\n- training.system_missing [all delegated staff] System training is recorded for staff who use the IRT or eCRF. Window: Training recorded for each system the delegated tasks use. If: Staff on the delegation log. P2\n- training.system_after_access [all delegated staff] System training precedes access to the IRT or eCRF. Window: Training dated on or before account access. If: Staff on the delegation log. P2",
+  "--model",
+  "claude-haiku-5-5",
+  "--effort",
+  "medium",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Issue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected\", \"title\": \"Title\", \"type\": \"string\"}, \"severity\": {\"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"], \"title\": \"Severity\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}}, \"required\": [\"title\", \"severity\", \"documents\"], \"title\": \"Issue\", \"type\": \"object\"}}, \"properties\": {\"issues\": {\"items\": {\"$ref\": \"#/$defs/Issue\"}, \"maxItems\": 10, \"title\": \"Issues\", \"type\": \"array\"}}, \"required\": [\"issues\"], \"title\": \"Answer\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "0.75",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document"
+ ],
+ "findings_returned": 7
+}

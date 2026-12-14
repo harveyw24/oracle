@@ -1,0 +1,240 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+   "prediction": 1,
+   "quote": "so no unaffiliated member is shown as required by 21 CFR 56.107",
+   "reason": "Same defect: roster shows no unaffiliated member."
+  },
+  {
+   "index": 1,
+   "finding": "Clinical trial agreement on file is not fully executed",
+   "prediction": 0,
+   "quote": "is signed only by the institution; the sponsor signature and date are blank",
+   "reason": "Same CTA not fully executed."
+  },
+  {
+   "index": 2,
+   "finding": "No IRT or eCRF training record for staff delegated system tasks",
+   "prediction": 2,
+   "quote": "has no IRT training entry in the System Training Log",
+   "reason": "Same person and missing IRT training."
+  },
+  {
+   "index": 3,
+   "finding": "Blinded study has no emergency unblinding procedure on file",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction addresses emergency unblinding."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0115,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"d08\",\n  \"audit_date\": \"2026-11-01\",\n  \"activation_date\": \"2026-11-26\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"irb.composition_invalid\",\n      \"subject\": \"study\",\n      \"title\": \"IRB roster does not show a board composed as 21 CFR 56.107 requires\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"IRB roster shows no member unaffiliated with the institution\",\n      \"reference_paths\": [\n        \"IRB_Membership_Roster.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"agreement.cta_not_executed\",\n      \"subject\": \"study\",\n      \"title\": \"Clinical trial agreement on file is not fully executed\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The clinical trial agreement on file is not signed by both parties\",\n      \"reference_paths\": [\n        \"Clinical_Trial_Agreement_Executed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:spencer-lee\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Spencer C. Lee, PharmD is delegated IRT tasks but has no IRT training record\",\n      \"reference_paths\": [\n        \"System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 3,\n      \"check\": \"blinding.emergency_procedure_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Blinded study has no emergency unblinding procedure on file\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The protocol describes a blinded study but no emergency unblinding procedure is on file\",\n      \"reference_paths\": [\n        \"protocol_HTX-301-04_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"The Clinical Trial Agreement for HTX-301-04 between Lumetra Pharma and University Hospital of Ann Arbor (effective 2026-02-21) is signed only by the institution; the sponsor signature and date are blank.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Clinical_Trial_Agreement_Executed.pdf\"\n    ],\n    \"check\": \"agreement.cta_not_executed\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"The Bayview IRB membership roster (effective 2026-02-09) marks every voting member as affiliated with the institution, so no unaffiliated member is shown as required by 21 CFR 56.107.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"IRB_Membership_Roster.pdf\"\n    ],\n    \"check\": \"irb.composition_invalid\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Spencer C. Lee, PharmD is delegated IRT tasks M and N on the delegation log (start 2026-10-12) but has no IRT training entry in the System Training Log.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"DOA_log.pdf\",\n      \"System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.system_missing\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+      "prediction": 1,
+      "quote": "so no unaffiliated member is shown as required by 21 CFR 56.107",
+      "reason": "Same defect: roster shows no unaffiliated member."
+     },
+     "1": {
+      "finding": "Clinical trial agreement on file is not fully executed",
+      "prediction": 0,
+      "quote": "is signed only by the institution; the sponsor signature and date are blank",
+      "reason": "Same CTA not fully executed."
+     },
+     "2": {
+      "finding": "No IRT or eCRF training record for staff delegated system tasks",
+      "prediction": 2,
+      "quote": "has no IRT training entry in the System Training Log",
+      "reason": "Same person and missing IRT training."
+     },
+     "3": {
+      "finding": "Blinded study has no emergency unblinding procedure on file",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction addresses emergency unblinding."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 3.5
+}

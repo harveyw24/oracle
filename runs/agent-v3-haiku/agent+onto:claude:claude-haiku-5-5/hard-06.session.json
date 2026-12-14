@@ -1,0 +1,270 @@
+{
+ "binder": "hard-06",
+ "model": "agent+onto:claude:claude-haiku-5-5",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-11-30\nPlanned site activation date: 2027-01-08\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 10 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent+onto",
+ "agent_version": "v2",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 25.1,
+ "tool_cost_usd": 0.0,
+ "cost_usd": 0.0053,
+ "findings": [
+  {
+   "title": "The Form FDA 1572 names protocol LMP-395-04 while the binder's protocol is LMP-378-04.",
+   "severity": "blocker",
+   "documents": [
+    "1572_Lopez.pdf",
+    "protocol_LMP-378-04_v2.0.pdf"
+   ],
+   "check": "form1572.protocol_mismatch"
+  },
+  {
+   "title": "The 1572 Section 1 investigator is Kimberly C. Lopez, MD, but it was electronically signed by Terri Green, who is not the Section 1 investigator.",
+   "severity": "blocker",
+   "documents": [
+    "1572_Lopez.pdf"
+   ],
+   "check": "form1572.signer_mismatch"
+  },
+  {
+   "title": "The IRB approval for the affiliate site names University Hospital of Baltimore for Dr. Kimberly Lopez, while the 1572 and the primary approval name University Hospital of Rochester, so the binder holds an IRB letter for a different institution.",
+   "severity": "critical",
+   "documents": [
+    "irb_Initial_Approval_Affiliate_Site_2026-04-28.pdf",
+    "irb_Initial_Approval_2026-04-28.pdf",
+    "1572_Lopez.pdf"
+   ],
+   "check": null
+  },
+  {
+   "title": "David A. Blankenship, RN was trained on protocol version 2.0 on 23-Aug-2026, six days before the IRB approved version 2.0 on 29-Aug-2026.",
+   "severity": "important",
+   "documents": [
+    "irb_Amendment_Approval_2026-08-29.pdf",
+    "training_log.pdf"
+   ],
+   "check": "training.before_irb_approval"
+  },
+  {
+   "title": "John T. Vargas, PharmD's protocol v2.0 training (19-Nov-2026) is recorded under the name John Vargae, so his training record does not link to him and the training-version finding for him cannot be confirmed.",
+   "severity": "important",
+   "documents": [
+    "training_log.pdf",
+    "SIV_Report.pdf",
+    "DOA_log.pdf",
+    "Vargas_John_gcp_cert.pdf"
+   ],
+   "check": "identity.staff_name_mismatch"
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "form1572.protocol_mismatch",
+   "severity": "blocker",
+   "subject": "study",
+   "message": "Form FDA 1572 is for protocol LMP-395-04. The binder's protocol is LMP-378-04",
+   "blocks_on": null,
+   "documents": [
+    "1572_Lopez.pdf",
+    "protocol_LMP-378-04_v2.0.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "form1572.signer_mismatch",
+   "severity": "blocker",
+   "subject": "study",
+   "message": "Form FDA 1572 section 1 names Kimberly C. Lopez, MD. Terri Green signed it",
+   "blocks_on": null,
+   "documents": [
+    "1572_Lopez.pdf"
+   ]
+  },
+  {
+   "rank": 3,
+   "check": "identity.staff_name_mismatch",
+   "severity": "important",
+   "subject": "person:john-vargas",
+   "message": "John T. Vargas, PharmD is on file, but a record names John Vargae",
+   "blocks_on": null,
+   "documents": [
+    "training_log.pdf"
+   ]
+  },
+  {
+   "rank": 4,
+   "check": "training.protocol_version_outdated",
+   "severity": "important",
+   "subject": "person:john-vargas",
+   "message": "John T. Vargas, PharmD trained on protocol version unknown. The current version is 2.0",
+   "blocks_on": null,
+   "documents": [
+    "SIV_Report.pdf"
+   ]
+  },
+  {
+   "rank": 5,
+   "check": "training.before_irb_approval",
+   "severity": "important",
+   "subject": "person:david-blankenship",
+   "message": "David A. Blankenship, RN trained on 2026-08-23. The IRB approved that protocol version on 2026-08-29",
+   "blocks_on": "2026-08-29",
+   "documents": [
+    "irb_Amendment_Approval_2026-08-29.pdf",
+    "training_log.pdf"
+   ]
+  }
+ ],
+ "extraction": {
+  "calls": 0,
+  "cost_usd": 0.0
+ },
+ "error": null,
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"form1572.protocol_mismatch\\\", \\\"severity\\\": \\\"blocker\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Form FDA 1572 is for protocol LMP-395-04. The binder's protocol is LMP-378-04\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"1572_Lopez.pdf\\\", \\\"protocol_LMP-378-04_v2.0.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"form1572.signer_mismatch\\\", \\\"severity\\\": \\\"blocker\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"Form FDA 1572 section 1 names Kimberly C. Lopez, MD. Terri Green signed it\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"1572_Lopez.pdf\\\"]}, {\\\"rank\\\": 3, \\\"check\\\": \\\"identity.staff_name_mismatch\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"person:john-vargas\\\", \\\"message\\\": \\\"John T. Vargas, PharmD is on file, but a record names John Vargae\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"training_log.pdf\\\"]}, {\\\"rank\\\": 4, \\\"check\\\": \\\"training.protocol_version_outdated\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"person:john-vargas\\\", \\\"message\\\": \\\"John T. Vargas, PharmD trained on protocol version unknown. The current version is 2.0\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"SIV_Report.pdf\\\"]}, {\\\"rank\\\": 5, \\\"check\\\": \\\"training.before_irb_approval\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"person:david-blankenship\\\", \\\"message\\\": \\\"David A. Blankenship, RN trained on 2026-08-23. The IRB approved that protocol version on 2026-08-29\\\", \\\"blocks_on\\\": \\\"2026-08-29\\\", \\\"documents\\\": [\\\"irb_Amendment_Approval_2026-08-29.pdf\\\", \\\"training_log.pdf\\\"]}]\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "1572_Lopez.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[1572_Lopez.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 FOOD AND DRUG ADMINISTRATION\\nSTATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR)\\nPART 312)\\nForm Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\n1. Name and address of\\ninvestigator\\nKimberly C. Lopez, MD\\n121 Stone Stravenue, Rochester, MN 55905\\n2. Education, training and\\nexperience\\nCurriculum Vitae attached\\n3. Research facility where the\\nclinical investigation(s) will be\\nconducted\\nUniversity Hospital of Rochester\\n121 Stone Stravenue, Rochester, MN 55905\\n4. Clinical laboratory facilities to\\nbe used in the study\\nRochester Regional Clinical Laboratory\\n1110 Bailey Lock, Rochester, MN 55905\\nAtlas Clinical Lab Services\\n1 Discovery Parkway, Indianapolis, IN 46202\\n5. Institutional Review Board\\nresponsible for review and\\napproval\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\n6. Names of sub-investigators\\nAshley H. Haynes, MD\\nMadison S. Vega, MD\\n7. Name and code number of the\\nprotocol(s)\\nLMP-395-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of LMP-610 in\\nAdults with Heart failure with preserved ejection fraction\\n8. Clinical protocol information\\nPhase 2: protocol attached\\n9. Commitments: I agree to conduct the study in accordance with the relevant, current protocol; to personally conduct\\nor supervise the investigation; to inform subjects that the drugs are being used for investigational purposes; and to\\nensure IRB review in compliance with 21 CFR Part 56.\\n10. Signature of Investigator\\nElectronically signed by Terri Green on 03-Sep-2026 (Signature ID D65B068F)\\nDate\\n03-Sep-2026\\nFORM FDA 1572 PREVIOUS EDITION IS OBSOLETE PSC Publishing Services (301) 443-6740 EF\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "training_log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[training_log.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nPROTOCOL TRAINING LOG\\nProtocol\\nLMP-378-04\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nKimberly Lopez\\nProtocol v2.0 training (SIV)\\n19-Nov-2026\\nKimberly Lopez\\nAshley Haynes\\nProtocol v2.0 training (SIV)\\n19-Nov-2026\\nAshley Haynes\\nMadison Vega\\nProtocol v2.0 training (SIV)\\n19-Nov-2026\\nMadison Vega\\nTerri T. Green, CCRC\\nProtocol v2.0 training (SIV)\\n19-Nov-2026\\nTerri T. Green, CCRC\\nSandra Hernandez\\nProtocol v2.0 training (SIV)\\n19-Nov-2026\\nSandra Hernandez\\nDavid Blankenship\\nProtocol v2.0 training (SIV)\\n23-Aug-2026\\nDavid Blankenship\\nMichael Ware\\nProtocol v2.0 training (SIV)\\n19-Nov-2026\\nMichael Ware\\nJohn Vargae\\nProtocol v2.0 training (SIV)\\n19-Nov-2026\\nJohn Vargae\\nDestiny Jones\\nProtocol v2.0 training (SIV)\\n29-Aug-2026\\nDestiny Jones\\nHeidi Simpson\\nProtocol v2.0 training (SIV)\\n19-Nov-2026\\nHeidi Simpson\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "SIV_Report.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[SIV_Report.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nArbor Lane Pharmaceuticals\\nSITE INITIATION VISIT REPORT\\nProtocol\\nLMP-378-04\\nSite\\nUniversity Hospital of Rochester\\nVisit date\\n19-Nov-2026\\nAttendees\\nName\\nRole\\nKimberly C. Lopez, MD\\nPrincipal Investigator\\nAshley H. Haynes, MD\\nSub Investigator\\nMadison S. Vega, MD\\nSub Investigator\\nTerri T. Green, CCRC\\nCoordinator\\nSandra J. Hernandez, CCRC\\nCoordinator\\nDavid A. Blankenship, RN\\nNurse\\nMichael S. Ware, RN\\nNurse\\nJohn T. Vargas, PharmD\\nPharmacist\\nDestiny G. Jones, MLS(ASCP)\\nLab Technician\\nHeidi F. Simpson, MLS(ASCP)\\nLab Technician\\nTopics covered\\nProtocol overview and amendment history; eligibility; informed consent process; investigational product receipt,\\nstorage and accountability; safety reporting; EDC and query workflow; laboratory kits and sample shipping; regulatory\\nbinder review.\\nRegulatory binder\\nThe monitor reviewed the regulatory binder with the coordinator. The sponsor issues the activation notice after its\\nown review of the binder.\\n\"}]"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "expir|valid through|license|GCP|IRB approv|approval period"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Lopez.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"Atlas_Clinical_Lab_Services_CLIA.pdf: Expiration Date\\\", \\\"Green_Terri_gcp_cert.pdf: Expiration Date\\\", \\\"Haynes_Ashley_license.pdf: LICENSE VERIFICATION\\\", \\\"Haynes_Ashley_license.pdf: Licensee\\\", \\\"Haynes_Ashley_license.pdf: License Type\\\", \\\"Haynes_Ashley_license.pdf: License Number\\\", \\\"Haynes_Ashley_license.pdf: License State\\\", \\\"Haynes_Ashley_license.pdf: Expiration Date\\\", \\\"Haynes_Ashley_license.pdf: Verification generated 30-Nov-2026 from the Board's online licensee lookup.\\\", \\\"Lopez_Kimberly_license.pdf: LICENSE VERIFICATION\\\", \\\"Lopez_Kimberly_license.pdf: Licensee\\\", \\\"Lopez_Kimberly_license.pdf: License Type\\\", \\\"Lopez_Kimberly_license.pdf: License Number\\\", \\\"Lopez_Kimberly_license.pdf: License State\\\", \\\"Lopez_Kimberly_license.pdf: Expiration Date\\\", \\\"Lopez_Kimberly_license.pdf: Verification generated 30-Nov-2026 from the Board's online licensee lookup.\\\", \\\"Rochester_Regional_Clinical_Laboratory_CLIA.pdf: Expiration Date\\\", \\\"Simpson_Heidi_gcp_cert.pdf: GCP Refresher Course\\\", \\\"Simpson_Heidi_gcp_cert.pdf: Expiration Date\\\", \\\"Vargas_John_gcp_cert.pdf: Expiration Date\\\", \\\"Vega_Madison_gcp_cert.pdf: GCP Refresher Course\\\", \\\"Vega_Madison_gcp_cert.pdf: Expiration Date\\\", \\\"Vega_Madison_license.pdf: LICENSE VERIFICATION\\\", \\\"Vega_Madison_license.pdf: Licensee\\\", \\\"Vega_Madison_license.pdf: License Type\\\", \\\"Vega_Madison_license.pdf: License Number\\\", \\\"Vega_Madison_license.pdf: License State\\\", \\\"Vega_Madison_license.pdf: Expiration Date\\\", \\\"Vega_Madison_license.pdf: Verification generated 30-Nov-2026 from the Board's online licensee lookup.\\\", \\\"Ware_Michael_gcp_cert.pdf: Expiration Date\\\", \\\"irb_Amendment_Approval_2026-08-29.pdf: This approval does not change the expiration date of the study's current approval period.\\\", \\\"irb_Initial_Approval_2026-04-28.pdf: Approval Expires / Continuing\\\", \\\"irb"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "irb_Amendment_Approval_2026-08-29.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[irb_Amendment_Approval_2026-08-29.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n29-Aug-2026\\nInvestigator\\nDr. Kimberly Lopez\\nInstitution\\nUniversity Hospital of Rochester\\nProtocol\\nLMP-378-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of LMP-610 in\\nAdults with Heart failure with preserved ejection fraction\\nSponsor\\nArbor Lane Pharmaceuticals\\nNOTICE OF APPROVAL: MODIFICATION\\nThe IRB reviewed the requested modification and approved it on 29-Aug-2026. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nInvestigator's Brochure\\nAcknowledged\\nApproval Date\\n29-Aug-2026\\nThis approval does not change the expiration date of the study's current approval period.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\n/s/ IRB Chair\\nDate\\n29-Aug-2026\\n\"}]"
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "David A. Blankenship"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"delegate\\\", \\\"subject\\\": \\\"person:david-blankenship\\\", \\\"name\\\": \\\"David A. Blankenship, RN\\\", \\\"authorized\\\": true, \\\"authorized_on\\\": \\\"2026-11-21\\\", \\\"start\\\": \\\"2026-11-21\\\", \\\"investigator\\\": false, \\\"role\\\": \\\"nurse\\\", \\\"path\\\": \\\"DOA_log.pdf\\\"}, {\\\"kind\\\": \\\"gcp\\\", \\\"subject\\\": \\\"person:david-blankenship\\\", \\\"name\\\": \\\"David A. Blankenship, RN\\\", \\\"expires\\\": \\\"2028-12-24\\\", \\\"path\\\": \\\"Blankenship_David_gcp_cert.pdf\\\"}, {\\\"kind\\\": \\\"training_history\\\", \\\"subject\\\": \\\"person:david-blankenship\\\", \\\"paths\\\": \\\"('SIV_Report.pdf', 'training_log.pdf')\\\", \\\"versions\\\": \\\"unknown, v2.0\\\", \\\"first_trained\\\": \\\"2026-08-23\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:david-blankenship\\\", \\\"path\\\": \\\"SIV_Report.pdf\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:david-blankenship\\\", \\\"version\\\": \\\"2\\\", \\\"trained_on\\\": \\\"2026-08-23\\\", \\\"path\\\": \\\"training_log.pdf\\\"}], \\\"findings\\\": [\\\"David A. Blankenship, RN trained on 2026-08-23. The IRB approved that protocol version on 2026-08-29\\\"]}\"}]"
+  },
+  {
+   "tool": "inspect_entity",
+   "input": {
+    "name": "John T. Vargas"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"records\\\": [{\\\"kind\\\": \\\"name_conflict\\\", \\\"subject\\\": \\\"person:john-vargas\\\", \\\"name\\\": \\\"John T. Vargas, PharmD\\\", \\\"claimed_name\\\": \\\"John Vargae\\\", \\\"path\\\": \\\"training_log.pdf\\\"}, {\\\"kind\\\": \\\"delegate\\\", \\\"subject\\\": \\\"person:john-vargas\\\", \\\"name\\\": \\\"John T. Vargas, PharmD\\\", \\\"authorized\\\": true, \\\"authorized_on\\\": \\\"2026-11-19\\\", \\\"start\\\": \\\"2026-11-19\\\", \\\"investigator\\\": false, \\\"role\\\": \\\"pharmacist\\\", \\\"path\\\": \\\"DOA_log.pdf\\\"}, {\\\"kind\\\": \\\"gcp\\\", \\\"subject\\\": \\\"person:john-vargas\\\", \\\"name\\\": \\\"John T. Vargas, PharmD\\\", \\\"expires\\\": \\\"2027-10-07\\\", \\\"path\\\": \\\"Vargas_John_gcp_cert.pdf\\\"}, {\\\"kind\\\": \\\"training_history\\\", \\\"subject\\\": \\\"person:john-vargas\\\", \\\"paths\\\": \\\"('SIV_Report.pdf',)\\\", \\\"versions\\\": \\\"unknown\\\"}, {\\\"kind\\\": \\\"training\\\", \\\"subject\\\": \\\"person:john-vargas\\\", \\\"path\\\": \\\"SIV_Report.pdf\\\"}], \\\"findings\\\": [\\\"John T. Vargas, PharmD is on file, but a record names John Vargae\\\", \\\"John T. Vargas, PharmD trained on protocol version unknown. The current version is 2.0\\\"]}\"}]"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "Expiration Date|State|Approval Expires|Approved Protocol|Version"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Lopez.pdf: STATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR)\\\", \\\"1572_Lopez.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"Atlas_Clinical_Lab_Services_CLIA.pdf: Expiration Date\\\", \\\"Blankenship_David_cv.pdf: I certify that this curriculum vitae is a current and accurate statement of my qualifications.\\\", \\\"Green_Terri_cv.pdf: I certify that this curriculum vitae is a current and accurate statement of my qualifications.\\\", \\\"Green_Terri_gcp_cert.pdf: Expiration Date\\\", \\\"Haynes_Ashley_cv.pdf: I certify that this curriculum vitae is a current and accurate statement of my qualifications.\\\", \\\"Haynes_Ashley_license.pdf: STATE OF MN \\\\u2014 BOARD OF MEDICINE\\\", \\\"Haynes_Ashley_license.pdf: License State\\\", \\\"Haynes_Ashley_license.pdf: Expiration Date\\\", \\\"Hernandez_Sandra_cv.pdf: I certify that this curriculum vitae is a current and accurate statement of my qualifications.\\\", \\\"IB_ed8.pdf: maintaining steady-state levels necessary for sustained clinical benefit while minimizing the risk of dose-dependent\\\", \\\"Jones_Destiny_cv.pdf: I certify that this curriculum vitae is a current and accurate statement of my qualifications.\\\", \\\"Lopez_Kimberly_cv.pdf: I certify that this curriculum vitae is a current and accurate statement of my qualifications.\\\", \\\"Lopez_Kimberly_license.pdf: STATE OF MN \\\\u2014 BOARD OF MEDICINE\\\", \\\"Lopez_Kimberly_license.pdf: License State\\\", \\\"Lopez_Kimberly_license.pdf: Expiration Date\\\", \\\"PI_sig_page_v1.0.pdf: Protocol Version\\\", \\\"PI_sig_page_v2.0.pdf: Protocol Version\\\", \\\"Rochester_Regional_Clinical_Laboratory_CLIA.pdf: Expiration Date\\\", \\\"Simpson_Heidi_cv.pdf: I certify that this curriculum vitae is a current and accurate statement of my qualifications.\\\", \\\"Simpson_Heidi_gcp_cert.pdf: Expiration Date\\\", \\\"Vargas_John_cv.pdf: I certify that this curriculum vitae is a current and accurate statement of my qualifications.\\\", "
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "irb_Initial_Approval_2026-04-28.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[irb_Initial_Approval_2026-04-28.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n28-Apr-2026\\nInvestigator\\nDr. Kimberly Lopez\\nInstitution\\nUniversity Hospital of Rochester\\nProtocol\\nLMP-378-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of LMP-610 in\\nAdults with Heart failure with preserved ejection fraction\\nSponsor\\nArbor Lane Pharmaceuticals\\nNOTICE OF INITIAL APPROVAL\\nThe IRB conducted initial review of this research and approved it on 28-Apr-2026. The following items were\\napproved:\\nDocument\\nVersion\\nProtocol\\n1.0\\nInformed Consent Form\\n1.0\\nInvestigator's Brochure\\nAcknowledged\\nApproval Date\\n28-Apr-2026\\nApproval Expires / Continuing\\nReview Due\\n27-Apr-2027\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nElectronically signed by IRB Chair on 28-Apr-2026 (Signature ID AB142E43)\\nDate\\n28-Apr-2026\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "irb_Initial_Approval_Affiliate_Site_2026-04-28.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[irb_Initial_Approval_Affiliate_Site_2026-04-28.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n28-Apr-2026\\nInvestigator\\nDr. Kimberly Lopez\\nInstitution\\nUniversity Hospital of Baltimore\\nProtocol\\nLMP-378-04: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of LMP-610 in\\nAdults with Heart failure with preserved ejection fraction\\nSponsor\\nArbor Lane Pharmaceuticals\\nNOTICE OF INITIAL APPROVAL\\nThe IRB conducted initial review of this research and approved it on 28-Apr-2026. The following items were\\napproved:\\nDocument\\nVersion\\nProtocol\\n1.0\\nInformed Consent Form\\n1.0\\nInvestigator's Brochure\\nAcknowledged\\nApproval Date\\n28-Apr-2026\\nApproval Expires / Continuing\\nReview Due\\n27-Apr-2027\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\nElectronically signed by IRB Chair on 28-Apr-2026 (Signature ID 5352D7D5)\\nDate\\n28-Apr-2026\\n\"}]"
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "Atlas_Clinical_Lab_Services_CLIA.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[Atlas_Clinical_Lab_Services_CLIA.pdf page 1 of 1]\\n--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nAtlas Clinical Lab Services\\n1 Discovery Parkway, Indianapolis, IN 46202\\nCLIA ID Number\\n10D3477245\\nEffective Date\\n17-Jun-2026\\nExpiration Date\\n15-Jun-2028\\nLaboratory Director\\nAshley Bowman, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}]"
+  },
+  {
+   "tool": "search_documents",
+   "input": {
+    "pattern": "laborator|Effective Date|Expiration Date|Baltimore"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"1572_Lopez.pdf: Form Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\\", \\\"1572_Lopez.pdf: 4. Clinical laboratory facilities to\\\", \\\"1572_Lopez.pdf: Rochester Regional Clinical Laboratory\\\", \\\"Atlas_Clinical_Lab_Services_CLIA.pdf: CLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\\", \\\"Atlas_Clinical_Lab_Services_CLIA.pdf: Laboratory Name and Address\\\", \\\"Atlas_Clinical_Lab_Services_CLIA.pdf: Effective Date\\\", \\\"Atlas_Clinical_Lab_Services_CLIA.pdf: Expiration Date\\\", \\\"Atlas_Clinical_Lab_Services_CLIA.pdf: Laboratory Director\\\", \\\"Atlas_Clinical_Lab_Services_CLIA.pdf: This certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\\", \\\"Atlas_Clinical_Lab_Services_normals.pdf: LABORATORY REFERENCE (NORMAL) RANGES\\\", \\\"Atlas_Clinical_Lab_Services_normals.pdf: Effective Date\\\", \\\"Atlas_Clinical_Lab_Services_normals_superseded.pdf: LABORATORY REFERENCE (NORMAL) RANGES\\\", \\\"Atlas_Clinical_Lab_Services_normals_superseded.pdf: Effective Date\\\", \\\"Green_Terri_gcp_cert.pdf: Expiration Date\\\", \\\"Haynes_Ashley_license.pdf: Expiration Date\\\", \\\"Jones_Destiny_cv.pdf: Laboratory Assistant\\\", \\\"Jones_Destiny_cv.pdf: Laboratory Scientist\\\", \\\"Jones_Destiny_cv.pdf: Laboratory Scientist\\\", \\\"Jones_Destiny_cv.pdf: Laboratory Scientist\\\", \\\"Jones_Destiny_cv.pdf: Laboratory Scientist\\\", \\\"Jones_Destiny_cv.pdf: Laboratory Scientist\\\", \\\"Jones_Destiny_cv.pdf: Laboratory Scientist\\\", \\\"Jones_Destiny_cv.pdf: Laboratory Scientist\\\", \\\"Lopez_Kimberly_license.pdf: Expiration Date\\\", \\\"Rochester_Regional_Clinical_Laboratory_CAP.pdf: Laboratory\\\", \\\"Rochester_Regional_Clinical_Laboratory_CAP.pdf: Rochester Regional Clinical Laboratory\\\", \\\"Rochester_Regional_Clinical_Laboratory_CLIA.pdf: CLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\\", \\\"Rochester_Regional_Clinical_Laboratory_CLIA.pdf: Laboratory Name and Address\\\", \\\"Rochester_Regional_Clinical_Laboratory_CLIA.pdf: Rochester Regional Clinical La"
+  }
+ ],
+ "num_turns": 15,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1368,
+   "outputTokens": 3948,
+   "cacheReadInputTokens": 59957,
+   "cacheCreationInputTokens": 13142,
+   "webSearchRequests": 0,
+   "costUSD": 0.00533877,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 2292,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 13142,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.00533877,
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-n1uxyxo5/binder\", \"--as-of\", \"2026-11-30\", \"--activation\", \"2027-01-08\", \"--profile\", \"us-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-bdr2wtg7/meter.json\", \"--version\", \"v2\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "You audit a US clinical-trial site regulatory binder for activation readiness.\n\n1. Call run_checks first. It extracts every document and runs the deterministic activation checks, and returns\n   findings already ranked: most urgent first, by tier and then by the date each one blocks on.\n2. Verify before you report. For any finding that looks doubtful, compare get_facts with read_document: an\n   extraction error produces false findings and hides real ones. Use inspect_entity to see everything the binder\n   says about one person, lab or piece of equipment, and get_requirements to see what applies to a role or topic.\n3. Look for problems the checks cannot see with search_documents and read_document. Report one only when the\n   documents show it, with no check id.\n4. Answer with at most 10 issues. Keep run_checks' order for issues that came from it and cite their check ids.\n   Drop a check finding only when the documents contradict it.\n\nWORLD MODEL. Terms used by the checks. A check finding names its rule id.\n\nEntities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).\nRelations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.\n\nRole slots (people: count; 1572; tasks):\n- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E\n- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E\n- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E\n- nurse (Research nurse): 0+; 1572 No; Any task except D and E\n- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E\n- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E\n- lab_director (Lab director): 0+; 1572 Lab named in Section 4; No delegated tasks\n- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E\nInvestigator roles: principal_investigator, sub_investigator.\nTasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs, weight and ECG; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nDated events (the dates the rules compare):\n- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.\n- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.\n- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.\n- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.\n- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.\n- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.\n\nDelegation and training requirements and their time windows:\n- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1\n- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2\n- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1\n- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2\n- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2\n- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2\n- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1\n- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1\n- delegation.log_missing [study] A delegation of authority log exists. P1\n\nOther requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):\nCredentials:\n- cv.missing [investigators] A CV is on file. P1\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P3\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P3\n- license.missing [investigators] A medical license is on file. P1\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1\n- planned.licensed_task_license [nurse, pharmacist] A license for the state covers each licensed task. Window: License valid through activation; warn if it expires within 90 days after. If: Task needs licensure (needs a cited rule for which tasks). planned P1\n- planned.lab_director_qualification [lab_director] The lab director's CV is on file. If: Lab named on the 1572. planned P2\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1\n- planned.investigator_tasks_on_1572 [non-investigators] Anyone doing investigator-level work is listed on 1572 Section 6. If: IND studies. Held by delegation.task_outside_role and form1572.subinvestigator_not_listed. planned P1\n- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2\n- planned.lab_director_signature [lab_director] The director named on the CLIA or CAP certificate matches the lab. Window: Director on the certificate is the lab's director. planned P2\nDelegation:\n- planned.log_resignature [all delegated staff] Delegation log entries are re-signed on the sponsor's cycle. Window: Annual re-signature (policy-conditional). If: Sponsor or institution policy. planned P2\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. P1\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1\n- irb.approval_missing [IRB] An IRB approval letter exists. P0\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2\n- planned.ranges_not_superseded [Lab] The ranges on file are the lab's current revision. Window: Latest effective date on file. planned P2\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2",
+  "--model",
+  "claude-haiku-5-5",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Issue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected\", \"title\": \"Title\", \"type\": \"string\"}, \"severity\": {\"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"], \"title\": \"Severity\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}}, \"required\": [\"title\", \"severity\", \"documents\"], \"title\": \"Issue\", \"type\": \"object\"}}, \"properties\": {\"issues\": {\"items\": {\"$ref\": \"#/$defs/Issue\"}, \"maxItems\": 10, \"title\": \"Issues\", \"type\": \"array\"}}, \"required\": [\"issues\"], \"title\": \"Answer\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "0.5",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document"
+ ],
+ "findings_returned": 5
+}

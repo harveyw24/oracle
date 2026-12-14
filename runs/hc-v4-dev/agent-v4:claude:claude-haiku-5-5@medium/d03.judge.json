@@ -1,0 +1,370 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Required equipment has no calibration record",
+   "prediction": 3,
+   "quote": "no calibration certificate exists for it",
+   "reason": "Prediction 3 reports the missing calibration record for the BP monitor, the same defect and subject."
+  },
+  {
+   "index": 1,
+   "finding": "Normal ranges omit a test the protocol assigns to the laboratory",
+   "prediction": 6,
+   "quote": "do not include HbA1c, which the protocol tests",
+   "reason": "Prediction 6 reports the same lab and the same omitted test."
+  },
+  {
+   "index": 2,
+   "finding": "Laboratory holds a Certificate of Waiver but runs nonwaived tests",
+   "prediction": 1,
+   "quote": "holds a CLIA Certificate of Waiver (34D1197224), but the protocol requires nonwaived tests",
+   "reason": "Prediction 1 reports the same lab and the same defect."
+  },
+  {
+   "index": 3,
+   "finding": "CV older than the sponsor's currency window",
+   "prediction": 0,
+   "quote": "is more than 12 months old at the 2026-11-30 activation",
+   "reason": "Prediction 0 reports the same person and the same stale CV."
+  },
+  {
+   "index": 4,
+   "finding": "Recruitment advertisement lacks IRB approval of its current version",
+   "prediction": 2,
+   "quote": "carries an IRB approval stamp dated 2025-07-23, which predates its version date",
+   "reason": "Prediction 2 reports that the IRB approval does not cover the current version of the same advertisement."
+  },
+  {
+   "index": 5,
+   "finding": "Investigational product label omits the federal caution statement",
+   "prediction": 5,
+   "quote": "omits the federal caution statement required for an IND study",
+   "reason": "Prediction 5 reports the same label and the same omission."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 4,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.019,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"d03\",\n  \"audit_date\": \"2026-11-10\",\n  \"activation_date\": \"2026-11-30\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"equipment.calibration_missing\",\n      \"subject\": \"equipment:bp_monitor\",\n      \"title\": \"Required equipment has no calibration record\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Protocol requires bp_monitor but no calibration record was found\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 1,\n      \"check\": \"lab.normal_ranges_incomplete\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Normal ranges omit a test the protocol assigns to the laboratory\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Ranges for Covalent Central Laboratories omit protocol test(s) HbA1c\",\n      \"reference_paths\": [\n        \"Tab 09 - Laboratory/Covalent_Central_Laboratories Reference Ranges.pdf\",\n        \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 2,\n      \"check\": \"lab.certificate_type_insufficient\",\n      \"subject\": \"lab:durham-regional-clinical\",\n      \"title\": \"Laboratory holds a Certificate of Waiver but runs nonwaived tests\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Durham Regional Clinical Laboratory holds a Certificate of Waiver but runs nonwaived test(s) alt, ast, platelets, potassium, total bilirubin, wbc\",\n      \"reference_paths\": [\n        \"Tab 09 - Laboratory/Durham_Regional_Clinical_Laboratory CLIA.pdf\",\n        \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 3,\n      \"check\": \"cv.stale\",\n      \"subject\": \"person:kyle-gonzales\",\n      \"title\": \"CV older than the sponsor's currency window\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CV for Kyle S. Gonzales, MD dated 2025-08-31 is older than 12 months\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/CVs/Kyle Gonzales CV.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 4,\n      \"check\": \"advertisement.not_irb_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Recruitment advertisement lacks IRB approval of its current version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Advertisement without IRB approval of its current version: Tab 12 - Study Materials/Recruitment_Radio_script_v1.0.pdf\",\n      \"reference_paths\": [\n        \"Tab 12 - Study Materials/Recruitment_Radio_script_v1.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 5,\n      \"check\": \"ip_label.caution_statement_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product label omits the federal caution statement\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The sample investigational product label omits the federal caution statement\",\n      \"reference_paths\": [\n        \"Tab 14 - Pharmacy/IP_Container_Label_Sample.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Kyle S. Gonzales, MD's CV, signed 2025-08-31, is more than 12 months old at the 2026-11-30 activation, which breaks the sponsor's 12-month CV requirement.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Kyle Gonzales CV.pdf\"\n    ],\n    \"check\": \"cv.stale\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Durham Regional Clinical Laboratory holds a CLIA Certificate of Waiver (34D1197224), but the protocol requires nonwaived tests (ALT, AST, platelets, potassium, total bilirubin, WBC).\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/Durham_Regional_Clinical_Laboratory CLIA.pdf\"\n    ],\n    \"check\": \"lab.certificate_type_insufficient\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"The recruitment radio script (file name v1.0, body says version 1.1 dated 2025-08-12) carries an IRB approval stamp dated 2025-07-23, which predates its version date.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 12 - Study Materials/Recruitment_Radio_script_v1.0.pdf\"\n    ],\n    \"check\": \"advertisement.not_irb_approved\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Blood pressure monitor BPM-951 (Welch Allyn Connex) is in the equipment inventory and the protocol requires calibrated assessment equipment, but no calibration certificate exists for it.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 10 - Equipment/Equipment List.pdf\",\n      \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Protocol requires other. No associated calibration record was found\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/KBS-204-07 Protocol Version 2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The sample KBS-77 container label (version date 2025-07-09) omits the federal caution statement required for an IND study.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 14 - Pharmacy/IP_Container_Label_Sample.pdf\"\n    ],\n    \"check\": \"ip_label.caution_statement_missing\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"The Covalent Central Laboratories reference ranges (effective 2025-12-24) do not include HbA1c, which the protocol tests.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/Covalent_Central_Laboratories Reference Ranges.pdf\"\n    ],\n    \"check\": \"lab.normal_ranges_incomplete\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Required equipment has no calibration record",
+      "prediction": 3,
+      "quote": "no calibration certificate exists for it",
+      "reason": "Prediction 3 reports the missing calibration record for the BP monitor, the same defect and subject."
+     },
+     "1": {
+      "finding": "Normal ranges omit a test the protocol assigns to the laboratory",
+      "prediction": 6,
+      "quote": "do not include HbA1c, which the protocol tests",
+      "reason": "Prediction 6 reports the same lab and the same omitted test."
+     },
+     "2": {
+      "finding": "Laboratory holds a Certificate of Waiver but runs nonwaived tests",
+      "prediction": 1,
+      "quote": "holds a CLIA Certificate of Waiver (34D1197224), but the protocol requires nonwaived tests",
+      "reason": "Prediction 1 reports the same lab and the same defect."
+     },
+     "3": {
+      "finding": "CV older than the sponsor's currency window",
+      "prediction": 0,
+      "quote": "is more than 12 months old at the 2026-11-30 activation",
+      "reason": "Prediction 0 reports the same person and the same stale CV."
+     },
+     "4": {
+      "finding": "Recruitment advertisement lacks IRB approval of its current version",
+      "prediction": 2,
+      "quote": "carries an IRB approval stamp dated 2025-07-23, which predates its version date",
+      "reason": "Prediction 2 reports that the IRB approval does not cover the current version of the same advertisement."
+     },
+     "5": {
+      "finding": "Investigational product label omits the federal caution statement",
+      "prediction": 5,
+      "quote": "omits the federal caution statement required for an IND study",
+      "reason": "Prediction 5 reports the same label and the same omission."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.4
+}

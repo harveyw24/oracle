@@ -1,0 +1,667 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Sub-investigator on delegation log not listed on Form 1572",
+   "prediction": 1,
+   "quote": "omits sub-investigator Lisa K. Smith, who is delegated from 2026-11-10",
+   "reason": "Same defect: Smith delegated but missing from 1572."
+  },
+  {
+   "index": 1,
+   "finding": "Investigator financial disclosure missing",
+   "prediction": 5,
+   "quote": "Lisa K. Smith, MD has no Clinical Investigator Financial Disclosure Form for MBP-398-03 in the binder",
+   "reason": "Same subject and defect."
+  },
+  {
+   "index": 2,
+   "finding": "Delegated duties start before the PI authorized them",
+   "prediction": 4,
+   "quote": "added to the delegation log effective 2026-11-10 with no protocol v2.0 training record, and the PI initialed her entry only on 2026-11-15",
+   "reason": "Explicitly states the start date precedes PI initialing."
+  },
+  {
+   "index": 3,
+   "finding": "No protocol training record for delegated staff",
+   "prediction": 4,
+   "quote": "with no protocol v2.0 training record",
+   "reason": "Same defect for Smith."
+  },
+  {
+   "index": 4,
+   "finding": "IRB approval lapses before planned activation",
+   "prediction": 0,
+   "quote": "IRB approval for protocol MBP-398-03 lapsed on 2026-07-05",
+   "reason": "Same defect and date."
+  },
+  {
+   "index": 5,
+   "finding": "Medical license expires soon after activation",
+   "prediction": 3,
+   "quote": "Georgia medical license GA-566367 expires 2026-12-05, the planned activation date",
+   "reason": "Same license expiry for Cunningham."
+  },
+  {
+   "index": 6,
+   "finding": "Clinical trial agreement on file is not fully executed",
+   "prediction": 2,
+   "quote": "signed by the institution only; the sponsor signature and date are blank",
+   "reason": "Same defect."
+  },
+  {
+   "index": 7,
+   "finding": "Investigational product label omits the federal caution statement",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction addresses the IP label caution statement."
+  },
+  {
+   "index": 8,
+   "finding": "Required equipment has no calibration record",
+   "prediction": 6,
+   "quote": "has no calibration certificate in the binder",
+   "reason": "Same freezer lacking calibration record."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 8,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 9,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 10,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 11,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 12,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 13,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 14,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 15,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 16,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0385,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"h04\",\n  \"audit_date\": \"2026-11-16\",\n  \"activation_date\": \"2026-12-05\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.subinvestigator_not_listed\",\n      \"subject\": \"person:lisa-smith\",\n      \"title\": \"Sub-investigator on delegation log not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Lisa K. Smith, MD is delegated as sub-investigator but not listed in Form 1572 section 6\",\n      \"reference_paths\": [\n        \"1572_Cunningham_DRAFT_v2.pdf\",\n        \"DOA_log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 1,\n      \"check\": \"financial_disclosure.missing\",\n      \"subject\": \"person:lisa-smith\",\n      \"title\": \"Investigator financial disclosure missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No financial disclosure for investigator Lisa K. Smith, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 2,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:lisa-smith\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Lisa K. Smith, MD starts delegated duties on 2026-11-10 but the PI authorized them on 2026-11-15\",\n      \"reference_paths\": [\n        \"DOA_log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-10\",\n      \"priority\": 6\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.protocol_missing\",\n      \"subject\": \"person:lisa-smith\",\n      \"title\": \"No protocol training record for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol training record for Lisa K. Smith, MD\",\n      \"reference_paths\": [\n        \"DOA_log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 4,\n      \"check\": \"irb.approval_expired\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval lapses before planned activation\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"IRB approval has expired (2026-07-05)\",\n      \"reference_paths\": [\n        \"irb_Initial_Approval_2025-07-06.pdf\"\n      ],\n      \"blocks_on\": \"2026-07-05\",\n      \"priority\": 1\n    },\n    {\n      \"index\": 5,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:michelle-cunningham\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for Michelle D. Cunningham, MD expires 2026-12-05, within 90 days of activation\",\n      \"reference_paths\": [\n        \"Cunningham_Michelle_license.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-05\",\n      \"priority\": 9\n    },\n    {\n      \"index\": 6,\n      \"check\": \"agreement.cta_not_executed\",\n      \"subject\": \"study\",\n      \"title\": \"Clinical trial agreement on file is not fully executed\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The clinical trial agreement on file is not signed by both parties\",\n      \"reference_paths\": [\n        \"Clinical_Trial_Agreement_Executed.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 7,\n      \"check\": \"ip_label.caution_statement_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product label omits the federal caution statement\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The sample investigational product label omits the federal caution statement\",\n      \"reference_paths\": [\n        \"IP_Container_Label_Sample.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 8\n    },\n    {\n      \"index\": 8,\n      \"check\": \"equipment.calibration_missing\",\n      \"subject\": \"equipment:freezer\",\n      \"title\": \"Required equipment has no calibration record\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Protocol requires freezer but no calibration record was found\",\n      \"reference_paths\": [\n        \"protocol_MBP-398-03_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"IRB approval for protocol MBP-398-03 lapsed on 2026-07-05: no continuing-review approval is in the binder, and the 2026-08-25 amendment letter states it does not change the expiration date.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"irb_Initial_Approval_2025-07-06.pdf\",\n      \"irb_Amendment_Approval_2026-08-25.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"The Form FDA 1572 on file (signed 2026-08-30, filename 'DRAFT_v2') omits sub-investigator Lisa K. Smith, who is delegated from 2026-11-10, and the revised 1572 that adds her is unsigned.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"1572_Cunningham_DRAFT_v2.pdf\",\n      \"1572_Cunningham_DRAFT_v2_revised_for_signature.pdf\",\n      \"DOA_log.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"The Clinical Trial Agreement between Meridian Biopharma and Atlanta Clinical Research Center is signed by the institution only; the sponsor signature and date are blank.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Clinical_Trial_Agreement_Executed.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Michelle D. Cunningham's Georgia medical license GA-566367 expires 2026-12-05, the planned activation date, and no renewal is on file.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Cunningham_Michelle_license.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Lisa K. Smith, MD was added to the delegation log effective 2026-11-10 with no protocol v2.0 training record, and the PI initialed her entry only on 2026-11-15.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"DOA_log.pdf\",\n      \"training_log.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Lisa K. Smith, MD has no Clinical Investigator Financial Disclosure Form for MBP-398-03 in the binder, which protocol v2.0 section 13 requires before enrollment.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Smith_Lisa_cv.pdf\",\n      \"Smith_Lisa_license.pdf\",\n      \"Smith_Lisa_gcp_cert.pdf\",\n      \"protocol_MBP-398-03_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Ultra-low freezer FRZ-310 (Thermo TSX -80C, SN53409202), which will store plasma PK samples, has no calibration certificate in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"equipment_list.pdf\",\n      \"Freezer_Temperature_Log.pdf\",\n      \"protocol_MBP-398-03_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Emergency Unblinding Procedure v1.0 (2025-06-25) predates protocol v2.0 and omits the written-request and justification step required by protocol v2.0 section 17.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Emergency_Unblinding_Procedure.pdf\",\n      \"protocol_MBP-398-03_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 8,\n    \"title\": \"No document shows that Atlanta Regional Clinical Laboratory's CLIA or CAP scope covers the eight local safety analytes required by protocol v2.0 section 8 (hematocrit, WBC, platelets, sodium, potassium, creatinine, ALT, AST).\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Atlanta_Regional_Clinical_Laboratory_CLIA.pdf\",\n      \"Atlanta_Regional_Clinical_Laboratory_CAP.pdf\",\n      \"Atlanta_Regional_Clinical_Laboratory_normals.pdf\",\n      \"protocol_MBP-398-03_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 9,\n    \"title\": \"The CVs of Cunningham, Gonzales, Shepard, Smith and Warren use email domains (brown.info, holt-kelley.com, lucas.biz, perry.com, joyce.biz) that differ from the site domain atlantaclinica.org on the contact list.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Cunningham_Michelle_cv.pdf\",\n      \"Gonzales_Mark_cv.pdf\",\n      \"Shepard_Michael_cv.pdf\",\n      \"Smith_Lisa_cv.pdf\",\n      \"Warren_Steven_cv.pdf\",\n      \"Site_Contact_List.pdf\"\n    ]\n  },\n  {\n    \"index\": 10,\n    \"title\": \"GCP certificates for Mark Gonzales, Steven Warren and Richard Munoz have no expiration date, and those for Caleb Morris, Jeremy Harris and Shari Harris are introductory E6(R3) courses, so current GCP training cannot be confirmed.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Gonzales_Mark_gcp_cert.pdf\",\n      \"Warren_Steven_gcp_cert.pdf\",\n      \"Munoz_Richard_gcp_cert.pdf\",\n      \"Morris_Caleb_gcp_cert.pdf\",\n      \"Harris_Jeremy_gcp_cert.pdf\",\n      \"Harris_Shari_gcp_cert.pdf\"\n    ]\n  },\n  {\n    \"index\": 11,\n    \"title\": \"CVs for Steven Warren (2025-07-28), Mark Gonzales (2025-08-24), Michael Shepard (2025-09-29), Seth Booker (2025-07-16), Kim Spencer (2025-08-17) and Jeremy Harris (2025-09-18) are more than a year old and have not been re-signed.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Warren_Steven_cv.pdf\",\n      \"Gonzales_Mark_cv.pdf\",\n      \"Shepard_Michael_cv.pdf\",\n      \"Booker_Seth_cv.pdf\",\n      \"Spencer_Kim_cv.pdf\",\n      \"Harris_Jeremy_cv.pdf\"\n    ]\n  },\n  {\n    \"index\": 12,\n    \"title\": \"No professional license copy is on file for RNs Susan Adams and Richard Munoz or PharmD Kim Spencer, while license verifications are filed for the physicians.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Adams_Susan_cv.pdf\",\n      \"Munoz_Richard_cv.pdf\",\n      \"Spencer_Kim_cv.pdf\"\n    ]\n  },\n  {\n    \"index\": 13,\n    \"title\": \"The Monitoring Visit Schedule contains only a placeholder sentence, with no visit dates and no assigned monitor.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Monitoring_Visit_Schedule.pdf\"\n    ]\n  },\n  {\n    \"index\": 14,\n    \"title\": \"Pharmacy Manual v1.0 (2025-07-01) has no excursion-reporting step, which protocol v2.0 section 8 requires before any affected kit is dispensed.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Pharmacy_Manual.pdf\",\n      \"protocol_MBP-398-03_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 15,\n    \"title\": \"Study supplies shipment SHP-685175 records no lot number and lists the same quantity (36) and expiry (2028-04-02) as the investigational product shipment for LOT-66234.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Study_Supplies_Shipment_Receipt.pdf\",\n      \"IP_Shipment_Receipt.pdf\",\n      \"Certificate_of_Analysis.pdf\"\n    ]\n  },\n  {\n    \"index\": 16,\n    \"title\": \"Sample Participant Questionnaire v1.0 states it 'matches protocol version 1.0' although protocol v2.0 is the current version, and the 2026-08-25 IRB approval did not cover it.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Sample_Symptom_Questionnaire.pdf\",\n      \"protocol_MBP-398-03_v2.0.pdf\",\n      \"irb_Amendment_Approval_2026-08-25.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Sub-investigator on delegation log not listed on Form 1572",
+      "prediction": 1,
+      "quote": "omits sub-investigator Lisa K. Smith, who is delegated from 2026-11-10",
+      "reason": "Same defect: Smith delegated but missing from 1572."
+     },
+     "1": {
+      "finding": "Investigator financial disclosure missing",
+      "prediction": 5,
+      "quote": "Lisa K. Smith, MD has no Clinical Investigator Financial Disclosure Form for MBP-398-03 in the binder",
+      "reason": "Same subject and defect."
+     },
+     "2": {
+      "finding": "Delegated duties start before the PI authorized them",
+      "prediction": 4,
+      "quote": "added to the delegation log effective 2026-11-10 with no protocol v2.0 training record, and the PI initialed her entry only on 2026-11-15",
+      "reason": "Explicitly states the start date precedes PI initialing."
+     },
+     "3": {
+      "finding": "No protocol training record for delegated staff",
+      "prediction": 4,
+      "quote": "with no protocol v2.0 training record",
+      "reason": "Same defect for Smith."
+     },
+     "4": {
+      "finding": "IRB approval lapses before planned activation",
+      "prediction": 0,
+      "quote": "IRB approval for protocol MBP-398-03 lapsed on 2026-07-05",
+      "reason": "Same defect and date."
+     },
+     "5": {
+      "finding": "Medical license expires soon after activation",
+      "prediction": 3,
+      "quote": "Georgia medical license GA-566367 expires 2026-12-05, the planned activation date",
+      "reason": "Same license expiry for Cunningham."
+     },
+     "6": {
+      "finding": "Clinical trial agreement on file is not fully executed",
+      "prediction": 2,
+      "quote": "signed by the institution only; the sponsor signature and date are blank",
+      "reason": "Same defect."
+     },
+     "7": {
+      "finding": "Investigational product label omits the federal caution statement",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction addresses the IP label caution statement."
+     },
+     "8": {
+      "finding": "Required equipment has no calibration record",
+      "prediction": 6,
+      "quote": "has no calibration certificate in the binder",
+      "reason": "Same freezer lacking calibration record."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.6
+}

@@ -1,0 +1,332 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction mentions James Lee being trained after delegation start; prediction 1 only covers his GCP expiry, a different issue."
+  },
+  {
+   "index": 1,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction mentions David Johnson missing from Form 1572; prediction 1 only covers his GCP expiry."
+  },
+  {
+   "index": 2,
+   "prediction": 0,
+   "quote": "no GCP (Good Clinical Practice) training certificate is present in the binder",
+   "reason": "Prediction 0 reports the missing GCP certificate for Eric A. Sanchez, RN, which is the same defect for the same person."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 1,
+   "label": "false_positive",
+   "reason": "The GCP expiry dates are accurate (Stephens 22-Jul-2027, Johnson 12-Sep-2027, Lee 16-Jul-2027, Davis 01-Jul-2027). But every certificate is valid at activation on 2027-01-06. Upcoming renewals are routine planning, not a binder defect. Calling it 'critical' is unsupported."
+  },
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "The IRB approval runs 18-Jul-2026 to 17-Jul-2027, so it is valid at activation. Continuing review is a normal future task, not a deficiency. The prediction's 'approximately 6 months' is also roughly right, but it still isn't a defect."
+  },
+  {
+   "prediction": 3,
+   "label": "false_positive",
+   "reason": "The calibration certificates are current. They were calibrated in Sep\u2013Oct 2026, with next-due dates in Sep\u2013Oct 2027, which is after activation. Future recalibration is routine scheduling, not a documented gap."
+  },
+  {
+   "prediction": 4,
+   "label": "false_positive",
+   "reason": "Stephens's license OH-945142 is active and expires 24-Dec-2027, after activation. A future renewal is not a deficiency. Calling it 'approximately 11 months' after activation is also inexact, since it is closer to 12."
+  }
+ ],
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index. The expected list is in priority order and each item has a stable index.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-07\",\n  \"audit_date\": \"2026-11-26\",\n  \"activation_date\": \"2027-01-06\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 1,\n      \"check\": \"form1572.subinvestigator_not_listed\",\n      \"subject\": \"person:david-johnson\",\n      \"title\": \"Sub-investigator on delegation log not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"David K. Johnson, MD is delegated as sub-investigator but not listed in Form 1572 section 6\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Stephens.pdf\",\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.gcp_missing\",\n      \"subject\": \"person:eric-sanchez\",\n      \"title\": \"GCP training certificate missing for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No GCP certificate for Eric A. Sanchez, RN\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 0,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:james-lee\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"James R. Lee, CCRC was delegated from 2026-11-18 but first trained 2026-11-27\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\",\n        \"07_Delegation_and_Training/Protocol_Training_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-18\",\n      \"priority\": 3\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Missing GCP Training Certificate for Study Nurse\",\n    \"description\": \"Eric A. Sanchez, RN is listed in the delegation log with delegated tasks including vital signs, specimen collection/processing, and study drug administration, but no GCP (Good Clinical Practice) training certificate is present in the binder. Protocol Training Log shows he completed protocol training on 18-Nov-2026, but GCP certification is required separately and must be documented before site activation. Without documented GCP training, he cannot perform delegated study procedures.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"06_Staff/Sanchez_Eric/CV_Sanchez.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Multiple GCP Certificates Expiring During Study Conduct\",\n    \"description\": \"Four staff members have GCP certificates expiring within the first 12 months of study conduct (activation 2027-01-06). Susan Stephens (22-Jul-2027), David Johnson (12-Sep-2027), James Lee (16-Jul-2027), and Jacob Davis (01-Jul-2027) will need recertification before their respective expiration dates. Plan for renewal well in advance to avoid lapse in credentialing during active enrollment.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Stephens_Susan/GCP_Certificate_Stephens.pdf\",\n      \"06_Staff/Johnson_David/GCP_Certificate_Johnson.pdf\",\n      \"06_Staff/Lee_James/GCP_Certificate_Lee.pdf\",\n      \"06_Staff/Davis_Jacob/GCP_Certificate_Davis.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"IRB Approval Expiration at 17-Jul-2027\",\n    \"description\": \"IRB approval from Pinecrest Central IRB (18-Jul-2026) is valid through 17-Jul-2027, approximately 6 months after planned site activation (06-Jan-2027). Continuing Review submission must be prepared and submitted well in advance to maintain continuous approval before this expiration date.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"03_IRB/Approval_Letter_2026-07-18.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Equipment Calibration Renewal Scheduling\",\n    \"description\": \"Three pieces of study equipment have calibration certificates expiring approximately 12 months after site activation: CFG-178 centrifuge (21-Oct-2027), ECG-569 (15-Oct-2027), and FRZ-604 freezer (28-Sep-2027). Plan for recalibration appointments in advance to ensure no gaps in documented equipment readiness.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"09_Equipment/Calibration_CFG-178.pdf\",\n      \"09_Equipment/Calibration_ECG-569.pdf\",\n      \"09_Equipment/Calibration_FRZ-604.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Principal Investigator Medical License Expiration\",\n    \"description\": \"Susan R. Stephens, MD (Principal Investigator) has an active medical license (OH-945142) expiring 24-Dec-2027, approximately 11 months after site activation. Plan for license renewal to avoid lapse during study conduct.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Stephens_Susan/Medical_License_Stephens.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction mentions James Lee being trained after delegation start; prediction 1 only covers his GCP expiry, a different issue."
+     },
+     "1": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction mentions David Johnson missing from Form 1572; prediction 1 only covers his GCP expiry."
+     },
+     "2": {
+      "prediction": 0,
+      "quote": "no GCP (Good Clinical Practice) training certificate is present in the binder",
+      "reason": "Prediction 0 reports the missing GCP certificate for Eric A. Sanchez, RN, which is the same defect for the same person."
+     }
+    }
+   }
+  },
+  {
+   "stage": "Extra findings review",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Review the specified unmatched audit predictions against the binder documents and the answer key.\nFor each target prediction, use valid_unlabeled for a supported material issue outside the answer key, duplicate\nfor a problem already reported in another prediction, and false_positive for a misread fact, inapplicable\nrequirement, benign variation, or unsupported claim. The answer key lists the expected defects and does not cover\nevery possible issue. Give a brief reason grounded in the actual prediction and documents. Use one decision keyed\nby each target prediction index.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-07\",\n  \"audit_date\": \"2026-11-26\",\n  \"activation_date\": \"2027-01-06\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 1,\n      \"check\": \"form1572.subinvestigator_not_listed\",\n      \"subject\": \"person:david-johnson\",\n      \"title\": \"Sub-investigator on delegation log not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"David K. Johnson, MD is delegated as sub-investigator but not listed in Form 1572 section 6\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Stephens.pdf\",\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.gcp_missing\",\n      \"subject\": \"person:eric-sanchez\",\n      \"title\": \"GCP training certificate missing for delegated staff\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No GCP certificate for Eric A. Sanchez, RN\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 0,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:james-lee\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"James R. Lee, CCRC was delegated from 2026-11-18 but first trained 2026-11-27\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\",\n        \"07_Delegation_and_Training/Protocol_Training_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-18\",\n      \"priority\": 3\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Missing GCP Training Certificate for Study Nurse\",\n    \"description\": \"Eric A. Sanchez, RN is listed in the delegation log with delegated tasks including vital signs, specimen collection/processing, and study drug administration, but no GCP (Good Clinical Practice) training certificate is present in the binder. Protocol Training Log shows he completed protocol training on 18-Nov-2026, but GCP certification is required separately and must be documented before site activation. Without documented GCP training, he cannot perform delegated study procedures.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"06_Staff/Sanchez_Eric/CV_Sanchez.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Multiple GCP Certificates Expiring During Study Conduct\",\n    \"description\": \"Four staff members have GCP certificates expiring within the first 12 months of study conduct (activation 2027-01-06). Susan Stephens (22-Jul-2027), David Johnson (12-Sep-2027), James Lee (16-Jul-2027), and Jacob Davis (01-Jul-2027) will need recertification before their respective expiration dates. Plan for renewal well in advance to avoid lapse in credentialing during active enrollment.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Stephens_Susan/GCP_Certificate_Stephens.pdf\",\n      \"06_Staff/Johnson_David/GCP_Certificate_Johnson.pdf\",\n      \"06_Staff/Lee_James/GCP_Certificate_Lee.pdf\",\n      \"06_Staff/Davis_Jacob/GCP_Certificate_Davis.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"IRB Approval Expiration at 17-Jul-2027\",\n    \"description\": \"IRB approval from Pinecrest Central IRB (18-Jul-2026) is valid through 17-Jul-2027, approximately 6 months after planned site activation (06-Jan-2027). Continuing Review submission must be prepared and submitted well in advance to maintain continuous approval before this expiration date.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"03_IRB/Approval_Letter_2026-07-18.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Equipment Calibration Renewal Scheduling\",\n    \"description\": \"Three pieces of study equipment have calibration certificates expiring approximately 12 months after site activation: CFG-178 centrifuge (21-Oct-2027), ECG-569 (15-Oct-2027), and FRZ-604 freezer (28-Sep-2027). Plan for recalibration appointments in advance to ensure no gaps in documented equipment readiness.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"09_Equipment/Calibration_CFG-178.pdf\",\n      \"09_Equipment/Calibration_ECG-569.pdf\",\n      \"09_Equipment/Calibration_FRZ-604.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Principal Investigator Medical License Expiration\",\n    \"description\": \"Susan R. Stephens, MD (Principal Investigator) has an active medical license (OH-945142) expiring 24-Dec-2027, approximately 11 months after site activation. Plan for license renewal to avoid lapse during study conduct.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Stephens_Susan/Medical_License_Stephens.pdf\"\n    ]\n  }\n]\n\nMATCHED FINDINGS\n[{\"index\": 0, \"prediction\": null, \"quote\": null, \"reason\": \"No prediction mentions James Lee being trained after delegation start; prediction 1 only covers his GCP expiry, a different issue.\"}, {\"index\": 1, \"prediction\": null, \"quote\": null, \"reason\": \"No prediction mentions David Johnson missing from Form 1572; prediction 1 only covers his GCP expiry.\"}, {\"index\": 2, \"prediction\": 0, \"quote\": \"no GCP (Good Clinical Practice) training certificate is present in the binder\", \"reason\": \"Prediction 0 reports the missing GCP certificate for Eric A. Sanchez, RN, which is the same defect for the same person.\"}]\n\nUNMATCHED PREDICTION INDICES\n[1, 2, 3, 4]\n\nDOCUMENTS\n[{\"path\": \"01_Protocol/Protocol_KBS-262-05_v2.0.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nArbor Lane Pharmaceuticals\\nCLINICAL STUDY PROTOCOL\\nA Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of KBS-77 in Adults with\\nModerate ulcerative colitis\\nProtocol Number\\nKBS-262-05\\nVersion\\n2.0 (Amendment 1)\\nVersion Date\\n25-Jun-2026\\nInvestigational Product\\nKBS-77\\nPhase\\n2\\nIND Number\\n154,544\\nSponsor\\nArbor Lane Pharmaceuticals\\nCONFIDENTIAL: This document contains confidential information belonging to the sponsor.\\n\\n--- page 2 ---\\nPage 2\\n1. Synopsis\\nThis multicenter study evaluates the safety and efficacy of KBS-77 compared with placebo in adults with moderate\\nulcerative colitis. Participants are randomized 2:1 and treated for 24 weeks.\\n8. Study Procedures\\nSafety laboratory tests (hematology and chemistry) are performed by the site's local laboratory. Pharmacokinetic and\\nbiomarker samples are shipped to the central laboratory, Covalent Central Laboratories.\\nSite equipment required for protocol procedures: centrifuge, ecg, freezer. Equipment must be maintained and\\ncalibrated per manufacturer specifications, with records filed in the investigator site file.\\n9. Schedule of Assessments\\nAssessment\\nScreening\\nBaseline\\nWk 4\\nWk 12\\nWk 24\\nInformed consent\\nX\\nVital signs / weight\\nX\\nX\\nX\\nX\\nX\\nSafety labs\\nX\\nX\\nX\\nX\\nX\\nPK sample\\nX\\nX\\nX\\nX\\n\"}, {\"path\": \"01_Protocol/Protocol_Signature_Page_v2.0.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nINVESTIGATOR'S AGREEMENT\\nProtocol Number\\nKBS-262-05\\nProtocol Version\\n2.0\\nI have read this protocol and agree to conduct the study as outlined herein, in accordance with ICH E6 Good Clinical\\nPractice and all applicable regulatory requirements.\\nInvestigator Name\\nSusan R. Stephens, MD\\nInvestigator Signature\\n/s/ Susan Stephens\\nDate\\n15-Nov-2026\\n\"}, {\"path\": \"02_Investigators_Brochure/IB_Edition_3.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nArbor Lane Pharmaceuticals\\nINVESTIGATOR'S BROCHURE\\nKBS-77\\nEdition Number\\n3\\nRelease Date\\n25-Mar-2026\\nSupersedes\\nEdition 2\\nThis brochure summarizes nonclinical and clinical data relevant to the investigational product.\\n\"}, {\"path\": \"03_IRB/Approval_Letter_2026-07-18.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPinecrest Central IRB\\n85 Research Park Drive, Cary, NC 27513\\nDate\\n18-Jul-2026\\nInvestigator\\nSusan R. Stephens, MD\\nInstitution\\nUniversity Hospital of Columbus\\nProtocol\\nKBS-262-05: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of KBS-77 in\\nAdults with Moderate ulcerative colitis\\nNOTICE OF IRB APPROVAL\\nThe IRB reviewed and approved the research and the materials listed below on 18-Jul-2026.\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nApproval Date\\n18-Jul-2026\\nApproval Expires / Continuing\\nReview Due\\n17-Jul-2027\\nIRB Chair / Designee\\nIRB Chair\\nDate\\n18-Jul-2026\\n\"}, {\"path\": \"04_Informed_Consent/ICF_v2.0.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPINECREST CENTRAL IRB APPROVED 18-Jul-2026\\nCONSENT TO PARTICIPATE IN A RESEARCH STUDY\\nProtocol\\nKBS-262-05\\nConsent Version\\n2.0\\nVersion Date\\n02-Jul-2026\\nYou are being asked to take part in a research study. Taking part is voluntary.\\nThe purpose of this study is to learn whether KBS-77 is safe and effective.\\nParticipant signature\\n_______________________\\nDate\\n__________\\n\"}, {\"path\": \"05_Regulatory_Forms/FDA_1572_Stephens.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 FOOD AND DRUG ADMINISTRATION\\nSTATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR)\\nPART 312)\\nForm Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\n1. Name and address of\\ninvestigator\\nSusan R. Stephens, MD\\n419 Olson Inlet, Columbus, OH 43210\\n2. Education, training and\\nexperience\\nCurriculum Vitae attached\\n3. Research facility where the\\nclinical investigation(s) will be\\nconducted\\nUniversity Hospital of Columbus\\n419 Olson Inlet, Columbus, OH 43210\\n4. Clinical laboratory facilities to\\nbe used in the study\\nColumbus Regional Clinical Laboratory\\n171 Christine Trafficway, Columbus, OH 43210\\nCovalent Central Laboratories\\n2400 Ellis Road, Durham, NC 27703\\n5. Institutional Review Board\\nresponsible for review and\\napproval\\nPinecrest Central IRB\\n85 Research Park Drive, Cary, NC 27513\\n6. Names of sub-investigators\\nDonna S. Bruce, MD\\n7. Name and code number of the\\nprotocol(s)\\nKBS-262-05: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of KBS-77 in\\nAdults with Moderate ulcerative colitis\\n8. Clinical protocol information\\nPhase 2: protocol attached\\n9. Commitments: I agree to conduct the study in accordance with the relevant, current protocol; to personally conduct\\nor supervise the investigation; to inform subjects that the drugs are being used for investigational purposes; and to\\nensure IRB review in compliance with 21 CFR Part 56.\\n10. Signature of Investigator\\nSusan Stephens\\nDate\\n23-Jul-2026\\nFORM FDA 1572 (11/26) PSC Publishing Services (301) 443-6740 EF\\n\"}, {\"path\": \"05_Regulatory_Forms/Financial_Disclosure/Bruce_Donna_FDF.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nArbor Lane Pharmaceuticals\\nCLINICAL INVESTIGATOR FINANCIAL DISCLOSURE FORM\\nPer 21 CFR Part 54, complete for yourself, your spouse and dependent children.\\nInvestigator Name\\nDonna S. Bruce, MD\\nProtocol Number\\nKBS-262-05\\nAny disclosable financial\\ninterest or arrangement?\\nNo\\nI agree to update this information during the study and for one year after completion.\\nSignature\\nElectronically signed by Donna Bruce on 25-Jul-2026 (Signature ID C0B3807F)\\nDate\\n25-Jul-2026\\n\"}, {\"path\": \"05_Regulatory_Forms/Financial_Disclosure/Johnson_David_FDF.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nArbor Lane Pharmaceuticals\\nCLINICAL INVESTIGATOR FINANCIAL DISCLOSURE FORM\\nPer 21 CFR Part 54, complete for yourself, your spouse and dependent children.\\nInvestigator Name\\nDavid K. Johnson, MD\\nProtocol Number\\nKBS-262-05\\nAny disclosable financial\\ninterest or arrangement?\\nNo\\nI agree to update this information during the study and for one year after completion.\\nSignature\\n/s/ David Johnson\\nDate\\n25-Jul-2026\\n\"}, {\"path\": \"05_Regulatory_Forms/Financial_Disclosure/Stephens_Susan_FDF.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nArbor Lane Pharmaceuticals\\nCLINICAL INVESTIGATOR FINANCIAL DISCLOSURE FORM\\nPer 21 CFR Part 54, complete for yourself, your spouse and dependent children.\\nInvestigator Name\\nSusan R. Stephens, MD\\nProtocol Number\\nKBS-262-05\\nAny disclosable financial\\ninterest or arrangement?\\nNo\\nI agree to update this information during the study and for one year after completion.\\nSignature\\nSusan Stephens\\nDate\\n25-Jul-2026\\n\"}, {\"path\": \"06_Staff/Brown_Daniel/CV_Brown.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nDaniel S. Brown\\nCurrent Position\\nPharmacist, University Hospital of Columbus\\nDegrees\\nPharmD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2006-2010\\nHenderson-Foley Hospital\\nResident\\n2009-2011\\nJones LLC Hospital\\nFellow\\n2018-2020\\nEllison-Shaffer Hospital\\nResident\\nPublications\\n39 peer-reviewed publications; list available on request.\\nSignature\\n/s/ Daniel Brown\\nDate\\n22-Nov-2025\\n\"}, {\"path\": \"06_Staff/Brown_Daniel/GCP_Certificate_Brown.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nDaniel Brown\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n16-Feb-2026\\nExpiration Date\\n15-Feb-2029\\nRecord ID 62314560. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Bruce_Donna/CV_Bruce.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nDonna S. Bruce\\nCurrent Position\\nSub Investigator, University Hospital of Columbus\\nDegrees\\nMD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2004-2006\\nCameron Ltd Hospital\\nClinical Research Associate\\n2005-2010\\nCase, Martin and Robinson Hospital\\nClinical Research Associate\\n2014-2019\\nLynch Group Hospital\\nClinical Research Associate\\nPublications\\n9 peer-reviewed publications; list available on request.\\nSignature\\nDonna Bruce\\nDate\\n19-Sep-2026\\n\"}, {\"path\": \"06_Staff/Bruce_Donna/GCP_Certificate_Bruce.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nDonna Bruce\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n24-Feb-2025\\nExpiration Date\\n24-Feb-2028\\nRecord ID 72295578. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Bruce_Donna/Medical_License_Bruce.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTATE OF OH \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nDonna S. Bruce, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nOH-345219\\nLicense State\\nOH\\nStatus\\nActive\\nOriginal Issue Date\\n15-Nov-2021\\nExpiration Date\\n14-Nov-2027\\nDisciplinary Actions\\nNone on record\\nVerification generated 26-Nov-2026 from the Board's online licensee lookup.\\n\"}, {\"path\": \"06_Staff/Davis_Jacob/CV_Davis.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nJacob S. Davis\\nCurrent Position\\nLab Technician, University Hospital of Columbus\\nDegrees\\nBS, MLS(ASCP)\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2011-2016\\nSalinas Ltd Hospital\\nClinical Research Associate\\n2012-2018\\nFleming Group Hospital\\nClinical Research Associate\\n2014-2019\\nMueller-Payne Hospital\\nStaff Nurse\\nPublications\\n11 peer-reviewed publications; list available on request.\\nSignature\\nElectronically signed by Jacob Davis on 06-Mar-2026 (Signature ID 3F261269)\\nDate\\n06-Mar-2026\\n\"}, {\"path\": \"06_Staff/Davis_Jacob/GCP_Certificate_Davis.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nJacob Davis\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n01-Jul-2024\\nExpiration Date\\n01-Jul-2027\\nRecord ID 76277294. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Johnson_David/CV_Johnson.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nDavid K. Johnson\\nCurrent Position\\nSub Investigator, University Hospital of Columbus\\nDegrees\\nMD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2001-2004\\nAlexander, Smith and Barrera Hospital\\nFellow\\n2002-2008\\nJohnson, Huang and Cervantes Hospital\\nAttending Physician\\n2014-2019\\nCohen LLC Hospital\\nResident\\nPublications\\n19 peer-reviewed publications; list available on request.\\nSignature\\nElectronically signed by David Johnson on 07-Jun-2026 (Signature ID FFFC68A1)\\nDate\\n07-Jun-2026\\n\"}, {\"path\": \"06_Staff/Johnson_David/GCP_Certificate_Johnson.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nDavid Johnson\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n12-Sep-2024\\nExpiration Date\\n12-Sep-2027\\nRecord ID 31140501. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Johnson_David/Medical_License_Johnson.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTATE OF OH \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nDavid K. Johnson, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nOH-867989\\nLicense State\\nOH\\nStatus\\nActive\\nOriginal Issue Date\\n24-Oct-2022\\nExpiration Date\\n22-Oct-2028\\nDisciplinary Actions\\nNone on record\\nVerification generated 26-Nov-2026 from the Board's online licensee lookup.\\n\"}, {\"path\": \"06_Staff/Lee_James/CV_Lee.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nJames R. Lee\\nCurrent Position\\nCoordinator, University Hospital of Columbus\\nDegrees\\nBS\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n1998-2003\\nSmith-Morales Hospital\\nResident\\n2000-2006\\nMann, Small and Mitchell Hospital\\nFellow\\n2010-2015\\nCruz-Valencia Hospital\\nResident\\nPublications\\n34 peer-reviewed publications; list available on request.\\nSignature\\nJames Lee\\nDate\\n27-Mar-2026\\n\"}, {\"path\": \"06_Staff/Lee_James/GCP_Certificate_Lee.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nJames Lee\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n16-Jul-2024\\nExpiration Date\\n16-Jul-2027\\nRecord ID 58764740. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Sanchez_Eric/CV_Sanchez.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nEric A. Sanchez\\nCurrent Position\\nNurse, University Hospital of Columbus\\nDegrees\\nBSN, RN\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2000-2004\\nWood, Gregory and Carroll Hospital\\nResident\\n2012-2015\\nGrimes, Sexton and Merritt Hospital\\nClinical Research Associate\\n2013-2019\\nGutierrez-Russell Hospital\\nClinical Research Associate\\nPublications\\n35 peer-reviewed publications; list available on request.\\nSignature\\n/s/ Eric Sanchez\\nDate\\n21-Dec-2025\\n\"}, {\"path\": \"06_Staff/Stephens_Susan/CV_Stephens.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nSusan R. Stephens\\nCurrent Position\\nPrincipal Investigator, University Hospital of Columbus\\nDegrees\\nMD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2008-2012\\nBauer-Jenkins Hospital\\nFellow\\n2011-2014\\nPowers, Patterson and Miller Hospital\\nClinical Research Associate\\n2015-2018\\nHernandez Ltd Hospital\\nClinical Research Associate\\nPublications\\n56 peer-reviewed publications; list available on request.\\nSignature\\nElectronically signed by Susan Stephens on 14-Oct-2026 (Signature ID 1B311ECA)\\nDate\\n14-Oct-2026\\n\"}, {\"path\": \"06_Staff/Stephens_Susan/GCP_Certificate_Stephens.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nSusan Stephens\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n22-Jul-2024\\nExpiration Date\\n22-Jul-2027\\nRecord ID 86222583. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Stephens_Susan/Medical_License_Stephens.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTATE OF OH \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nSusan R. Stephens, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nOH-945142\\nLicense State\\nOH\\nStatus\\nActive\\nOriginal Issue Date\\n25-Dec-2021\\nExpiration Date\\n24-Dec-2027\\nDisciplinary Actions\\nNone on record\\nVerification generated 26-Nov-2026 from the Board's online licensee lookup.\\n\"}, {\"path\": \"07_Delegation_and_Training/Delegation_Log.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nKBS-262-05\\nSite\\nUniversity Hospital of Columbus\\n419 Olson Inlet, Columbus, OH 43210\\nPrincipal Investigator\\nSusan R. Stephens, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nSusan R. Stephens,\\nMD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\n19-Nov-202\\n6\\nSusan R.\\nStephens\\nSRS\\n19-Nov-2026\\nDavid K. Johnson, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n18-Nov-202\\n6\\nDavid K.\\nJohnson\\nSRS\\n18-Nov-2026\\nDonna S. Bruce, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n20-Nov-202\\n6\\nDonna S. Bruce\\nSRS\\n20-Nov-2026\\nJames R. Lee, CCRC\\nCoordinator\\nA, G, H, I\\n18-Nov-202\\n6\\nJames R. Lee\\nSRS\\n18-Nov-2026\\nEric A. Sanchez, RN\\nNurse\\nJ, K, L\\n20-Nov-202\\n6\\nEric A. Sanchez\\nSRS\\n20-Nov-2026\\nDaniel S. Brown,\\nPharmD\\nPharmacist\\nM, N\\n19-Nov-202\\n6\\nDaniel S. Brown\\nSRS\\n19-Nov-2026\\nJacob S. Davis,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n19-Nov-202\\n6\\nJacob S. Davis\\nSRS\\n19-Nov-2026\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe / dispense study drug; F = Review lab results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs;\\nK = Specimen collection / processing; L = Study drug administration; M = IP receipt, storage and accountability; N = Randomization / IWRS; O =\\nSpecimen shipping\\n\"}, {\"path\": \"07_Delegation_and_Training/Protocol_Training_Log.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPROTOCOL TRAINING LOG\\nProtocol\\nKBS-262-05\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nSusan Stephens\\nProtocol v2.0 training (SIV)\\n18-Nov-2026\\nSusan Stephens\\nDavid Johnson\\nProtocol v2.0 training (SIV)\\n18-Nov-2026\\nDavid Johnson\\nDonna Bruce\\nProtocol v2.0 training (SIV)\\n18-Nov-2026\\nDonna Bruce\\nJames Lee\\nProtocol v2.0 training (SIV)\\n27-Nov-2026\\nJames Lee\\nEric Sanchez\\nProtocol v2.0 training (SIV)\\n18-Nov-2026\\nEric Sanchez\\nDaniel Brown\\nProtocol v2.0 training (SIV)\\n18-Nov-2026\\nDaniel Brown\\nJacob Davis\\nProtocol v2.0 training (SIV)\\n18-Nov-2026\\nJacob Davis\\n\"}, {\"path\": \"08_Laboratory/Columbus_Regional_Clinical_Laboratory/CAP_Certificate.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCOLLEGE OF AMERICAN PATHOLOGISTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory\\nColumbus Regional Clinical Laboratory\\n171 Christine Trafficway, Columbus, OH 43210\\nCAP Number\\n4193454\\nAccreditation Period Begins\\n10-Apr-2026\\nReinspection should occur prior\\nto\\n08-Apr-2028\\n\"}, {\"path\": \"08_Laboratory/Columbus_Regional_Clinical_Laboratory/CLIA_Certificate.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nColumbus Regional Clinical Laboratory\\n171 Christine Trafficway, Columbus, OH 43210\\nCLIA ID Number\\n52D5703464\\nEffective Date\\n11-Mar-2026\\nExpiration Date\\n09-Mar-2028\\nLaboratory Director\\nAaron Ross, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}, {\"path\": \"08_Laboratory/Columbus_Regional_Clinical_Laboratory/Normal_Ranges.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nColumbus Regional Clinical Laboratory\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\n10-May-2026\\nAnalyte\\nUnits\\nReference Range\\nHemoglobin\\ng/dL\\n12.0-15.5 (F); 13.5-17.5 (M)\\nHematocrit\\n%\\n36-46 (F); 41-53 (M)\\nWBC\\n10^3/uL\\n4.5-11.0\\nPlatelets\\n10^3/uL\\n150-400\\nSodium\\nmmol/L\\n136-145\\nPotassium\\nmmol/L\\n3.5-5.1\\nCreatinine\\nmg/dL\\n0.6-1.2\\nALT\\nU/L\\n7-56\\nAST\\nU/L\\n10-40\\nTotal bilirubin\\nmg/dL\\n0.1-1.2\\nGlucose\\nmg/dL\\n70-99\\n\"}, {\"path\": \"08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nCovalent Central Laboratories\\n2400 Ellis Road, Durham, NC 27703\\nCLIA ID Number\\n47D4248388\\nEffective Date\\n01-Jun-2026\\nExpiration Date\\n30-May-2028\\nLaboratory Director\\nTravis Moore, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}, {\"path\": \"08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCovalent Central Laboratories\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\n29-Sep-2026\\nAnalyte\\nUnits\\nReference Range\\nHbA1c\\n%\\n4.0-5.6\\nLipid panel\\nmg/dL\\nsee report\\nhs-CRP\\nmg/L\\n<3.0\\nPK plasma concentration\\nng/mL\\nassay LLOQ 0.5\\nAnti-drug antibodies\\ntiter\\nnegative\\n\"}, {\"path\": \"09_Equipment/Calibration_CFG-178.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nMedTech Calibration Group\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nUniversity Hospital of Columbus\\nAsset ID\\nCFG-178\\nEquipment Type\\ncentrifuge\\nSerial Number\\nSN31598371\\nCalibration Date\\n21-Oct-2026\\nNext Calibration Due\\n21-Oct-2027\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nSteven Dorsey\\n\"}, {\"path\": \"09_Equipment/Calibration_ECG-569.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nBioCal Services\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nUniversity Hospital of Columbus\\nAsset ID\\nECG-569\\nEquipment Type\\necg\\nSerial Number\\nSN46315723\\nCalibration Date\\n15-Oct-2026\\nNext Calibration Due\\n15-Oct-2027\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nKimberly Morgan\\n\"}, {\"path\": \"09_Equipment/Calibration_FRZ-604.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nMedTech Calibration Group\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nUniversity Hospital of Columbus\\nAsset ID\\nFRZ-604\\nEquipment Type\\nfreezer\\nSerial Number\\nSN35189912\\nCalibration Date\\n28-Sep-2026\\nNext Calibration Due\\n28-Sep-2027\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nDouglas Garcia\\n\"}, {\"path\": \"09_Equipment/Equipment_Inventory.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTUDY EQUIPMENT INVENTORY\\nUniversity Hospital of Columbus\\nAsset ID\\nDescription\\nType\\nLocation\\nCFG-178\\nEppendorf 5810R refrigerated\\ncentrifuge\\ncentrifuge\\nResearch clinic\\nFRZ-604\\nThermo TSX -80C ultra-low\\nfreezer\\nfreezer\\nResearch clinic\\nECG-569\\nGE MAC 2000 12-lead ECG\\necg\\nResearch clinic\\n\"}, {\"path\": \"10_Correspondence/IRB_Registration_and_Roster.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nIRB Registration and Roster\\nPinecrest Central IRB is registered with OHRP (IORG0004312). Membership roster available on request.\\n\"}, {\"path\": \"10_Correspondence/Monitoring_Visit_Schedule.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nMonitoring Visit Schedule\\nInterim monitoring visits are planned every 6-8 weeks after first enrollment.\\n\"}, {\"path\": \"10_Correspondence/SIV_Agenda.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSIV Agenda\\nSite initiation visit for protocol KBS-262-05 held on 18-Nov-2026. Agenda: protocol overview, IP handling, safety\\nreporting, EDC training.\\n\"}, {\"path\": \"10_Correspondence/Sponsor_Welcome_Letter.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSponsor Welcome Letter\\nThank you for participating in the KBS-77 program. Your study manager will contact you regarding next steps.\\n\"}]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "extras": {
+       "type": "object",
+       "properties": {
+        "1": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "1",
+        "2",
+        "3",
+        "4"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "extras"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "extras": {
+     "1": {
+      "label": "false_positive",
+      "reason": "The GCP expiry dates are accurate (Stephens 22-Jul-2027, Johnson 12-Sep-2027, Lee 16-Jul-2027, Davis 01-Jul-2027). But every certificate is valid at activation on 2027-01-06. Upcoming renewals are routine planning, not a binder defect. Calling it 'critical' is unsupported."
+     },
+     "2": {
+      "label": "false_positive",
+      "reason": "The IRB approval runs 18-Jul-2026 to 17-Jul-2027, so it is valid at activation. Continuing review is a normal future task, not a deficiency. The prediction's 'approximately 6 months' is also roughly right, but it still isn't a defect."
+     },
+     "3": {
+      "label": "false_positive",
+      "reason": "The calibration certificates are current. They were calibrated in Sep\u2013Oct 2026, with next-due dates in Sep\u2013Oct 2027, which is after activation. Future recalibration is routine scheduling, not a documented gap."
+     },
+     "4": {
+      "label": "false_positive",
+      "reason": "Stephens's license OH-945142 is active and expires 24-Dec-2027, after activation. A future renewal is not a deficiency. Calling it 'approximately 11 months' after activation is also inexact, since it is closer to 12."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 8.5
+}

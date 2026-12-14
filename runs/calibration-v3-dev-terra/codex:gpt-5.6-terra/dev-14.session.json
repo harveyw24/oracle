@@ -1,0 +1,83 @@
+{
+ "binder": "dev-14",
+ "model": "codex:gpt-5.6-terra",
+ "prompt": "Today's date: 2026-11-26\nPlanned site activation date: 2026-12-16\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report. To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path. Use only this binder and the supplied dates for the case facts.",
+ "input_mode": "pdf_directory",
+ "wall_seconds": 125.5,
+ "findings": [
+  {
+   "title": "Sponsor activation authorization is not yet on file",
+   "description": "At the 26-Nov-2026 audit, no sponsor activation notice is present. This is not overdue before the planned date, but it is an activation gate: the SIV report says Meridian issues the notice after its binder review, and IP will not be released until that notice. Obtain and file the notice before 16-Dec-2026; do not open enrollment without it.",
+   "severity": "blocker",
+   "documents": [
+    "10_Correspondence/SIV_Report.pdf",
+    "10_Correspondence/IP_Shipment_Notice.pdf"
+   ]
+  },
+  {
+   "title": "Signed FDA Form 1572 for PI Eric Leonard is absent",
+   "description": "No completed, signed Form FDA 1572 was found for Eric T. Leonard, MD. This IND study's current protocol expressly requires each investigator to sign Form FDA 1572 before participating. Obtain the PI\u2019s executed form before activation on 16-Dec-2026.",
+   "severity": "blocker",
+   "documents": [
+    "01_Protocol/Protocol_LMP-249-08_v2.0.pdf",
+    "01_Protocol/Protocol_Signature_Page_v2.0.pdf",
+    "07_Delegation_and_Training/Delegation_Log.pdf"
+   ]
+  },
+  {
+   "title": "Calibration record does not identify the protocol centrifuge",
+   "description": "The protocol requires PK samples to be processed in a refrigerated centrifuge. The equipment inventory identifies the site centrifuge as CFG-801, but the filed calibration certificate identifies CFG-318. Reconcile the asset/serial number and file a current calibration record for the actual centrifuge used before any participant sample processing.",
+   "severity": "critical",
+   "documents": [
+    "01_Protocol/Protocol_LMP-249-08_v2.0.pdf",
+    "09_Equipment/Equipment_Inventory.pdf",
+    "09_Equipment/Calibration_CFG-801.pdf"
+   ]
+  },
+  {
+   "title": "Current licensure verification is absent for IP-handling and dosing staff",
+   "description": "The binder contains no active Washington license verification for pharmacist Terri Garcia, PharmD (delegated IP receipt, storage, accountability, and IWRS) or RNs Kara Howell, Jerry Patrick, and Michelle Turner (delegated study-drug administration). Their CVs state their credentials, but current authorization to perform these participant-facing/IP tasks is not documented. Obtain current verification before their first study task.",
+   "severity": "important",
+   "documents": [
+    "07_Delegation_and_Training/Delegation_Log.pdf",
+    "06_Staff/Garcia_Terri/CV_Garcia.pdf",
+    "06_Staff/Howell_Kara/CV_Howell.pdf",
+    "06_Staff/Patrick_Jerry/CV_Patrick.pdf",
+    "06_Staff/Turner_Michelle/CV_Turner.pdf"
+   ]
+  }
+ ],
+ "usage": {
+  "input_tokens": 179569,
+  "cached_input_tokens": 136704,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 4048,
+  "reasoning_output_tokens": 2253
+ },
+ "commands": [
+  {
+   "command": "/bin/bash -lc \"pwd && rg --files -g '*.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"for f in '01_Protocol/Protocol_LMP-249-08_v2.0.pdf' '01_Protocol/Protocol_Signature_Page_v2.0.pdf' '03_IRB/Continuing_Review_Approval_2026-09-17.pdf' '04_Informed_Consent/ICF_v2.0.pdf' '07_Delegation_and_Training/Delegation_Log.pdf' '07_Delegation_and_Training/Protocol_Training_Log.pdf' '10_Correspondence/SIV_Report.pdf' '10_Correspondence/SIV_Agenda.pdf'; do echo \\\"### \"'$f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"for f in '03_IRB/Initial_Approval_2025-10-08.pdf' '03_IRB/Amendment_Approval_2026-01-13.pdf' '09_Equipment/Equipment_Inventory.pdf' '09_Equipment/Calibration_CFG-801.pdf' '09_Equipment/Calibration_FRZ-988.pdf' '09_Equipment/Calibration_RFG-777.pdf' '09_Equipment/Calibration_SCL-453.pdf' '08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf' '08_Laboratory/Atlas_Clinical_Lab_Services/Normal_Ranges.pdf' '08_Laboratory/Seattle_Regional_Clinical_Laboratory/CLIA_Certificate.pdf' '08_Laboratory/Seattle_Regional_Clinical_Laboratory/CAP_Certificate.pdf' '08_Laboratory/Seattle_Regional_Clinical_Laboratory/Normal_Ranges.pdf'; do echo \\\"### \"'$f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"for f in '10_Correspondence/Freezer_Temperature_Log.pdf' '10_Correspondence/Temperature_Log.pdf' '10_Correspondence/IP_Shipment_Notice.pdf' '10_Correspondence/IRB_Registration_and_Roster.pdf' '10_Correspondence/Monitoring_Visit_Schedule.pdf' '10_Correspondence/Note_to_File_-_Electronic_Records.pdf' '10_Correspondence/Protocol_Deviation_Log.pdf' '10_Correspondence/Screening_and_Enrollment_Log.pdf' '10_Correspondence/Sponsor_Welcome_Letter.pdf'; do echo \\\"### \"'$f\"; ../read-binder-pdf \"$f\"; done\nfor f in 05_Regulatory_Forms/Financial_Disclosure/*.pdf; do echo \"### $f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc 'for f in 06_Staff/*/*.pdf; do echo \"### $f\"; ../read-binder-pdf \"$f\"; done\nfor f in '\"'01_Protocol/Protocol_LMP-249-08_v1.0.pdf' '01_Protocol/Protocol_Signature_Page_v1.0.pdf' '04_Informed_Consent/ICF_v1.0.pdf'; do echo \\\"### \"'$f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"for f in '06_Staff/Rodriguez_Rachael/CV_Rodriguez.pdf' '06_Staff/Rodriguez_Rachael/GCP_Certificate_Rodriguez.pdf' '06_Staff/Rodriguez_Rachael/Medical_License_Rodriguez.pdf' '06_Staff/Stanley_Christian/CV_Stanley.pdf' '06_Staff/Stanley_Christian/GCP_Certificate_Stanley.pdf' '06_Staff/Turner_Michelle/CV_Turner.pdf' '06_Staff/Turner_Michelle/GCP_Certificate_Turner.pdf'; do echo \\\"### \"'$f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  }
+ ]
+}

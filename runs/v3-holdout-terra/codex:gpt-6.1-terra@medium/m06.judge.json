@@ -1,0 +1,689 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Delegated duties start before the PI authorized them",
+   "prediction": 7,
+   "quote": "Melissa Ortiz\u2019s delegation start date of October 25, 2026, which precedes the principal investigator\u2019s authorization dated October 31",
+   "reason": "Same person and same date relationship."
+  },
+  {
+   "index": 1,
+   "finding": "Equipment calibration overdue by activation",
+   "prediction": 6,
+   "quote": "Recalibrate scale SCL-669 or provide a suitable calibrated replacement before activation, because its calibration is due November 14, 2026.",
+   "reason": "Same scale and calibration expiring before activation."
+  },
+  {
+   "index": 2,
+   "finding": "IRB approval expires soon after activation",
+   "prediction": 2,
+   "quote": "the IRB approval expires December 31",
+   "reason": "Identifies the IRB approval expiring Dec 31 soon after activation, though framed as submission deadline."
+  },
+  {
+   "index": 3,
+   "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction addresses IRB roster composition."
+  },
+  {
+   "index": 4,
+   "finding": "Laboratory normal ranges missing",
+   "prediction": 4,
+   "quote": "Provide Covalent Central Laboratories\u2019 applicable reference ranges",
+   "reason": "Requests Covalent's missing ranges."
+  },
+  {
+   "index": 5,
+   "finding": "Normal ranges are for a laboratory no other record names",
+   "prediction": 4,
+   "quote": "document why the ranges filed under its name belong to Atlas Clinical Lab Services",
+   "reason": "Identifies ranges filed belong to Atlas."
+  },
+  {
+   "index": 6,
+   "finding": "Protocol training dated after delegated duties began",
+   "prediction": 8,
+   "quote": "Edwin Jackson\u2019s delegation starting October 14, 2026, before his documented protocol v2.0 training on October 23",
+   "reason": "Same person and dates."
+  },
+  {
+   "index": 7,
+   "finding": "GCP training expires soon after activation",
+   "prediction": 10,
+   "quote": "Gail Fry\u2019s GCP certificate, which expires December 17, 2026",
+   "reason": "Same person and expiry."
+  },
+  {
+   "index": 8,
+   "finding": "CV not signed and dated",
+   "prediction": 9,
+   "quote": "Obtain a signed and dated curriculum vitae for sub-investigator John Hall.",
+   "reason": "Same CV defect."
+  },
+  {
+   "index": 9,
+   "finding": "Investigational product accountability record does not reconcile",
+   "prediction": 3,
+   "quote": "Reconcile the ALP-0427 accountability record, which carries forward 22 kits after recording an additional one-kit return from a balance of 22.",
+   "reason": "Same balance discrepancy."
+  },
+  {
+   "index": 10,
+   "finding": "Specimen shipper's hazardous materials training is more than three years old",
+   "prediction": 1,
+   "quote": "his hazardous materials training was completed on August 9, 2023 and needs renewal",
+   "reason": "Same person and training date."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 0,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 5,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0307,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"m06\",\n  \"audit_date\": \"2026-11-12\",\n  \"activation_date\": \"2026-11-26\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:melissa-ortiz\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Melissa T. Ortiz, MD starts delegated duties on 2026-10-25 but the PI authorized them on 2026-10-31\",\n      \"reference_paths\": [\n        \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-25\",\n      \"priority\": 3\n    },\n    {\n      \"index\": 1,\n      \"check\": \"equipment.calibration_overdue\",\n      \"subject\": \"equipment:SCL-669\",\n      \"title\": \"Equipment calibration overdue by activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Calibration of scale SCL-669 expires before planned activation (2026-11-14)\",\n      \"reference_paths\": [\n        \"05 Site Management/05.10 Equipment/SCL-669_Calibration_Certificate.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-14\",\n      \"priority\": 9\n    },\n    {\n      \"index\": 2,\n      \"check\": \"irb.approval_expiring_soon\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"IRB approval expires 2026-12-31, within 90 days of activation\",\n      \"reference_paths\": [\n        \"05 Site Management/05.03 IRB-IEC/Approvals/2026-05-06_Initial_Approval.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-31\",\n      \"priority\": 11\n    },\n    {\n      \"index\": 3,\n      \"check\": \"irb.composition_invalid\",\n      \"subject\": \"study\",\n      \"title\": \"IRB roster does not show a board composed as 21 CFR 56.107 requires\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"IRB roster shows 4 voting members, fewer than 5; no nonscientific member\",\n      \"reference_paths\": [\n        \"05 Site Management/05.03 IRB-IEC/Membership/IRB_Membership_Roster.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 4,\n      \"check\": \"lab.normal_ranges_missing\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory normal ranges missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No normal ranges for Covalent Central Laboratories\",\n      \"reference_paths\": [\n        \"05 Site Management/05.01 Protocol/ALP-399-04_Protocol_v2.0_FINAL.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    },\n    {\n      \"index\": 5,\n      \"check\": \"lab.normal_ranges_wrong_lab\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Normal ranges are for a laboratory no other record names\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Normal ranges are for Atlas Clinical Lab Services, which no other record in the binder names\",\n      \"reference_paths\": [\n        \"05 Site Management/05.09 Laboratory/Covalent_Central_Laboratories/Covalent_Central_Laboratories_Reference_Ranges.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 6,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:edwin-jackson\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Edwin J. Jackson, MLS(ASCP) was delegated from 2026-10-14 but first trained 2026-10-23\",\n      \"reference_paths\": [\n        \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\",\n        \"05 Site Management/05.08 Training/Protocol_Training_Record.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-14\",\n      \"priority\": 8\n    },\n    {\n      \"index\": 7,\n      \"check\": \"training.gcp_expiring_soon\",\n      \"subject\": \"person:gail-fry\",\n      \"title\": \"GCP training expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"GCP training for Gail T. Fry, RN expires 2026-12-17, within 90 days of activation\",\n      \"reference_paths\": [\n        \"05 Site Management/05.06 Site Staff/Fry, Gail/Fry_GCP.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-17\",\n      \"priority\": 10\n    },\n    {\n      \"index\": 8,\n      \"check\": \"cv.unsigned\",\n      \"subject\": \"person:john-hall\",\n      \"title\": \"CV not signed and dated\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"CV for John A. Hall, MD is not signed and dated\",\n      \"reference_paths\": [\n        \"05 Site Management/05.06 Site Staff/Hall, John/Hall_CV.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 9,\n      \"check\": \"ip.accountability_discrepancy\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product accountability record does not reconcile\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"IP accountability record does not reconcile: 2026-11-06 balance 22, expected 21\",\n      \"reference_paths\": [\n        \"08 Investigational Product/IP_Accountability_Record_DARF.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 10,\n      \"check\": \"shipping.hazmat_training_lapsed\",\n      \"subject\": \"person:edwin-jackson\",\n      \"title\": \"Specimen shipper's hazardous materials training is more than three years old\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Edwin J. Jackson, MLS(ASCP) ships specimens (task O) but hazardous materials training dates from 2023-08-09\",\n      \"reference_paths\": [\n        \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Obtain the sponsor\\u2019s written site activation notice before enrollment; the binder does not contain one.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"11 Correspondence/Study_Welcome_Letter.pdf\",\n      \"10 Monitoring/Site_Initiation_Visit_Report.pdf\",\n      \"08 Investigational Product/Pharmacy_Manual.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Edwin Jackson is the sole person delegated specimen shipping, but his hazardous materials training was completed on August 9, 2023 and needs renewal or replacement with a currently trained delegate.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Jackson, Edwin/Jackson_Hazmat.pdf\",\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\",\n      \"11 Correspondence/Sponsor_Delegation_Task_Matrix.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Submit or document submission of the continuing review materials by November 16, 2026, because the IRB approval expires December 31 and requires submission at least 45 days beforehand.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.03 IRB-IEC/Approvals/2026-05-06_Initial_Approval.pdf\",\n      \"05 Site Management/05.03 IRB-IEC/Approvals/2026-07-24_Amendment_Approval.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Reconcile the ALP-0427 accountability record, which carries forward 22 kits after recording an additional one-kit return from a balance of 22.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"08 Investigational Product/IP_Accountability_Record_DARF.pdf\",\n      \"08 Investigational Product/Receipts/IP_Shipment_Receipt.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Provide Covalent Central Laboratories\\u2019 applicable reference ranges or document why the ranges filed under its name belong to Atlas Clinical Lab Services.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.09 Laboratory/Covalent_Central_Laboratories/Covalent_Central_Laboratories_Reference_Ranges.pdf\",\n      \"05 Site Management/05.09 Laboratory/Covalent_Central_Laboratories/Covalent_Central_Laboratories_CLIA.pdf\",\n      \"05 Site Management/05.01 Protocol/ALP-399-04_Protocol_v2.0_FINAL.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Arrange investigator IRT training and individual access for emergency unblinding, since the system log lists only Kyle Cruz for IRT and the procedure requires an investigator to unblind.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"09 Systems/System_Training_Log.pdf\",\n      \"08 Investigational Product/Emergency_Unblinding_Procedure.pdf\",\n      \"05 Site Management/05.01 Protocol/ALP-399-04_Protocol_v2.0_FINAL.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Recalibrate scale SCL-669 or provide a suitable calibrated replacement before activation, because its calibration is due November 14, 2026.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.10 Equipment/SCL-669_Calibration_Certificate.pdf\",\n      \"05 Site Management/05.10 Equipment/Site_Equipment_Inventory.pdf\",\n      \"05 Site Management/05.01 Protocol/ALP-399-04_Protocol_v2.0_FINAL.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Clarify Melissa Ortiz\\u2019s delegation start date of October 25, 2026, which precedes the principal investigator\\u2019s authorization dated October 31.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Clarify Edwin Jackson\\u2019s delegation starting October 14, 2026, before his documented protocol v2.0 training on October 23.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\",\n      \"05 Site Management/05.08 Training/Protocol_Training_Record.pdf\"\n    ]\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Obtain a signed and dated curriculum vitae for sub-investigator John Hall.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Hall, John/Hall_CV.pdf\",\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 10,\n    \"title\": \"Monitor Gail Fry\\u2019s GCP certificate, which expires December 17, 2026, and obtain renewal before she continues delegated work after expiry.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Fry, Gail/Fry_GCP.pdf\",\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "10": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Delegated duties start before the PI authorized them",
+      "prediction": 7,
+      "quote": "Melissa Ortiz\u2019s delegation start date of October 25, 2026, which precedes the principal investigator\u2019s authorization dated October 31",
+      "reason": "Same person and same date relationship."
+     },
+     "1": {
+      "finding": "Equipment calibration overdue by activation",
+      "prediction": 6,
+      "quote": "Recalibrate scale SCL-669 or provide a suitable calibrated replacement before activation, because its calibration is due November 14, 2026.",
+      "reason": "Same scale and calibration expiring before activation."
+     },
+     "2": {
+      "finding": "IRB approval expires soon after activation",
+      "prediction": 2,
+      "quote": "the IRB approval expires December 31",
+      "reason": "Identifies the IRB approval expiring Dec 31 soon after activation, though framed as submission deadline."
+     },
+     "3": {
+      "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction addresses IRB roster composition."
+     },
+     "4": {
+      "finding": "Laboratory normal ranges missing",
+      "prediction": 4,
+      "quote": "Provide Covalent Central Laboratories\u2019 applicable reference ranges",
+      "reason": "Requests Covalent's missing ranges."
+     },
+     "5": {
+      "finding": "Normal ranges are for a laboratory no other record names",
+      "prediction": 4,
+      "quote": "document why the ranges filed under its name belong to Atlas Clinical Lab Services",
+      "reason": "Identifies ranges filed belong to Atlas."
+     },
+     "6": {
+      "finding": "Protocol training dated after delegated duties began",
+      "prediction": 8,
+      "quote": "Edwin Jackson\u2019s delegation starting October 14, 2026, before his documented protocol v2.0 training on October 23",
+      "reason": "Same person and dates."
+     },
+     "7": {
+      "finding": "GCP training expires soon after activation",
+      "prediction": 10,
+      "quote": "Gail Fry\u2019s GCP certificate, which expires December 17, 2026",
+      "reason": "Same person and expiry."
+     },
+     "8": {
+      "finding": "CV not signed and dated",
+      "prediction": 9,
+      "quote": "Obtain a signed and dated curriculum vitae for sub-investigator John Hall.",
+      "reason": "Same CV defect."
+     },
+     "9": {
+      "finding": "Investigational product accountability record does not reconcile",
+      "prediction": 3,
+      "quote": "Reconcile the ALP-0427 accountability record, which carries forward 22 kits after recording an additional one-kit return from a balance of 22.",
+      "reason": "Same balance discrepancy."
+     },
+     "10": {
+      "finding": "Specimen shipper's hazardous materials training is more than three years old",
+      "prediction": 1,
+      "quote": "his hazardous materials training was completed on August 9, 2023 and needs renewal",
+      "reason": "Same person and training date."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 6.7
+}

@@ -1,0 +1,411 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Delegation of authority log missing",
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction mentions a missing delegation log."
+  },
+  {
+   "index": 1,
+   "finding": "Protocol not in binder",
+   "prediction": 3,
+   "quote": "No protocol document for SDL-353-04 is in the binder",
+   "reason": "Same defect: protocol missing."
+  },
+  {
+   "index": 2,
+   "finding": "IRB on Form 1572 differs from the approving IRB",
+   "prediction": 4,
+   "quote": "Form FDA 1572 Section 5 names St. Anne's Hospital Philadelphia Institutional Review Board (Cary, NC), but every IRB approval in the binder is from Pinecrest Central IRB.",
+   "reason": "Same IRB mismatch."
+  },
+  {
+   "index": 3,
+   "finding": "IRB approval lapses before planned activation",
+   "prediction": 0,
+   "quote": "approval of protocol SDL-353-04 (site St. Anne's Hospital Philadelphia) expired 2026-06-25",
+   "reason": "Same IRB expiry."
+  },
+  {
+   "index": 4,
+   "finding": "Medical license expired or expires before activation",
+   "prediction": 1,
+   "quote": "PA medical license PA-301214 expires 2026-12-13, before the 2026-12-19 activation date.",
+   "reason": "Same license expiry for Gregory."
+  },
+  {
+   "index": 5,
+   "finding": "Investigator CV missing",
+   "prediction": 2,
+   "quote": "has no CV in the binder",
+   "reason": "Same missing CV for Webb."
+  },
+  {
+   "index": 6,
+   "finding": "Laboratory on Form 1572 does not match its certificate",
+   "prediction": 5,
+   "quote": "is listed on the 1572 at 2400 Ellis Road, Durham NC 27703, but its CLIA certificate (34D3438087) shows 4600 Industrial Parkway, Durham NC 27710.",
+   "reason": "Same lab address mismatch."
+  }
+ ],
+ "unmatched": [],
+ "cost_usd": 0.0254,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"d18\",\n  \"audit_date\": \"2026-11-23\",\n  \"activation_date\": \"2026-12-19\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.log_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Delegation of authority log missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No delegation of authority log found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 1,\n      \"check\": \"protocol.missing\",\n      \"subject\": \"study\",\n      \"title\": \"Protocol not in binder\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No protocol document found\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 2,\n      \"check\": \"form1572.irb_mismatch\",\n      \"subject\": \"study\",\n      \"title\": \"IRB on Form 1572 differs from the approving IRB\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Form 1572 lists IRB 'St. Anne's Hospital Philadelphia Institutional Review Board' but approval is from Pinecrest Central IRB\",\n      \"reference_paths\": [\n        \"1572_Gregory.pdf\",\n        \"irb_Amendment_Approval_2026-07-21.pdf\",\n        \"irb_Initial_Approval_2025-06-26.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 3,\n      \"check\": \"irb.approval_expired\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval lapses before planned activation\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"IRB approval has expired (2026-06-25)\",\n      \"reference_paths\": [\n        \"irb_Initial_Approval_2025-06-26.pdf\"\n      ],\n      \"blocks_on\": \"2026-06-25\",\n      \"priority\": 1\n    },\n    {\n      \"index\": 4,\n      \"check\": \"license.expired\",\n      \"subject\": \"person:michaela-gregory\",\n      \"title\": \"Medical license expired or expires before activation\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Medical license for Michaela V. Gregory, MD expires before planned activation (2026-12-13)\",\n      \"reference_paths\": [\n        \"Gregory_Michaela_license.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-13\",\n      \"priority\": 5\n    },\n    {\n      \"index\": 5,\n      \"check\": \"cv.missing\",\n      \"subject\": \"person:danielle-webb\",\n      \"title\": \"Investigator CV missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No CV for investigator Danielle G. Webb, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 6,\n      \"check\": \"lab.identity_mismatch\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory on Form 1572 does not match its certificate\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Form 1572 lists Covalent Central Laboratories but the closest certificate names Covalent Central Laboratories at a different address\",\n      \"reference_paths\": [\n        \"1572_Gregory.pdf\",\n        \"Covalent_Central_Laboratories_CLIA.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Pinecrest Central IRB approval of protocol SDL-353-04 (site St. Anne's Hospital Philadelphia) expired 2026-06-25, and the 2026-07-21 amendment approval does not extend it, so no continuing review is in the binder.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"irb_Initial_Approval_2025-06-26.pdf\",\n      \"irb_Amendment_Approval_2026-07-21.pdf\"\n    ],\n    \"check\": \"irb.approval_expired\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"PI Michaela V. Gregory, MD's PA medical license PA-301214 expires 2026-12-13, before the 2026-12-19 activation date.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Gregory_Michaela_license.pdf\"\n    ],\n    \"check\": \"license.expired\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Sub-investigator Danielle G. Webb, MD, listed on the Form 1572 and in the v2.0 training log, has no CV in the binder.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"1572_Gregory.pdf\",\n      \"training_log.pdf\",\n      \"Webb_Danielle_license.pdf\"\n    ],\n    \"check\": \"cv.missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"No protocol document for SDL-353-04 is in the binder, so the PI signature page for version 2.0 (signed 2026-07-06) cannot be checked against the protocol in force.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"PI_sig_page_v2.0.pdf\"\n    ],\n    \"check\": \"protocol.missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Form FDA 1572 Section 5 names St. Anne's Hospital Philadelphia Institutional Review Board (Cary, NC), but every IRB approval in the binder is from Pinecrest Central IRB.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"1572_Gregory.pdf\",\n      \"irb_Initial_Approval_2025-06-26.pdf\",\n      \"irb_Amendment_Approval_2026-07-21.pdf\"\n    ],\n    \"check\": \"form1572.irb_mismatch\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Covalent Central Laboratories is listed on the 1572 at 2400 Ellis Road, Durham NC 27703, but its CLIA certificate (34D3438087) shows 4600 Industrial Parkway, Durham NC 27710.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"1572_Gregory.pdf\",\n      \"Covalent_Central_Laboratories_CLIA.pdf\"\n    ],\n    \"check\": \"lab.identity_mismatch\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Delegation of authority log missing",
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction mentions a missing delegation log."
+     },
+     "1": {
+      "finding": "Protocol not in binder",
+      "prediction": 3,
+      "quote": "No protocol document for SDL-353-04 is in the binder",
+      "reason": "Same defect: protocol missing."
+     },
+     "2": {
+      "finding": "IRB on Form 1572 differs from the approving IRB",
+      "prediction": 4,
+      "quote": "Form FDA 1572 Section 5 names St. Anne's Hospital Philadelphia Institutional Review Board (Cary, NC), but every IRB approval in the binder is from Pinecrest Central IRB.",
+      "reason": "Same IRB mismatch."
+     },
+     "3": {
+      "finding": "IRB approval lapses before planned activation",
+      "prediction": 0,
+      "quote": "approval of protocol SDL-353-04 (site St. Anne's Hospital Philadelphia) expired 2026-06-25",
+      "reason": "Same IRB expiry."
+     },
+     "4": {
+      "finding": "Medical license expired or expires before activation",
+      "prediction": 1,
+      "quote": "PA medical license PA-301214 expires 2026-12-13, before the 2026-12-19 activation date.",
+      "reason": "Same license expiry for Gregory."
+     },
+     "5": {
+      "finding": "Investigator CV missing",
+      "prediction": 2,
+      "quote": "has no CV in the binder",
+      "reason": "Same missing CV for Webb."
+     },
+     "6": {
+      "finding": "Laboratory on Form 1572 does not match its certificate",
+      "prediction": 5,
+      "quote": "is listed on the 1572 at 2400 Ellis Road, Durham NC 27703, but its CLIA certificate (34D3438087) shows 4600 Industrial Parkway, Durham NC 27710.",
+      "reason": "Same lab address mismatch."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.7
+}

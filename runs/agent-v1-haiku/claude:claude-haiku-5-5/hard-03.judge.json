@@ -1,0 +1,275 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 5,
+   "quote": "the PI's initials on her delegation entry are dated 2026-11-04, six days after her recorded start of 2026-10-29",
+   "reason": "Same defect: Sandoval's delegation start precedes PI authorization date."
+  },
+  {
+   "index": 1,
+   "prediction": 0,
+   "quote": "Ohio medical license OH-192048 expires 2026-12-16, the planned activation date",
+   "reason": "Same Morgan license expiry on 2026-12-16."
+  },
+  {
+   "index": 2,
+   "prediction": 3,
+   "quote": "effective 2026-10-20, nine days before her only protocol v2.0 training on 2026-10-29",
+   "reason": "Same Padilla delegation before training issue."
+  },
+  {
+   "index": 3,
+   "prediction": 1,
+   "quote": "it lists only Columbus Regional Clinical Laboratory, omitting central lab Atlas Clinical Lab Services",
+   "reason": "Same defect: Atlas lab missing from Form 1572."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 4,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 8,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 9,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0257,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"hard-03\",\n  \"audit_date\": \"2026-11-06\",\n  \"activation_date\": \"2026-12-16\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:tara-sandoval\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Tara D. Sandoval, MD starts delegated duties on 2026-10-29 but the PI authorized them on 2026-11-04\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-29\",\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:william-morgan\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for William K. Morgan, MD expires 2026-12-16, within 90 days of activation\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/Licenses/William Morgan License.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-16\",\n      \"priority\": 4\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:michelle-padilla\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Michelle K. Padilla, RN was delegated from 2026-10-20 but first trained 2026-10-29\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n        \"Tab 08 - Protocol Training/Training Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-20\",\n      \"priority\": 3\n    },\n    {\n      \"index\": 3,\n      \"check\": \"form1572.lab_not_listed\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Laboratory named in the protocol is not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The protocol sends samples to Atlas Clinical Lab Services, which is not listed in Form 1572 section 4\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/MBP-235-01 Protocol Version 2.0.pdf\",\n        \"Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"William K. Morgan, MD (PI): Ohio medical license OH-192048 expires 2026-12-16, the planned activation date, and no renewal is on file.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Licenses/William Morgan License.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Form FDA 1572 for William K. Morgan, MD is filed as 'DRAFT_v2' with a typed /s/ signature, and it lists only Columbus Regional Clinical Laboratory, omitting central lab Atlas Clinical Lab Services, which protocol v2.0 \\u00a78 requires for PK and biomarker samples.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf\",\n      \"Tab 01 - Protocol and Amendments/MBP-235-01 Protocol Version 2.0.pdf\",\n      \"Tab 09 - Laboratory/Atlas_Clinical_Lab_Services CLIA.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Tara D. Sandoval, MD and Anthony J. Anderson, MD (sub-investigators): no protocol v2.0 investigator agreement is on file for either of them, and William K. Morgan's own v2.0 agreement is dated 2026-10-26, 4.5 months after the IRB approved protocol v2.0 on 2026-06-11.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf\",\n      \"Tab 01 - Protocol and Amendments/Investigator Signature Page v1.0.pdf\",\n      \"Tab 03 - IRB Approvals and Correspondence/2026-06-11 Amendment_Approval.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Michelle K. Padilla, RN: delegated vital signs/ECG, specimen handling and study-drug administration (tasks J, K, L) effective 2026-10-20, nine days before her only protocol v2.0 training on 2026-10-29, which protocol \\u00a713 requires before any task is performed.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 08 - Protocol Training/Training Log.pdf\",\n      \"Tab 11 - Correspondence/SIV_Report.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Tiffany E. Spencer, CCRC: the pharmacy refrigerator and ultra-low freezer logs (study-drug and specimen storage) are initialed 'TS' from 2026-10-01 to 2026-11-06, but her delegation covers only tasks A, G, H and I, starts 2026-10-30, and her protocol training is dated 2026-10-29.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 11 - Correspondence/Temperature_Log.pdf\",\n      \"Tab 11 - Correspondence/Freezer_Temperature_Log.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 08 - Protocol Training/Training Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Tara D. Sandoval, MD (sub-investigator): the PI's initials on her delegation entry are dated 2026-11-04, six days after her recorded start of 2026-10-29, so tasks A\\u2013F may have been performed before written delegation existed.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Informed Consent Form v2.0 (IRB-approved 2026-06-11): the training log records no consent v2.0 training for the five staff delegated task A (Morgan, Sandoval, Anderson, Spencer, Bennett), and the superseded consent v1.0 is still filed with no superseded marking.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf\",\n      \"Tab 04 - Informed Consent/Consent Form Version 1.0.pdf\",\n      \"Tab 08 - Protocol Training/Training Log.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Licensure or certification evidence is missing for delegated staff Michelle K. Padilla, RN, Maria N. Douglas, RN, Jessica C. Gill, PharmD, James K. Allen, MLS(ASCP), and the CCRC credentials of Tiffany E. Spencer and Michelle S. Bennett; the Licenses folder holds only the three physicians, and the CVs for Anthony J. Anderson, MD and James K. Allen are dated 2025.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Licenses/Anthony Anderson License.pdf\",\n      \"Tab 06 - Study Personnel/Licenses/Tara Sandoval License.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 06 - Study Personnel/CVs/Anthony Anderson CV.pdf\",\n      \"Tab 06 - Study Personnel/CVs/James Allen CV.pdf\"\n    ]\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Protocol Version 2.0 (Amendment 1, dated 2026-05-16): its Summary of Changes lists edits to \\u00a75 and \\u00a710, but the text of \\u00a75, \\u00a710 and the schedule of assessments is the same as Version 1.0, and Consent v2.0's 'what is new' statement about updated visits is not reflected in the protocol.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/MBP-235-01 Protocol Version 2.0.pdf\",\n      \"Tab 01 - Protocol and Amendments/MBP-235-01 Protocol Version 1.0.pdf\",\n      \"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Justin Harding (site Research Assistant): his CV, filed as an 'archive' in the active personnel folder, lists current site employment, but he has no delegation entry and his only GCP certificate (CITI, 2022) expired 2025-11-06.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Harding_Justin_CV_archive.pdf\",\n      \"Tab 06 - Study Personnel/CVs/Harding_Justin_GCP_2022.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 5,
+      "quote": "the PI's initials on her delegation entry are dated 2026-11-04, six days after her recorded start of 2026-10-29",
+      "reason": "Same defect: Sandoval's delegation start precedes PI authorization date."
+     },
+     "1": {
+      "prediction": 0,
+      "quote": "Ohio medical license OH-192048 expires 2026-12-16, the planned activation date",
+      "reason": "Same Morgan license expiry on 2026-12-16."
+     },
+     "2": {
+      "prediction": 3,
+      "quote": "effective 2026-10-20, nine days before her only protocol v2.0 training on 2026-10-29",
+      "reason": "Same Padilla delegation before training issue."
+     },
+     "3": {
+      "prediction": 1,
+      "quote": "it lists only Columbus Regional Clinical Laboratory, omitting central lab Atlas Clinical Lab Services",
+      "reason": "Same defect: Atlas lab missing from Form 1572."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 3.4
+}

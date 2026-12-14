@@ -1,0 +1,766 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "GCP training expired or expires before activation",
+   "prediction": 9,
+   "quote": "GCP certificate (completed 26-Jun-2024, two-year validity) lapsed on 26-Jun-2026",
+   "reason": "Same person and expired GCP."
+  },
+  {
+   "index": 1,
+   "finding": "IRB approval does not cover the current protocol version",
+   "prediction": 1,
+   "quote": "Protocol v3.0 (HTX-325-04) is not IRB-approved; the IRB approved protocol v1.0 and v2.0 only",
+   "reason": "Same defect."
+  },
+  {
+   "index": 2,
+   "finding": "Consent form in use is not an IRB-approved version",
+   "prediction": 0,
+   "quote": "Informed consent form v3.0 is not IRB-approved",
+   "reason": "Same defect."
+  },
+  {
+   "index": 3,
+   "finding": "No PI-signed signature page for the current protocol version",
+   "prediction": 7,
+   "quote": "No PI-signed signature page exists for protocol v3.0",
+   "reason": "Same defect."
+  },
+  {
+   "index": 4,
+   "finding": "Equipment calibration overdue by activation",
+   "prediction": 10,
+   "quote": "Calibration for scale SCL-542 (certificate dated 01-Dec-2025) comes due on 01-Dec-2026",
+   "reason": "Same equipment and issue."
+  },
+  {
+   "index": 5,
+   "finding": "Laboratory named in the protocol is not listed on Form 1572",
+   "prediction": 5,
+   "quote": "Covalent Central Laboratories, which receives the protocol's samples, is not listed in Section 4 of the Form 1572",
+   "reason": "Same defect."
+  },
+  {
+   "index": 6,
+   "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+   "prediction": 6,
+   "quote": "with no nonscientific member as 21 CFR 56.107 requires",
+   "reason": "Same defect."
+  },
+  {
+   "index": 7,
+   "finding": "Investigator CV missing",
+   "prediction": 2,
+   "quote": "No CV is on file for investigator Walter C. Johnson, MD",
+   "reason": "Same defect and person."
+  },
+  {
+   "index": 8,
+   "finding": "Medical license expires soon after activation",
+   "prediction": 11,
+   "quote": "expires 22-Jan-2027, within 90 days after the 13-Dec-2026 activation",
+   "reason": "Same person and issue."
+  },
+  {
+   "index": 9,
+   "finding": "No IRT or eCRF training record for staff delegated system tasks",
+   "prediction": 8,
+   "quote": "has no EDC training entry in the System Training Log",
+   "reason": "Same person and issue."
+  },
+  {
+   "index": 10,
+   "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+   "prediction": 3,
+   "quote": "Lisa J. Conrad, CCRC (coordinator) is delegated task B (Determine eligibility)",
+   "reason": "Same person and issue; check name differs but defect is the same."
+  },
+  {
+   "index": 11,
+   "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+   "prediction": 4,
+   "quote": "Victoria L. Miller, RN (nurse) is delegated task C (Medical history / physical exam)",
+   "reason": "Same person and issue."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 12,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0359,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"k06\",\n  \"audit_date\": \"2026-11-25\",\n  \"activation_date\": \"2026-12-13\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"training.gcp_expired\",\n      \"subject\": \"person:larry-vasquez\",\n      \"title\": \"GCP training expired or expires before activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"GCP training for Larry A. Vasquez, RN has expired (2026-06-26)\",\n      \"reference_paths\": [\n        \"05 Site Management/05.06 Site Staff/Vasquez, Larry/Vasquez_GCP.pdf\"\n      ],\n      \"blocks_on\": \"2026-06-26\",\n      \"priority\": 10\n    },\n    {\n      \"index\": 1,\n      \"check\": \"irb.protocol_version_not_approved\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval does not cover the current protocol version\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Current protocol is version 3.0; IRB approved version(s) 1.0, 2.0\",\n      \"reference_paths\": [\n        \"05 Site Management/05.01 Protocol/HTX-325-04_Protocol_v3.0_FINAL.pdf\",\n        \"05 Site Management/05.03 IRB-IEC/Approvals/2026-06-16_Initial_Approval.pdf\",\n        \"05 Site Management/05.03 IRB-IEC/Approvals/2026-09-19_Amendment_Approval.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 2,\n      \"check\": \"irb.consent_version_not_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Consent form in use is not an IRB-approved version\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Consent form version 3.0 is not among IRB-approved versions (1.0, 2.0)\",\n      \"reference_paths\": [\n        \"05 Site Management/05.04 Informed Consent/ICF_Master_v3.0.pdf\",\n        \"05 Site Management/05.03 IRB-IEC/Approvals/2026-06-16_Initial_Approval.pdf\",\n        \"05 Site Management/05.03 IRB-IEC/Approvals/2026-09-19_Amendment_Approval.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 3,\n      \"check\": \"protocol.signature_missing\",\n      \"subject\": \"study\",\n      \"title\": \"No PI-signed signature page for the current protocol version\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No signed investigator signature page for protocol version 3.0\",\n      \"reference_paths\": [\n        \"05 Site Management/05.01 Protocol/HTX-325-04_Protocol_v3.0_FINAL.pdf\",\n        \"05 Site Management/05.01 Protocol/Investigator_Signature_Page_v1.0.pdf\",\n        \"05 Site Management/05.01 Protocol/Investigator_Signature_Page_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 8\n    },\n    {\n      \"index\": 4,\n      \"check\": \"equipment.calibration_overdue\",\n      \"subject\": \"equipment:SCL-542\",\n      \"title\": \"Equipment calibration overdue by activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Calibration of scale SCL-542 expires before planned activation (2026-12-01)\",\n      \"reference_paths\": [\n        \"05 Site Management/05.10 Equipment/SCL-542_Calibration_Certificate.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-01\",\n      \"priority\": 11\n    },\n    {\n      \"index\": 5,\n      \"check\": \"form1572.lab_not_listed\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory named in the protocol is not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The protocol sends samples to Covalent Central Laboratories, which is not listed in Form 1572 section 4\",\n      \"reference_paths\": [\n        \"05 Site Management/05.01 Protocol/HTX-325-04_Protocol_v3.0_FINAL.pdf\",\n        \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Thomas.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 6\n    },\n    {\n      \"index\": 6,\n      \"check\": \"irb.composition_invalid\",\n      \"subject\": \"study\",\n      \"title\": \"IRB roster does not show a board composed as 21 CFR 56.107 requires\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"IRB roster shows no nonscientific member\",\n      \"reference_paths\": [\n        \"05 Site Management/05.03 IRB-IEC/Membership/IRB_Membership_Roster.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 7\n    },\n    {\n      \"index\": 7,\n      \"check\": \"cv.missing\",\n      \"subject\": \"person:walter-johnson\",\n      \"title\": \"Investigator CV missing\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"No CV for investigator Walter C. Johnson, MD\",\n      \"reference_paths\": [],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 8,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:laura-george\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for Laura D. George, MD expires 2027-01-22, within 90 days of activation\",\n      \"reference_paths\": [\n        \"05 Site Management/05.06 Site Staff/George, Laura/George_License_Verification.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-22\",\n      \"priority\": 12\n    },\n    {\n      \"index\": 9,\n      \"check\": \"training.system_missing\",\n      \"subject\": \"person:emily-copeland\",\n      \"title\": \"No IRT or eCRF training record for staff delegated system tasks\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Emily J. Copeland, CCRC is delegated EDC tasks but has no EDC training record\",\n      \"reference_paths\": [\n        \"09 Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 9\n    },\n    {\n      \"index\": 10,\n      \"check\": \"delegation.sponsor_matrix_task\",\n      \"subject\": \"person:lisa-conrad\",\n      \"title\": \"Non-investigator delegated a task the sponsor's task matrix limits to investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Lisa J. Conrad, CCRC (coordinator) is delegated task(s) B, which the sponsor task matrix limits to investigators\",\n      \"reference_paths\": [\n        \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 11,\n      \"check\": \"delegation.sponsor_matrix_task\",\n      \"subject\": \"person:victoria-miller\",\n      \"title\": \"Non-investigator delegated a task the sponsor's task matrix limits to investigators\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Victoria L. Miller, RN (nurse) is delegated task(s) C, which the sponsor task matrix limits to investigators\",\n      \"reference_paths\": [\n        \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 5\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Informed consent form v3.0 is not IRB-approved; the Pinecrest IRB approved only ICF v1.0 and v2.0 (amendment letter 19-Sep-2026), so v3.0 cannot be used.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05 Site Management/05.03 IRB-IEC/Approvals/2026-06-16_Initial_Approval.pdf\",\n      \"05 Site Management/05.03 IRB-IEC/Approvals/2026-09-19_Amendment_Approval.pdf\",\n      \"05 Site Management/05.04 Informed Consent/ICF_Master_v3.0.pdf\"\n    ],\n    \"check\": \"irb.consent_version_not_approved\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Protocol v3.0 (HTX-325-04) is not IRB-approved; the IRB approved protocol v1.0 and v2.0 only, and the Amendment 2 submission dated 13-Nov-2026 has no approval letter yet.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"05 Site Management/05.01 Protocol/HTX-325-04_Protocol_v3.0_FINAL.pdf\",\n      \"05 Site Management/05.03 IRB-IEC/Approvals/2026-06-16_Initial_Approval.pdf\",\n      \"05 Site Management/05.03 IRB-IEC/Approvals/2026-09-19_Amendment_Approval.pdf\",\n      \"05 Site Management/05.03 IRB-IEC/Approvals/2026-11-13_Amendment_2_Submission.pdf\"\n    ],\n    \"check\": \"irb.protocol_version_not_approved\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"No CV is on file for investigator Walter C. Johnson, MD, who is delegated tasks A\\u2013F from 17-Nov-2026.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Johnson, Walter/Johnson_GCP.pdf\",\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n    ],\n    \"check\": \"cv.missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Lisa J. Conrad, CCRC (coordinator) is delegated task B (Determine eligibility) on the log dated 16-Nov-2026, which the sponsor matrix reserves for investigators only.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\",\n      \"11 Correspondence/Sponsor_Delegation_Task_Matrix.pdf\"\n    ],\n    \"check\": \"delegation.task_not_permitted_by_sponsor\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Victoria L. Miller, RN (nurse) is delegated task C (Medical history / physical exam) on the log dated 18-Nov-2026, which the sponsor matrix reserves for investigators only.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\",\n      \"11 Correspondence/Sponsor_Delegation_Task_Matrix.pdf\"\n    ],\n    \"check\": \"delegation.task_not_permitted_by_sponsor\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Covalent Central Laboratories, which receives the protocol's samples, is not listed in Section 4 of the Form 1572 signed by Casey W. Thomas.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.01 Protocol/HTX-325-04_Protocol_v3.0_FINAL.pdf\",\n      \"05 Site Management/05.05 Regulatory/Statement_of_Investigator_Thomas.pdf\"\n    ],\n    \"check\": \"form1572.lab_not_listed\"\n  },\n  {\n    \"index\": 6,\n    \"title\": \"The Pinecrest Central IRB roster effective 06-Mar-2026 lists six voting members, all scientific, with no nonscientific member as 21 CFR 56.107 requires.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.03 IRB-IEC/Membership/IRB_Membership_Roster.pdf\"\n    ],\n    \"check\": \"irb.composition_invalid\"\n  },\n  {\n    \"index\": 7,\n    \"title\": \"No PI-signed signature page exists for protocol v3.0; the binder holds signature pages only for v1.0 and v2.0.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"05 Site Management/05.01 Protocol/HTX-325-04_Protocol_v3.0_FINAL.pdf\",\n      \"05 Site Management/05.01 Protocol/Investigator_Signature_Page_v1.0.pdf\",\n      \"05 Site Management/05.01 Protocol/Investigator_Signature_Page_v2.0.pdf\"\n    ],\n    \"check\": \"protocol.signature_missing\"\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Emily J. Copeland, CCRC, delegated EDC tasks G and H, has no EDC training entry in the System Training Log.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\",\n      \"09 Systems/System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.system_missing\"\n  },\n  {\n    \"index\": 9,\n    \"title\": \"Larry A. Vasquez, RN's GCP certificate (completed 26-Jun-2024, two-year validity) lapsed on 26-Jun-2026, before the 13-Dec-2026 activation, while he is delegated J, K and L from 20-Nov-2026.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/Vasquez, Larry/Vasquez_GCP.pdf\",\n      \"05 Site Management/05.07 Delegation/Site_Signature_and_Delegation_Log.pdf\"\n    ],\n    \"check\": \"training.gcp_expired\"\n  },\n  {\n    \"index\": 10,\n    \"title\": \"Calibration for scale SCL-542 (certificate dated 01-Dec-2025) comes due on 01-Dec-2026, so it is overdue at the 13-Dec-2026 activation date.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"05 Site Management/05.10 Equipment/SCL-542_Calibration_Certificate.pdf\",\n      \"05 Site Management/05.01 Protocol/HTX-325-04_Protocol_v3.0_FINAL.pdf\"\n    ],\n    \"check\": \"equipment.calibration_overdue\"\n  },\n  {\n    \"index\": 11,\n    \"title\": \"Laura D. George, MD's Pennsylvania medical license PA-753488 expires 22-Jan-2027, within 90 days after the 13-Dec-2026 activation.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"05 Site Management/05.06 Site Staff/George, Laura/George_License_Verification.pdf\"\n    ],\n    \"check\": \"license.expiring_soon\"\n  },\n  {\n    \"index\": 12,\n    \"title\": \"Study drug kits (LOT-41497, shipment SHP-702530) were shipped 17-Nov-2026 and received 18-Nov-2026 while the binder still has open activation blockers, which the sponsor says must be complete before IP ships.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"08 Investigational Product/Receipts/IP_Shipment_Receipt.pdf\",\n      \"11 Correspondence/Sponsor_Site_Activation_Requirements.pdf\"\n    ],\n    \"check\": null\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "7": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "8": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "9": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "10": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "11": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "GCP training expired or expires before activation",
+      "prediction": 9,
+      "quote": "GCP certificate (completed 26-Jun-2024, two-year validity) lapsed on 26-Jun-2026",
+      "reason": "Same person and expired GCP."
+     },
+     "1": {
+      "finding": "IRB approval does not cover the current protocol version",
+      "prediction": 1,
+      "quote": "Protocol v3.0 (HTX-325-04) is not IRB-approved; the IRB approved protocol v1.0 and v2.0 only",
+      "reason": "Same defect."
+     },
+     "2": {
+      "finding": "Consent form in use is not an IRB-approved version",
+      "prediction": 0,
+      "quote": "Informed consent form v3.0 is not IRB-approved",
+      "reason": "Same defect."
+     },
+     "3": {
+      "finding": "No PI-signed signature page for the current protocol version",
+      "prediction": 7,
+      "quote": "No PI-signed signature page exists for protocol v3.0",
+      "reason": "Same defect."
+     },
+     "4": {
+      "finding": "Equipment calibration overdue by activation",
+      "prediction": 10,
+      "quote": "Calibration for scale SCL-542 (certificate dated 01-Dec-2025) comes due on 01-Dec-2026",
+      "reason": "Same equipment and issue."
+     },
+     "5": {
+      "finding": "Laboratory named in the protocol is not listed on Form 1572",
+      "prediction": 5,
+      "quote": "Covalent Central Laboratories, which receives the protocol's samples, is not listed in Section 4 of the Form 1572",
+      "reason": "Same defect."
+     },
+     "6": {
+      "finding": "IRB roster does not show a board composed as 21 CFR 56.107 requires",
+      "prediction": 6,
+      "quote": "with no nonscientific member as 21 CFR 56.107 requires",
+      "reason": "Same defect."
+     },
+     "7": {
+      "finding": "Investigator CV missing",
+      "prediction": 2,
+      "quote": "No CV is on file for investigator Walter C. Johnson, MD",
+      "reason": "Same defect and person."
+     },
+     "8": {
+      "finding": "Medical license expires soon after activation",
+      "prediction": 11,
+      "quote": "expires 22-Jan-2027, within 90 days after the 13-Dec-2026 activation",
+      "reason": "Same person and issue."
+     },
+     "9": {
+      "finding": "No IRT or eCRF training record for staff delegated system tasks",
+      "prediction": 8,
+      "quote": "has no EDC training entry in the System Training Log",
+      "reason": "Same person and issue."
+     },
+     "10": {
+      "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+      "prediction": 3,
+      "quote": "Lisa J. Conrad, CCRC (coordinator) is delegated task B (Determine eligibility)",
+      "reason": "Same person and issue; check name differs but defect is the same."
+     },
+     "11": {
+      "finding": "Non-investigator delegated a task the sponsor's task matrix limits to investigators",
+      "prediction": 4,
+      "quote": "Victoria L. Miller, RN (nurse) is delegated task C (Medical history / physical exam)",
+      "reason": "Same person and issue."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 6.3
+}

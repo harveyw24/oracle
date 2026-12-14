@@ -1,0 +1,141 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 3,
+   "quote": "The centrifuge CFG-722 calibration (next due 2027-01-25) falls within 90 days after activation",
+   "reason": "Same equipment CFG-722 and the same calibration-due-soon defect with the same 2027-01-25 date."
+  },
+  {
+   "index": 1,
+   "prediction": 0,
+   "quote": "Julie K. Hawkins, CCRC's GCP training (completed 2023-12-12, no printed expiry) lapses on 2026-12-12, before the 2026-12-31 activation",
+   "reason": "Same person and the same defect: GCP training lapses on 2026-12-12, before activation."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 1,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0145,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"hard-02\",\n  \"audit_date\": \"2026-11-16\",\n  \"activation_date\": \"2026-12-31\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"equipment.calibration_due_soon\",\n      \"subject\": \"equipment:CFG-722\",\n      \"title\": \"Equipment calibration due soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Calibration of centrifuge CFG-722 expires 2027-01-25, within 90 days of activation\",\n      \"reference_paths\": [\n        \"09_Equipment/Calibration_CFG-722.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-25\",\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"training.gcp_expired\",\n      \"subject\": \"person:julie-hawkins\",\n      \"title\": \"GCP training expired or expires before activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"GCP training for Julie K. Hawkins, CCRC expires before planned activation (2026-12-12)\",\n      \"reference_paths\": [\n        \"06_Staff/Hawkins_Julie/GCP_Certificate_Hawkins.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-12\",\n      \"priority\": 1\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Julie K. Hawkins, CCRC's GCP training (completed 2023-12-12, no printed expiry) lapses on 2026-12-12, before the 2026-12-31 activation, and she is on the delegation log for tasks A, G, H and I.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"06_Staff/Hawkins_Julie/GCP_Certificate_Hawkins.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ],\n    \"check\": \"training.gcp_expired\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Shane J. Peterson, PharmD (pharmacist, IP tasks M and N) has no GCP certificate in the binder, and his delegation ends 2026-10-31, so no pharmacist is delegated for IP accountability or randomization at activation.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"06_Staff/Peterson_Shane/CV_Peterson.pdf\",\n      \"10_Correspondence/SIV_Report.pdf\"\n    ],\n    \"check\": null\n  },\n  {\n    \"index\": 2,\n    \"title\": \"The bp_monitor required by Protocol CVB-222-01 v2.0 has no calibration record and does not appear in the Denver Clinical Research Center equipment inventory.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"01_Protocol/Protocol_CVB-222-01_v2.0.pdf\",\n      \"09_Equipment/Equipment_Inventory.pdf\",\n      \"09_Equipment/Calibration_CFG-722.pdf\",\n      \"09_Equipment/Calibration_ECG-459.pdf\",\n      \"09_Equipment/Calibration_FRZ-882.pdf\",\n      \"09_Equipment/Calibration_RFG-424.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"The centrifuge CFG-722 calibration (next due 2027-01-25) falls within 90 days after activation, so it needs monitoring.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"09_Equipment/Calibration_CFG-722.pdf\",\n      \"09_Equipment/Equipment_Inventory.pdf\"\n    ],\n    \"check\": \"equipment.calibration_due_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 3,
+      "quote": "The centrifuge CFG-722 calibration (next due 2027-01-25) falls within 90 days after activation",
+      "reason": "Same equipment CFG-722 and the same calibration-due-soon defect with the same 2027-01-25 date."
+     },
+     "1": {
+      "prediction": 0,
+      "quote": "Julie K. Hawkins, CCRC's GCP training (completed 2023-12-12, no printed expiry) lapses on 2026-12-12, before the 2026-12-31 activation",
+      "reason": "Same person and the same defect: GCP training lapses on 2026-12-12, before activation."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 5.3
+}

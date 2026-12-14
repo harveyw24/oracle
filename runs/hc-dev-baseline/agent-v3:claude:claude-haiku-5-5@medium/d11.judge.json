@@ -1,0 +1,254 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Delegated duties start before the PI authorized them",
+   "prediction": 1,
+   "quote": "began delegated duties on 2026-10-29, but the PI did not authorize her entry until 2026-11-04",
+   "reason": "Same person, same dates and defect."
+  },
+  {
+   "index": 1,
+   "finding": "Medical license expires soon after activation",
+   "prediction": 4,
+   "quote": "medical license expires on 2026-12-16, the planned activation date, so renewal evidence should be filed",
+   "reason": "Same PI license expiring 2026-12-16."
+  },
+  {
+   "index": 2,
+   "finding": "Protocol training dated after delegated duties began",
+   "prediction": 3,
+   "quote": "began delegated duties on 2026-10-20, but her earliest protocol training is dated 2026-10-29",
+   "reason": "Same person and dates."
+  },
+  {
+   "index": 3,
+   "finding": "Laboratory named in the protocol is not listed on Form 1572",
+   "prediction": 0,
+   "quote": "omits Atlas Clinical Lab Services, which Protocol Version 2.0 names as the central lab",
+   "reason": "Same lab omitted from Form 1572."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0195,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"d11\",\n  \"audit_date\": \"2026-11-06\",\n  \"activation_date\": \"2026-12-16\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:tara-sandoval\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Tara D. Sandoval, MD starts delegated duties on 2026-10-29 but the PI authorized them on 2026-11-04\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-29\",\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:william-morgan\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for William K. Morgan, MD expires 2026-12-16, within 90 days of activation\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/Licenses/William Morgan License.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-16\",\n      \"priority\": 4\n    },\n    {\n      \"index\": 2,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:michelle-padilla\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Michelle K. Padilla, RN was delegated from 2026-10-20 but first trained 2026-10-29\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n        \"Tab 08 - Protocol Training/Training Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-10-20\",\n      \"priority\": 3\n    },\n    {\n      \"index\": 3,\n      \"check\": \"form1572.lab_not_listed\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Laboratory named in the protocol is not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The protocol sends samples to Atlas Clinical Lab Services, which is not listed in Form 1572 section 4\",\n      \"reference_paths\": [\n        \"Tab 01 - Protocol and Amendments/MBP-235-01 Protocol Version 2.0.pdf\",\n        \"Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Form FDA 1572 (signed by William K. Morgan, MD, 2026-06-16) omits Atlas Clinical Lab Services, which Protocol Version 2.0 names as the central lab for kit samples, so the 1572 must be amended before activation.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/MBP-235-01 Protocol Version 2.0.pdf\",\n      \"Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf\"\n    ],\n    \"check\": \"form1572.lab_not_listed\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Tara D. Sandoval, MD (sub-investigator) began delegated duties on 2026-10-29, but the PI did not authorize her entry until 2026-11-04.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ],\n    \"check\": \"delegation.authorized_after_start\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Columbus Regional Clinical Laboratory reference ranges do not include the pregnancy test that Protocol Version 2.0 requires for women of childbearing potential.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/Columbus_Regional_Clinical_Laboratory Reference Ranges.pdf\",\n      \"Tab 01 - Protocol and Amendments/MBP-235-01 Protocol Version 2.0.pdf\"\n    ],\n    \"check\": \"lab.normal_ranges_incomplete\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Michelle K. Padilla, RN began delegated duties on 2026-10-20, but her earliest protocol training is dated 2026-10-29.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 08 - Protocol Training/Training Log.pdf\"\n    ],\n    \"check\": \"training.after_delegation_start\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"William K. Morgan, MD (PI) medical license expires on 2026-12-16, the planned activation date, so renewal evidence should be filed.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Licenses/William Morgan License.pdf\"\n    ],\n    \"check\": \"license.expiring_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Delegated duties start before the PI authorized them",
+      "prediction": 1,
+      "quote": "began delegated duties on 2026-10-29, but the PI did not authorize her entry until 2026-11-04",
+      "reason": "Same person, same dates and defect."
+     },
+     "1": {
+      "finding": "Medical license expires soon after activation",
+      "prediction": 4,
+      "quote": "medical license expires on 2026-12-16, the planned activation date, so renewal evidence should be filed",
+      "reason": "Same PI license expiring 2026-12-16."
+     },
+     "2": {
+      "finding": "Protocol training dated after delegated duties began",
+      "prediction": 3,
+      "quote": "began delegated duties on 2026-10-20, but her earliest protocol training is dated 2026-10-29",
+      "reason": "Same person and dates."
+     },
+     "3": {
+      "finding": "Laboratory named in the protocol is not listed on Form 1572",
+      "prediction": 0,
+      "quote": "omits Atlas Clinical Lab Services, which Protocol Version 2.0 names as the central lab",
+      "reason": "Same lab omitted from Form 1572."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.3
+}

@@ -1,0 +1,119 @@
+{
+ "binder": "dev-05",
+ "model": "claude:claude-haiku-4-5",
+ "prompt": "Today's date: 2026-11-04\nPlanned site activation date: 2026-12-10\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-haiku-4-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 73.9,
+ "cost_usd": 0.2525534,
+ "num_turns": 33,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 18,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017940000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-haiku-4-5": {
+   "inputTokens": 90,
+   "outputTokens": 5972,
+   "cacheReadInputTokens": 521980,
+   "cacheCreationInputTokens": 85113,
+   "webSearchRequests": 0,
+   "costUSD": 0.252374,
+   "contextWindow": 200000,
+   "maxOutputTokens": 32000,
+   "thinkingTokens": 2068,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 85113,
+   "canonicalModel": "claude-haiku-4-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "FDA Form 1572 (Revised) Not Signed",
+   "description": "The revised FDA Form 1572 that includes Ashley C. Henry, MD as a sub-investigator has blank signature and date lines and has not been submitted. 21 CFR Part 312 requires a signed Form 1572 before the investigator can conduct the study. The original Form 1572 signed January 7, 2026 does not list Ashley C. Henry, who was added as a sub-investigator on October 29, 2026. The revised form must be signed by the PI (Ashley K. Horn) with the current date and submitted to the sponsor before enrollment begins.",
+   "severity": "blocker",
+   "documents": [
+    "Tab 05 - FDA Forms/Form FDA 1572_revised_for_signature.pdf",
+    "Tab 05 - FDA Forms/Form FDA 1572.pdf",
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
+   ]
+  },
+  {
+   "title": "Missing Financial Disclosure for Ashley C. Henry, MD",
+   "description": "Ashley C. Henry, MD was delegated study tasks on October 29, 2026 (per Signature and Delegation Log), making her a clinical investigator on this IND. Per 21 CFR Part 54, financial disclosure forms are required for all clinical investigators. Financial disclosure forms exist for PI Ashley Horn (Jan 9, 2026) and sub-investigators Gabriel Garcia, Randy Bradford, and Christina Crawford (all Jan 9, 2026), but no disclosure form for Ashley C. Henry has been completed. This must be executed and included in the regulatory file before activation.",
+   "severity": "critical",
+   "documents": [
+    "Tab 05 - FDA Forms/Financial Disclosure - Ashley Horn.pdf",
+    "Tab 05 - FDA Forms/Financial Disclosure - Gabriel Garcia.pdf",
+    "Tab 05 - FDA Forms/Financial Disclosure - Christina Crawford.pdf",
+    "Tab 05 - FDA Forms/Financial Disclosure - Randy Bradford.pdf",
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
+   ]
+  },
+  {
+   "title": "Ashley C. Henry, MD Not in Protocol Training Log",
+   "description": "Ashley C. Henry, MD was delegated authority to perform multiple critical study tasks including obtaining informed consent (task A), determining eligibility (task B), medical history/physical exam (task C), and assessing adverse events (task D) starting October 29, 2026. Per protocol section 13 (Ethics and Regulatory Considerations), 'Each person performing study tasks is trained on the current protocol before performing those tasks.' The Protocol Training Log (dated October 26, 2026) documents training for 11 personnel on Protocol v2.0 but does not include Ashley C. Henry. She must complete protocol training and be added to the training log before conducting any study activities.",
+   "severity": "critical",
+   "documents": [
+    "Tab 08 - Protocol Training/Training Log.pdf",
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+    "Tab 01 - Protocol and Amendments/KBS-296-05 Protocol Version 2.0.pdf"
+   ]
+  },
+  {
+   "title": "Personnel Change Not Reflected in Current FDA Submission",
+   "description": "The original FDA Form 1572 signed January 7, 2026 lists three sub-investigators: Gabriel P. Garcia, MD; Randy S. Bradford, MD; and Christina M. Crawford, MD. Ashley C. Henry, MD was not listed. She was subsequently delegated authority on October 29, 2026 (11 days before the planned activation date). FDA 21 CFR Part 312.310 requires timely updates to Form 1572 when protocol changes occur, including changes in key study personnel. While the revised form has been prepared, it remains unsigned and unsubmitted, creating a regulatory gap regarding the current delegation of investigator responsibilities.",
+   "severity": "important",
+   "documents": [
+    "Tab 05 - FDA Forms/Form FDA 1572.pdf",
+    "Tab 05 - FDA Forms/Form FDA 1572_revised_for_signature.pdf",
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
+   ]
+  },
+  {
+   "title": "IRB Approval Expiration Approaching",
+   "description": "IRB approval from Northstar Independent Review Board (Continuing Review Approval dated July 22, 2026) expires on July 21, 2027. While this is after the planned activation date of December 10, 2026, the site should monitor this expiration and submit continuing review materials at least 45 days before expiration (by approximately June 6, 2027) to prevent lapse of approval during ongoing study conduct.",
+   "severity": "warning",
+   "documents": [
+    "Tab 03 - IRB Approvals and Correspondence/2026-07-22 Continuing_Review_Approval.pdf"
+   ]
+  }
+ ]
+}

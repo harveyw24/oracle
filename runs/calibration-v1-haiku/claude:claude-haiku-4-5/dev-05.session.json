@@ -1,0 +1,230 @@
+{
+ "binder": "dev-05",
+ "model": "claude:claude-haiku-4-5",
+ "prompt": "Today's date: 2026-11-04\nPlanned site activation date: 2026-12-10\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-haiku-4-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 91.8,
+ "cost_usd": 0.22592700000000004,
+ "num_turns": 39,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 19,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017990000000000004,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-haiku-4-5": {
+   "inputTokens": 98,
+   "outputTokens": 7975,
+   "cacheReadInputTokens": 436101,
+   "cacheCreationInputTokens": 71082,
+   "webSearchRequests": 0,
+   "costUSD": 0.22574710000000003,
+   "contextWindow": 200000,
+   "maxOutputTokens": 32000,
+   "thinkingTokens": 4483,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 71082,
+   "canonicalModel": "claude-haiku-4-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "Missing Curriculum Vitae for Principal Investigator",
+   "description": "Ashley K. Horn, MD (Principal Investigator) has no CV in the binder. All other study personnel have CVs on file (Gabriel Garcia, Christina Crawford, Isaac Melendez, Monica Mann, and Randy Bradford dated 2025-2026). A current CV is a required document for the investigator site file per ICH E6 and FDA guidance.",
+   "severity": "blocker",
+   "documents": [
+    "Tab 06 - Study Personnel/CVs/"
+   ]
+  },
+  {
+   "title": "Missing Financial Disclosure Form for Sub-investigator",
+   "description": "Gabriel P. Garcia, MD (Sub-Investigator) has no FDA Form 1572 financial disclosure form on file. Only Ashley K. Horn has completed a financial disclosure (dated 2026-07-21). Per 21 CFR Part 54, clinical investigators and sub-investigators with direct responsibility for clinical functions (including study drug administration and eligibility assessment) must complete financial disclosures. Garcia is delegated authority for informed consent, eligibility, medical evaluation, AE assessment, and study drug prescribing/dispensing.",
+   "severity": "critical",
+   "documents": [
+    "Tab 05 - FDA Forms/Financial Disclosure - Ashley Horn.pdf",
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
+   ]
+  },
+  {
+   "title": "Principal Investigator Medical License Expiration Timeline",
+   "description": "Ashley K. Horn's MD license (GA-718715) expires 2027-11-22, approximately 11 months after the planned site activation date of 2026-12-10. For a Phase 3 study with 24 weeks of treatment, plus screening and follow-up phases, this expiration timeline is tight. The investigator must maintain an active license through study completion, final data lock, and reporting. This requires close monitoring as renewal timing approaches.",
+   "severity": "important",
+   "documents": [
+    "Tab 06 - Study Personnel/Licenses/Ashley Horn License.pdf"
+   ]
+  },
+  {
+   "title": "Curriculum Vitae Accuracy Issue",
+   "description": "Isaac L. Melendez's CV lists his current position as Lab Technician with credentials BS and MLS(ASCP), but reports previous professional experience as 'Attending Physician' (2004-2009, 2018-2022) and 'Staff Nurse' (2014-2019). This inconsistency between stated credentials/role and reported clinical experience requires verification for accuracy and appropriateness of qualifications.",
+   "severity": "warning",
+   "documents": [
+    "Tab 06 - Study Personnel/CVs/Isaac Melendez CV.pdf"
+   ]
+  }
+ ],
+ "trace": [
+  {
+   "stage": "Auditor",
+   "model": "claude:claude-haiku-4-5",
+   "input_kind": "captured",
+   "input": {
+    "prompt": "Today's date: 2026-11-04\nPlanned site activation date: 2026-12-10\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "findings": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "title": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "severity": {
+          "type": "string",
+          "enum": [
+           "blocker",
+           "critical",
+           "important",
+           "warning"
+          ]
+         },
+         "documents": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          },
+          "description": "Paths relative to this folder"
+         }
+        },
+        "required": [
+         "title",
+         "description",
+         "severity",
+         "documents"
+        ]
+       }
+      }
+     },
+     "required": [
+      "findings"
+     ]
+    },
+    "binder_files": [
+     "Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf",
+     "Tab 01 - Protocol and Amendments/KBS-388-07 Protocol Version 2.0.pdf",
+     "Tab 02 - Investigator Brochure/Investigator Brochure Ed 8.pdf",
+     "Tab 03 - IRB Approvals and Correspondence/2026-07-14 Approval_Letter.pdf",
+     "Tab 04 - Informed Consent/Consent Form Version 2.0.pdf",
+     "Tab 05 - FDA Forms/Financial Disclosure - Ashley Horn.pdf",
+     "Tab 06 - Study Personnel/CVs/Christina Crawford CV.pdf",
+     "Tab 06 - Study Personnel/CVs/Gabriel Garcia CV.pdf",
+     "Tab 06 - Study Personnel/CVs/Isaac Melendez CV.pdf",
+     "Tab 06 - Study Personnel/CVs/Monica Mann CV.pdf",
+     "Tab 06 - Study Personnel/CVs/Randy Bradford CV.pdf",
+     "Tab 06 - Study Personnel/Licenses/Ashley Horn License.pdf",
+     "Tab 06 - Study Personnel/Licenses/Gabriel Garcia License.pdf",
+     "Tab 06 - Study Personnel/Training/Ashley Horn GCP.pdf",
+     "Tab 06 - Study Personnel/Training/Christina Crawford GCP.pdf",
+     "Tab 06 - Study Personnel/Training/Gabriel Garcia GCP.pdf",
+     "Tab 06 - Study Personnel/Training/Isaac Melendez GCP.pdf",
+     "Tab 06 - Study Personnel/Training/Monica Mann GCP.pdf",
+     "Tab 06 - Study Personnel/Training/Randy Bradford GCP.pdf",
+     "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+     "Tab 08 - Protocol Training/Training Log.pdf",
+     "Tab 09 - Laboratory/Atlanta_University_Hospital_Clinical_Laboratory CAP.pdf",
+     "Tab 09 - Laboratory/Atlanta_University_Hospital_Clinical_Laboratory CLIA.pdf",
+     "Tab 09 - Laboratory/Atlanta_University_Hospital_Clinical_Laboratory Reference Ranges.pdf",
+     "Tab 09 - Laboratory/Atlas_Clinical_Lab_Services CLIA.pdf",
+     "Tab 09 - Laboratory/Atlas_Clinical_Lab_Services Reference Ranges.pdf",
+     "Tab 10 - Equipment/ECG-219 calibration.pdf",
+     "Tab 10 - Equipment/Equipment List.pdf",
+     "Tab 10 - Equipment/FRZ-162 calibration.pdf",
+     "Tab 10 - Equipment/RFG-824 calibration.pdf",
+     "Tab 10 - Equipment/SCL-418 calibration.pdf",
+     "Tab 11 - Correspondence/IRB_Registration_and_Roster.pdf",
+     "Tab 11 - Correspondence/Monitoring_Visit_Schedule.pdf",
+     "Tab 11 - Correspondence/SIV_Agenda.pdf",
+     "Tab 11 - Correspondence/Sponsor_Welcome_Letter.pdf"
+    ]
+   },
+   "output": {
+    "findings": [
+     {
+      "title": "Missing Curriculum Vitae for Principal Investigator",
+      "description": "Ashley K. Horn, MD (Principal Investigator) has no CV in the binder. All other study personnel have CVs on file (Gabriel Garcia, Christina Crawford, Isaac Melendez, Monica Mann, and Randy Bradford dated 2025-2026). A current CV is a required document for the investigator site file per ICH E6 and FDA guidance.",
+      "severity": "blocker",
+      "documents": [
+       "Tab 06 - Study Personnel/CVs/"
+      ]
+     },
+     {
+      "title": "Missing Financial Disclosure Form for Sub-investigator",
+      "description": "Gabriel P. Garcia, MD (Sub-Investigator) has no FDA Form 1572 financial disclosure form on file. Only Ashley K. Horn has completed a financial disclosure (dated 2026-07-21). Per 21 CFR Part 54, clinical investigators and sub-investigators with direct responsibility for clinical functions (including study drug administration and eligibility assessment) must complete financial disclosures. Garcia is delegated authority for informed consent, eligibility, medical evaluation, AE assessment, and study drug prescribing/dispensing.",
+      "severity": "critical",
+      "documents": [
+       "Tab 05 - FDA Forms/Financial Disclosure - Ashley Horn.pdf",
+       "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
+      ]
+     },
+     {
+      "title": "Principal Investigator Medical License Expiration Timeline",
+      "description": "Ashley K. Horn's MD license (GA-718715) expires 2027-11-22, approximately 11 months after the planned site activation date of 2026-12-10. For a Phase 3 study with 24 weeks of treatment, plus screening and follow-up phases, this expiration timeline is tight. The investigator must maintain an active license through study completion, final data lock, and reporting. This requires close monitoring as renewal timing approaches.",
+      "severity": "important",
+      "documents": [
+       "Tab 06 - Study Personnel/Licenses/Ashley Horn License.pdf"
+      ]
+     },
+     {
+      "title": "Curriculum Vitae Accuracy Issue",
+      "description": "Isaac L. Melendez's CV lists his current position as Lab Technician with credentials BS and MLS(ASCP), but reports previous professional experience as 'Attending Physician' (2004-2009, 2018-2022) and 'Staff Nurse' (2014-2019). This inconsistency between stated credentials/role and reported clinical experience requires verification for accuracy and appropriateness of qualifications.",
+      "severity": "warning",
+      "documents": [
+       "Tab 06 - Study Personnel/CVs/Isaac Melendez CV.pdf"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

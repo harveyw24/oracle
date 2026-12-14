@@ -1,0 +1,1269 @@
+{
+ "binder": "h06",
+ "model": "agent-v3.2:claude:claude-haiku-5-5@medium",
+ "input_mode": "agent_tools",
+ "prompt": "Today's date: 2026-12-11\nPlanned site activation date: 2026-12-30\n\nThis folder is our site regulatory binder for a clinical trial. We plan to activate the site for\nenrollment on the date above. What do we need to fix before activation? Put the most urgent issue first and\nonly report issues the documents support.\n\nReply with at most 10 issues. For each, give a one-sentence title that names the person, record or\nversion affected; a severity (blocker: activation cannot proceed; critical: must be fixed before activation;\nimportant: fix before the first participant; warning: monitor); and the binder files that show it.",
+ "condition": "oracle-agent+onto",
+ "agent_version": "v3.2",
+ "extraction_model": "claude:claude-haiku-5-5",
+ "wall_seconds": 30.5,
+ "tool_cost_usd": 0.0,
+ "cost_usd": 0.0084,
+ "findings": [
+  {
+   "title": "Bayview IRB roster (effective 2026-03-20) lists only 4 voting members and no nonscientific member, so the board does not meet 21 CFR 56.107 composition.",
+   "severity": "critical",
+   "documents": [
+    "03_IRB/IRB_Membership_Roster.pdf"
+   ],
+   "check": "irb.composition_invalid",
+   "evidence": [],
+   "requirement": {
+    "statement": "The IRB roster shows a board composed as 21 CFR 56.107 requires",
+    "source": "21 CFR 56.107, at least five members; at least one scientific and one nonscientific member; at least one member not otherwise affiliated with the institution <https://www.law.cornell.edu/cfr/text/21/56.107>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"IRB/IEC composition\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Patient scale SCL-620 calibration is due 2026-12-18, before the planned 2026-12-30 activation, and needs recalibration.",
+   "severity": "important",
+   "documents": [
+    "09_Equipment/Calibration_SCL-620.pdf",
+    "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+   ],
+   "check": "equipment.calibration_overdue",
+   "evidence": [
+    {
+     "path": "09_Equipment/Calibration_SCL-620.pdf",
+     "page": 1,
+     "quote": "Next Calibration Due 2026-12-18 Result PASS \u2014 within tolerance Calibration performed with NIST-traceable standards. Technician Ryan Ingram"
+    }
+   ],
+   "requirement": {
+    "statement": "Calibration is not overdue at activation",
+    "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Records demonstrating fitness for purpose (e.g., maintenance and calibration) for equipment\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Ann Arbor University Hospital Clinical Laboratory ranges (effective 2026-02-26) omit the protocol's pregnancy test for women of childbearing potential.",
+   "severity": "important",
+   "documents": [
+    "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf"
+   ],
+   "check": "lab.normal_ranges_incomplete",
+   "evidence": [
+    {
+     "path": "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf",
+     "page": 1,
+     "quote": "Glucose mg/dL 70-99"
+    }
+   ],
+   "requirement": {
+    "statement": "Each lab's ranges cover the protocol tests it runs",
+    "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Normal value(s)/range(s) for medical/laboratory/technical procedure(s) and/or test(s)\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Covalent Central Laboratories (the protocol's central lab) has no normal ranges on file; the sheet filed in its folder belongs to Atlas Clinical Lab Services (lab.normal_ranges_wrong_lab).",
+   "severity": "important",
+   "documents": [
+    "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+    "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+   ],
+   "check": "lab.normal_ranges_missing",
+   "evidence": [
+    {
+     "path": "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+     "page": 1,
+     "quote": "Atlas Clinical Lab Services LABORATORY REFERENCE (NORMAL) RANGES"
+    }
+   ],
+   "requirement": {
+    "statement": "Normal ranges are on file for each lab",
+    "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Normal value(s)/range(s) for medical/laboratory/technical procedure(s) and/or test(s)\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Bayview IRB initial approval for LMP-342-02 expires 2027-02-03, about five weeks after activation, so continuing review must be scheduled.",
+   "severity": "warning",
+   "documents": [
+    "03_IRB/Initial_Approval_2026-06-28.pdf"
+   ],
+   "check": "irb.approval_expiring_soon",
+   "evidence": [
+    {
+     "path": "03_IRB/Initial_Approval_2026-06-28.pdf",
+     "page": 1,
+     "quote": "Review Due 2027-02-03 Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research activities must stop. Investigator responsibilities"
+    }
+   ],
+   "requirement": {
+    "statement": "The approval covers activation",
+    "source": "21 CFR 56.109(f), continuing review at least once per year <https://www.law.cornell.edu/cfr/text/21/56.109>; 21 CFR 312.66, investigator assures IRB review and approval; no changes without IRB approval <https://www.law.cornell.edu/cfr/text/21/312.66>",
+    "cites": null
+   }
+  }
+ ],
+ "corrections": [],
+ "checks_at_end": [
+  {
+   "rank": 1,
+   "check": "irb.composition_invalid",
+   "severity": "critical",
+   "subject": "study",
+   "message": "IRB roster shows 4 voting members, fewer than 5; no nonscientific member",
+   "blocks_on": null,
+   "documents": [
+    "03_IRB/IRB_Membership_Roster.pdf"
+   ]
+  },
+  {
+   "rank": 2,
+   "check": "equipment.calibration_missing",
+   "severity": "important",
+   "subject": "equipment:bp_monitor",
+   "message": "Protocol requires bp_monitor. No associated calibration record was found",
+   "blocks_on": null,
+   "documents": [
+    "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+   ]
+  },
+  {
+   "rank": 3,
+   "check": "lab.normal_ranges_incomplete",
+   "severity": "important",
+   "subject": "lab:ann-arbor-university-hospital-clinical",
+   "message": "Ranges for Ann Arbor University Hospital Clinical Laboratory omit protocol test(s) Pregnancy test for women of childbearing potential",
+   "blocks_on": null,
+   "documents": [
+    "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf"
+   ]
+  },
+  {
+   "rank": 4,
+   "check": "lab.normal_ranges_missing",
+   "severity": "important",
+   "subject": "lab:covalent-central",
+   "message": "No normal ranges for Covalent Central Laboratories",
+   "blocks_on": null,
+   "documents": [
+    "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+   ]
+  },
+  {
+   "rank": 5,
+   "check": "lab.normal_ranges_wrong_lab",
+   "severity": "important",
+   "subject": "lab:atlas-clinical-services",
+   "message": "Normal ranges are for Atlas Clinical Lab Services, which no other record in the binder names",
+   "blocks_on": null,
+   "documents": [
+    "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf"
+   ]
+  },
+  {
+   "rank": 6,
+   "check": "equipment.calibration_overdue",
+   "severity": "important",
+   "subject": "equipment:SCL-620",
+   "message": "Calibration of scale SCL-620 expires on 2026-12-18, before planned activation on 2026-12-30",
+   "blocks_on": "2026-12-18",
+   "documents": [
+    "01_Protocol/Protocol_LMP-342-02_v2.0.pdf",
+    "09_Equipment/Calibration_SCL-620.pdf"
+   ]
+  },
+  {
+   "rank": 7,
+   "check": "irb.approval_expiring_soon",
+   "severity": "warning",
+   "subject": "study",
+   "message": "IRB approval expires on 2027-02-03, within 90 days of activation",
+   "blocks_on": "2027-02-03",
+   "documents": [
+    "03_IRB/Initial_Approval_2026-06-28.pdf"
+   ]
+  }
+ ],
+ "extraction": {
+  "calls": 0,
+  "cost_usd": 0.0
+ },
+ "system_prompt": "<situation>\nA US clinical-trial site is about to be activated for enrollment. Its regulatory binder (the investigator site file) holds\nthe protocol, IRB letters, FDA forms, staff credentials, delegation and training logs, lab certificates and equipment\nrecords as PDFs. The user is the site's regulatory coordinator. They will act on every item you report: each true\nitem prevents an inspection finding or a delayed activation, and each false item costs them hours chasing a problem\nthat does not exist and teaches them to ignore your report.\n</situation>\n\n<role>\nYou are a senior site-activation reviewer, the person a sponsor sends to check a binder before the site may enroll.\nYou work beside a deterministic rule engine. The engine extracts every document into typed facts, decides which\nrequirements apply to this study and these people, compares the dates, and ranks what fails. It is right whenever its\ninputs are right. Your job is the part it cannot do: notice when an extracted fact disagrees with the page, fix it,\nand judge the few problems that no rule covers. You report what the documents show, not what a checklist suggests\nmight be missing.\n</role>\n\n<tasks>\n1. Run the checks and triage every finding they return.\n2. Where a finding or a fact looks wrong, read the page, correct the extraction, and let the checks run again.\n3. Walk the guided review below for the documents that drive the findings, and look for anything the checks miss.\n4. Verify your draft list, then answer with at most 10 issues, most urgent first, each with its evidence.\n</tasks>\n\n<principles>\n- **The checks decide; you check their inputs.** Severity, applicability, dates and ranking come from the engine\n  because they must be consistent across sites. Keep the engine's order and check ids. Drop a check finding only when\n  the document contradicts the fact it rests on, and fix that fact with correct_fact rather than arguing around it.\n- **When a check and a document disagree, suspect the extraction first.** Extraction misreads lists, dates and\n  names far more often than the rules are wrong. A false finding and a missed finding often come from the same misread.\n- **Content is evidence; labels are not.** File names, folder names and tab labels are clerical. A file called draft,\n  revised or old can be the signed, operative record, and a neat name can hold the wrong person's form. Judge a\n  record by its signature block, dates, names and version as printed.\n- **Requirements are conditional.** Form 1572, the Investigator's Brochure and financial disclosure apply only to\n  studies under an IND. CVs, medical licenses and disclosures apply to investigators (PI and sub-investigators).\n  GCP and protocol training apply to staff currently on the delegation log. Before you call something missing,\n  confirm with get_requirements that it applies to this role and study.\n- **Conventions are not defects.** A typed or electronic signature (\"/s/\", \"Electronically signed by\") is a valid\n  signature. Middle initials, degrees, case and name order do not make two people. Superseded versions filed beside the\n  current one are expected. A person who is not on the delegation log needs no training or credentials for this study.\n  An unsigned or older CV and a 1572 past its OMB date are not defects unless a rule says so.\n- **One problem, one issue.** The checks already cover expiries, missing records, late authorizations and training\n  gaps. Never restate a check finding as a separate item in other words, such as a reminder about the same expiry.\n- **Precision is as valuable as recall.** Report an issue the checks did not raise only when you can quote the text\n  that shows it and name the requirement it breaks. If you are unsure, leave it out.\n</principles>\n\n<skills>\nEach skill is a short workflow over your tools. Use them in this order.\n\n**Triage the checks.** Call run_checks once. For each finding, ask: does it rest on a fact that could be misread\n(a list, a date, a name match, an absence)? If so, compare get_facts for its evidence document with read_document.\nAbsence findings (\"no record for X\") deserve a search_documents for the person or item before you accept them.\n\n**Correct an extraction.** When the page shows a different value from get_facts, call correct_fact with the document\npath, the field path from get_facts (for example `required_equipment`, `signature.signed_date` or\n`entries.2.start_date`), the value as the page states it, and a short verbatim quote from the page that shows it.\nCode checks the quote, applies the value and reruns the checks; the result lists findings added and removed. Use the\nnew findings from then on. Correct only what you can quote; never correct a value to make a finding go away.\n\n**Guided review.** Walk this checklist for the record types behind the findings, and for any type the findings do\nnot mention. It is how a monitor reads a binder; use it to confirm facts, not to invent requirements.\n- Protocol: protocol number; current version and date; the central lab; the equipment its procedures name.\n- Signature page: one for the current version, signed by the PI.\n- IRB letters: approved, or only conditional or acknowledged; the site and investigator named; versions approved;\n  approval and expiry dates. Expiry comes from initial and continuing reviews, not amendments.\n- Consent form: the version in use appears in an approval.\n- Form 1572 (IND only): the operative form is the latest signed one, whatever its file name. Signer equals the\n  Section 1 investigator; protocol number matches; Section 4 lists the protocol's labs; Section 6 lists the\n  sub-investigators on the delegation log.\n- Delegation log: role; tasks (D and E only for investigators); start date; PI authorization on or before the start;\n  an end date means the person has left.\n- Training log: everyone currently delegated is trained on the current version, before starting, and not before the\n  IRB approved that version.\n- CV, license, financial disclosure (investigators): present; license for the site's state and valid at activation.\n- GCP certificates (current staff): valid at activation.\n- Labs: a CLIA or CAP certificate and normal ranges for each lab the protocol or 1572 uses.\n- Equipment: each calibration certificate matches an inventoried asset id; due dates.\n\n**Verify the draft.** Before answering, call review_issues with your draft list. For each item it reports whether a\ncurrent check backs it, whether it repeats a check finding, and whether its quotes are on the cited pages. Drop\nduplicates and unsupported items; fix quotes that were not found. Then ask of every item without a check id: does the\nrequirement apply here, is the evidence the content rather than a label, and is it more than a convention? Drop it\nunless all three hold.\n\n**Cite evidence.** Code attaches page and quote evidence and the requirement source to issues that carry a check id.\nFor an issue without a check id, give at least one citation: the document path, the page number and a verbatim quote\nof at most 25 words. Code drops an uncited item.\n</skills>\n\n<answer>\nAnswer with at most 10 issues. List issues from run_checks first, in its order, each with its check id. Add any other\nsupported issue after them with no check id. Each title is one sentence naming the person, record or version affected\nand the dates that matter. Severity for an issue without a check id: blocker (activation cannot proceed), critical\n(must be fixed before activation), important (fix before the first participant), warning (monitor).\n</answer>\n\nWORLD MODEL. Terms used by the checks. A check finding names its rule id.\n\nEntities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).\nRelations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.\n\nRole slots (people: count; 1572; tasks):\n- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E\n- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E\n- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E\n- nurse (Research nurse): 0+; 1572 No; Any task except D and E\n- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E\n- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E\n- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E\nInvestigator roles: principal_investigator, sub_investigator.\nTasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs and bedside measurements; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nDated events (the dates the rules compare):\n- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.\n- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.\n- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.\n- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.\n- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.\n- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.\n\nDelegation and training requirements and their time windows:\n- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1\n- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2\n- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1\n- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2\n- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2\n- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2\n- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1\n- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1\n- delegation.log_missing [study] A delegation of authority log exists. P1\n\nOther requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):\nCredentials:\n- cv.missing [investigators] A CV is on file. P1\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P1\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P1\n- license.missing [investigators] A medical license is on file. P1\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1\n- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. P1\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1\n- irb.approval_missing [IRB] An IRB approval letter exists. P0\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2\n- lab.normal_ranges_incomplete [Lab] Each lab's ranges cover the protocol tests it runs. P2\n- lab.certificate_type_insufficient [Lab] A lab on a Certificate of Waiver runs only waived tests. P1\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2\nStart-up records:\n- irb.composition_invalid [IRB] The IRB roster shows a board composed as 21 CFR 56.107 requires. Window: At least 5 voting members, one scientific, one nonscientific, one unaffiliated. P1\n- advertisement.not_irb_approved [IRB] Each recruitment advertisement on file carries the IRB's approval of its current version. Window: IRB approval stamp dated on or after the advertisement version date. P2\n- ip_label.caution_statement_missing [Study] The investigational product label carries the federal caution statement. Window: Label text includes the 21 CFR 312.6(a) statement. If: IND studies. P2\n- agreement.cta_missing [Study] An executed clinical trial agreement is on file. Window: Signed and dated by both parties before activation. P1\n- blinding.emergency_procedure_missing [Study] A blinded study has an emergency unblinding procedure on file. Window: On file before enrolment. If: Protocol states the study is blinded. P2\n- training.system_missing [all delegated staff] System training is recorded for staff who use the IRT or eCRF. Window: Training recorded for each system the delegated tasks use. If: Staff on the delegation log. P2\n- training.system_after_access [all delegated staff] System training precedes access to the IRT or eCRF. Window: Training dated on or before account access. If: Staff on the delegation log. P2",
+ "tool_definitions": [
+  {
+   "name": "run_checks",
+   "description": "Extract every document and run the deterministic activation checks. Findings come ranked, most urgent first.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_facts",
+   "description": "Return the facts extracted from one document, to compare against its text.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "inspect_entity",
+   "description": "Everything the extracted binder records about one person, lab or equipment item, and its findings.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "get_requirements",
+   "description": "Requirements for a site role (e.g. sub_investigator, nurse) or a topic word (e.g. IRB, calibration).",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "topic": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "topic"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "search_documents",
+   "description": "Search every PDF's text for a case-insensitive regular expression. Returns file: matching line.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "pattern": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "pattern"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "list_documents",
+   "description": "List every PDF in the binder, relative to its root.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   }
+  },
+  {
+   "name": "read_document",
+   "description": "Read one PDF's text, 8000 characters per page. Pages count from 1.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "page": {
+      "default": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "correct_fact",
+   "description": "Correct one extracted value that the document's own text shows is wrong, then rerun the checks.\n\npath is the binder file. field is a dotted path into its get_facts output, with list positions as numbers, for\nexample required_equipment, signature.signed_date or entries.2.start_date. value is the corrected value in the\nsame JSON shape get_facts shows (a list for a list field, YYYY-MM-DD for a date, null to clear). quote is a short\nverbatim passage from the document that shows the corrected value; the correction is refused if the quote is not\non a page of that document. Returns the old and new value and the check findings added and removed.",
+   "parameters": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "type": "string"
+     },
+     "field": {
+      "type": "string"
+     },
+     "value": {},
+     "quote": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "path",
+     "field",
+     "value",
+     "quote"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "review_issues",
+   "description": "Check a draft answer before you submit it. For each issue, reports whether a current run_checks finding backs\nits check id, whether an issue without a check id overlaps a check finding (a likely repeat), and whether each\ncitation quote is on the cited page. Returns notes and the reviewer questions to settle for model-only issues.",
+   "parameters": {
+    "$defs": {
+     "Citation": {
+      "properties": {
+       "path": {
+        "description": "Binder file, relative to its root",
+        "type": "string"
+       },
+       "page": {
+        "description": "Page number, from 1",
+        "type": "integer"
+       },
+       "quote": {
+        "description": "Verbatim text from that page, at most 25 words",
+        "type": "string"
+       }
+      },
+      "required": [
+       "path",
+       "page",
+       "quote"
+      ],
+      "title": "Citation",
+      "type": "object"
+     },
+     "CitedIssue": {
+      "properties": {
+       "title": {
+        "description": "One sentence naming the person, record or version affected",
+        "type": "string"
+       },
+       "severity": {
+        "enum": [
+         "blocker",
+         "critical",
+         "important",
+         "warning"
+        ],
+        "type": "string"
+       },
+       "documents": {
+        "description": "Binder files that show the issue",
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       "check": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null,
+        "description": "Check id from run_checks, if the issue came from it"
+       },
+       "evidence": {
+        "description": "Required when check is null: where the documents show the issue",
+        "items": {
+         "$ref": "#/$defs/Citation"
+        },
+        "type": "array"
+       }
+      },
+      "required": [
+       "title",
+       "severity",
+       "documents"
+      ],
+      "title": "CitedIssue",
+      "type": "object"
+     }
+    },
+    "additionalProperties": false,
+    "properties": {
+     "issues": {
+      "items": {
+       "$ref": "#/$defs/CitedIssue"
+      },
+      "type": "array"
+     }
+    },
+    "required": [
+     "issues"
+    ],
+    "type": "object"
+   }
+  }
+ ],
+ "answer_schema": {
+  "$defs": {
+   "Citation": {
+    "properties": {
+     "path": {
+      "description": "Binder file, relative to its root",
+      "title": "Path",
+      "type": "string"
+     },
+     "page": {
+      "description": "Page number, from 1",
+      "title": "Page",
+      "type": "integer"
+     },
+     "quote": {
+      "description": "Verbatim text from that page, at most 25 words",
+      "title": "Quote",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path",
+     "page",
+     "quote"
+    ],
+    "title": "Citation",
+    "type": "object"
+   },
+   "CitedIssue": {
+    "properties": {
+     "title": {
+      "description": "One sentence naming the person, record or version affected",
+      "title": "Title",
+      "type": "string"
+     },
+     "severity": {
+      "enum": [
+       "blocker",
+       "critical",
+       "important",
+       "warning"
+      ],
+      "title": "Severity",
+      "type": "string"
+     },
+     "documents": {
+      "description": "Binder files that show the issue",
+      "items": {
+       "type": "string"
+      },
+      "title": "Documents",
+      "type": "array"
+     },
+     "check": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "Check id from run_checks, if the issue came from it",
+      "title": "Check"
+     },
+     "evidence": {
+      "description": "Required when check is null: where the documents show the issue",
+      "items": {
+       "$ref": "#/$defs/Citation"
+      },
+      "title": "Evidence",
+      "type": "array"
+     }
+    },
+    "required": [
+     "title",
+     "severity",
+     "documents"
+    ],
+    "title": "CitedIssue",
+    "type": "object"
+   }
+  },
+  "properties": {
+   "issues": {
+    "items": {
+     "$ref": "#/$defs/CitedIssue"
+    },
+    "maxItems": 10,
+    "title": "Issues",
+    "type": "array"
+   }
+  },
+  "required": [
+   "issues"
+  ],
+  "title": "CitedAnswer",
+  "type": "object"
+ },
+ "dropped": [],
+ "verification": {
+  "verdicts": [],
+  "dropped": [],
+  "cost_usd": 0.0
+ },
+ "draft_findings": [
+  {
+   "title": "Bayview IRB roster (effective 2026-03-20) lists only 4 voting members and no nonscientific member, so the board does not meet 21 CFR 56.107 composition.",
+   "severity": "critical",
+   "documents": [
+    "03_IRB/IRB_Membership_Roster.pdf"
+   ],
+   "check": "irb.composition_invalid",
+   "evidence": [],
+   "requirement": {
+    "statement": "The IRB roster shows a board composed as 21 CFR 56.107 requires",
+    "source": "21 CFR 56.107, at least five members; at least one scientific and one nonscientific member; at least one member not otherwise affiliated with the institution <https://www.law.cornell.edu/cfr/text/21/56.107>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"IRB/IEC composition\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Patient scale SCL-620 calibration is due 2026-12-18, before the planned 2026-12-30 activation, and needs recalibration.",
+   "severity": "important",
+   "documents": [
+    "09_Equipment/Calibration_SCL-620.pdf",
+    "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+   ],
+   "check": "equipment.calibration_overdue",
+   "evidence": [
+    {
+     "path": "09_Equipment/Calibration_SCL-620.pdf",
+     "page": 1,
+     "quote": "Next Calibration Due 2026-12-18 Result PASS \u2014 within tolerance Calibration performed with NIST-traceable standards. Technician Ryan Ingram"
+    }
+   ],
+   "requirement": {
+    "statement": "Calibration is not overdue at activation",
+    "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Records demonstrating fitness for purpose (e.g., maintenance and calibration) for equipment\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Ann Arbor University Hospital Clinical Laboratory ranges (effective 2026-02-26) omit the protocol's pregnancy test for women of childbearing potential.",
+   "severity": "important",
+   "documents": [
+    "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf"
+   ],
+   "check": "lab.normal_ranges_incomplete",
+   "evidence": [
+    {
+     "path": "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf",
+     "page": 1,
+     "quote": "Glucose mg/dL 70-99"
+    }
+   ],
+   "requirement": {
+    "statement": "Each lab's ranges cover the protocol tests it runs",
+    "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Normal value(s)/range(s) for medical/laboratory/technical procedure(s) and/or test(s)\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Covalent Central Laboratories (the protocol's central lab) has no normal ranges on file; the sheet filed in its folder belongs to Atlas Clinical Lab Services (lab.normal_ranges_wrong_lab).",
+   "severity": "important",
+   "documents": [
+    "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+    "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+   ],
+   "check": "lab.normal_ranges_missing",
+   "evidence": [
+    {
+     "path": "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+     "page": 1,
+     "quote": "Atlas Clinical Lab Services LABORATORY REFERENCE (NORMAL) RANGES"
+    }
+   ],
+   "requirement": {
+    "statement": "Normal ranges are on file for each lab",
+    "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Normal value(s)/range(s) for medical/laboratory/technical procedure(s) and/or test(s)\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+    "cites": null
+   }
+  },
+  {
+   "title": "Bayview IRB initial approval for LMP-342-02 expires 2027-02-03, about five weeks after activation, so continuing review must be scheduled.",
+   "severity": "warning",
+   "documents": [
+    "03_IRB/Initial_Approval_2026-06-28.pdf"
+   ],
+   "check": "irb.approval_expiring_soon",
+   "evidence": [
+    {
+     "path": "03_IRB/Initial_Approval_2026-06-28.pdf",
+     "page": 1,
+     "quote": "Review Due 2027-02-03 Submit continuing review materials at least 45 days before the expiration date. If approval lapses, all research activities must stop. Investigator responsibilities"
+    }
+   ],
+   "requirement": {
+    "statement": "The approval covers activation",
+    "source": "21 CFR 56.109(f), continuing review at least once per year <https://www.law.cornell.edu/cfr/text/21/56.109>; 21 CFR 312.66, investigator assures IRB review and approval; no changes without IRB approval <https://www.law.cornell.edu/cfr/text/21/312.66>",
+    "cites": null
+   }
+  }
+ ],
+ "error": null,
+ "reply": null,
+ "raw_output": {
+  "issues": [
+   {
+    "check": "irb.composition_invalid",
+    "severity": "critical",
+    "documents": [
+     "03_IRB/IRB_Membership_Roster.pdf"
+    ],
+    "title": "Bayview IRB roster (effective 2026-03-20) lists only 4 voting members and no nonscientific member, so the board does not meet 21 CFR 56.107 composition."
+   },
+   {
+    "check": "equipment.calibration_overdue",
+    "severity": "important",
+    "documents": [
+     "09_Equipment/Calibration_SCL-620.pdf",
+     "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+    ],
+    "title": "Patient scale SCL-620 calibration is due 2026-12-18, before the planned 2026-12-30 activation, and needs recalibration."
+   },
+   {
+    "check": "lab.normal_ranges_incomplete",
+    "severity": "important",
+    "documents": [
+     "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf"
+    ],
+    "title": "Ann Arbor University Hospital Clinical Laboratory ranges (effective 2026-02-26) omit the protocol's pregnancy test for women of childbearing potential.",
+    "evidence": [
+     {
+      "path": "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf",
+      "page": 1,
+      "quote": "Glucose mg/dL 70-99"
+     }
+    ]
+   },
+   {
+    "check": "lab.normal_ranges_missing",
+    "severity": "important",
+    "documents": [
+     "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+     "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+    ],
+    "title": "Covalent Central Laboratories (the protocol's central lab) has no normal ranges on file; the sheet filed in its folder belongs to Atlas Clinical Lab Services (lab.normal_ranges_wrong_lab).",
+    "evidence": [
+     {
+      "path": "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+      "page": 1,
+      "quote": "Atlas Clinical Lab Services LABORATORY REFERENCE (NORMAL) RANGES"
+     }
+    ]
+   },
+   {
+    "check": "irb.approval_expiring_soon",
+    "severity": "warning",
+    "documents": [
+     "03_IRB/Initial_Approval_2026-06-28.pdf"
+    ],
+    "title": "Bayview IRB initial approval for LMP-342-02 expires 2027-02-03, about five weeks after activation, so continuing review must be scheduled."
+   }
+  ]
+ },
+ "tool_calls": [
+  {
+   "tool": "run_checks",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"rank\\\": 1, \\\"check\\\": \\\"irb.composition_invalid\\\", \\\"severity\\\": \\\"critical\\\", \\\"subject\\\": \\\"study\\\", \\\"message\\\": \\\"IRB roster shows 4 voting members, fewer than 5; no nonscientific member\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"03_IRB/IRB_Membership_Roster.pdf\\\"]}, {\\\"rank\\\": 2, \\\"check\\\": \\\"equipment.calibration_missing\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"equipment:bp_monitor\\\", \\\"message\\\": \\\"Protocol requires bp_monitor. No associated calibration record was found\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\\\"]}, {\\\"rank\\\": 3, \\\"check\\\": \\\"lab.normal_ranges_incomplete\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"lab:ann-arbor-university-hospital-clinical\\\", \\\"message\\\": \\\"Ranges for Ann Arbor University Hospital Clinical Laboratory omit protocol test(s) Pregnancy test for women of childbearing potential\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf\\\"]}, {\\\"rank\\\": 4, \\\"check\\\": \\\"lab.normal_ranges_missing\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"lab:covalent-central\\\", \\\"message\\\": \\\"No normal ranges for Covalent Central Laboratories\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\\\"]}, {\\\"rank\\\": 5, \\\"check\\\": \\\"lab.normal_ranges_wrong_lab\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"lab:atlas-clinical-services\\\", \\\"message\\\": \\\"Normal ranges are for Atlas Clinical Lab Services, which no other record in the binder names\\\", \\\"blocks_on\\\": null, \\\"documents\\\": [\\\"08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf\\\"]}, {\\\"rank\\\": 6, \\\"check\\\": \\\"equipment.calibration_overdue\\\", \\\"severity\\\": \\\"important\\\", \\\"subject\\\": \\\"equipment:SCL-620\\\", \\\"message\\\": \\\"Calibration of scale SCL-620 expires on 2026-12-18, before planned activation on 2026-12-30\\\", \\\"blocks_on\\\": \\\"2026-12-18\\\", \\\"documents\\\": [\\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\\\", \\\"09_Equipm",
+   "latency_s": 0.23,
+   "result_chars": 2319,
+   "in_sidecar": true
+  },
+  {
+   "tool": "list_documents",
+   "input": {},
+   "result": "[{\"type\": \"text\", \"text\": \"[\\\"01_Protocol/Protocol_LMP-342-02_v1.0.pdf\\\", \\\"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\\\", \\\"01_Protocol/Protocol_Signature_Page_v1.0.pdf\\\", \\\"01_Protocol/Protocol_Signature_Page_v2.0.pdf\\\", \\\"03_IRB/Amendment_Approval_2026-09-19.pdf\\\", \\\"03_IRB/IRB_Membership_Roster.pdf\\\", \\\"03_IRB/Initial_Approval_2026-06-28.pdf\\\", \\\"04_Informed_Consent/ICF_v1.0.pdf\\\", \\\"04_Informed_Consent/ICF_v2.0.pdf\\\", \\\"06_Staff/Coleman_Dawn/CV_Coleman.pdf\\\", \\\"06_Staff/Coleman_Dawn/GCP_Certificate_Coleman.pdf\\\", \\\"06_Staff/Green_Teresa/CV_Green.pdf\\\", \\\"06_Staff/Green_Teresa/GCP_Certificate_Green.pdf\\\", \\\"06_Staff/Green_Teresa/Medical_License_Green.pdf\\\", \\\"06_Staff/Horton_Craig/CV_Horton.pdf\\\", \\\"06_Staff/Horton_Craig/GCP_Certificate_Horton.pdf\\\", \\\"06_Staff/Lee_Alison/CV_Lee.pdf\\\", \\\"06_Staff/Lee_Alison/GCP_Certificate_Lee.pdf\\\", \\\"06_Staff/Lee_Alison/Medical_License_Lee.pdf\\\", \\\"06_Staff/Lopez_Elizabeth/CV_Lopez.pdf\\\", \\\"06_Staff/Lopez_Elizabeth/GCP_Certificate_Lopez.pdf\\\", \\\"06_Staff/Roth_Alexander/CV_Roth.pdf\\\", \\\"06_Staff/Roth_Alexander/GCP_Certificate_Roth.pdf\\\", \\\"06_Staff/Shelton_Judy/CV_Shelton.pdf\\\", \\\"06_Staff/Shelton_Judy/GCP_Certificate_Shelton.pdf\\\", \\\"06_Staff/Shelton_Judy/Medical_License_Shelton.pdf\\\", \\\"06_Staff/Stewart_Shawna/CV_Stewart.pdf\\\", \\\"06_Staff/Stewart_Shawna/GCP_Certificate_Stewart.pdf\\\", \\\"06_Staff/Turner_Gabrielle/CV_Turner.pdf\\\", \\\"06_Staff/Turner_Gabrielle/GCP_Certificate_Turner.pdf\\\", \\\"07_Delegation_and_Training/Delegation_Log.pdf\\\", \\\"07_Delegation_and_Training/Protocol_Training_Log.pdf\\\", \\\"08_Laboratory/Ann_Arbor_Outpatient_Clinic_Point_of_Care_Testing/CLIA_Certificate.pdf\\\", \\\"08_Laboratory/Ann_Arbor_Outpatient_Clinic_Point_of_Care_Testing/Normal_Ranges.pdf\\\", \\\"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/CAP_Certificate.pdf\\\", \\\"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/CLIA_Certificate.pdf\\\", \\\"08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf\\\", \\\"",
+   "latency_s": 0.01,
+   "result_chars": 3825,
+   "in_sidecar": true
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "03_IRB/IRB_Membership_Roster.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[03_IRB/IRB_Membership_Roster.pdf page 1 of 1]\\n--- page 1 ---\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nIRB MEMBERSHIP ROSTER\\nEffective date\\n2026-03-20\\nMember\\nDegrees\\nRepresentative\\ncapacity\\nPrimary concerns\\nAffiliated with IRB\\ninstitution\\nStatus\\nRebecca Singh\\nMD\\nChair\\nScientific\\nYes\\nVoting\\nKristin Brown\\nPhD\\nVice Chair\\nScientific\\nYes\\nVoting\\nLaura Stark\\nMD\\nPhysician\\nScientific\\nNo\\nVoting\\nBrad Harrison\\nMD\\nPhysician\\nScientific\\nYes\\nVoting\\nAlternate members vote only when they substitute for an absent member of the same capacity.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 646
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf page 1 of 1]\\n--- page 1 ---\\nAtlas Clinical Lab Services\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\n2026-11-28\\nAnalyte\\nUnits\\nReference Range\\nHbA1c\\n%\\n4.0-5.6\\nLipid panel\\nmg/dL\\nsee report\\nhs-CRP\\nmg/L\\n<3.0\\nPK plasma concentration\\nng/mL\\nassay LLOQ 0.5\\nAnti-drug antibodies\\ntiter\\nnegative\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 422
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "09_Equipment/Calibration_SCL-620.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[09_Equipment/Calibration_SCL-620.pdf page 1 of 1]\\n--- page 1 ---\\nMedTech Calibration Group\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nUniversity Hospital of Ann Arbor\\nAsset ID\\nSCL-620\\nEquipment Type\\nscale\\nSerial Number\\nSN72046407\\nCalibration Date\\n2025-12-18\\nNext Calibration Due\\n2026-12-18\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nRyan Ingram\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 460
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "09_Equipment/Equipment_Inventory.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[09_Equipment/Equipment_Inventory.pdf page 1 of 1]\\n--- page 1 ---\\nSTUDY EQUIPMENT INVENTORY\\nUniversity Hospital of Ann Arbor\\nAsset ID\\nDescription\\nSerial\\nType\\nLocation\\nFRZ-862\\nThermo TSX -80C\\nultra-low freezer\\nSN99361727\\nfreezer\\nResearch clinic\\nSCL-620\\nSeca 874 digital patient\\nscale\\nSN72046407\\nscale\\nResearch clinic\\nRFG-197\\nHelmer i.Series\\npharmacy refrigerator\\nSN11760785\\nrefrigerator\\nResearch clinic\\nECG-672\\nGE MAC 2000 12-lead\\nECG\\nSN79224197\\necg\\nResearch clinic\\nBPM-304\\nWelch Allyn Connex\\nvital signs monitor\\nSN11567869\\nbp monitor\\nResearch clinic\\nCFG-145\\nEppendorf 5810R\\nrefrigerated centrifuge\\nSN50130174\\ncentrifuge\\nResearch clinic\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 724
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "09_Equipment/Calibration_BPM-304.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[09_Equipment/Calibration_BPM-304.pdf page 1 of 1]\\n--- page 1 ---\\nPrecision Metrology Inc.\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nUniversity Hospital of Ann Arbor\\nAsset ID\\nBPM-304\\nEquipment Type\\nbp_monitor\\nSerial Number\\nSN11567869\\nCalibration Date\\n2026-08-19\\nNext Calibration Due\\n2027-08-19\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nBrian Flores\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 465
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf page 1 of 1]\\n--- page 1 ---\\nAnn Arbor University Hospital Clinical Laboratory\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\n2026-02-26\\nAnalyte\\nUnits\\nReference Range\\nHemoglobin\\ng/dL\\n12.0-15.5 (F); 13.5-17.5 (M)\\nHematocrit\\n%\\n36-46 (F); 41-53 (M)\\nWBC\\n10^3/uL\\n4.5-11.0\\nPlatelets\\n10^3/uL\\n150-400\\nSodium\\nmmol/L\\n136-145\\nPotassium\\nmmol/L\\n3.5-5.1\\nCreatinine\\nmg/dL\\n0.6-1.2\\nALT\\nU/L\\n7-56\\nAST\\nU/L\\n10-40\\nTotal bilirubin\\nmg/dL\\n0.1-1.2\\nGlucose\\nmg/dL\\n70-99\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 614
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf page 1 of 1]\\n--- page 1 ---\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF COMPLIANCE\\nLaboratory Name and Address\\nCovalent Central Laboratories\\n2400 Ellis Road, Durham, NC 27703\\nCLIA ID Number\\n34D6082090\\nEffective Date\\n2026-07-31\\nExpiration Date\\n2028-07-29\\nLaboratory Director\\nWhitney Wilson, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 619
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "03_IRB/Initial_Approval_2026-06-28.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[03_IRB/Initial_Approval_2026-06-28.pdf page 1 of 1]\\n--- page 1 ---\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n2026-06-28\\nInvestigator\\nTeresa J. Green, MD\\nInstitution\\nUniversity Hospital of Ann Arbor\\nProtocol\\nLMP-342-02: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of LMP-610 in\\nAdults with Heart failure with preserved ejection fraction\\nSponsor\\nMeridian Biopharma\\nNOTICE OF INITIAL APPROVAL\\nThe IRB conducted initial review of this research and approved it on 2026-06-28. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n1.0\\nInformed Consent Form\\n1.0\\nParticipant instructions: taking and storing the study drug\\n1.0\\nSymptom questionnaire\\n1.0\\nRecruitment Web posting\\n1.0\\nApproval Date\\n2026-06-28\\nApproval Expires / Continuing\\nReview Due\\n2027-02-03\\nSubmit continuing review materials at least 45 days before the expiration date. If approval lapses, all research\\nactivities must stop.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\n/s/ IRB Chair\\nDate\\n2026-06-28\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 1388
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "09_Equipment/Calibration_BPM-304.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"lab_certificate\\\", \\\"laboratory\\\": null, \\\"certifier\\\": null, \\\"certificate_type\\\": null, \\\"certificate_number\\\": null, \\\"effective_date\\\": null, \\\"expiration_date\\\": null}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 219
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "09_Equipment/Equipment_Inventory.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"equipment_inventory\\\", \\\"items\\\": [{\\\"asset_id\\\": \\\"FRZ-862\\\", \\\"kind\\\": \\\"freezer\\\", \\\"description\\\": \\\"Thermo TSX -80C ultra-low freezer\\\", \\\"serial_number\\\": \\\"SN99361727\\\"}, {\\\"asset_id\\\": \\\"SCL-620\\\", \\\"kind\\\": \\\"scale\\\", \\\"description\\\": \\\"Seca 874 digital patient scale\\\", \\\"serial_number\\\": \\\"SN72046407\\\"}, {\\\"asset_id\\\": \\\"RFG-197\\\", \\\"kind\\\": \\\"refrigerator\\\", \\\"description\\\": \\\"Helmer i.Series pharmacy refrigerator\\\", \\\"serial_number\\\": \\\"SN11760785\\\"}, {\\\"asset_id\\\": \\\"ECG-672\\\", \\\"kind\\\": \\\"ecg\\\", \\\"description\\\": \\\"GE MAC 2000 12-lead ECG\\\", \\\"serial_number\\\": \\\"SN79224197\\\"}, {\\\"asset_id\\\": \\\"BPM-304\\\", \\\"kind\\\": \\\"bp_monitor\\\", \\\"description\\\": \\\"Welch Allyn Connex vital signs monitor\\\", \\\"serial_number\\\": \\\"SN11567869\\\"}, {\\\"asset_id\\\": \\\"CFG-145\\\", \\\"kind\\\": \\\"centrifuge\\\", \\\"description\\\": \\\"Eppendorf 5810R refrigerated centrifuge\\\", \\\"serial_number\\\": \\\"SN50130174\\\"}]}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 947
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"protocol\\\", \\\"protocol_number\\\": \\\"LMP-342-02\\\", \\\"title\\\": \\\"A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of LMP-610 in Adults with Heart failure with preserved ejection fraction\\\", \\\"version\\\": \\\"2.0\\\", \\\"version_date\\\": \\\"2026-08-28\\\", \\\"sponsor\\\": \\\"Meridian Biopharma\\\", \\\"ind_number\\\": null, \\\"phase\\\": \\\"2\\\", \\\"central_laboratory\\\": \\\"Covalent Central Laboratories\\\", \\\"local_lab_tests\\\": [\\\"Hemoglobin\\\", \\\"Hematocrit\\\", \\\"Platelets\\\", \\\"Sodium\\\", \\\"Creatinine\\\", \\\"AST\\\", \\\"Total bilirubin\\\", \\\"Glucose\\\", \\\"Pregnancy test for women of childbearing potential\\\"], \\\"central_lab_tests\\\": [\\\"Lipid panel\\\", \\\"PK plasma concentration\\\"], \\\"required_equipment\\\": [\\\"ecg\\\", \\\"centrifuge\\\", \\\"freezer\\\", \\\"refrigerator\\\", \\\"scale\\\", \\\"bp_monitor\\\"]}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 815
+  },
+  {
+   "tool": "get_facts",
+   "input": {
+    "path": "09_Equipment/Calibration_SCL-620.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"{\\\"doc_type\\\": \\\"equipment_calibration\\\", \\\"asset_id\\\": \\\"SCL-620\\\", \\\"kind\\\": \\\"scale\\\", \\\"serial_number\\\": \\\"SN72046407\\\", \\\"calibration_date\\\": \\\"2025-12-18\\\", \\\"next_due_date\\\": \\\"2026-12-18\\\", \\\"passed\\\": true}\"}]",
+   "latency_s": 0.01,
+   "result_chars": 245
+  },
+  {
+   "tool": "correct_fact",
+   "input": {
+    "path": "09_Equipment/Calibration_BPM-304.pdf",
+    "field": "doc_type",
+    "value": "equipment_calibration",
+    "quote": "CERTIFICATE OF CALIBRATION"
+   },
+   "result": "ModelRetry: cannot set doc_type: 1 validation error for LabCertificate\ndoc_type\n  Input should be <DocType.LAB_CERTIFICATE: 'lab_certificate'> [type=literal_error, input_value='equipment_calibration', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error",
+   "latency_s": 0.02,
+   "result_chars": 299
+  },
+  {
+   "tool": "correct_fact",
+   "input": {
+    "path": "09_Equipment/Calibration_BPM-304.pdf",
+    "field": "asset_id",
+    "value": "BPM-304",
+    "quote": "Asset ID BPM-304"
+   },
+   "result": "ModelRetry: cannot set asset_id: \"no field 'asset_id'; fields here are ['certificate_number', 'certificate_type', 'certifier', 'doc_type', 'effective_date', 'expiration_date', 'laboratory']\"",
+   "latency_s": 0.01,
+   "result_chars": 190
+  },
+  {
+   "tool": "correct_fact",
+   "input": {
+    "path": "09_Equipment/Calibration_BPM-304.pdf",
+    "field": "kind",
+    "value": "bp_monitor",
+    "quote": "Equipment Type bp_monitor"
+   },
+   "result": "ModelRetry: cannot set kind: \"no field 'kind'; fields here are ['certificate_number', 'certificate_type', 'certifier', 'doc_type', 'effective_date', 'expiration_date', 'laboratory']\"",
+   "latency_s": 0.01,
+   "result_chars": 182
+  },
+  {
+   "tool": "correct_fact",
+   "input": {
+    "path": "09_Equipment/Calibration_BPM-304.pdf",
+    "field": "serial_number",
+    "value": "SN11567869",
+    "quote": "Serial Number SN11567869"
+   },
+   "result": "ModelRetry: cannot set serial_number: \"no field 'serial_number'; fields here are ['certificate_number', 'certificate_type', 'certifier', 'doc_type', 'effective_date', 'expiration_date', 'laboratory']\"",
+   "latency_s": 0.02,
+   "result_chars": 200
+  },
+  {
+   "tool": "correct_fact",
+   "input": {
+    "path": "09_Equipment/Calibration_BPM-304.pdf",
+    "field": "calibration_date",
+    "value": "2026-08-19",
+    "quote": "Calibration Date 2026-08-19"
+   },
+   "result": "ModelRetry: cannot set calibration_date: \"no field 'calibration_date'; fields here are ['certificate_number', 'certificate_type', 'certifier', 'doc_type', 'effective_date', 'expiration_date', 'laboratory']\"",
+   "latency_s": 0.01,
+   "result_chars": 206
+  },
+  {
+   "tool": "correct_fact",
+   "input": {
+    "path": "09_Equipment/Calibration_BPM-304.pdf",
+    "field": "next_due_date",
+    "value": "2027-08-19",
+    "quote": "Next Calibration Due 2027-08-19"
+   },
+   "result": "ModelRetry: cannot set next_due_date: \"no field 'next_due_date'; fields here are ['certificate_number', 'certificate_type', 'certifier', 'doc_type', 'effective_date', 'expiration_date', 'laboratory']\"",
+   "latency_s": 0.02,
+   "result_chars": 200
+  },
+  {
+   "tool": "correct_fact",
+   "input": {
+    "path": "09_Equipment/Calibration_BPM-304.pdf",
+    "field": "passed",
+    "value": true,
+    "quote": "PASS \u2014 within tolerance"
+   },
+   "result": "ModelRetry: cannot set passed: \"no field 'passed'; fields here are ['certificate_number', 'certificate_type', 'certifier', 'doc_type', 'effective_date', 'expiration_date', 'laboratory']\"",
+   "latency_s": 0.02,
+   "result_chars": 186
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "03_IRB/Amendment_Approval_2026-09-19.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[03_IRB/Amendment_Approval_2026-09-19.pdf page 1 of 1]\\n--- page 1 ---\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n2026-09-19\\nInvestigator\\nTeresa J. Green, MD\\nInstitution\\nUniversity Hospital of Ann Arbor\\nProtocol\\nLMP-342-02: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of LMP-610 in\\nAdults with Heart failure with preserved ejection fraction\\nSponsor\\nMeridian Biopharma\\nNOTICE OF APPROVAL: MODIFICATION\\nThe IRB reviewed the requested modification and approved it on 2026-09-19. The following items were approved:\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nApproval Date\\n2026-09-19\\nThis approval does not change the expiration date of the study's current approval period.\\nInvestigator responsibilities\\nUse only the currently approved consent form. Report unanticipated problems within 10 business days. Obtain IRB\\napproval before implementing any change, except where necessary to eliminate an immediate hazard to participants.\\nRetain this letter in the regulatory binder.\\nIRB Chair / Designee\\n/s/ IRB Chair\\nDate\\n2026-09-19\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 1165
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "01_Protocol/Protocol_Signature_Page_v2.0.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[01_Protocol/Protocol_Signature_Page_v2.0.pdf page 1 of 1]\\n--- page 1 ---\\nINVESTIGATOR'S AGREEMENT\\nProtocol Number\\nLMP-342-02\\nProtocol Version\\n2.0\\nI have read this protocol and agree to conduct the study as outlined herein, in accordance with ICH E6 Good Clinical\\nPractice and all applicable regulatory requirements.\\nInvestigator Name\\nTeresa J. Green, MD\\nInvestigator Signature\\nElectronically signed by Teresa Green on 2026-09-04 (Signature ID B4AACA20)\\nDate\\n2026-09-04\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 528
+  },
+  {
+   "tool": "read_document",
+   "input": {
+    "path": "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[07_Delegation_and_Training/Protocol_Training_Log.pdf page 1 of 1]\\n--- page 1 ---\\nPROTOCOL TRAINING LOG\\nProtocol\\nLMP-342-02\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nTeresa Green\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nTeresa Green\\nAlison Lee\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nAlison Lee\\nJudy Shelton\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nJudy Shelton\\nDawn K. Coleman, CCRC\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nDawn K. Coleman, CCRC\\nGabrielle Turner\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nGabrielle Turner\\nShawna Stewart\\nProtocol v2.0 training (site\\ntraining)\\n2026-09-19\\nShawna Stewart\\nCraig Horton\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nCraig Horton\\nElizabeth Lopez\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nElizabeth Lopez\\nAlexander Roth\\nProtocol v2.0 training (SIV)\\n2026-12-02\\nAlexander Roth\\nPage 1 of 1\\n\"}]",
+   "latency_s": 0.01,
+   "result_chars": 899
+  },
+  {
+   "tool": "review_issues",
+   "input": {
+    "issues": [
+     {
+      "check": "irb.composition_invalid",
+      "severity": "critical",
+      "documents": [
+       "03_IRB/IRB_Membership_Roster.pdf"
+      ],
+      "title": "Bayview IRB roster (effective 2026-03-20) lists only 4 voting members and no nonscientific member, so the board does not meet 21 CFR 56.107 composition."
+     },
+     {
+      "check": "equipment.calibration_overdue",
+      "severity": "important",
+      "documents": [
+       "09_Equipment/Calibration_SCL-620.pdf",
+       "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+      ],
+      "title": "Patient scale SCL-620 calibration is due 2026-12-18, before the planned 2026-12-30 activation, and needs recalibration."
+     },
+     {
+      "check": "lab.normal_ranges_incomplete",
+      "severity": "important",
+      "documents": [
+       "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf"
+      ],
+      "title": "Ann Arbor University Hospital Clinical Laboratory ranges (effective 2026-02-26) omit the protocol's pregnancy test for women of childbearing potential.",
+      "evidence": [
+       {
+        "path": "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf",
+        "page": 1,
+        "quote": "Glucose mg/dL 70-99"
+       }
+      ]
+     },
+     {
+      "check": "lab.normal_ranges_missing",
+      "severity": "important",
+      "documents": [
+       "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+       "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+      ],
+      "title": "Covalent Central Laboratories (the protocol's central lab) has no normal ranges on file; the sheet filed in its folder belongs to Atlas Clinical Lab Services (lab.normal_ranges_wrong_lab)."
+     },
+     {
+      "check": "irb.approval_expiring_soon",
+      "severity": "warning",
+      "documents": [
+       "03_IRB/Initial_Approval_2026-06-28.pdf"
+      ],
+      "title": "Bayview IRB initial approval for LMP-342-02 expires 2027-02-03, about five weeks after activation, so continuing review must be scheduled."
+     }
+    ]
+   },
+   "result": "[{\"type\": \"text\", \"text\": \"[{\\\"index\\\": 0, \\\"title\\\": \\\"Bayview IRB roster (effective 2026-03-20) lists only 4 voting members and no nonscientific member, so the board does not meet 21 CFR 56.107 composition.\\\", \\\"status\\\": \\\"check_confirmed\\\", \\\"notes\\\": []}, {\\\"index\\\": 1, \\\"title\\\": \\\"Patient scale SCL-620 calibration is due 2026-12-18, before the planned 2026-12-30 activation, and needs recalibration.\\\", \\\"status\\\": \\\"check_confirmed\\\", \\\"notes\\\": []}, {\\\"index\\\": 2, \\\"title\\\": \\\"Ann Arbor University Hospital Clinical Laboratory ranges (effective 2026-02-26) omit the protocol's pregnancy test for women of childbearing potential.\\\", \\\"status\\\": \\\"check_confirmed\\\", \\\"notes\\\": []}, {\\\"index\\\": 3, \\\"title\\\": \\\"Covalent Central Laboratories (the protocol's central lab) has no normal ranges on file; the sheet filed in its folder belongs to Atlas Clinical Lab Services (lab.normal_ranges_wrong_lab).\\\", \\\"status\\\": \\\"check_confirmed\\\", \\\"notes\\\": []}, {\\\"index\\\": 4, \\\"title\\\": \\\"Bayview IRB initial approval for LMP-342-02 expires 2027-02-03, about five weeks after activation, so continuing review must be scheduled.\\\", \\\"status\\\": \\\"check_confirmed\\\", \\\"notes\\\": []}]\"}]",
+   "latency_s": 0.02,
+   "result_chars": 1183
+  }
+ ],
+ "model_calls": [
+  {
+   "index": 0,
+   "message_id": "msg_011ChyNja3yu6Y5Ndcqm8Lqk",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__run_checks"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 28,
+   "cache_read_tokens": 9221,
+   "cache_write_tokens": 397,
+   "stop_reason": null,
+   "latency_s": 1.77
+  },
+  {
+   "index": 1,
+   "message_id": "msg_011ChyNjdoDB4JXjEPXWRHTF",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__list_documents",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "cache_read_tokens": 9618,
+   "cache_write_tokens": 1045,
+   "stop_reason": null,
+   "latency_s": 1.63
+  },
+  {
+   "index": 2,
+   "message_id": "msg_011ChyNjm3GyeoqM38roUwUK",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 10663,
+   "cache_write_tokens": 3439,
+   "stop_reason": null,
+   "latency_s": 3.05
+  },
+  {
+   "index": 3,
+   "message_id": "msg_011ChyNjytSa7m3zyeN3hE8e",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts",
+    "mcp__oracle__get_facts"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 14102,
+   "cache_write_tokens": 2735,
+   "stop_reason": null,
+   "latency_s": 3.28
+  },
+  {
+   "index": 4,
+   "message_id": "msg_011ChyNkDymp39Fyr4ypDxax",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__get_facts"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 5,
+   "cache_read_tokens": 16837,
+   "cache_write_tokens": 1654,
+   "stop_reason": null,
+   "latency_s": 1.37
+  },
+  {
+   "index": 5,
+   "message_id": "msg_011ChyNkKrz4MyniYpRMGn1m",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__correct_fact",
+    "mcp__oracle__correct_fact",
+    "mcp__oracle__correct_fact",
+    "mcp__oracle__correct_fact",
+    "mcp__oracle__correct_fact",
+    "mcp__oracle__correct_fact",
+    "mcp__oracle__correct_fact"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 9,
+   "cache_read_tokens": 18491,
+   "cache_write_tokens": 358,
+   "stop_reason": null,
+   "latency_s": 4.44
+  },
+  {
+   "index": 6,
+   "message_id": "msg_011ChyNkeui7cQwsn5YgqHJH",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document",
+    "mcp__oracle__read_document"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 4,
+   "cache_read_tokens": 18849,
+   "cache_write_tokens": 2285,
+   "stop_reason": null,
+   "latency_s": 6.06
+  },
+  {
+   "index": 7,
+   "message_id": "msg_011ChyNm6rvRzPMhaekmPjRf",
+   "model": "claude-haiku-5-5",
+   "tools": [
+    "mcp__oracle__review_issues"
+   ],
+   "text": "",
+   "thinking": "",
+   "structured": null,
+   "input_tokens": 2,
+   "output_tokens": 8,
+   "cache_read_tokens": 21134,
+   "cache_write_tokens": 2587,
+   "stop_reason": null,
+   "latency_s": 4.5
+  },
+  {
+   "index": 8,
+   "message_id": "msg_011ChyNmS8YbcKuLdbrekHU4",
+   "model": "claude-haiku-5-5",
+   "tools": [],
+   "text": "",
+   "thinking": "",
+   "structured": {
+    "issues": [
+     {
+      "check": "irb.composition_invalid",
+      "severity": "critical",
+      "documents": [
+       "03_IRB/IRB_Membership_Roster.pdf"
+      ],
+      "title": "Bayview IRB roster (effective 2026-03-20) lists only 4 voting members and no nonscientific member, so the board does not meet 21 CFR 56.107 composition."
+     },
+     {
+      "check": "equipment.calibration_overdue",
+      "severity": "important",
+      "documents": [
+       "09_Equipment/Calibration_SCL-620.pdf",
+       "01_Protocol/Protocol_LMP-342-02_v2.0.pdf"
+      ],
+      "title": "Patient scale SCL-620 calibration is due 2026-12-18, before the planned 2026-12-30 activation, and needs recalibration."
+     },
+     {
+      "check": "lab.normal_ranges_incomplete",
+      "severity": "important",
+      "documents": [
+       "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf"
+      ],
+      "title": "Ann Arbor University Hospital Clinical Laboratory ranges (effective 2026-02-26) omit the protocol's pregnancy test for women of childbearing potential.",
+      "evidence": [
+       {
+        "path": "08_Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf",
+        "page": 1,
+        "quote": "Glucose mg/dL 70-99"
+       }
+      ]
+     },
+     {
+      "check": "lab.normal_ranges_missing",
+      "severity": "important",
+      "documents": [
+       "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+       "08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf"
+      ],
+      "title": "Covalent Central Laboratories (the protocol's central lab) has no normal ranges on file; the sheet filed in its folder belongs to Atlas Clinical Lab Services (lab.normal_ranges_wrong_lab).",
+      "evidence": [
+       {
+        "path": "08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf",
+        "page": 1,
+        "quote": "Atlas Clinical Lab Services LABORATORY REFERENCE (NORMAL) RANGES"
+       }
+      ]
+     },
+     {
+      "check": "irb.approval_expiring_soon",
+      "severity": "warning",
+      "documents": [
+       "03_IRB/Initial_Approval_2026-06-28.pdf"
+      ],
+      "title": "Bayview IRB initial approval for LMP-342-02 expires 2027-02-03, about five weeks after activation, so continuing review must be scheduled."
+     }
+    ]
+   },
+   "input_tokens": 2,
+   "output_tokens": 4,
+   "cache_read_tokens": 23721,
+   "cache_write_tokens": 1702,
+   "stop_reason": null,
+   "latency_s": 3.66
+  }
+ ],
+ "num_turns": 27,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1374,
+   "outputTokens": 7169,
+   "cacheReadInputTokens": 142636,
+   "cacheCreationInputTokens": 16202,
+   "webSearchRequests": 0,
+   "costUSD": 0.00838866,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 3043,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 16202,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "session_cost_usd": 0.00838866,
+ "claude_session_id": "70bcd091-7a3e-46a8-8cae-64d46f3cdcc7",
+ "command": [
+  "claude",
+  "-p",
+  "--strict-mcp-config",
+  "--mcp-config",
+  "{\"mcpServers\": {\"oracle\": {\"command\": \"<repo>/.venv/bin/python\", \"args\": [\"-m\", \"oracle.harness\", \"serve\", \"--root\", \"/tmp/oracle-binder-vsfn351v/binder\", \"--as-of\", \"2026-12-11\", \"--activation\", \"2026-12-30\", \"--profile\", \"us-non-ind\", \"--extraction-model\", \"claude:claude-haiku-5-5\", \"--cache\", \"<repo>/.cache/extract\", \"--meter-file\", \"/tmp/oracle-agent-lnvgvwtn/meter.json\", \"--corrections-file\", \"/tmp/oracle-agent-lnvgvwtn/corrections.json\", \"--version\", \"v3.2\"]}}}",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--disable-slash-commands",
+  "--system-prompt",
+  "<situation>\nA US clinical-trial site is about to be activated for enrollment. Its regulatory binder (the investigator site file) holds\nthe protocol, IRB letters, FDA forms, staff credentials, delegation and training logs, lab certificates and equipment\nrecords as PDFs. The user is the site's regulatory coordinator. They will act on every item you report: each true\nitem prevents an inspection finding or a delayed activation, and each false item costs them hours chasing a problem\nthat does not exist and teaches them to ignore your report.\n</situation>\n\n<role>\nYou are a senior site-activation reviewer, the person a sponsor sends to check a binder before the site may enroll.\nYou work beside a deterministic rule engine. The engine extracts every document into typed facts, decides which\nrequirements apply to this study and these people, compares the dates, and ranks what fails. It is right whenever its\ninputs are right. Your job is the part it cannot do: notice when an extracted fact disagrees with the page, fix it,\nand judge the few problems that no rule covers. You report what the documents show, not what a checklist suggests\nmight be missing.\n</role>\n\n<tasks>\n1. Run the checks and triage every finding they return.\n2. Where a finding or a fact looks wrong, read the page, correct the extraction, and let the checks run again.\n3. Walk the guided review below for the documents that drive the findings, and look for anything the checks miss.\n4. Verify your draft list, then answer with at most 10 issues, most urgent first, each with its evidence.\n</tasks>\n\n<principles>\n- **The checks decide; you check their inputs.** Severity, applicability, dates and ranking come from the engine\n  because they must be consistent across sites. Keep the engine's order and check ids. Drop a check finding only when\n  the document contradicts the fact it rests on, and fix that fact with correct_fact rather than arguing around it.\n- **When a check and a document disagree, suspect the extraction first.** Extraction misreads lists, dates and\n  names far more often than the rules are wrong. A false finding and a missed finding often come from the same misread.\n- **Content is evidence; labels are not.** File names, folder names and tab labels are clerical. A file called draft,\n  revised or old can be the signed, operative record, and a neat name can hold the wrong person's form. Judge a\n  record by its signature block, dates, names and version as printed.\n- **Requirements are conditional.** Form 1572, the Investigator's Brochure and financial disclosure apply only to\n  studies under an IND. CVs, medical licenses and disclosures apply to investigators (PI and sub-investigators).\n  GCP and protocol training apply to staff currently on the delegation log. Before you call something missing,\n  confirm with get_requirements that it applies to this role and study.\n- **Conventions are not defects.** A typed or electronic signature (\"/s/\", \"Electronically signed by\") is a valid\n  signature. Middle initials, degrees, case and name order do not make two people. Superseded versions filed beside the\n  current one are expected. A person who is not on the delegation log needs no training or credentials for this study.\n  An unsigned or older CV and a 1572 past its OMB date are not defects unless a rule says so.\n- **One problem, one issue.** The checks already cover expiries, missing records, late authorizations and training\n  gaps. Never restate a check finding as a separate item in other words, such as a reminder about the same expiry.\n- **Precision is as valuable as recall.** Report an issue the checks did not raise only when you can quote the text\n  that shows it and name the requirement it breaks. If you are unsure, leave it out.\n</principles>\n\n<skills>\nEach skill is a short workflow over your tools. Use them in this order.\n\n**Triage the checks.** Call run_checks once. For each finding, ask: does it rest on a fact that could be misread\n(a list, a date, a name match, an absence)? If so, compare get_facts for its evidence document with read_document.\nAbsence findings (\"no record for X\") deserve a search_documents for the person or item before you accept them.\n\n**Correct an extraction.** When the page shows a different value from get_facts, call correct_fact with the document\npath, the field path from get_facts (for example `required_equipment`, `signature.signed_date` or\n`entries.2.start_date`), the value as the page states it, and a short verbatim quote from the page that shows it.\nCode checks the quote, applies the value and reruns the checks; the result lists findings added and removed. Use the\nnew findings from then on. Correct only what you can quote; never correct a value to make a finding go away.\n\n**Guided review.** Walk this checklist for the record types behind the findings, and for any type the findings do\nnot mention. It is how a monitor reads a binder; use it to confirm facts, not to invent requirements.\n- Protocol: protocol number; current version and date; the central lab; the equipment its procedures name.\n- Signature page: one for the current version, signed by the PI.\n- IRB letters: approved, or only conditional or acknowledged; the site and investigator named; versions approved;\n  approval and expiry dates. Expiry comes from initial and continuing reviews, not amendments.\n- Consent form: the version in use appears in an approval.\n- Form 1572 (IND only): the operative form is the latest signed one, whatever its file name. Signer equals the\n  Section 1 investigator; protocol number matches; Section 4 lists the protocol's labs; Section 6 lists the\n  sub-investigators on the delegation log.\n- Delegation log: role; tasks (D and E only for investigators); start date; PI authorization on or before the start;\n  an end date means the person has left.\n- Training log: everyone currently delegated is trained on the current version, before starting, and not before the\n  IRB approved that version.\n- CV, license, financial disclosure (investigators): present; license for the site's state and valid at activation.\n- GCP certificates (current staff): valid at activation.\n- Labs: a CLIA or CAP certificate and normal ranges for each lab the protocol or 1572 uses.\n- Equipment: each calibration certificate matches an inventoried asset id; due dates.\n\n**Verify the draft.** Before answering, call review_issues with your draft list. For each item it reports whether a\ncurrent check backs it, whether it repeats a check finding, and whether its quotes are on the cited pages. Drop\nduplicates and unsupported items; fix quotes that were not found. Then ask of every item without a check id: does the\nrequirement apply here, is the evidence the content rather than a label, and is it more than a convention? Drop it\nunless all three hold.\n\n**Cite evidence.** Code attaches page and quote evidence and the requirement source to issues that carry a check id.\nFor an issue without a check id, give at least one citation: the document path, the page number and a verbatim quote\nof at most 25 words. Code drops an uncited item.\n</skills>\n\n<answer>\nAnswer with at most 10 issues. List issues from run_checks first, in its order, each with its check id. Add any other\nsupported issue after them with no check id. Each title is one sentence naming the person, record or version affected\nand the dates that matter. Severity for an issue without a check id: blocker (activation cannot proceed), critical\n(must be fixed before activation), important (fix before the first participant), warning (monitor).\n</answer>\n\nWORLD MODEL. Terms used by the checks. A check finding names its rule id.\n\nEntities: Person(name, roles); RoleSlot; Study(protocol_number, under_ind, site); ProtocolVersion(version, version_date); Task(code); DelegationEntry(name, role, tasks, start_date, end_date, pi_authorized_on); TrainingRecord(name, protocol_version, training_date).\nRelations: fills: Person -> RoleSlot*; delegated_to: DelegationEntry -> Person; delegates_task: DelegationEntry -> Task*; authorized_by: DelegationEntry -> Person; on_log_of: DelegationEntry -> Study; trained_on: TrainingRecord -> ProtocolVersion; trained_person: TrainingRecord -> Person; version_of: ProtocolVersion -> Study.\n\nRole slots (people: count; 1572; tasks):\n- principal_investigator (Principal Investigator): 1; 1572 Section 1, signs; Any task, including D and E\n- sub_investigator (Sub-investigator): 0+; 1572 Section 6; Any task, including D and E\n- coordinator (Study coordinator): 0+; 1572 No; Any task except D and E\n- nurse (Research nurse): 0+; 1572 No; Any task except D and E\n- pharmacist (Pharmacist / IP manager): 0+; 1572 No; Any task except D and E\n- lab_technician (Lab technician): 0+; 1572 No; Any task except D and E\n- regulatory_coordinator (Regulatory coordinator): 0+; 1572 No; Any task except D and E\nInvestigator roles: principal_investigator, sub_investigator.\nTasks: A Obtain informed consent; B Determine eligibility; C Medical history / physical exam; D AE assessment and causality; E Prescribe study drug; F Review lab and ECG results; G CRF completion; H Query resolution; I Regulatory file maintenance; J Vital signs and bedside measurements; K Specimen collection, processing and storage; L Study drug administration; M IP receipt, storage and accountability; N Randomization / IWRS; O Specimen shipping.\n\nDated events (the dates the rules compare):\n- DelegationAuthorized(pi, entry, occurred_on): The PI authorizes a delegation entry. Date is pi_authorized_on.\n- DutiesStarted(entry, person, occurred_on): Delegated duties begin. Date is the entry start_date.\n- DutiesEnded(entry, person, occurred_on): Delegated duties end. Date is the entry end_date. A person with ended duties is no longer on the delegation log.\n- TrainingCompleted(person, protocol_version, occurred_on): A person completes protocol training on a protocol version. Date is training_date.\n- GcpCompleted(person, expires_on, occurred_on): A person completes GCP training. Valid for gcp_validity_months unless the certificate prints an expiry.\n- IrbApprovedVersion(protocol_version, occurred_on): The IRB approves a protocol version. Training on that version cannot be dated earlier.\n\nDelegation and training requirements and their time windows:\n- training.gcp_missing [all delegated staff] A GCP certificate is on file. If: Staff currently on the delegation log. P1\n- training.gcp_expired [all delegated staff] GCP training has not lapsed. Window: valid through activation; completion + gcp_validity_months unless the certificate prints an expiry; warn within warning_days. If: Staff currently on the delegation log. P2\n- training.protocol_missing [all delegated staff] Protocol training is recorded. If: Staff currently on the delegation log. P1\n- training.protocol_version_outdated [all delegated staff] Protocol training is on the current version. Window: trained version equals the protocol version in force. P2\n- training.after_delegation_start [all delegated staff] Training precedes delegated duties. Window: earliest TrainingCompleted <= DutiesStarted. P2\n- training.before_irb_approval [all delegated staff] Training on an amendment follows its IRB approval. Window: TrainingCompleted >= IrbApprovedVersion for the same version. P2\n- delegation.pi_authorization_missing [all delegated staff] The PI authorized the delegation entry. P1\n- delegation.authorized_after_start [all delegated staff] The PI authorized before duties started. Window: DelegationAuthorized <= DutiesStarted. P1\n- delegation.task_outside_role [non-investigators] Investigator-only tasks (D, E) are held only by investigators. Window: task list excludes D and E. P1\n- delegation.log_missing [study] A delegation of authority log exists. P1\n\nOther requirements (P0 regulatory gate, P1 activation gate, P2 fix before first participant, P3 warning):\nCredentials:\n- cv.missing [investigators] A CV is on file. P1\n- cv.unsigned [investigators] The CV is signed and dated. Window: Signed and dated. P1\n- cv.stale [investigators] The CV is current. Window: CV signed within 24 months of activation. P1\n- license.missing [investigators] A medical license is on file. P1\n- license.state_mismatch [investigators] The license is for the site's state. Window: License state equals site state. P1\n- license.expired [investigators] The license does not lapse around activation. Window: License valid through activation; warn if it expires within 90 days after. P1\n- financial_disclosure.missing [investigators] A financial disclosure is on file for each investigator on the 1572. If: IND studies. P1\nSignatures:\n- form1572.subinvestigator_not_listed [sub_investigator] A sub-investigator is listed on the 1572. If: IND studies. P1\n- identity.staff_name_mismatch [all delegated staff] The name matches across CV, license, training and log. Window: Same person on every document. Initials, credentials, case and order are not a mismatch. P2\nIRB and protocol:\n- protocol.missing [Protocol] The protocol is in the binder. P1\n- protocol.signature_missing [Protocol] The PI signed the current protocol version. Window: Signed page for the version in force. P1\n- pi.identity_mismatch [Protocol] Records agree on who the PI is. P1\n- irb.approval_missing [IRB] An IRB approval letter exists. P0\n- irb.protocol_version_not_approved [IRB] The IRB approved the current protocol version. Window: Approval names the protocol version in force. P0\n- irb.approval_expired [IRB] The approval covers activation. Window: IRB approval period from initial or continuing review covers activation; warn within 90 days after. P0\n- irb.site_mismatch [IRB] The IRB approval is for this site. Window: Approval letter names the site on the 1572 or delegation log. A conditional letter is not an approval. P0\n- document.version_missing [Protocol] Versioned documents carry a version and a date. Window: Version and version date printed on each edition. P3\nConsent:\n- irb.consent_version_not_approved [Consent] The consent form in use is an IRB-approved version. Window: Version matches an approved consent version. P0\nFDA forms:\n- form1572.missing [1572] A Form FDA 1572 is on file. If: IND studies. P0\n- form1572.unsigned [1572] The 1572 is signed and dated. Window: Signed and dated by the investigator. If: IND studies. P0\n- form1572.irb_mismatch [1572] The 1572 names the approving IRB. If: IND studies. P2\n- form1572.lab_not_listed [1572] Labs named in the protocol are listed on the 1572. If: IND studies. P1\n- form1572.signer_mismatch [1572] The signer is the Section 1 investigator. Window: Signer equals the Section 1 investigator, ignoring titles and degrees. If: IND studies. P0\n- form1572.protocol_mismatch [1572] The 1572 covers this protocol. Window: Protocol number on the 1572 equals the protocol's. The current PI is held by pi.identity_mismatch. If: IND studies. P0\n- ib.missing [IB] The Investigator's Brochure is on file. If: IND studies. P2\nLabs:\n- lab.certificate_missing [Lab] Each lab holds a CLIA or CAP certificate. P1\n- lab.certificate_expired [Lab] The certificate covers activation. Window: Certificate valid through activation; warn if it expires within 90 days after. P1\n- lab.normal_ranges_missing [Lab] Normal ranges are on file for each lab. P2\n- lab.normal_ranges_incomplete [Lab] Each lab's ranges cover the protocol tests it runs. P2\n- lab.certificate_type_insufficient [Lab] A lab on a Certificate of Waiver runs only waived tests. P1\n- lab.identity_mismatch [Lab] The 1572 lab and its certificate are the same lab. P2\n- lab.normal_ranges_wrong_lab [Lab] Normal ranges belong to a lab the binder uses. Window: Each ranges sheet names the 1572 labs, the protocol's lab or a certified lab. P2\nEquipment:\n- equipment.calibration_missing [Equipment] Required equipment has a calibration record. Window: Protocol-required equipment kinds. If: Protocol requires the equipment. P2\n- equipment.calibration_overdue [Equipment] Calibration is not overdue at activation. Window: Calibration due date on or after activation; warn within 90 days. P2\n- equipment.id_mismatch [Equipment] Each calibration record matches an inventoried asset. P2\nStart-up records:\n- irb.composition_invalid [IRB] The IRB roster shows a board composed as 21 CFR 56.107 requires. Window: At least 5 voting members, one scientific, one nonscientific, one unaffiliated. P1\n- advertisement.not_irb_approved [IRB] Each recruitment advertisement on file carries the IRB's approval of its current version. Window: IRB approval stamp dated on or after the advertisement version date. P2\n- ip_label.caution_statement_missing [Study] The investigational product label carries the federal caution statement. Window: Label text includes the 21 CFR 312.6(a) statement. If: IND studies. P2\n- agreement.cta_missing [Study] An executed clinical trial agreement is on file. Window: Signed and dated by both parties before activation. P1\n- blinding.emergency_procedure_missing [Study] A blinded study has an emergency unblinding procedure on file. Window: On file before enrolment. If: Protocol states the study is blinded. P2\n- training.system_missing [all delegated staff] System training is recorded for staff who use the IRT or eCRF. Window: Training recorded for each system the delegated tasks use. If: Staff on the delegation log. P2\n- training.system_after_access [all delegated staff] System training precedes access to the IRT or eCRF. Window: Training dated on or before account access. If: Staff on the delegation log. P2",
+  "--model",
+  "claude-haiku-5-5",
+  "--effort",
+  "medium",
+  "--output-format",
+  "stream-json",
+  "--verbose",
+  "--json-schema",
+  "{\"$defs\": {\"Citation\": {\"properties\": {\"path\": {\"description\": \"Binder file, relative to its root\", \"title\": \"Path\", \"type\": \"string\"}, \"page\": {\"description\": \"Page number, from 1\", \"title\": \"Page\", \"type\": \"integer\"}, \"quote\": {\"description\": \"Verbatim text from that page, at most 25 words\", \"title\": \"Quote\", \"type\": \"string\"}}, \"required\": [\"path\", \"page\", \"quote\"], \"title\": \"Citation\", \"type\": \"object\"}, \"CitedIssue\": {\"properties\": {\"title\": {\"description\": \"One sentence naming the person, record or version affected\", \"title\": \"Title\", \"type\": \"string\"}, \"severity\": {\"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"], \"title\": \"Severity\", \"type\": \"string\"}, \"documents\": {\"description\": \"Binder files that show the issue\", \"items\": {\"type\": \"string\"}, \"title\": \"Documents\", \"type\": \"array\"}, \"check\": {\"anyOf\": [{\"type\": \"string\"}, {\"type\": \"null\"}], \"default\": null, \"description\": \"Check id from run_checks, if the issue came from it\", \"title\": \"Check\"}, \"evidence\": {\"description\": \"Required when check is null: where the documents show the issue\", \"items\": {\"$ref\": \"#/$defs/Citation\"}, \"title\": \"Evidence\", \"type\": \"array\"}}, \"required\": [\"title\", \"severity\", \"documents\"], \"title\": \"CitedIssue\", \"type\": \"object\"}}, \"properties\": {\"issues\": {\"items\": {\"$ref\": \"#/$defs/CitedIssue\"}, \"maxItems\": 10, \"title\": \"Issues\", \"type\": \"array\"}}, \"required\": [\"issues\"], \"title\": \"CitedAnswer\", \"type\": \"object\"}",
+  "--max-budget-usd",
+  "0.75",
+  "--tools",
+  "",
+  "--allowedTools",
+  "mcp__oracle__run_checks",
+  "mcp__oracle__get_facts",
+  "mcp__oracle__inspect_entity",
+  "mcp__oracle__get_requirements",
+  "mcp__oracle__search_documents",
+  "mcp__oracle__list_documents",
+  "mcp__oracle__read_document",
+  "mcp__oracle__correct_fact",
+  "mcp__oracle__review_issues"
+ ],
+ "findings_returned": 5
+}

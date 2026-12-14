@@ -1,0 +1,108 @@
+{
+ "binder": "dev-11",
+ "model": "codex:gpt-5.6-terra",
+ "prompt": "Today's date: 2026-11-28\nPlanned site activation date: 2027-01-01\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report. To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path. Use only this binder and the supplied dates for the case facts.",
+ "input_mode": "pdf_directory",
+ "wall_seconds": 128.3,
+ "findings": [
+  {
+   "title": "Sponsor activation authorization is not filed",
+   "description": "No sponsor site-activation notice was found as of the 2026-11-28 audit. The SIV report says Corvane Bio issues the activation notice only after its binder review, and IP shipment will not be released until that notice. Obtain and file the authorization before the planned 2027-01-01 enrollment opening.",
+   "severity": "blocker",
+   "documents": [
+    "Tab 11 - Correspondence/SIV_Report.pdf",
+    "Tab 11 - Correspondence/IP_Shipment_Notice.pdf"
+   ]
+  },
+  {
+   "title": "No active delegation for pharmacy/IP and IWRS at activation",
+   "description": "Shelia A. Johnson, PharmD is the only person delegated IP receipt, storage and accountability (M) and randomization/IWRS (N), but her delegation ended 2026-11-21. Therefore no one is authorized for these essential activities on the planned 2027-01-01 activation date. Re-delegate a qualified, current staff member and document PI authorization before activation.",
+   "severity": "blocker",
+   "documents": [
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+    "Tab 11 - Correspondence/IP_Shipment_Notice.pdf"
+   ]
+  },
+  {
+   "title": "Shelia Johnson lacks a filed GCP qualification record",
+   "description": "Shelia A. Johnson is delegated pharmacy/IP and randomization duties and attended protocol v2.0 training on 2026-11-18, but no GCP completion certificate for her is present in the personnel-training records. Obtain current GCP qualification documentation before she performs study work (and before any renewed delegation).",
+   "severity": "important",
+   "documents": [
+    "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+    "Tab 08 - Protocol Training/Training Log.pdf",
+    "Tab 06 - Study Personnel/CVs/Shelia Johnson CV.pdf"
+   ]
+  },
+  {
+   "title": "Refrigerated centrifuge calibration record is absent",
+   "description": "Protocol v2.0 requires PK blood processing in a refrigerated centrifuge. The inventory identifies centrifuge CFG-446, but calibration certificates are filed only for refrigerator RFG-210 and scale SCL-165. Obtain and file current maintenance/calibration evidence for CFG-446 before the first PK sample is processed.",
+   "severity": "important",
+   "documents": [
+    "Tab 01 - Protocol and Amendments/MBP-287-04 Protocol Version 2.0.pdf",
+    "Tab 10 - Equipment/Equipment List.pdf",
+    "Tab 10 - Equipment/RFG-210 calibration.pdf",
+    "Tab 10 - Equipment/SCL-165 calibration.pdf"
+   ]
+  },
+  {
+   "title": "Current consent inaccurately characterizes a Phase 3 product as first-time testing",
+   "description": "The IRB-approved consent v2.0 states MBP-118 is being tested \u201cfor the first time,\u201d while the current approved protocol identifies this as a Phase 3 study. Resolve the material inconsistency with the sponsor and IRB; use an IRB-approved corrected consent before enrolling or consenting participants.",
+   "severity": "important",
+   "documents": [
+    "Tab 04 - Informed Consent/Consent Form Version 2.0.pdf",
+    "Tab 01 - Protocol and Amendments/MBP-287-04 Protocol Version 2.0.pdf",
+    "Tab 03 - IRB Approvals and Correspondence/2026-08-31 Amendment_Approval.pdf"
+   ]
+  },
+  {
+   "title": "Plan continuing IRB review after activation",
+   "description": "Current IRB approval remains valid through 2027-05-08, so it supports the planned 2027-01-01 activation. However, continuing-review materials are due at least 45 days earlier (by 2027-03-24); monitor and submit on time because a lapse requires all research activities to stop.",
+   "severity": "warning",
+   "documents": [
+    "Tab 03 - IRB Approvals and Correspondence/2026-05-09 Initial_Approval.pdf",
+    "Tab 03 - IRB Approvals and Correspondence/2026-08-31 Amendment_Approval.pdf"
+   ]
+  }
+ ],
+ "usage": {
+  "input_tokens": 229803,
+  "cached_input_tokens": 201472,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 4090,
+  "reasoning_output_tokens": 1852
+ },
+ "commands": [
+  {
+   "command": "/bin/bash -lc \"pwd && rg --files -g '*.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"for f in 'Tab 01 - Protocol and Amendments/MBP-287-04 Protocol Version 2.0.pdf' 'Tab 01 - Protocol and Amendments/MBP-287-04 Protocol Version 1.0.pdf' 'Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf' 'Tab 03 - IRB Approvals and Correspondence/2026-05-09 Initial_Approval.pdf' 'Tab 03 - IRB Approvals and Correspondence/2026-08-31 Amendment_Approval.pdf' 'Tab 04 - Informed Consent/Consent Form Version 2.0.pdf' 'Tab 04 - Informed Consent/Consent Form Version 1.0.pdf' 'Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf' 'Tab 08 - Protocol Training/Training Log.pdf'; do echo \\\"## \"'$f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf 'Tab 01 - Protocol and Amendments/Investigator Signature Page v1.0.pdf'; ../read-binder-pdf 'Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf'; ../read-binder-pdf 'Tab 03 - IRB Approvals and Correspondence/2026-05-09 Initial_Approval.pdf'; ../read-binder-pdf 'Tab 11 - Correspondence/SIV_Report.pdf'; ../read-binder-pdf 'Tab 11 - Correspondence/SIV_Agenda.pdf'; ../read-binder-pdf 'Tab 11 - Correspondence/Sponsor_Welcome_Letter.pdf'\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"for f in 'Tab 09 - Laboratory/Atlas_Clinical_Lab_Services CLIA.pdf' 'Tab 09 - Laboratory/Atlas_Clinical_Lab_Services Reference Ranges.pdf' 'Tab 09 - Laboratory/Columbus_Regional_Clinical_Laboratory CLIA.pdf' 'Tab 09 - Laboratory/Columbus_Regional_Clinical_Laboratory CAP.pdf' 'Tab 09 - Laboratory/Columbus_Regional_Clinical_Laboratory Reference Ranges.pdf' 'Tab 10 - Equipment/Equipment List.pdf' 'Tab 10 - Equipment/RFG-210 calibration.pdf' 'Tab 10 - Equipment/SCL-165 calibration.pdf' 'Tab 11 - Correspondence/IP_Shipment_Notice.pdf' 'Tab 11 - Correspondence/Temperature_Log.pdf' 'Tab 11 - Correspondence/IRB_Registration_and_Roster.pdf' 'Tab 11 - Correspondence/Monitoring_Visit_Schedule.pdf' 'Tab 11 - Correspondence/Note_to_File_-_Electronic_Records.pdf' 'Tab 11 - Correspondence/Protocol_Deviation_Log.pdf' 'Tab 11 - Correspondence/Screening_and_Enrollment_Log.pdf'; do echo \\\"## \"'$f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"for f in 'Tab 06 - Study Personnel/Training/'*.pdf 'Tab 06 - Study Personnel/Licenses/'*.pdf 'Tab 06 - Study Personnel/CVs/'*.pdf; do echo \\\"## \"'$f\"; ../read-binder-pdf \"$f\" | rg -i '\"'\"'^(Name|Certificate|Issue|Expiration|Valid|Date|Curriculum|License|GCP|This certifies|[A-Z][a-z]+.*[0-9]{4})|Expiration Date|Date of|Valid through|Expires|Issued|signature'\"' ; done\"",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"for f in 'Tab 06 - Study Personnel/Training/'*.pdf; do echo \\\"## \"'$f\"; ../read-binder-pdf \"$f\"; done; for f in '\"'Tab 06 - Study Personnel/Licenses/'*.pdf; do echo \\\"## \"'$f\"; ../read-binder-pdf \"$f\"; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"for f in 'Tab 06 - Study Personnel/CVs/'*.pdf; do echo \\\"## \"'$f\"; ../read-binder-pdf \"$f\" | tail -25; done'",
+   "exit_code": 0
+  },
+  {
+   "command": "/bin/bash -lc \"../read-binder-pdf 'Tab 01 - Protocol and Amendments/MBP-287-04 Protocol Version 2.0.pdf' | tail -160\"",
+   "exit_code": 0
+  }
+ ]
+}

@@ -1,0 +1,226 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": null,
+   "quote": null,
+   "reason": "No prediction reports Covalent Central Laboratories missing from Form 1572 section 4."
+  },
+  {
+   "index": 1,
+   "prediction": 1,
+   "quote": "Scale SCL-532 (Seca 874), used for the body-weight dose band at every visit, has no calibration certificate in the binder",
+   "reason": "Same defect: the required scale has no calibration record."
+  },
+  {
+   "index": 2,
+   "prediction": 3,
+   "quote": "Columbus Medical Center Clinical Laboratory (local lab for hematology, chemistry and pregnancy tests used for eligibility) has no reference ranges on file",
+   "reason": "Same defect: Columbus lab normal ranges are missing."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 0,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 4,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 5,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 8,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0214,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index. The expected list is in priority order and each item has a stable index.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-07\",\n  \"audit_date\": \"2026-11-26\",\n  \"activation_date\": \"2027-01-06\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"form1572.lab_not_listed\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory named in the protocol is not listed on Form 1572\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"The protocol sends samples to Covalent Central Laboratories, which is not listed in Form 1572 section 4\",\n      \"reference_paths\": [\n        \"01_Protocol/Protocol_KBS-399-01_v2.0.pdf\",\n        \"05_Regulatory_Forms/FDA_1572_Stephens.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"equipment.calibration_missing\",\n      \"subject\": \"equipment:scale\",\n      \"title\": \"Required equipment has no calibration record\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Protocol requires scale but no calibration record was found\",\n      \"reference_paths\": [\n        \"01_Protocol/Protocol_KBS-399-01_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 2,\n      \"check\": \"lab.normal_ranges_missing\",\n      \"subject\": \"lab:columbus-medical-center-clinical\",\n      \"title\": \"Laboratory normal ranges missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No normal ranges for Columbus Medical Center Clinical Laboratory\",\n      \"reference_paths\": [\n        \"05_Regulatory_Forms/FDA_1572_Stephens.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Susan R. Stephens, MD (PI): state license record shows original issue on September 16, 2007, but her CV lists her MD as awarded in 2011, so her qualifications cannot be verified until the conflict is resolved from primary sources.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"06_Staff/Stephens_Susan/Medical_License_Stephens.pdf\",\n      \"06_Staff/Stephens_Susan/CV_Stephens.pdf\",\n      \"05_Regulatory_Forms/FDA_1572_Stephens.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Scale SCL-532 (Seca 874), used for the body-weight dose band at every visit, has no calibration certificate in the binder, while the other three listed equipment items do.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"09_Equipment/Equipment_Inventory.pdf\",\n      \"01_Protocol/Protocol_KBS-399-01_v2.0.pdf\",\n      \"09_Equipment/Calibration_CFG-190.pdf\",\n      \"09_Equipment/Calibration_FRZ-509.pdf\",\n      \"09_Equipment/Calibration_RFG-173.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"ICF Consent Version 2.0 (IRB-approved August 24, 2026) omits three expected adverse reactions listed in IB Edition 5 Section 3 (headache, upper respiratory tract infection, transaminase elevation), and the study phone number changed from v1.0 without being listed under 'What is new'.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"04_Informed_Consent/ICF_v2.0.pdf\",\n      \"02_Investigators_Brochure/IB_Edition_5.pdf\",\n      \"04_Informed_Consent/ICF_v1.0.pdf\",\n      \"03_IRB/Amendment_Approval_2026-08-24.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Columbus Medical Center Clinical Laboratory (local lab for hematology, chemistry and pregnancy tests used for eligibility) has no reference ranges on file; the only ranges in the binder are Covalent Central Laboratories' and cover analytes such as HbA1c and lipid panel that the protocol does not list.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"08_Laboratory/Columbus_Medical_Center_Clinical_Laboratory/CLIA_Certificate.pdf\",\n      \"08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf\",\n      \"01_Protocol/Protocol_KBS-399-01_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Sub-investigators David K. Johnson, MD and Donna S. Bruce, MD have no signed Investigator's Agreement for Protocol v2.0 (or v1.0) in the binder; only Susan R. Stephens's signature pages are filed.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"01_Protocol/Protocol_Signature_Page_v2.0.pdf\",\n      \"01_Protocol/Protocol_Signature_Page_v1.0.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"James R. Lee, CCRC (initials JL) signed the ultra-low freezer and pharmacy refrigerator logs from October 16, 2026, but his delegation covers only tasks A, G, H and I (start November 15, 2026), not K (specimen storage) or M (IP storage).\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"10_Correspondence/Freezer_Temperature_Log.pdf\",\n      \"10_Correspondence/Temperature_Log.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Protocol Version 2.0 Summary of Changes omits the synopsis enrollment increase from 240 to 360 participants, and the claimed clarifications to Sections 5 and 10 do not appear when compared with v1.0 text, so the IRB approval record may not describe the amendment accurately.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"01_Protocol/Protocol_KBS-399-01_v2.0.pdf\",\n      \"01_Protocol/Protocol_KBS-399-01_v1.0.pdf\",\n      \"03_IRB/Amendment_Approval_2026-08-24.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"Freezer (FRZ-509) and pharmacy refrigerator (RFG-173) temperature logs have no entries for weekends (e.g., October 17-18, October 31-November 1, November 14-15, November 21-22), so storage monitoring is not documented on those days.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"10_Correspondence/Freezer_Temperature_Log.pdf\",\n      \"10_Correspondence/Temperature_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 8,\n    \"title\": \"CV currency and consistency: Johnson's and Bruce's CVs list hospitalist roles before their listed residencies, and the CVs for Stephens, Johnson, Bruce, Lee, Carson and Ellison were signed in September to November 2025 and will be more than 12 months old at the January 6, 2027 activation date.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Johnson_David/CV_Johnson.pdf\",\n      \"06_Staff/Bruce_Donna/CV_Bruce.pdf\",\n      \"06_Staff/Stephens_Susan/CV_Stephens.pdf\",\n      \"06_Staff/Lee_James/CV_Lee.pdf\",\n      \"06_Staff/Carson_Joshua/CV_Carson.pdf\",\n      \"06_Staff/Ellison_Charles/CV_Ellison.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": null,
+      "quote": null,
+      "reason": "No prediction reports Covalent Central Laboratories missing from Form 1572 section 4."
+     },
+     "1": {
+      "prediction": 1,
+      "quote": "Scale SCL-532 (Seca 874), used for the body-weight dose band at every visit, has no calibration certificate in the binder",
+      "reason": "Same defect: the required scale has no calibration record."
+     },
+     "2": {
+      "prediction": 3,
+      "quote": "Columbus Medical Center Clinical Laboratory (local lab for hematology, chemistry and pregnancy tests used for eligibility) has no reference ranges on file",
+      "reason": "Same defect: Columbus lab normal ranges are missing."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 3.1
+}

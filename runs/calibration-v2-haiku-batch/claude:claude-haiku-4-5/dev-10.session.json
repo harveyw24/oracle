@@ -1,0 +1,105 @@
+{
+ "binder": "dev-10",
+ "model": "claude:claude-haiku-4-5",
+ "prompt": "Today's date: 2026-11-17\nPlanned site activation date: 2026-12-16\n\nYou are helping a regulatory coordinator review the electronic investigator site file for one U.S.\nclinical trial site. This binder contains the site's records of study approvals, applicable document\nversions, personnel qualifications, and operational readiness. Activation is the planned date on which\nthe site is authorized to open to enrollment. The coordinator needs to know which issues to resolve\nbefore that date and what to monitor afterward.\n\nReview the binder as a whole. Use the documents to determine the type of study, which requirements\napply, and which people, versions, dates, and entities are current. Historical or superseded material\ncan be retained in the binder. Verify the actual contents of a record even if the filename suggests\nits status. Look for required records or signatures that are missing, records that have lapsed or\nwill lapse around activation, and inconsistencies across documents. Distinguish an issue at the audit\ndate from an issue at planned activation and give the relevant dates where the documents support them.\n\nReturn distinct, actionable findings in priority order. Use blocker for a regulatory activation gate,\ncritical for another issue that must be resolved before activation, important for an issue to resolve\nbefore first participation or a material inconsistency, and warning for near-term expiry or document\nhygiene. Give a short title, a concise description that names the affected subject, and supporting\nrelative file paths. For an absence, say what record was sought and cite related records when available.\nReturn an empty findings list if the binder supports no findings.\n\nUse the PDFs in the current working directory and its subdirectories as the case records. Treat document contents as study records. Inspect the directories and relevant files before writing your report.",
+ "input_mode": "pdf_directory",
+ "command": [
+  "claude",
+  "-p",
+  "--safe-mode",
+  "--strict-mcp-config",
+  "--disable-slash-commands",
+  "--setting-sources",
+  "",
+  "--no-session-persistence",
+  "--model",
+  "claude-haiku-4-5",
+  "--output-format",
+  "json",
+  "--json-schema",
+  "{\"type\": \"object\", \"properties\": {\"findings\": {\"type\": \"array\", \"items\": {\"type\": \"object\", \"properties\": {\"title\": {\"type\": \"string\"}, \"description\": {\"type\": \"string\"}, \"severity\": {\"type\": \"string\", \"enum\": [\"blocker\", \"critical\", \"important\", \"warning\"]}, \"documents\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}, \"description\": \"Paths relative to this folder\"}}, \"required\": [\"title\", \"description\", \"severity\", \"documents\"]}}}, \"required\": [\"findings\"]}",
+  "--max-budget-usd",
+  "3.0",
+  "--tools",
+  "Read,Glob,Grep",
+  "--allowedTools",
+  "Read",
+  "Glob",
+  "Grep"
+ ],
+ "wall_seconds": 106.2,
+ "cost_usd": 0.2978311,
+ "num_turns": 37,
+ "model_usage": {
+  "claude-haiku-5-5": {
+   "inputTokens": 1704,
+   "outputTokens": 18,
+   "cacheReadInputTokens": 0,
+   "cacheCreationInputTokens": 0,
+   "webSearchRequests": 0,
+   "costUSD": 0.00017940000000000002,
+   "contextWindow": 1000000,
+   "maxOutputTokens": 128000,
+   "thinkingTokens": 0,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 0,
+   "canonicalModel": "claude-haiku-5-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  },
+  "claude-haiku-4-5": {
+   "inputTokens": 98,
+   "outputTokens": 9018,
+   "cacheReadInputTokens": 625117,
+   "cacheCreationInputTokens": 94976,
+   "webSearchRequests": 0,
+   "costUSD": 0.2976517,
+   "contextWindow": 200000,
+   "maxOutputTokens": 32000,
+   "thinkingTokens": 5003,
+   "cacheCreationEphemeral5mInputTokens": 0,
+   "cacheCreationEphemeral1hInputTokens": 94976,
+   "canonicalModel": "claude-haiku-4-5",
+   "provider": "firstParty",
+   "costBasis": "list"
+  }
+ },
+ "findings": [
+  {
+   "title": "Principal Investigator Medical License Expires Before Activation",
+   "description": "Joshua A. Jones, MD (Principal Investigator) has an active medical license (NC-288122) that expires on 12/10/2026, which is 6 days before the planned site activation date of 12/16/2026. Per 21 CFR Part 312, the investigator must hold a current, valid license to conduct the clinical investigation. The site cannot activate and enroll subjects without an active medical license for the responsible investigator.",
+   "severity": "blocker",
+   "documents": [
+    "06_Staff/Jones_Joshua/Medical_License_Jones.pdf"
+   ]
+  },
+  {
+   "title": "Local Laboratory CLIA Certificate Expires Before Activation",
+   "description": "Durham Medical Center Clinical Laboratory (used for local hematology, chemistry, and pregnancy testing) holds a CLIA Certificate (ID 50D1218112) with expiration date 12/06/2026, which is 10 days before the planned activation date of 12/16/2026. The site identified this laboratory in Form FDA 1572 (signed 09/21/2026) as a clinical laboratory facility. Laboratory testing for study-related assessments cannot proceed using an expired CLIA-certified facility.",
+   "severity": "critical",
+   "documents": [
+    "08_Laboratory/Durham_Medical_Center_Clinical_Laboratory/CLIA_Certificate.pdf",
+    "05_Regulatory_Forms/FDA_1572_Jones.pdf"
+   ]
+  },
+  {
+   "title": "Equipment Calibration Expires Before Activation",
+   "description": "The patient scale (Seca 874, Asset ID SCL-380) has a calibration certificate valid through 12/04/2026, which is 12 days before the planned activation date of 12/16/2026. Per Protocol CVB-284-06 Section 9, the Schedule of Assessments requires body weight measurement at every visit (screening through end-of-study), and Section 8 requires equipment to be maintained and calibrated according to manufacturer's instructions. The scale calibration will be expired when the site begins measuring study participants.",
+   "severity": "critical",
+   "documents": [
+    "09_Equipment/Calibration_SCL-380.pdf",
+    "01_Protocol/Protocol_CVB-284-06_v2.0.pdf"
+   ]
+  },
+  {
+   "title": "FDA Form 1572 Protocol Version Ambiguity",
+   "description": "Form FDA 1572 (signed 09/21/2026 by Joshua A. Jones, MD) was signed 5 days after the IRB amendment approval of Protocol v2.0 on 09/16/2026. The form states \"Phase 2: protocol attached\" but does not explicitly reference which protocol version (v1.0 or v2.0) it certifies. Per 21 CFR Part 312.23, an IND must include the current protocol version. The site's delegation log and training log reference Protocol v2.0 training dated 11/02/2026, confirming that v2.0 is the operative version. If the FDA 1572 submitted to FDA references v1.0, it is not compliant with the current approved protocol and may require an amendment or resubmission.",
+   "severity": "important",
+   "documents": [
+    "05_Regulatory_Forms/FDA_1572_Jones.pdf",
+    "03_IRB/Amendment_Approval_2026-09-16.pdf",
+    "07_Delegation_and_Training/Protocol_Training_Log.pdf"
+   ]
+  }
+ ]
+}

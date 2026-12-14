@@ -1,0 +1,418 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 6,
+   "quote": "was not initialed by the PI until 2026-12-08, so any delegated task performed 12-02 to 12-08 was unauthorized",
+   "reason": "Same defect: Lee's duties start 12-02, PI authorized 12-08."
+  },
+  {
+   "index": 1,
+   "prediction": 4,
+   "quote": "is due for calibration on 2026-12-18 and will be overdue on the 2026-12-30 activation date unless recalibrated",
+   "reason": "Same scale SCL-620 calibration expiring before activation."
+  },
+  {
+   "index": 2,
+   "prediction": 3,
+   "quote": "must be submitted by 2026-12-20 (45 days before the 2027-02-03 expiry), before the 2026-12-30 activation",
+   "reason": "Addresses the 2027-02-03 IRB expiry soon after activation."
+  },
+  {
+   "index": 3,
+   "prediction": 0,
+   "quote": "The IRB membership roster lists only four voting members, none a non-scientist",
+   "reason": "Same IRB composition defect."
+  },
+  {
+   "index": 4,
+   "prediction": 5,
+   "quote": "so Covalent's own ranges are missing",
+   "reason": "States Covalent's normal ranges are missing."
+  },
+  {
+   "index": 5,
+   "prediction": 5,
+   "quote": "is from Atlas Clinical Lab Services (effective 2026-11-28)",
+   "reason": "Identifies the ranges filed are from Atlas, a different lab."
+  },
+  {
+   "index": 6,
+   "prediction": 2,
+   "quote": "was delegated specimen tasks K and O from 2026-11-23 but was not trained on protocol v2.0 until 2026-12-02",
+   "reason": "Same Roth training-after-delegation defect."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 1,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 8,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 9,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0226,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"h06\",\n  \"audit_date\": \"2026-12-11\",\n  \"activation_date\": \"2026-12-30\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:alison-lee\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Alison D. Lee, MD starts delegated duties on 2026-12-02 but the PI authorized them on 2026-12-08\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-02\",\n      \"priority\": 2\n    },\n    {\n      \"index\": 1,\n      \"check\": \"equipment.calibration_overdue\",\n      \"subject\": \"equipment:SCL-620\",\n      \"title\": \"Equipment calibration overdue by activation\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Calibration of scale SCL-620 expires before planned activation (2026-12-18)\",\n      \"reference_paths\": [\n        \"09_Equipment/Calibration_SCL-620.pdf\"\n      ],\n      \"blocks_on\": \"2026-12-18\",\n      \"priority\": 6\n    },\n    {\n      \"index\": 2,\n      \"check\": \"irb.approval_expiring_soon\",\n      \"subject\": \"study\",\n      \"title\": \"IRB approval expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"IRB approval expires 2027-02-03, within 90 days of activation\",\n      \"reference_paths\": [\n        \"03_IRB/Initial_Approval_2026-06-28.pdf\"\n      ],\n      \"blocks_on\": \"2027-02-03\",\n      \"priority\": 7\n    },\n    {\n      \"index\": 3,\n      \"check\": \"irb.composition_invalid\",\n      \"subject\": \"study\",\n      \"title\": \"IRB roster does not show a board composed as 21 CFR 56.107 requires\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"IRB roster shows 4 voting members, fewer than 5; no nonscientific member\",\n      \"reference_paths\": [\n        \"03_IRB/IRB_Membership_Roster.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 4,\n      \"check\": \"lab.normal_ranges_missing\",\n      \"subject\": \"lab:covalent-central\",\n      \"title\": \"Laboratory normal ranges missing\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"No normal ranges for Covalent Central Laboratories\",\n      \"reference_paths\": [\n        \"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 5,\n      \"check\": \"lab.normal_ranges_wrong_lab\",\n      \"subject\": \"lab:atlas-clinical-services\",\n      \"title\": \"Normal ranges are for a laboratory no other record names\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Normal ranges are for Atlas Clinical Lab Services, which no other record in the binder names\",\n      \"reference_paths\": [\n        \"08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 4\n    },\n    {\n      \"index\": 6,\n      \"check\": \"training.after_delegation_start\",\n      \"subject\": \"person:alexander-roth\",\n      \"title\": \"Protocol training dated after delegated duties began\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Alexander A. Roth, MLS(ASCP) was delegated from 2026-11-23 but first trained 2026-12-02\",\n      \"reference_paths\": [\n        \"07_Delegation_and_Training/Delegation_Log.pdf\",\n        \"07_Delegation_and_Training/Protocol_Training_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-23\",\n      \"priority\": 5\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"The IRB membership roster lists only four voting members, none a non-scientist, so the Bayview approvals of Protocol/ICF 1.0 (2026-06-28) and 2.0 (2026-09-19) may not be from a properly constituted board (confirm with Bayview if the roster is complete).\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"03_IRB/IRB_Membership_Roster.pdf\",\n      \"03_IRB/Initial_Approval_2026-06-28.pdf\",\n      \"03_IRB/Amendment_Approval_2026-09-19.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Shawna M. Stewart, RN (delegated tasks J, K, L from 2026-12-02) has no protocol v2.0 SIV training on record: her only entry is 'site training' dated 2026-09-19, and she is not on the 2026-12-02 SIV attendee list.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Protocol_Training_Log.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"15_Monitoring/Site_Initiation_Visit_Report.pdf\",\n      \"03_IRB/Amendment_Approval_2026-09-19.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Alexander A. Roth, MLS(ASCP) was delegated specimen tasks K and O from 2026-11-23 but was not trained on protocol v2.0 until 2026-12-02, contrary to Protocol section 13.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\",\n      \"07_Delegation_and_Training/Protocol_Training_Log.pdf\",\n      \"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"The IRB continuing review for LMP-342-02 must be submitted by 2026-12-20 (45 days before the 2027-02-03 expiry), before the 2026-12-30 activation; if approval lapses, all research must stop.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"03_IRB/Initial_Approval_2026-06-28.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Body-weight scale SCL-620, which confirms the dose band, is due for calibration on 2026-12-18 and will be overdue on the 2026-12-30 activation date unless recalibrated.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"09_Equipment/Calibration_SCL-620.pdf\",\n      \"09_Equipment/Equipment_Inventory.pdf\",\n      \"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"The reference-range document filed for Covalent Central Laboratories, the protocol's central lab for PK and lipids, is from Atlas Clinical Lab Services (effective 2026-11-28), so Covalent's own ranges are missing.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"08_Laboratory/Covalent_Central_Laboratories/Normal_Ranges.pdf\",\n      \"08_Laboratory/Covalent_Central_Laboratories/CLIA_Certificate.pdf\",\n      \"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Alison D. Lee, MD (Sub-Investigator, tasks A-F from 2026-12-02) was not initialed by the PI until 2026-12-08, so any delegated task performed 12-02 to 12-08 was unauthorized on the log.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"IP shipment SHP-616554 (LOT-18489), received 2026-12-05 by Elizabeth W. Lopez, PharmD, records only 'temperature monitor: within range' without the reading the Pharmacy Manual requires.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"13_Pharmacy/Shipping/IP_Shipment_Receipt.pdf\",\n      \"13_Pharmacy/Pharmacy_Manual.pdf\"\n    ]\n  },\n  {\n    \"index\": 8,\n    \"title\": \"No ICF v2.0 training is recorded for the consenting staff (Green, Lee, Shelton, Coleman, Turner), and superseded ICF v1.0 is filed beside v2.0 without being marked superseded.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"07_Delegation_and_Training/Protocol_Training_Log.pdf\",\n      \"04_Informed_Consent/ICF_v2.0.pdf\",\n      \"04_Informed_Consent/ICF_v1.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 9,\n    \"title\": \"The participant symptom questionnaire still says it matches protocol v1.0, and Protocol v2.0 section 14 relies on participant diaries that have no form or ICF description in the binder.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"11_Study_Materials/Data_Collection/Sample_Symptom_Questionnaire.pdf\",\n      \"01_Protocol/Protocol_LMP-342-02_v2.0.pdf\",\n      \"04_Informed_Consent/ICF_v2.0.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "5": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "6": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 6,
+      "quote": "was not initialed by the PI until 2026-12-08, so any delegated task performed 12-02 to 12-08 was unauthorized",
+      "reason": "Same defect: Lee's duties start 12-02, PI authorized 12-08."
+     },
+     "1": {
+      "prediction": 4,
+      "quote": "is due for calibration on 2026-12-18 and will be overdue on the 2026-12-30 activation date unless recalibrated",
+      "reason": "Same scale SCL-620 calibration expiring before activation."
+     },
+     "2": {
+      "prediction": 3,
+      "quote": "must be submitted by 2026-12-20 (45 days before the 2027-02-03 expiry), before the 2026-12-30 activation",
+      "reason": "Addresses the 2027-02-03 IRB expiry soon after activation."
+     },
+     "3": {
+      "prediction": 0,
+      "quote": "The IRB membership roster lists only four voting members, none a non-scientist",
+      "reason": "Same IRB composition defect."
+     },
+     "4": {
+      "prediction": 5,
+      "quote": "so Covalent's own ranges are missing",
+      "reason": "States Covalent's normal ranges are missing."
+     },
+     "5": {
+      "prediction": 5,
+      "quote": "is from Atlas Clinical Lab Services (effective 2026-11-28)",
+      "reason": "Identifies the ranges filed are from Atlas, a different lab."
+     },
+     "6": {
+      "prediction": 2,
+      "quote": "was delegated specimen tasks K and O from 2026-11-23 but was not trained on protocol v2.0 until 2026-12-02",
+      "reason": "Same Roth training-after-delegation defect."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 7.4
+}

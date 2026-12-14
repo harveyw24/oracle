@@ -1,0 +1,229 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "prediction": 2,
+   "quote": "Consent Form Version 3.0 (dated Nov 24, 2026) is in the binder without IRB approval; only Versions 1.0 and 2.0 are approved",
+   "reason": "Same defect: consent v3.0 not IRB-approved (only 1.0 and 2.0)."
+  },
+  {
+   "index": 1,
+   "prediction": 3,
+   "quote": "Nurse Joseph B. Morgan's delegation starts Nov 17 but the PI signed it Nov 23",
+   "reason": "Same person and dates: delegation start Nov 17 precedes PI authorization Nov 23."
+  },
+  {
+   "index": 2,
+   "prediction": 1,
+   "quote": "Nicole E. Castillo, MD has only a New Jersey license on file but is delegated tasks B-F",
+   "reason": "Same person and defect: NJ license while site is in Boston, MA."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 0,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 4,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 5,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 6,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 7,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 8,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  },
+  {
+   "prediction": 9,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0226,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"f04\",\n  \"audit_date\": \"2026-12-06\",\n  \"activation_date\": \"2027-01-14\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"irb.consent_version_not_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Consent form in use is not an IRB-approved version\",\n      \"class\": 1,\n      \"severity\": \"blocker\",\n      \"issue\": \"Consent form version 3.0 is not among IRB-approved versions (1.0, 2.0)\",\n      \"reference_paths\": [\n        \"Tab 04 - Informed Consent/Consent Form Version 3.0.pdf\",\n        \"Tab 03 - IRB Approvals and Correspondence/2026-06-27 Initial_Approval.pdf\",\n        \"Tab 03 - IRB Approvals and Correspondence/2026-08-26 Amendment_Approval.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"delegation.authorized_after_start\",\n      \"subject\": \"person:joseph-morgan\",\n      \"title\": \"Delegated duties start before the PI authorized them\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Joseph B. Morgan, RN starts delegated duties on 2026-11-17 but the PI authorized them on 2026-11-23\",\n      \"reference_paths\": [\n        \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-17\",\n      \"priority\": 3\n    },\n    {\n      \"index\": 2,\n      \"check\": \"license.state_mismatch\",\n      \"subject\": \"person:nicole-castillo\",\n      \"title\": \"Medical license is not for the site's state\",\n      \"class\": 2,\n      \"severity\": \"critical\",\n      \"issue\": \"Nicole E. Castillo, MD holds a license in NJ but the site is in MA\",\n      \"reference_paths\": [\n        \"Tab 06 - Study Personnel/Licenses/Nicole Castillo License.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"University Hospital of Boston has no certificate on file for a lab that performs the protocol-required safety and eligibility chemistry and hematology tests (Hct, WBC, Plt, Na, K, creatinine, ALT, AST); its only CLIA certificate is a waiver covering urine pregnancy and dipstick, and the Boston Medical Center lab has no agreement in the binder.\",\n    \"severity\": \"blocker\",\n    \"documents\": [\n      \"Tab 09 - Laboratory/University_Hospital_of_Boston_Point_of_Care_Testing CLIA.pdf\",\n      \"Tab 09 - Laboratory/Boston_Medical_Center_Clinical_Laboratory CLIA.pdf\",\n      \"Tab 09 - Laboratory/Boston_Medical_Center_Clinical_Laboratory CAP.pdf\",\n      \"Tab 09 - Laboratory/Boston_Medical_Center_Clinical_Laboratory Reference Ranges.pdf\",\n      \"Tab 01 - Protocol and Amendments/SDL-379-05 Protocol Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Sub Investigator Nicole E. Castillo, MD has only a New Jersey license on file but is delegated tasks B-F (eligibility, history and exam, AE causality, prescribing, lab review) at the Boston site.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/Licenses/Nicole Castillo License.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 06 - Study Personnel/CVs/Nicole Castillo CV.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Consent Form Version 3.0 (dated Nov 24, 2026) is in the binder without IRB approval; only Versions 1.0 and 2.0 are approved, and Version 3.0's stated changes do not appear in its text.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"Tab 04 - Informed Consent/Consent Form Version 3.0.pdf\",\n      \"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf\",\n      \"Tab 03 - IRB Approvals and Correspondence/2026-08-26 Amendment_Approval.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Nurse Joseph B. Morgan's delegation starts Nov 17 but the PI signed it Nov 23, and freezer entries initialed JM on Nov 18 and Nov 20 predate that sign-off.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\",\n      \"Tab 11 - Correspondence/Freezer_Temperature_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Sub Investigators Nicole E. Castillo, MD and Amanda H. Richards, MD have no signed protocol agreement or PI confirmation that they read Protocol v2.0, as Section 13 requires.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/Investigator Signature Page v2.0.pdf\",\n      \"Tab 01 - Protocol and Amendments/Investigator Signature Page v1.0.pdf\",\n      \"Tab 08 - Protocol Training/Training Log.pdf\",\n      \"Tab 01 - Protocol and Amendments/SDL-379-05 Protocol Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Protocol Version 2.0 sets the primary endpoint at Week 52 but its treatment period and assessment schedule end at Week 24/EOS.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 01 - Protocol and Amendments/SDL-379-05 Protocol Version 2.0.pdf\",\n      \"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf\"\n    ]\n  },\n  {\n    \"index\": 6,\n    \"title\": \"Consent Form Version 2.0 (IRB-approved Aug 26, 2026) describes a participant diary and future use of extra blood samples that Protocol Version 2.0 does not include.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 04 - Informed Consent/Consent Form Version 2.0.pdf\",\n      \"Tab 01 - Protocol and Amendments/SDL-379-05 Protocol Version 2.0.pdf\",\n      \"Tab 03 - IRB Approvals and Correspondence/2026-08-26 Amendment_Approval.pdf\"\n    ]\n  },\n  {\n    \"index\": 7,\n    \"title\": \"The Investigator's Brochure Edition 8, acknowledged in both IRB approval letters, is not filed in the binder.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"Tab 03 - IRB Approvals and Correspondence/2026-06-27 Initial_Approval.pdf\",\n      \"Tab 03 - IRB Approvals and Correspondence/2026-08-26 Amendment_Approval.pdf\"\n    ]\n  },\n  {\n    \"index\": 8,\n    \"title\": \"Kathleen C. Payne's CV is signed Aug 20, 2025 and has not been updated, although she is delegated specimen processing, storage, and shipping (tasks K and O).\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 06 - Study Personnel/CVs/Kathleen Payne CV.pdf\",\n      \"Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 9,\n    \"title\": \"The FRZ-212 ultra-low freezer log has no entries for Nov 21-22 or Nov 28-29, so storage temperature is not documented on those days.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"Tab 11 - Correspondence/Freezer_Temperature_Log.pdf\",\n      \"Tab 10 - Equipment/FRZ-212 calibration.pdf\"\n    ]\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "prediction": 2,
+      "quote": "Consent Form Version 3.0 (dated Nov 24, 2026) is in the binder without IRB approval; only Versions 1.0 and 2.0 are approved",
+      "reason": "Same defect: consent v3.0 not IRB-approved (only 1.0 and 2.0)."
+     },
+     "1": {
+      "prediction": 3,
+      "quote": "Nurse Joseph B. Morgan's delegation starts Nov 17 but the PI signed it Nov 23",
+      "reason": "Same person and dates: delegation start Nov 17 precedes PI authorization Nov 23."
+     },
+     "2": {
+      "prediction": 1,
+      "quote": "Nicole E. Castillo, MD has only a New Jersey license on file but is delegated tasks B-F",
+      "reason": "Same person and defect: NJ license while site is in Boston, MA."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 4.5
+}

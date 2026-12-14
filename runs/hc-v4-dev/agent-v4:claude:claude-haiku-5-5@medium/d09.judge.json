@@ -1,0 +1,311 @@
+{
+ "expected": [
+  {
+   "index": 0,
+   "finding": "Recruitment advertisement lacks IRB approval of its current version",
+   "prediction": 0,
+   "quote": "Recruitment radio script v1.0 is marked as an unreviewed draft with no IRB approval stamp.",
+   "reason": "Same radio script lacking IRB approval."
+  },
+  {
+   "index": 1,
+   "finding": "Investigational product label omits the federal caution statement",
+   "prediction": 3,
+   "quote": "Sample IP container label for KBS-77 omits the federal caution statement.",
+   "reason": "Same label defect."
+  },
+  {
+   "index": 2,
+   "finding": "Blinded study has no emergency unblinding procedure on file",
+   "prediction": 1,
+   "quote": "is double-blind but no emergency unblinding procedure is on file",
+   "reason": "Same defect and protocol."
+  },
+  {
+   "index": 3,
+   "finding": "IRT or eCRF access granted before system training",
+   "prediction": 4,
+   "quote": "received EDC access on 2026-11-10 but completed system training on 2026-11-13",
+   "reason": "Same person and date relationship."
+  },
+  {
+   "index": 4,
+   "finding": "Medical license expires soon after activation",
+   "prediction": 5,
+   "quote": "Shelia J. Ruiz, MD medical license expires 2027-01-27, within 90 days after activation.",
+   "reason": "Same person and expiry."
+  }
+ ],
+ "unmatched": [
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "Not reviewed: no answer-key match."
+  }
+ ],
+ "cost_usd": 0.0147,
+ "trace": [
+  {
+   "stage": "Label matching",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Match the expected findings to the auditor's numbered predictions. Use only the actual words in\neach prediction. A match must report the same defect for the same subject. Judge issue detection independently\nof the predicted severity. A reversed date relationship, a different subject or record, or a generic mention\ndoes not identify the defect. For a match, quote the shortest verbatim passage from the prediction that supports\nthe match. For a miss, return null for both prediction and quote. Give a short reason for each decision. One\nprediction can cover multiple expected findings if it explicitly states each issue. Return one decision keyed by\neach expected finding's index field, and copy that finding's title into finding so each decision names the\nfinding it is about. The expected list is ordered by index; its priority field gives the rank.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"d09\",\n  \"audit_date\": \"2026-11-23\",\n  \"activation_date\": \"2026-12-18\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": [\n    {\n      \"index\": 0,\n      \"check\": \"advertisement.not_irb_approved\",\n      \"subject\": \"study\",\n      \"title\": \"Recruitment advertisement lacks IRB approval of its current version\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Advertisement without IRB approval of its current version: 11_Study_Materials/Recruitment/Recruitment_Radio_script_v1.0.pdf\",\n      \"reference_paths\": [\n        \"11_Study_Materials/Recruitment/Recruitment_Radio_script_v1.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 1\n    },\n    {\n      \"index\": 1,\n      \"check\": \"ip_label.caution_statement_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Investigational product label omits the federal caution statement\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The sample investigational product label omits the federal caution statement\",\n      \"reference_paths\": [\n        \"13_Pharmacy/IP_Container_Label_Sample.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 3\n    },\n    {\n      \"index\": 2,\n      \"check\": \"blinding.emergency_procedure_missing\",\n      \"subject\": \"study\",\n      \"title\": \"Blinded study has no emergency unblinding procedure on file\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"The protocol describes a blinded study but no emergency unblinding procedure is on file\",\n      \"reference_paths\": [\n        \"01_Protocol/Protocol_KBS-353-09_v2.0.pdf\"\n      ],\n      \"blocks_on\": null,\n      \"priority\": 2\n    },\n    {\n      \"index\": 3,\n      \"check\": \"training.system_after_access\",\n      \"subject\": \"person:crystal-white\",\n      \"title\": \"IRT or eCRF access granted before system training\",\n      \"class\": 3,\n      \"severity\": \"important\",\n      \"issue\": \"Crystal J. White, MD had EDC access on 2026-11-10; training is dated 2026-11-13\",\n      \"reference_paths\": [\n        \"14_Systems/System_Training_Log.pdf\"\n      ],\n      \"blocks_on\": \"2026-11-10\",\n      \"priority\": 4\n    },\n    {\n      \"index\": 4,\n      \"check\": \"license.expiring_soon\",\n      \"subject\": \"person:shelia-ruiz\",\n      \"title\": \"Medical license expires soon after activation\",\n      \"class\": 4,\n      \"severity\": \"warning\",\n      \"issue\": \"Medical license for Shelia J. Ruiz, MD expires 2027-01-27, within 90 days of activation\",\n      \"reference_paths\": [\n        \"06_Staff/Ruiz_Shelia/Medical_License_Ruiz.pdf\"\n      ],\n      \"blocks_on\": \"2027-01-27\",\n      \"priority\": 5\n    }\n  ]\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Recruitment radio script v1.0 is marked as an unreviewed draft with no IRB approval stamp.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"11_Study_Materials/Recruitment/Recruitment_Radio_script_v1.0.pdf\"\n    ],\n    \"check\": \"advertisement.not_irb_approved\"\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Protocol KBS-353-09 v2.0 is double-blind but no emergency unblinding procedure is on file.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"01_Protocol/Protocol_KBS-353-09_v2.0.pdf\"\n    ],\n    \"check\": \"blinding.emergency_procedure_missing\"\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Protocol v2.0 requires an equipment item of kind 'other' with no calibration record.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"01_Protocol/Protocol_KBS-353-09_v2.0.pdf\"\n    ],\n    \"check\": \"equipment.calibration_missing\"\n  },\n  {\n    \"index\": 3,\n    \"title\": \"Sample IP container label for KBS-77 omits the federal caution statement.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"13_Pharmacy/IP_Container_Label_Sample.pdf\"\n    ],\n    \"check\": \"ip_label.caution_statement_missing\"\n  },\n  {\n    \"index\": 4,\n    \"title\": \"Crystal J. White, MD received EDC access on 2026-11-10 but completed system training on 2026-11-13.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"14_Systems/System_Training_Log.pdf\"\n    ],\n    \"check\": \"training.system_after_access\"\n  },\n  {\n    \"index\": 5,\n    \"title\": \"Shelia J. Ruiz, MD medical license expires 2027-01-27, within 90 days after activation.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Ruiz_Shelia/Medical_License_Ruiz.pdf\"\n    ],\n    \"check\": \"license.expiring_soon\"\n  }\n]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "matches": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "4": {
+         "type": "object",
+         "properties": {
+          "finding": {
+           "type": "string"
+          },
+          "prediction": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "enum": [
+            null,
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+           ]
+          },
+          "quote": {
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "finding",
+          "prediction",
+          "quote",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "matches"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "matches": {
+     "0": {
+      "finding": "Recruitment advertisement lacks IRB approval of its current version",
+      "prediction": 0,
+      "quote": "Recruitment radio script v1.0 is marked as an unreviewed draft with no IRB approval stamp.",
+      "reason": "Same radio script lacking IRB approval."
+     },
+     "1": {
+      "finding": "Investigational product label omits the federal caution statement",
+      "prediction": 3,
+      "quote": "Sample IP container label for KBS-77 omits the federal caution statement.",
+      "reason": "Same label defect."
+     },
+     "2": {
+      "finding": "Blinded study has no emergency unblinding procedure on file",
+      "prediction": 1,
+      "quote": "is double-blind but no emergency unblinding procedure is on file",
+      "reason": "Same defect and protocol."
+     },
+     "3": {
+      "finding": "IRT or eCRF access granted before system training",
+      "prediction": 4,
+      "quote": "received EDC access on 2026-11-10 but completed system training on 2026-11-13",
+      "reason": "Same person and date relationship."
+     },
+     "4": {
+      "finding": "Medical license expires soon after activation",
+      "prediction": 5,
+      "quote": "Shelia J. Ruiz, MD medical license expires 2027-01-27, within 90 days after activation.",
+      "reason": "Same person and expiry."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 3.9
+}

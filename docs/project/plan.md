@@ -1,12 +1,16 @@
 # Roadmap and status
 
-Last updated 2026-12-13. Start here, then read [decisions.md](decisions.md) and the [evaluation runbook](eval-runbook.md). Baselines and experiment outcomes go in [results.md](results.md). Record significant decisions in [decisions.tsv](decisions.tsv) and reproducible gotchas in [learnings.md](learnings.md).
+Last updated 2026-12-14. Start here, then read [decisions.md](decisions.md) and the [evaluation runbook](eval-runbook.md). Baselines and experiment outcomes go in [results.md](results.md). Record significant decisions in [decisions.tsv](decisions.tsv) and reproducible gotchas in [learnings.md](learnings.md).
 
 ## Current focus
 
-Benchmark dataset v1 (generator refresh v5) is frozen: 18 dev and 6 holdout binders (d01-d18, h01-h06), answer keys under `data/keys/`, hashes in `data/freeze.json`. Read [dataset-v5.md](dataset-v5.md) for the binder list and how to edit v1. Holdout baselines ran on 2026-12-13 (results.md): Oracle v1-v3.2 score 0.95-0.99 against native Haiku 0.87 and Terra 6.1 0.77, and an Opus regrade confirmed the Sonnet grader on agent arms. Sol and Sonnet baselines are held. Next is hill climbing on dev. The dashboard (Binders, Evaluations, Ontology, Chat, Traces) reads v1 and archives older runs as legacy.
+Hill climbing is paused for review. Agent v7 (Haiku 5.5) is production and dataset v4 (`data/v4`, 18 dev and 6 holdout) is the benchmark: on the v4 holdout v7 scores 89.8% F2 against 54.4% for native Haiku 5.5 and 59.9% for native Terra 6.1 (results.md). Datasets v1 (`data/dev`, `data/holdout`), v2 and v3 are frozen beside it.
 
-Dataset v2 (branch `dataset-v2`, [benchmark-v2.md](benchmark-v2.md)) sits under `data/v2` beside v1: 18 dev and 6 holdout binders (e01-e18, g01-g06) with larger teams, longer documents, 7-13 issues per defect binder and renewal look-alikes. Use `--data data/v2` for eval and calibrate.
+The work is written up for the team in a one-pager (design, eval, development decisions, results and next steps) and can be browsed in the dashboard (Evaluations, Binders, Ontology, Chat). Every recorded run is committed under `runs/`, and the extraction cache ships as `artifacts/extract-cache.tar.gz` (README, Recorded runs).
+
+Next, in order: trust the measurement (expert review of binders and keys, labelled unmatched findings, repeat runs with intervals), harder evals (device, multi-site and non-US studies, real-world scans, ambiguous binders), then cost and speed (model routing, caching, faster extraction) and production (Bedrock, per-site memory, eBinder integration).
+
+The sections below are the history of how the project got here.
 
 ## Version rename (2026-12-13)
 
@@ -33,7 +37,7 @@ The binder audit is the first workflow the agent can call. `oracle audit` and ch
 |---|---|---|
 | Facts, v1 verifier, and generator | Shared typed facts, 38 checks, 17 deterministic synthetic binders. Exact truth replay agrees on 12 dev binders and 31 labels. | `src/oracle/documents.py`, `src/oracle/checks/`, `src/oracle/synth/` |
 | Binder audit workflow | Live local Ollama on dev-04 processed 37 PDFs, found both labels, and added three signature findings. Text and JSON output. | `src/oracle/agent.py`, `src/oracle/cli.py` |
-| Eval and calibration | Truth replay, ranked answer key export, and contextual Codex directory audit available. The directory smoke case found both labels at the expected severity. Two prior local whole-text auditors ran the full v1 dev cohort. The repeatable frontier, pipeline, and informed single-prompt baselines are pending. | `src/oracle/evaluate.py`, `src/oracle/naive.py`, `src/oracle/calibrate.py`, [results.md](results.md) |
+| Eval and calibration | Truth replay, ranked answer key export, and contextual Codex directory audit available. The directory smoke case found both labels at the expected severity. Two prior local whole-text auditors ran the full v1 dev cohort. The repeatable frontier, pipeline, and informed single-prompt baselines are pending. | `src/oracle/evaluate.py`, `src/oracle/calibrate.py`, [results.md](results.md) |
 | Graph audit | Opt-in NetworkX verifier with versioned US IND and non-IND profiles, shared terminology, and file evidence. The CLI and the agent workflow share one entry point. | [Graph audit runbook](graph-audit.md), [v2-design.md](v2-design.md) |
 | Agent architecture | Draft: chat tools, run store, provenance, presentation, model roles. | [agent-architecture.md](agent-architecture.md) |
 | Web | FastAPI binder and PDF viewer with a developer truth toggle. Evaluation Runs shows ranked keys, predictions, and saved or reviewed grades. The Agent tab is a placeholder. | `src/oracle/web/AGENTS.md` |

@@ -1,0 +1,163 @@
+{
+ "expected": [],
+ "unmatched": [
+  {
+   "prediction": 0,
+   "label": "false_positive",
+   "reason": "The Martin claim is a misread. His CV lists 15 publications, not 34. The 34 figure belongs to Lee's CV. The other CVs list roles such as Attending Physician or Staff Nurse, but no document requires a CV to match the person's current role. The delegated tasks fit each person's current role and credentials, so this isn't a supported material issue."
+  },
+  {
+   "prediction": 1,
+   "label": "false_positive",
+   "reason": "No binder requirement or protocol clause calls for a pharmacy license on file. The 1572 and the delegation log don't require one either. The prediction rests on what 'typically' applies, which is an inapplicable requirement. The medical licenses on file are for the physicians only. Moody's task M is not tied to any documented licensure rule."
+  },
+  {
+   "prediction": 2,
+   "label": "false_positive",
+   "reason": "IRB approval letters normally list only the protocol and ICF, as this one does. Nothing in the binder requires the letter to name an IB edition. IB Edition 4 (2026-04-20) predates the approval, and no later edition appears. The prediction itself only asks the auditor to 'confirm' the edition, so it points to no actual defect."
+  },
+  {
+   "prediction": 3,
+   "label": "false_positive",
+   "reason": "Moody's GCP certificate runs from 2024-05-19 to 2027-05-19, so it is valid at the 2026-11-30 activation date. A certificate that will expire later during the study is routine and is not a deficiency. The prediction itself says to 'monitor' it, so it reports no defect."
+  }
+ ],
+ "trace": [
+  {
+   "stage": "Extra findings review",
+   "model": "claude:claude-sonnet-5-5",
+   "input_kind": "captured",
+   "input": {
+    "system": "Review the specified unmatched audit predictions against the binder documents and the answer key.\nFor each target prediction, use valid_unlabeled for a supported material issue outside the answer key, duplicate\nfor a problem already reported in another prediction, and false_positive for a misread fact, inapplicable\nrequirement, benign variation, or unsupported claim. The answer key lists the expected defects and does not cover\nevery possible issue. Give a brief reason grounded in the actual prediction and documents. Use one decision keyed\nby each target prediction index.",
+    "prompt": "ANSWER KEY\n{\n  \"binder\": \"dev-01\",\n  \"audit_date\": \"2026-11-04\",\n  \"activation_date\": \"2026-11-30\",\n  \"priority_policy\": \"Sort by severity class, then by the date the issue blocks or its relevance begins.\",\n  \"expected_findings\": []\n}\n\nPREDICTIONS\n[\n  {\n    \"index\": 0,\n    \"title\": \"Curriculum Vitae Content Inconsistencies\",\n    \"description\": \"Multiple staff CVs contain professional experience that does not align with their stated current roles and credentials. Sean Lee (Nurse, BSN, RN) lists Attending Physician positions; Robert McDonald (Lab Technician, MLS(ASCP)) lists Attending Physician role; Kristie Moody (PharmD, Pharmacist) lists Staff Nurse and Attending Physician positions. Samuel Martin (Coordinator, BS degree) lists 34 peer-reviewed publications which is inconsistent with his credentials. These mismatches raise concerns about whether CVs accurately document staff qualifications and fitness for their delegated study roles.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"06_Staff/Lee_Sean/CV_Lee.pdf\",\n      \"06_Staff/Mcdonald_Robert/CV_Mcdonald.pdf\",\n      \"06_Staff/Moody_Kristie/CV_Moody.pdf\",\n      \"06_Staff/Martin_Samuel/CV_Martin.pdf\"\n    ]\n  },\n  {\n    \"index\": 1,\n    \"title\": \"Missing Pharmacy License for Delegated Pharmacist\",\n    \"description\": \"Kristie Moody (PharmD, Pharmacist) has no active pharmacy license on file in the ISF. The delegation log assigns her task M (Investigational Product receipt, storage and accountability), which typically requires current pharmacist licensure. Medical licenses are present for physician investigators, but no pharmacy license verification is documented for the pharmacist, which is inconsistent with delegation requirements for controlled investigational product management.\",\n    \"severity\": \"critical\",\n    \"documents\": [\n      \"06_Staff/Moody_Kristie/CV_Moody.pdf\",\n      \"07_Delegation_and_Training/Delegation_Log.pdf\"\n    ]\n  },\n  {\n    \"index\": 2,\n    \"title\": \"Investigator's Brochure Edition Not Explicitly Approved\",\n    \"description\": \"The IRB approval letter (2026-06-30) references Protocol v2.0 and ICF v2.0 but does not explicitly state which edition of the Investigator's Brochure was approved. The IB on file is Edition 4 (released 2026-04-20), which predates the protocol approval. Confirm that this IB edition aligns with the approved safety profile used in the IRB review and that no updated IB was subsequently approved.\",\n    \"severity\": \"important\",\n    \"documents\": [\n      \"03_IRB/Approval_Letter_2026-06-30.pdf\",\n      \"02_Investigators_Brochure/IB_Edition_4.pdf\"\n    ]\n  },\n  {\n    \"index\": 3,\n    \"title\": \"GCP Training Expiration Approaching Post-Activation\",\n    \"description\": \"Kristie Moody's GCP certificate (completion 2024-05-19) expires 2027-05-19. While current at the planned activation date (2026-11-30), this expires within approximately 18 months of activation and requires renewal before expiration during the study conduct period. Monitor for timely renewal to avoid staffing compliance gaps.\",\n    \"severity\": \"warning\",\n    \"documents\": [\n      \"06_Staff/Moody_Kristie/GCP_Certificate_Moody.pdf\"\n    ]\n  }\n]\n\nMATCHED FINDINGS\n[]\n\nUNMATCHED PREDICTION INDICES\n[0, 1, 2, 3]\n\nDOCUMENTS\n[{\"path\": \"01_Protocol/Protocol_ALP-228-06_v2.0.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCorvane Bio\\nCLINICAL STUDY PROTOCOL\\nA Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of ALP-0427 in Adults\\nwith Relapsed follicular lymphoma\\nProtocol Number\\nALP-228-06\\nVersion\\n2.0 (Amendment 1)\\nVersion Date\\n2026-05-24\\nInvestigational Product\\nALP-0427\\nPhase\\n2\\nIND Number\\n134,504\\nSponsor\\nCorvane Bio\\nCONFIDENTIAL: This document contains confidential information belonging to the sponsor.\\n\\n--- page 2 ---\\nPage 2\\n1. Synopsis\\nThis multicenter study evaluates the safety and efficacy of ALP-0427 compared with placebo in adults with relapsed\\nfollicular lymphoma. Participants are randomized 2:1 and treated for 24 weeks.\\n8. Study Procedures\\nSafety laboratory tests (hematology and chemistry) are performed by the site's local laboratory. Pharmacokinetic and\\nbiomarker samples are shipped to the central laboratory, Atlas Clinical Lab Services.\\nSite equipment required for protocol procedures: centrifuge, ecg, freezer, scale. Equipment must be maintained and\\ncalibrated per manufacturer specifications, with records filed in the investigator site file.\\n9. Schedule of Assessments\\nAssessment\\nScreening\\nBaseline\\nWk 4\\nWk 12\\nWk 24\\nInformed consent\\nX\\nVital signs / weight\\nX\\nX\\nX\\nX\\nX\\nSafety labs\\nX\\nX\\nX\\nX\\nX\\nPK sample\\nX\\nX\\nX\\nX\\n\"}, {\"path\": \"01_Protocol/Protocol_Signature_Page_v2.0.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nINVESTIGATOR'S AGREEMENT\\nProtocol Number\\nALP-228-06\\nProtocol Version\\n2.0\\nI have read this protocol and agree to conduct the study as outlined herein, in accordance with ICH E6 Good Clinical\\nPractice and all applicable regulatory requirements.\\nInvestigator Name\\nWesley C. Lowery, MD\\nInvestigator Signature\\n/s/ Wesley Lowery\\nDate\\n2026-10-21\\n\"}, {\"path\": \"02_Investigators_Brochure/IB_Edition_4.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCorvane Bio\\nINVESTIGATOR'S BROCHURE\\nALP-0427\\nEdition Number\\n4\\nRelease Date\\n2026-04-20\\nSupersedes\\nEdition 3\\nThis brochure summarizes nonclinical and clinical data relevant to the investigational product.\\n\"}, {\"path\": \"03_IRB/Approval_Letter_2026-06-30.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\nDate\\n2026-06-30\\nInvestigator\\nWesley C. Lowery, MD\\nInstitution\\nDenver Clinical Research Center\\nProtocol\\nALP-228-06: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of ALP-0427 in\\nAdults with Relapsed follicular lymphoma\\nNOTICE OF IRB APPROVAL\\nThe IRB reviewed and approved the research and the materials listed below on 2026-06-30.\\nDocument\\nVersion\\nProtocol\\n2.0\\nInformed Consent Form\\n2.0\\nApproval Date\\n2026-06-30\\nApproval Expires / Continuing\\nReview Due\\n2027-06-29\\nIRB Chair / Designee\\nIRB Chair\\nDate\\n2026-06-30\\n\"}, {\"path\": \"04_Informed_Consent/ICF_v2.0.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nBAYVIEW HUMAN RESEARCH PROTECTION BOARD APPROVED 2026-06-30\\nCONSENT TO PARTICIPATE IN A RESEARCH STUDY\\nProtocol\\nALP-228-06\\nConsent Version\\n2.0\\nVersion Date\\n2026-05-31\\nYou are being asked to take part in a research study. Taking part is voluntary.\\nThe purpose of this study is to learn whether ALP-0427 is safe and effective.\\nParticipant signature\\n_______________________\\nDate\\n__________\\n\"}, {\"path\": \"05_Regulatory_Forms/FDA_1572_Lowery.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 FOOD AND DRUG ADMINISTRATION\\nSTATEMENT OF INVESTIGATOR (TITLE 21, CODE OF FEDERAL REGULATIONS (CFR)\\nPART 312)\\nForm Approved: OMB No. 0910-0014. Expiration Date: September 30, 2029. See OMB Statement on Reverse.\\n1. Name and address of\\ninvestigator\\nWesley C. Lowery, MD\\n424 Mcdonald Shore, Denver, CO 80045\\n2. Education, training and\\nexperience\\nCurriculum Vitae attached\\n3. Research facility where the\\nclinical investigation(s) will be\\nconducted\\nDenver Clinical Research Center\\n424 Mcdonald Shore, Denver, CO 80045\\n4. Clinical laboratory facilities to\\nbe used in the study\\nDenver University Hospital Clinical Laboratory\\n1094 Rebekah Plains, Denver, CO 80045\\nAtlas Clinical Lab Services\\n1 Discovery Parkway, Indianapolis, IN 46202\\n5. Institutional Review Board\\nresponsible for review and\\napproval\\nBayview Human Research Protection Board\\n410 Harbor Blvd, Oakland, CA 94607\\n6. Names of sub-investigators\\nTodd K. Murphy, MD\\n7. Name and code number of the\\nprotocol(s)\\nALP-228-06: A Phase 2, Randomized, Double-Blind, Placebo-Controlled Study of ALP-0427 in\\nAdults with Relapsed follicular lymphoma\\n8. Clinical protocol information\\nPhase 2: protocol attached\\n9. Commitments: I agree to conduct the study in accordance with the relevant, current protocol; to personally conduct\\nor supervise the investigation; to inform subjects that the drugs are being used for investigational purposes; and to\\nensure IRB review in compliance with 21 CFR Part 56.\\n10. Signature of Investigator\\nWesley Lowery\\nDate\\n2026-07-05\\nFORM FDA 1572 (11/26) PSC Publishing Services (301) 443-6740 EF\\n\"}, {\"path\": \"05_Regulatory_Forms/Financial_Disclosure/Lowery_Wesley_FDF.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCorvane Bio\\nCLINICAL INVESTIGATOR FINANCIAL DISCLOSURE FORM\\nPer 21 CFR Part 54, complete for yourself, your spouse and dependent children.\\nInvestigator Name\\nWesley C. Lowery, MD\\nProtocol Number\\nALP-228-06\\nAny disclosable financial\\ninterest or arrangement?\\nNo\\nI agree to update this information during the study and for one year after completion.\\nSignature\\n/s/ Wesley Lowery\\nDate\\n2026-07-07\\n\"}, {\"path\": \"05_Regulatory_Forms/Financial_Disclosure/Murphy_Todd_FDF.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCorvane Bio\\nCLINICAL INVESTIGATOR FINANCIAL DISCLOSURE FORM\\nPer 21 CFR Part 54, complete for yourself, your spouse and dependent children.\\nInvestigator Name\\nTodd K. Murphy, MD\\nProtocol Number\\nALP-228-06\\nAny disclosable financial\\ninterest or arrangement?\\nNo\\nI agree to update this information during the study and for one year after completion.\\nSignature\\nTodd Murphy\\nDate\\n2026-07-07\\n\"}, {\"path\": \"06_Staff/Lee_Sean/CV_Lee.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nSean A. Lee\\nCurrent Position\\nNurse, Denver Clinical Research Center\\nDegrees\\nBSN, RN\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2004-2009\\nRodriguez PLC Hospital\\nAttending Physician\\n2011-2017\\nMurphy, Trevino and Adams Hospital\\nFellow\\n2012-2015\\nPerez-Jones Hospital\\nAttending Physician\\nPublications\\n34 peer-reviewed publications; list available on request.\\nSignature\\n/s/ Sean Lee\\nDate\\n2026-06-03\\n\"}, {\"path\": \"06_Staff/Lee_Sean/GCP_Certificate_Lee.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nSean Lee\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2026-08-27\\nExpiration Date\\n2029-08-26\\nRecord ID 80349625. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Lowery_Wesley/CV_Lowery.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nWesley C. Lowery\\nCurrent Position\\nPrincipal Investigator, Denver Clinical Research Center\\nDegrees\\nMD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n1999-2004\\nCaldwell, Smith and Marshall Hospital\\nAttending Physician\\n2009-2012\\nDavis, Flynn and Watson Hospital\\nClinical Research Associate\\n2015-2017\\nSmith-Elliott Hospital\\nFellow\\nPublications\\n27 peer-reviewed publications; list available on request.\\nSignature\\nElectronically signed by Wesley Lowery on 2025-07-26 (Signature ID C7AE31A5)\\nDate\\n2025-07-26\\n\"}, {\"path\": \"06_Staff/Lowery_Wesley/GCP_Certificate_Lowery.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nWesley Lowery\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2026-08-30\\nExpiration Date\\n2029-08-29\\nRecord ID 36459795. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Lowery_Wesley/Medical_License_Lowery.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTATE OF CO \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nWesley C. Lowery, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nCO-801429\\nLicense State\\nCO\\nStatus\\nActive\\nOriginal Issue Date\\n2022-01-19\\nExpiration Date\\n2028-01-18\\nDisciplinary Actions\\nNone on record\\nVerification generated 2026-11-04 from the Board's online licensee lookup.\\n\"}, {\"path\": \"06_Staff/Martin_Samuel/CV_Martin.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nSamuel J. Martin\\nCurrent Position\\nCoordinator, Denver Clinical Research Center\\nDegrees\\nBS\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2003-2008\\nDuke Group Hospital\\nFellow\\n2012-2014\\nRamirez and Sons Hospital\\nClinical Research Associate\\n2016-2020\\nCohen-Chandler Hospital\\nFellow\\nPublications\\n15 peer-reviewed publications; list available on request.\\nSignature\\nElectronically signed by Samuel Martin on 2025-10-20 (Signature ID 0A148CB3)\\nDate\\n2025-10-20\\n\"}, {\"path\": \"06_Staff/Martin_Samuel/GCP_Certificate_Martin.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nSamuel Martin\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2025-08-22\\nExpiration Date\\n2028-08-21\\nRecord ID 29987626. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Mcdonald_Robert/CV_Mcdonald.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nRobert B. Mcdonald\\nCurrent Position\\nLab Technician, Denver Clinical Research Center\\nDegrees\\nBS, MLS(ASCP)\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2014-2019\\nMosley-Carroll Hospital\\nFellow\\n2016-2020\\nJimenez PLC Hospital\\nStaff Nurse\\n2018-2021\\nOneill-White Hospital\\nAttending Physician\\nPublications\\n14 peer-reviewed publications; list available on request.\\nSignature\\nRobert Mcdonald\\nDate\\n2026-07-15\\n\"}, {\"path\": \"06_Staff/Mcdonald_Robert/GCP_Certificate_Mcdonald.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nRobert Mcdonald\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2025-06-20\\nExpiration Date\\n2028-06-19\\nRecord ID 86737496. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Moody_Kristie/CV_Moody.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nKristie J. Moody\\nCurrent Position\\nPharmacist, Denver Clinical Research Center\\nDegrees\\nPharmD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2003-2005\\nVega, Smith and Miller Hospital\\nStaff Nurse\\n2004-2010\\nJohnston PLC Hospital\\nClinical Research Associate\\n2006-2012\\nLiu, Roberson and Wilson Hospital\\nAttending Physician\\nPublications\\n10 peer-reviewed publications; list available on request.\\nSignature\\nElectronically signed by Kristie Moody on 2026-07-29 (Signature ID 38E2603E)\\nDate\\n2026-07-29\\n\"}, {\"path\": \"06_Staff/Moody_Kristie/GCP_Certificate_Moody.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nKristie Moody\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2024-05-19\\nExpiration Date\\n2027-05-19\\nRecord ID 96008004. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Murphy_Todd/CV_Murphy.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCURRICULUM VITAE\\nTodd K. Murphy\\nCurrent Position\\nSub Investigator, Denver Clinical Research Center\\nDegrees\\nMD\\nProfessional Experience\\nYears\\nInstitution\\nPosition\\n2003-2007\\nBishop, Jacobs and Murray Hospital\\nFellow\\n2007-2011\\nTaylor, White and Sparks Hospital\\nClinical Research Associate\\n2010-2016\\nFitzpatrick, Kelley and Hester Hospital\\nFellow\\nPublications\\n6 peer-reviewed publications; list available on request.\\nSignature\\n/s/ Todd Murphy\\nDate\\n2026-04-22\\n\"}, {\"path\": \"06_Staff/Murphy_Todd/GCP_Certificate_Murphy.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCITI Program\\nCERTIFICATE OF COMPLETION\\nThis is to certify that the individual named below has completed the course listed.\\nName\\nTodd Murphy\\nCourse\\nGood Clinical Practice (ICH E6) - Basic\\nProvider\\nCITI Program\\nCompletion Date\\n2026-06-01\\nExpiration Date\\n2029-05-31\\nRecord ID 50914293. Verify at the provider's website.\\n\"}, {\"path\": \"06_Staff/Murphy_Todd/Medical_License_Murphy.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTATE OF CO \\u2014 BOARD OF MEDICINE\\nLICENSE VERIFICATION\\nLicensee\\nTodd K. Murphy, MD\\nLicense Type\\nPhysician and Surgeon (MD)\\nLicense Number\\nCO-327226\\nLicense State\\nCO\\nStatus\\nActive\\nOriginal Issue Date\\n2022-03-19\\nExpiration Date\\n2028-03-17\\nDisciplinary Actions\\nNone on record\\nVerification generated 2026-11-04 from the Board's online licensee lookup.\\n\"}, {\"path\": \"07_Delegation_and_Training/Delegation_Log.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSITE SIGNATURE AND DELEGATION OF AUTHORITY LOG\\nProtocol\\nALP-228-06\\nSite\\nDenver Clinical Research Center\\n424 Mcdonald Shore, Denver, CO 80045\\nPrincipal Investigator\\nWesley C. Lowery, MD\\nName\\nRole\\nDelegated\\nTasks\\nStart\\nEnd\\nStaff Signature\\nPI Initials / Date\\nWesley C. Lowery, MD\\nPrincipal\\nInvestigator\\nA, B, C, D, E,\\nF, G, H\\n2026-10-25\\nWesley C.\\nLowery\\nWCL\\n2026-10-25\\nTodd K. Murphy, MD\\nSub\\nInvestigator\\nA, B, C, D, E,\\nF\\n2026-10-24\\nTodd K. Murphy\\nWCL\\n2026-10-24\\nSamuel J. Martin,\\nCCRC\\nCoordinator\\nA, G, H, I\\n2026-10-25\\nSamuel J. Martin\\nWCL\\n2026-10-25\\nSean A. Lee, RN\\nNurse\\nJ, K, L\\n2026-10-26\\nSean A. Lee\\nWCL\\n2026-10-26\\nKristie J. Moody,\\nPharmD\\nPharmacist\\nM, N\\n2026-10-24\\nKristie J. Moody\\nWCL\\n2026-10-24\\nRobert B. Mcdonald,\\nMLS(ASCP)\\nLab Technician\\nK, O\\n2026-10-25\\nRobert B.\\nMcdonald\\nWCL\\n2026-10-25\\nTask codes: A = Obtain informed consent; B = Determine eligibility; C = Medical history / physical exam; D = AE assessment and causality; E =\\nPrescribe / dispense study drug; F = Review lab results; G = CRF completion; H = Query resolution; I = Regulatory file maintenance; J = Vital signs;\\nK = Specimen collection / processing; L = Study drug administration; M = IP receipt, storage and accountability; N = Randomization / IWRS; O =\\nSpecimen shipping\\n\"}, {\"path\": \"07_Delegation_and_Training/Protocol_Training_Log.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nPROTOCOL TRAINING LOG\\nProtocol\\nALP-228-06\\nTrainee\\nTraining Topic\\nDate\\nTrainee Signature\\nWesley Lowery\\nProtocol v2.0 training (SIV)\\n2026-10-24\\nWesley Lowery\\nTodd Murphy\\nProtocol v2.0 training (SIV)\\n2026-10-24\\nTodd Murphy\\nSamuel Martin\\nProtocol v2.0 training (SIV)\\n2026-10-24\\nSamuel Martin\\nSean Lee\\nProtocol v2.0 training (SIV)\\n2026-10-24\\nSean Lee\\nKristie Moody\\nProtocol v2.0 training (SIV)\\n2026-10-24\\nKristie Moody\\nRobert Mcdonald\\nProtocol v2.0 training (SIV)\\n2026-10-24\\nRobert Mcdonald\\n\"}, {\"path\": \"08_Laboratory/Atlas_Clinical_Lab_Services/CLIA_Certificate.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nAtlas Clinical Lab Services\\n1 Discovery Parkway, Indianapolis, IN 46202\\nCLIA ID Number\\n22D3702248\\nEffective Date\\n2026-06-12\\nExpiration Date\\n2028-06-10\\nLaboratory Director\\nAngela Hernandez, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}, {\"path\": \"08_Laboratory/Atlas_Clinical_Lab_Services/Normal_Ranges.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nAtlas Clinical Lab Services\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\n2026-10-10\\nAnalyte\\nUnits\\nReference Range\\nHbA1c\\n%\\n4.0-5.6\\nLipid panel\\nmg/dL\\nsee report\\nhs-CRP\\nmg/L\\n<3.0\\nPK plasma concentration\\nng/mL\\nassay LLOQ 0.5\\nAnti-drug antibodies\\ntiter\\nnegative\\n\"}, {\"path\": \"08_Laboratory/Denver_University_Hospital_Clinical_Laboratory/CAP_Certificate.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nCOLLEGE OF AMERICAN PATHOLOGISTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory\\nDenver University Hospital Clinical Laboratory\\n1094 Rebekah Plains, Denver, CO 80045\\nCAP Number\\n2180369\\nAccreditation Period Begins\\n2026-01-14\\nReinspection should occur prior\\nto\\n2028-01-13\\n\"}, {\"path\": \"08_Laboratory/Denver_University_Hospital_Clinical_Laboratory/CLIA_Certificate.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDEPARTMENT OF HEALTH AND HUMAN SERVICES \\u2014 CENTERS FOR MEDICARE & MEDICAID SERVICES\\nCLINICAL LABORATORY IMPROVEMENT AMENDMENTS\\nCERTIFICATE OF ACCREDITATION\\nLaboratory Name and Address\\nDenver University Hospital Clinical Laboratory\\n1094 Rebekah Plains, Denver, CO 80045\\nCLIA ID Number\\n23D6520333\\nEffective Date\\n2025-12-15\\nExpiration Date\\n2027-12-14\\nLaboratory Director\\nJames Brown, MD\\nThis certificate is issued under 42 U.S.C. 263a and authorizes the laboratory to perform testing.\\n\"}, {\"path\": \"08_Laboratory/Denver_University_Hospital_Clinical_Laboratory/Normal_Ranges.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nDenver University Hospital Clinical Laboratory\\nLABORATORY REFERENCE (NORMAL) RANGES\\nEffective Date\\n2026-02-13\\nAnalyte\\nUnits\\nReference Range\\nHemoglobin\\ng/dL\\n12.0-15.5 (F); 13.5-17.5 (M)\\nHematocrit\\n%\\n36-46 (F); 41-53 (M)\\nWBC\\n10^3/uL\\n4.5-11.0\\nPlatelets\\n10^3/uL\\n150-400\\nSodium\\nmmol/L\\n136-145\\nPotassium\\nmmol/L\\n3.5-5.1\\nCreatinine\\nmg/dL\\n0.6-1.2\\nALT\\nU/L\\n7-56\\nAST\\nU/L\\n10-40\\nTotal bilirubin\\nmg/dL\\n0.1-1.2\\nGlucose\\nmg/dL\\n70-99\\n\"}, {\"path\": \"09_Equipment/Calibration_CFG-578.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nMedTech Calibration Group\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nDenver Clinical Research Center\\nAsset ID\\nCFG-578\\nEquipment Type\\ncentrifuge\\nSerial Number\\nSN50841087\\nCalibration Date\\n2026-08-22\\nNext Calibration Due\\n2027-08-22\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nYvette Ford\\n\"}, {\"path\": \"09_Equipment/Calibration_ECG-313.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nMedTech Calibration Group\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nDenver Clinical Research Center\\nAsset ID\\nECG-313\\nEquipment Type\\necg\\nSerial Number\\nSN18442154\\nCalibration Date\\n2026-06-27\\nNext Calibration Due\\n2027-06-27\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nMichael Murphy\\n\"}, {\"path\": \"09_Equipment/Calibration_FRZ-752.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nMedTech Calibration Group\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nDenver Clinical Research Center\\nAsset ID\\nFRZ-752\\nEquipment Type\\nfreezer\\nSerial Number\\nSN64209779\\nCalibration Date\\n2026-06-29\\nNext Calibration Due\\n2027-06-29\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nChristian Owens\\n\"}, {\"path\": \"09_Equipment/Calibration_SCL-905.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nMedTech Calibration Group\\nCERTIFICATE OF CALIBRATION\\nCustomer\\nDenver Clinical Research Center\\nAsset ID\\nSCL-905\\nEquipment Type\\nscale\\nSerial Number\\nSN53758773\\nCalibration Date\\n2026-08-15\\nNext Calibration Due\\n2027-08-15\\nResult\\nPASS \\u2014 within tolerance\\nCalibration performed with NIST-traceable standards.\\nTechnician\\nJoseph Mcbride\\n\"}, {\"path\": \"09_Equipment/Equipment_Inventory.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSTUDY EQUIPMENT INVENTORY\\nDenver Clinical Research Center\\nAsset ID\\nDescription\\nType\\nLocation\\nSCL-905\\nSeca 874 digital patient scale\\nscale\\nResearch clinic\\nFRZ-752\\nThermo TSX -80C ultra-low\\nfreezer\\nfreezer\\nResearch clinic\\nECG-313\\nGE MAC 2000 12-lead ECG\\necg\\nResearch clinic\\nCFG-578\\nEppendorf 5810R refrigerated\\ncentrifuge\\ncentrifuge\\nResearch clinic\\n\"}, {\"path\": \"10_Correspondence/IRB_Registration_and_Roster.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nIRB Registration and Roster\\nBayview Human Research Protection Board is registered with OHRP (IORG0005276). Membership roster available\\non request.\\n\"}, {\"path\": \"10_Correspondence/Monitoring_Visit_Schedule.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nMonitoring Visit Schedule\\nInterim monitoring visits are planned every 6-8 weeks after first enrollment.\\n\"}, {\"path\": \"10_Correspondence/SIV_Agenda.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSIV Agenda\\nSite initiation visit for protocol ALP-228-06 held on 2026-10-24. Agenda: protocol overview, IP handling, safety\\nreporting, EDC training.\\n\"}, {\"path\": \"10_Correspondence/Sponsor_Welcome_Letter.pdf\", \"text\": \"--- page 1 ---\\nPage 1\\nSponsor Welcome Letter\\nThank you for participating in the ALP-0427 program. Your study manager will contact you regarding next steps.\\n\"}]",
+    "schema": {
+     "type": "object",
+     "properties": {
+      "extras": {
+       "type": "object",
+       "properties": {
+        "0": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "1": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "2": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        },
+        "3": {
+         "type": "object",
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "valid_unlabeled",
+            "duplicate",
+            "false_positive"
+           ]
+          },
+          "reason": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "label",
+          "reason"
+         ],
+         "additionalProperties": false
+        }
+       },
+       "required": [
+        "0",
+        "1",
+        "2",
+        "3"
+       ],
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "extras"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "output": {
+    "extras": {
+     "0": {
+      "label": "false_positive",
+      "reason": "The Martin claim is a misread. His CV lists 15 publications, not 34. The 34 figure belongs to Lee's CV. The other CVs list roles such as Attending Physician or Staff Nurse, but no document requires a CV to match the person's current role. The delegated tasks fit each person's current role and credentials, so this isn't a supported material issue."
+     },
+     "1": {
+      "label": "false_positive",
+      "reason": "No binder requirement or protocol clause calls for a pharmacy license on file. The 1572 and the delegation log don't require one either. The prediction rests on what 'typically' applies, which is an inapplicable requirement. The medical licenses on file are for the physicians only. Moody's task M is not tied to any documented licensure rule."
+     },
+     "2": {
+      "label": "false_positive",
+      "reason": "IRB approval letters normally list only the protocol and ICF, as this one does. Nothing in the binder requires the letter to name an IB edition. IB Edition 4 (2026-04-20) predates the approval, and no later edition appears. The prediction itself only asks the auditor to 'confirm' the edition, so it points to no actual defect."
+     },
+     "3": {
+      "label": "false_positive",
+      "reason": "Moody's GCP certificate runs from 2024-05-19 to 2027-05-19, so it is valid at the 2026-11-30 activation date. A certificate that will expire later during the study is routine and is not a deficiency. The prediction itself says to 'monitor' it, so it reports no defect."
+     }
+    }
+   }
+  }
+ ],
+ "judge": "claude:claude-sonnet-5-5",
+ "wall_seconds": 10.5
+}
