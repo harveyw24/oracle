@@ -309,7 +309,7 @@ V6_2 = AgentVersion(
 V6_3 = AgentVersion(
     name="v6.3",
     base="v6.1",
-    title="Extraction v5: fields by meaning, core fields flagged, generic records",
+    title="Reads fields by meaning and flags core fields that read null",
     prompt="auditor-v6.1.md",
     world_model=True,
     catalog=False,
@@ -328,25 +328,15 @@ V6_3 = AgentVersion(
     request_limit=60,
     timeout_seconds=900,
     changes=(
-        "Extraction v5 system prompt: says why a wrong value is worse than null, that one document type looks different"
-        " across institutions so fields are found by meaning, how to choose among several dates, how to read tables,"
-        " and never to infer.",
-        'Extraction v5 document prompt names the type and what it is instead of "Extract the fields of this ...".',
-        'Core fields: the fields the checks read, computed by projecting probe documents, are marked "Needed by the'
-        ' checks" in the extraction schema.',
-        "A core field extracted as null is flagged in get_facts and in inspect_entity's documents as core_fields_null,"
-        " to re-read the page: a misread or a real gap. No new check.",
-        "A document classified as other is read into a generic record (title, issuer, document date, people and"
-        " organizations with roles, labelled dates, signatures, stated requirements); its facts stay Other with the"
-        " title as description. get_facts shows the record, and inspect_entity lists the records that name the entity"
-        " under named_in_other_documents.",
-        "The extractor may add notes (missing, illegible, ambiguous, unexpected_format, with a quote) where it could"
-        " not read a value cleanly; get_facts and inspect_entity's documents show them as extractor_notes beside"
-        " core_fields_null. No rule reads them.",
-        "The v5 classification prompt classifies by what a document is, not what it is about: a synopsis, log, plan,"
-        " summary or correspondence about a protocol, approval, training or requirement is other.",
-        "Extraction effort is part of the variant and passed to the Claude CLI: low for v5 (v5-medium for comparison);"
-        " cached answers are keyed by effort.",
+        "Extraction v5: a new system prompt (a wrong value is worse than null, find fields by meaning across"
+        " institutions' formats, choose among several dates, read tables, never infer); a document prompt that names"
+        " the type and what it is; classification by what a document is, not what it is about; core fields (those the"
+        ' checks read) marked "Needed by the checks"; a document typed other read into a generic record; optional'
+        " extractor notes; low effort, part of the variant and keyed in the cache.",
+        "Tools: a core field extracted as null is flagged in get_facts and in inspect_entity's documents as"
+        " core_fields_null, to re-read the page. get_facts shows generic records and extractor notes, and"
+        " inspect_entity lists records that name the entity under named_in_other_documents. No new check, and no rule"
+        " reads the notes.",
     ),
 )
 
@@ -357,8 +347,8 @@ V6_4 = replace(
     title="Catalog world model with batched classification",
     extraction="v5.1",
     changes=(
-        "Extraction v5.1: the v5 extraction prompt, fields and classification rule, with classification batched 40"
-        " documents to a call (path and first 1,500 characters each) and extractor notes off.",
+        "Extraction v5.1: the v5 prompt, fields and classification rule, with classification batched 40 documents to a"
+        " call (path and first 1,500 characters each) and extractor notes off.",
     ),
 )
 

@@ -124,7 +124,19 @@ def test_a_version_shows_its_lineage_prompt_context_tools_and_skills():
     assert v32["lineage"] == ["v1", "v2", "v3", "v3.2"]
     assert [s["title"] for s in v32["skills"]][0] == "Triage the checks"
     assert v32["world_model"].startswith("WORLD MODEL.") and v32["verifier_prompt"]
+    assert (v1["extraction"], version_detail("v7")["extraction"]) == ("v1", "v5.4")
     assert version_detail("v9") is None
+
+
+def test_each_changed_extraction_has_exactly_one_changes_line():
+    from oracle.agents import AGENTS
+
+    for version in AGENTS.values():
+        parent = AGENTS.get(version.parent)
+        lines = [c for c in version.changes if c.startswith("Extraction ")]
+        changed = parent is not None and version.extraction != parent.extraction
+        assert len(lines) == (1 if changed else 0), version.name
+        assert all(line.startswith(f"Extraction {version.extraction}:") for line in lines), version.name
 
 
 def test_run_status_tells_complete_running_and_stopped_runs_apart(tmp_path):

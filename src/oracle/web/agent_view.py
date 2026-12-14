@@ -340,6 +340,7 @@ def version_detail(name: str) -> dict | None:
         "lineage": lineage,
         "production": version.name == PRODUCTION,
         "changes": list(version.changes),
+        "extraction": version.extraction,
         "models": dict(version.models),
         "verify": version.verify,
         "cite": version.cite,

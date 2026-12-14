@@ -288,6 +288,7 @@ async function openVersion(name) {
         h("h2", {}, d.title, d.production ? h("span", { class: "badge badge-good ev-prod" }, "production") : null)),
       h("button", { type: "button", class: "btn", onclick: () => dialog.close() }, "Close")),
     h("div", { class: "ev-features" },
+      h("span", { class: "badge badge-accent", title: "Which extraction variant reads the binder's documents" }, `Extraction ${d.extraction}`),
       h("span", { class: "badge" }, `${d.tools.length} tools`),
       h("span", { class: "badge" }, d.world_model ? "world model" : "no world model"),
       d.skills.length ? h("span", { class: "badge" }, `${d.skills.length} skills`) : null,
