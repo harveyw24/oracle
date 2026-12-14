@@ -80,3 +80,18 @@ def test_the_ollama_probe_returns_none_when_no_server_answers():
     from oracle.llm import ollama_models
 
     assert ollama_models("http://127.0.0.1:1") is None
+
+
+def test_corpus_authoring_screens_passages_with_any_connected_model_and_the_committed_corpus_is_complete():
+    from oracle.synth.corpus import SECTIONS, passages, write_passage
+    from oracle.synth.world import INDICATIONS
+
+    class Writer:
+        name = "claude:fake"
+
+        def generate(self, system, prompt, schema, effort=None):
+            return {"paragraphs": ["A clean paragraph.", "It was reviewed in March 2024.", "Another clean one."]}
+
+    assert write_passage(Writer(), "asthma", "Background.") == ["A clean paragraph.", "Another clean one."]
+    for code, _ in INDICATIONS:
+        assert set(passages(code)) >= set(SECTIONS), code
