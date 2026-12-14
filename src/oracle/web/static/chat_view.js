@@ -274,8 +274,15 @@ function chatActivity() {
   return { content, update };
 }
 
+const FINDINGS_SHOWN = 5;
+
 function chatFindings(findings, binder) {
-  return h("ol", { class: "issue-list" }, findings.map((issue, i) => issueRow(issue, i, binder)));
+  const rows = findings.map((issue, i) => issueRow(issue, i, binder));
+  const list = h("ol", { class: "issue-list" }, rows.slice(0, FINDINGS_SHOWN));
+  if (rows.length <= FINDINGS_SHOWN) return list;
+  const more = h("button", { type: "button", class: "btn btn-sm chat-findings-more", onclick: () => { list.append(...rows.slice(FINDINGS_SHOWN)); more.remove(); } },
+    `Show ${rows.length - FINDINGS_SHOWN} more`);
+  return h("div", { class: "chat-findings-list" }, list, more);
 }
 
 function chatSavedFindings(id, arm, turn, binder, reply) {
@@ -305,7 +312,8 @@ function chatAnswer(session, turn, activity) {
   const reply = h("div", {},
     turn.reply ? renderChatMarkdown(turn.reply, session.binder) : null);
   const findings = turn.findings?.length
-    ? h("details", { class: "chat-findings", open: true }, h("summary", {}, `Ranked findings (${turn.findings.length})`),
+    ? h("section", { class: "chat-findings chat-findings-card", "aria-label": "Ranked findings" },
+      h("h3", { class: "chat-findings-title" }, "Ranked findings", h("span", { class: "chat-findings-count" }, String(turn.findings.length))),
       h("div", { class: "chat-findings-body" }, chatFindings(turn.findings, session.binder)))
     : !turn.findings && (turn.issues || !turn.reply) && session.arm
       ? chatSavedFindings(session.id, session.arm, turn, session.binder, reply) : null;
