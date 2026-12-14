@@ -367,10 +367,11 @@ try {
   await visit("#/ontology/binder/" + binder.id + "/truth/", "document.querySelector('.ontology h1')");
   await waitFor("document.querySelector('.cg-truth-note:not([hidden])')", "Truth view has no held-out note");
   assert.match(await evaluate("document.querySelector('.cg-truth-note').textContent"), /held-out types have no typed facts/, "Truth note wording");
-  const facts = await evaluate(`({ label: document.querySelector('.cg-facts-from .cg-field-label')?.textContent, selects: document.querySelectorAll('.cg-toolbar .select-menu').length,
+  const facts = await evaluate(`({ label: document.querySelector('.cg-facts-from .cg-field-label')?.textContent, selects: document.querySelectorAll('.cg-select .select-menu').length, card: Boolean(document.querySelector('.cg-select .cg-open.btn-primary')), collapsed: !document.querySelector('.cg-issues-box[open]'),
     groups: document.querySelectorAll('.cg-issue-group').length, open: document.querySelectorAll('.cg-issue-group[open]').length, pills: document.querySelectorAll('.cg-issues > .cg-issue').length,
     summary: document.querySelector('.cg-issues-summary')?.textContent ?? '' })`);
   assert.equal(facts.label, "Facts from:", "Facts-from control is unlabelled");
+  assert.ok(facts.card && facts.collapsed, "Binder selection card lacks the primary Open binder button or a collapsed answer key: " + JSON.stringify(facts));
   assert.equal(facts.selects, 1, "Ontology Binder has selectors besides the binder menu: " + JSON.stringify(facts));
   assert.ok(facts.open === 0 && facts.pills === 0 && (binder.expected.length === 0 || (facts.groups > 0 && /P\d/.test(facts.summary))), "Answer key preview is not grouped: " + JSON.stringify(facts));
   await visit("#/ontology/binder/" + binder.id, "document.querySelector('.cg-binder .cg-source, .cg-binder .cg-binder-select')");
@@ -439,17 +440,16 @@ try {
   assert.deepEqual(await evaluate("[...document.querySelectorAll('.onto-profile .chat-menu-option-name')].map((n) => n.textContent)"),
     ["US drug study under an FDA IND", "US drug study without an IND"], "Profile option labels");
   const types = await evaluate(`(() => {
-    const cards = [...document.querySelectorAll('.ref-card')];
-    const docCards = cards.filter((card) => card.querySelector('summary')?.textContent.startsWith('Requirements that read') || card.querySelectorAll('summary').length === 3);
-    return { total: cards.length, mono: cards.filter((card) => card.querySelector('.ref-sub')).length,
-      noDesc: cards.filter((card) => !card.querySelector('.ref-desc')?.textContent.trim()).map((card) => card.querySelector('strong').textContent),
-      slug: cards.filter((card) => /\\b[a-z]+_[a-z_0-9]+\\b/.test(card.querySelector('.ref-title').textContent)).length,
-      docKinds: document.querySelectorAll('.ref-more summary').length && [...document.querySelectorAll('.ref-card')].filter((card) => [...card.querySelectorAll('summary')].some((summary) => /extracted fields/.test(summary.textContent) )).every((card) => [...card.querySelectorAll('summary')].some((summary) => /record kinds/.test(summary.textContent))) };
+    const rows = [...document.querySelectorAll('.ref-row')];
+    return { total: rows.length, open: rows.filter((row) => row.open).length,
+      noDesc: rows.filter((row) => !row.querySelector('.ref-desc')?.textContent.trim()).map((row) => row.querySelector('.ref-name').textContent),
+      slug: rows.filter((row) => /\\b[a-z]+_[a-z_0-9]+\\b/.test(row.querySelector('.ref-name').textContent)).length,
+      docKinds: rows.filter((row) => /extracted fields/i.test(row.textContent)).every((row) => /record kinds the rules read/i.test(row.textContent)) };
   })()`);
-  assert.equal(types.mono, 0, "Document types still show their ids");
+  assert.ok(types.total > 10 && types.open === 0, "Type rows are missing or open by default: " + JSON.stringify(types));
   assert.equal(types.slug, 0, "A type title shows a slug");
   assert.deepEqual(types.noDesc, [], "Types with no description: " + types.noDesc.join(", "));
-  assert.equal(types.docKinds, true, "Document cards lack the record kinds section");
+  assert.equal(types.docKinds, true, "Document rows lack the record kinds section");
   for (const width of [1280, 1700]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
     for (const hash of ["#/ontology", "#/ontology/binder/" + binder.id + "/truth/"]) {

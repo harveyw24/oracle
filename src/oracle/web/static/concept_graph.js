@@ -7,7 +7,7 @@ const TIER_CHIPS = {
 };
 const LANE_COLORS = { IRB: "#2f6f9f", Credentials: "#2f7d5b", Delegation: "#c2591b", Equipment: "#6b7a8c" };
 const LANES = Object.keys(LANE_COLORS);
-const COL_W = [172, 240, 160, 160, 160, 160];
+const COL_W = [172, 208, 160, 160, 160, 160];
 const COL_GAP = [110, 90, 100, 120, 100];
 const COL_X = COL_W.map((_, i) => 24 + COL_W.slice(0, i).reduce((a, b) => a + b, 0) + COL_GAP.slice(0, i).reduce((a, b) => a + b, 0));
 const LANE_SPANS = [["Roles and people", 0, 0], ["Staff records", 1, 1], ["Study spine", 2, 3], ["Facilities", 4, 5]];
@@ -81,7 +81,7 @@ function boardLayout(board, ui) {
   const below = (id, base) => base + count(id) * CHIP_STEP + (count(id) ? 4 : 0);
   const pos = new Map();
   const place = (id, x, y, w, h) => pos.set(id, { x, y, w, h, cy: y + h / 2, right: x + w });
-  let y = 46;
+  let y = 38;
   const sections = [];
   for (const section of board.sections) {
     const blocks = section.blocks.filter((b) => b.cards.some((c) => vnodes.has(c)));
@@ -112,7 +112,7 @@ function boardLayout(board, ui) {
     let last = 60;
     members.forEach((m) => { m.want ??= last + 40; last = m.want; });
     members.sort((a, b) => a.want - b.want);
-    let cursor = 50;
+    let cursor = 42;
     for (const m of members) {
       const top = Math.max(cursor, m.want - 18);
       place(m.n.id, COL_X[col], top, COL_W[col], 36);
@@ -199,10 +199,11 @@ function drawBoard(board, ui, hooks) {
     view.append(svg("rect", { x, y: 8, width: end - x, height: layout.height - 14, rx: 8, class: `cg-lane cg-lane-${i}` }), svg("text", { x: x + 8, y: 26, class: "cg-lane-title" }, name));
   });
   for (const { section, y } of layout.sections) {
+    const showBadge = section.badge && board.mode === "schema";
     const empty = section.state === "empty", none = board.mode === "binder" && !section.count && !empty;
     view.append(svg("g", { class: none ? "cg-section faded" : "cg-section" },
-      svg("text", { x: COL_X[0], y: y + 13, class: "cg-section-label", fill: empty ? RED : null }, fit(section.label, 11, COL_W[0] - (section.badge ? 34 : 0), 700)),
-      section.badge ? svg("text", { x: COL_X[0] + COL_W[0], y: y + 13, class: "cg-section-badge", "text-anchor": "end" }, section.badge.replace("exactly ", "")) : null,
+      svg("text", { x: COL_X[0], y: y + 13, class: "cg-section-label", fill: empty ? RED : null }, fit(section.label, 11, COL_W[0] - (showBadge ? 34 : 0), 700)),
+      showBadge ? svg("text", { x: COL_X[0] + COL_W[0], y: y + 13, class: "cg-section-badge", "text-anchor": "end" }, section.badge.replace("exactly ", "")) : null,
       empty ? svg("text", { x: COL_X[1], y: y + 13, class: "cg-section-empty" }, "required slot is empty") : null,
       section.generated === false ? svg("text", { x: COL_X[1], y: y + 13, class: "cg-section-note" }, "not generated in these binders") : null));
   }
@@ -300,7 +301,7 @@ function drawChip(item, x, y, board, ui, near, hooks) {
     svg("title", {}, title));
 }
 
-const STATUS = { violated: [RED, "Violated"], satisfied: [GREEN[1], "Satisfied"], na: ["#8795a8", "Not applicable"], schema: ["#4f46e5", "Checked"] };
+const STATUS = { violated: [RED, "Violated"], satisfied: [GREEN[1], "Satisfied"], na: ["#8795a8", "Not applicable"], schema: ["#4f46e5", ""] };
 const SCOPE_TEXT = { record: "on a record", entity: "on an entity", person: "on the person", relation: "on a relation" };
 const STATUS_ORDER = ["violated", "satisfied", "schema", "na"];
 const REL = {
@@ -363,11 +364,12 @@ function requirementCard(c, hooks, board, here) {
 function grouped(chips, hooks, board, here) {
   return STATUS_ORDER.map((status) => {
     const some = chips.filter((c) => c.status === status);
-    return some.length ? h("div", { class: "cg-group" }, h("div", { class: "cg-group-head" }, `${(STATUS[status] ?? STATUS.na)[1]} (${some.length})`), some.map((c) => requirementCard(c, hooks, board, here))) : null;
+    return some.length ? h("div", { class: "cg-group" }, status === "schema" ? null : h("div", { class: "cg-group-head" }, `${(STATUS[status] ?? STATUS.na)[1]} (${some.length})`), some.map((c) => requirementCard(c, hooks, board, here))) : null;
   });
 }
 
 function tally(chips) {
+  if (chips.every((c) => c.status === "schema")) return null;
   return h("div", { class: "cg-tally" }, STATUS_ORDER.map((status) => {
     const n = chips.filter((c) => c.status === status).length;
     const [color, word] = STATUS[status];
@@ -733,15 +735,15 @@ function binderPage(binders, runs, route, navigate) {
     const ordered = [...groups].sort(([, x], [, y]) => worst(x) - worst(y) || y.length - x.length);
     const tiers = TIERS.map((t) => [t, key.filter((e) => e.tier === t).length]).filter(([, count]) => count);
     const off = rows.filter(([, chip]) => !chip).length;
-    issues.replaceChildren(
+    issues.replaceChildren(h("details", { class: "cg-issues-box" },
+      h("summary", {}, h("span", { class: "cg-issues-label" }, `Answer key · ${key.length} issue${key.length === 1 ? "" : "s"}`), h("span", { class: "muted small" }, "Counts by tier and category")),
       h("div", { class: "cg-issues-summary" },
-        h("span", { class: "cg-issues-label" }, `Answer key · ${key.length} issue${key.length === 1 ? "" : "s"}`),
         tiers.map(([t, count]) => h("span", { class: "cg-issues-tier", title: TIER_INFO[t].note }, tierBadge(t), `${count} ${TIER_INFO[t].name.toLowerCase()}`)),
         off ? h("span", { class: "muted small" }, `${off} with no check on the graph`) : null),
       h("div", { class: "cg-issue-groups" }, ordered.map(([category, items]) => h("details", { class: "cg-issue-group" },
         h("summary", {}, h("span", { class: "cg-issue-group-name" }, CATEGORY_NAMES[category] ?? humanize(category)), h("span", { class: "count" }, items.length),
           h("span", { class: "cg-issue-group-dots" }, TIERS.filter((t) => items.some(([e]) => e.tier === t)).map((t) => h("span", { class: `dot dot-${t}`, title: t })))),
-        h("div", { class: "cg-issues-list" }, items.map(pill))))));
+        h("div", { class: "cg-issues-list" }, items.map(pill)))))));
   };
   const show = (graph) => {
     const bad = new Set(graph.board.chips.filter((c) => c.status === "violated").flatMap((c) => c.findings.map((f) => `${f.check} ${f.message}`))).size;
@@ -777,11 +779,13 @@ function binderPage(binders, runs, route, navigate) {
     : h("div", { class: "cg-facts-from" }, h("span", { class: "cg-field-label" }, "Facts from:"), h("span", {}, "Answer-key documents"),
       h("span", { class: "muted small" }, "No run has extracted this binder yet."));
   return h("div", { class: "cg-binder" },
-    h("div", { class: "cg-toolbar" }, binderSelect, factsFrom, facts,
-      h("a", { href: `#/binders/${encodeURIComponent(chosen.id)}`, class: "btn" }, "Open binder →")),
-    chosen.blurb ? h("p", { class: "cg-scenario muted" }, chosen.blurb) : null,
-    truthNote,
-    issues,
+    h("section", { class: "card cg-select" },
+      h("div", { class: "cg-select-row" }, binderSelect, factsFrom,
+        h("a", { href: `#/binders/${encodeURIComponent(chosen.id)}`, class: "btn btn-primary cg-open" }, "Open binder →")),
+      chosen.blurb ? h("p", { class: "cg-scenario muted" }, chosen.blurb) : null,
+      facts,
+      truthNote,
+      issues),
     body);
 }
 
