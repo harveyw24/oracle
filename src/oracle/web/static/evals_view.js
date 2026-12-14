@@ -346,7 +346,7 @@ function bestValues(arms) {
 function armStats(arm, best) {
   return ARM_KEYS.map((key, i) => {
     const value = arm.metrics[key];
-    const text = value == null ? "n/a" : key === "false_positives_per_binder" ? value.toFixed(1) : METRIC[key].format(value);
+    const text = value == null ? "n/a" : key === "false_positives_per_binder" ? value.toFixed(1) : METRIC[key].max ? `${(value * 100).toFixed(1)}%` : METRIC[key].format(value);
     const top = value != null && value === best[key];
     return h("span", { class: `ev-cell${i === 0 ? " ev-cell-score" : ""}${top ? " ev-best" : ""}`, title: top ? "Best in this column" : null },
       text, METRIC[key].max && value != null ? h("span", { class: "ev-bar", "aria-hidden": "true" }, h("span", { style: `width:${Math.round(value * 100)}%` })) : null);
@@ -482,7 +482,7 @@ function armCard(arm, bench, route, startOpen, best) {
   const caret = h("span", { class: "ev-caret", "aria-hidden": "true" });
   const head = h("button", { type: "button", class: "ev-arm-head", "aria-expanded": "false" },
     h("div", { class: "ev-arm-name" }, caret, h("span", { class: "ev-swatch" }), h("div", {}, h("strong", {}, armName(arm)),
-      h("div", { class: "muted small" }, [arm.version ? armSub(arm) : arm.harness, `${arm.runs.length} run${arm.runs.length === 1 ? "" : "s"}`, arm.complete ? null : "partial", latestRun(arm) ? `last ${when(latestRun(arm))}` : null].filter(Boolean).join(" · ")))),
+      h("div", { class: "muted small" }, [arm.version ? armSub(arm) : arm.harness, arm.runs.length > 1 ? `mean of ${arm.runs.length} runs` : null, arm.complete ? null : "partial", latestRun(arm) ? `last ${when(latestRun(arm))}` : null].filter(Boolean).join(" · ")))),
     armStats(arm, best));
   let body = null;
   const toggle = (show) => {
@@ -510,11 +510,11 @@ function armsSection(bench, route) {
   if (!bench.arms.length) return warning;
   const best = bestValues(bench.arms);
   return [
-    h("h2", { class: "ev-section" }, "Agents and baselines"),
+    h("h2", { class: "ev-section" }, "Evaluation runs"),
     h("p", { class: "muted small ev-section-note" }, "Open an arm for its per-binder results. Open a binder to compare its report with the answer key. The best value in each column is highlighted."),
     warning,
     h("div", { class: "card ev-arms" },
-      h("div", { class: "ev-arm-columns", role: "row" }, h("span", {}, "Agent or baseline"), ARM_COLUMNS.map((c) => h("span", { class: "ev-cell" }, c))),
+      h("div", { class: "ev-arm-columns", role: "row" }, h("span", {}, "Agent"), ARM_COLUMNS.map((c) => h("span", { class: "ev-cell" }, c))),
       bench.arms.map((arm) => armCard(arm, bench, route, arm === target, best))),
   ];
 }
