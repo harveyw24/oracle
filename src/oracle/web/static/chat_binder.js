@@ -66,15 +66,13 @@ function chatAnswerKey(truth, openDocument) {
     h("p", { class: "muted small" }, expected.length
       ? "A good audit of this binder reports these issues, most severe first. Use them to judge the chat's answer."
       : "A correct audit reports nothing. Any issue the chat reports is a false positive."),
-    expected.length ? h("ol", { class: "chat-binder-key-list" }, expected.map((finding) => h("li", {},
+    expected.length ? keyGroups(expected, { tag: "ol", class: "chat-binder-key-list" }, (finding) => h("li", {},
       h("div", { class: "chat-binder-key-top" }, tierBadge(finding.tier), h("strong", {}, finding.title)),
       h("div", { class: "muted small" }, `${TIER_INFO[finding.tier].name} · ${finding.subject_label}`),
       finding.documents.length ? h("div", { class: "chat-binder-key-docs" }, finding.documents.map((path) => h("button", {
         type: "button", class: "doc-chip", title: path, onclick: () => openDocument(path),
-      }, h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }), basename(path)))) : null))) : null,
-    truth.traps.length ? h("p", { class: "muted small chat-binder-key-traps" },
-      `${truth.traps.length} ${truth.traps.length === 1 ? "trap looks" : "traps look"} wrong but ${truth.traps.length === 1 ? "is" : "are"} fine: `,
-      truth.traps.map((trap) => trap.label || humanize(trap.name)).join(", "), ".") : null);
+      }, h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }), basename(path)))) : null)) : null,
+    truth.traps.length ? keyTraps(truth.traps, (trap) => h("li", {}, trap.label || humanize(trap.name)), "These look wrong but are fine.") : null);
 }
 
 function openChatBinderPreview({ binder, opener }) {

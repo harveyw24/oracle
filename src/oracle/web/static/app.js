@@ -281,8 +281,8 @@ function overview(binders, datasetInfo) {
             b.blurb ? h("p", { class: "scenario-blurb" }, b.blurb) : null),
           h("td", { class: "expect-cell" },
             h("div", { class: "expect-top" }, count ? h("strong", {}, `${count} issue${count === 1 ? "" : "s"}`) : h("span", { class: "badge badge-good" }, "✓ Clean")),
-            count ? h("ul", { class: "expect-list" }, b.expected.map((e) => h("li", {}, h("span", { class: `dot dot-${e.tier}`, title: `${e.tier} ${TIER_INFO[e.tier].name}` }),
-              h("span", { class: "expect-title" }, e.title), h("span", { class: "expect-subject", title: e.subject }, e.subject))))
+            count ? keyGroups(b.expected, { tag: "ul", class: "expect-list" }, (e) => h("li", {}, h("span", { class: `dot dot-${e.tier}`, title: `${e.tier} ${TIER_INFO[e.tier].name}` }),
+              h("span", { class: "expect-title" }, e.title), h("span", { class: "expect-subject", title: e.subject }, e.subject)))
               : h("p", { class: "muted small" }, "A correct audit reports no issues.")));
       })),
     )),
@@ -496,16 +496,47 @@ function setKeyOpen(open) {
   render();
 }
 
+const CATEGORIES = {
+  cv: "CVs", delegation: "Delegation", deviation: "Deviations", document: "Documents", equipment: "Equipment", financial_disclosure: "Financial disclosure",
+  form1572: "Form 1572", ib: "Investigator's brochure", identity: "Identity", ip: "Investigational product", ip_label: "IP label", irb: "IRB",
+  lab: "Laboratories", license: "Licenses", pi: "Principal investigator", training: "Training", consent: "Consent", protocol: "Protocol",
+};
+const categoryOf = (finding) => finding.check.split(".")[0];
+const categoryName = (key) => CATEGORIES[key] ?? humanize(key);
+
+function keyGroups(findings, list, row) {
+  const groups = new Map();
+  for (const finding of findings) {
+    const key = categoryOf(finding);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(finding);
+  }
+  const worst = (items) => Math.min(...items.map((f) => TIERS.indexOf(f.tier)));
+  const ordered = [...groups].sort(([, a], [, b]) => worst(a) - worst(b) || b.length - a.length);
+  const tiers = TIERS.map((t) => [t, findings.filter((f) => f.tier === t).length]).filter(([, c]) => c);
+  return h("div", { class: "key-groups", onclick: (ev) => ev.stopPropagation() },
+    h("div", { class: "key-tier-counts" }, tiers.map(([t, c]) => h("span", { class: "key-verdict-tier", title: TIER_INFO[t].note }, tierBadge(t), `${c} ${TIER_INFO[t].name.toLowerCase()}`)),
+      h("span", { class: "muted small" }, `in ${ordered.length} ${ordered.length === 1 ? "category" : "categories"}`)),
+    ordered.map(([key, items]) => h("details", { class: "key-group" },
+      h("summary", {}, h("span", { class: "key-group-name" }, categoryName(key)), h("span", { class: "count" }, items.length),
+        h("span", { class: "key-group-tiers" }, TIERS.filter((t) => items.some((f) => f.tier === t)).map((t) => h("span", { class: `dot dot-${t}`, title: `${items.filter((f) => f.tier === t).length} × ${t} ${TIER_INFO[t].name}` })))),
+      h(list.tag, { class: list.class }, items.map(row)))));
+}
+
+function keyTraps(traps, name, note) {
+  return h("details", { class: "key-group key-traps" },
+    h("summary", {}, h("span", { class: "key-group-name" }, "Traps to leave alone"), h("span", { class: "count" }, traps.length)),
+    note ? h("p", { class: "muted small" }, note) : null, h("ul", { class: "trap-list" }, traps.map(name)));
+}
+
 function keyVerdict(truth) {
   const n = truth.expected.length;
-  const counts = TIERS.map((t) => [t, truth.expected.filter((f) => f.tier === t).length]).filter(([, c]) => c);
   const stat = (label, value, extra) => h("div", { class: "key-stat" }, h("span", { class: "key-stat-label" }, label), h("span", { class: "key-stat-row" }, h("span", { class: "key-stat-value" }, value), extra));
   return h("div", { class: "key-verdict" },
     h("div", { class: "key-stats" },
       stat("Issues to report", n, n ? null : h("span", { class: "badge badge-good" }, "Clean")),
       stat("Traps to leave alone", truth.traps.length)),
-    n ? h("div", { class: "key-verdict-tiers" }, counts.map(([t, c]) => h("span", { class: "key-verdict-tier", title: TIER_INFO[t].note }, tierBadge(t), `${c} ${TIER_INFO[t].name.toLowerCase()}`)))
-      : h("p", { class: "key-verdict-note" }, "A correct audit reports nothing here. Any issue it reports is a false positive."));
+    n ? null : h("p", { class: "key-verdict-note" }, "A correct audit reports nothing here. Any issue it reports is a false positive."));
 }
 
 function truthPanel(id, truth) {
@@ -521,11 +552,10 @@ function truthPanel(id, truth) {
         h("span", { class: "truth-title-side" }, h("span", { class: "badge badge-warn" }, "never shown to the auditor"),
           h("button", { type: "button", class: "btn-sm btn-ghost", title: "Collapse the answer key", onclick: () => setKeyOpen(false) }, "Hide ›"))),
       keyVerdict(truth)),
-    n ? h("ol", { class: "key-list" }, truth.expected.map((f) => keyFinding(id, f))) : null,
+    n ? keyGroups(truth.expected, { tag: "ol", class: "key-list" }, (f) => keyFinding(id, f)) : null,
     h("section", { class: "truth-section" },
-      h("h3", {}, "Traps", h("span", { class: "count" }, truth.traps.length)),
-      h("p", { class: "muted small" }, "These look wrong but are fine. Reporting them is a false positive."),
-      truth.traps.length ? h("ul", { class: "trap-list" }, truth.traps.map(injectionRow)) : h("p", { class: "muted small" }, "None")),
+      truth.traps.length ? keyTraps(truth.traps, injectionRow, "These look wrong but are fine. Reporting them is a false positive.")
+        : h("h3", {}, "Traps", h("span", { class: "count" }, 0))),
     h("section", { class: "truth-section" }, h("h3", {}, "Document facts"),
       state.docPath ? facts(truth.facts[state.docPath]) : h("p", { class: "muted small" }, "Select a document to see the facts it was generated from.")),
   );

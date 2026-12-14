@@ -117,6 +117,10 @@ try {
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await waitFor("document.querySelector('.explorer-search')", "Binder search missing");
+  if (binder.expected.length) {
+    const panel = await evaluate("({ groups: document.querySelectorAll('.truth .key-group').length, open: document.querySelectorAll('.truth .key-group[open]').length, items: document.querySelectorAll('.truth .key-item').length, tiers: document.querySelector('.truth .key-tier-counts')?.textContent ?? '' })");
+    assert.ok(panel.groups > 0 && panel.open === 0 && panel.items === binder.expected.length && /P\d|\d/.test(panel.tiers), "Truth panel groups: " + JSON.stringify(panel));
+  }
   assert.equal(await type(".explorer-search", "not-in-this-binder-zzzzz"), true);
   await waitFor("document.querySelector('.explorer-scroll')?.textContent.includes('No files')", "Search empty state missing");
   await type(".explorer-search", "PROTOCOL");
@@ -170,6 +174,9 @@ try {
   await waitFor("document.querySelector('.chat-binder-preview .chat-binder-key h3')", "Answer key is not the binder preview's first view");
   assert.equal(await evaluate("document.querySelectorAll('.chat-binder-key-list > li').length"), binder.expected.length,
     "Binder preview answer key does not list every expected issue");
+  assert.equal(await evaluate("document.querySelectorAll('.chat-binder-key .key-group[open]').length"), 0, "Answer key groups are not collapsed by default");
+  assert.ok(await evaluate("document.querySelectorAll('.chat-binder-key .key-group').length") > 0 || binder.expected.length === 0, "Answer key has no category groups");
+  assert.match(await evaluate("document.querySelector('.chat-binder-key .key-tier-counts')?.textContent ?? ''"), binder.expected.length ? /P\d/ : /^$|categor/, "Answer key lacks tier counts");
   await capture("chat-binder-key");
   if (await evaluate("Boolean(document.querySelector('.chat-binder-key-docs .doc-chip'))")) {
     await click(".chat-binder-key-docs .doc-chip");
