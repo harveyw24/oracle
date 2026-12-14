@@ -2,6 +2,9 @@
 
 Oracle is a conversational agent for clinical-trial site eBinders (electronic investigator site files). A coordinator selects a binder folder and gives the planned activation date. Oracle reports missing, expired or expiring, and inconsistent records, most urgent first: the ones that will block site activation come at the top. The binder audit is the agent's first workflow. It runs from the CLI and from the dashboard's chat. Status and next steps are in the [plan](docs/project/plan.md).
 
+- **Writeup.** [Oracle Agent Overview](https://claude.ai/artifact/H9XL85Ko5htyu7EnpLT3Wf#d45d41f7-fe21), a one-page summary of the design, the benchmark and the results.
+- **Dashboard.** [harveyw24.github.io/oracle](https://harveyw24.github.io/oracle/), a read-only copy of the dashboard with every recorded eval run, binder and trace. Live chat needs the local server (Quick start below).
+
 The first regulatory profile is a US, single-site, interventional drug study under an IND, with a non-IND variant. Oracle is decision support for a regulatory coordinator, not a regulatory determination.
 
 ## Architecture
@@ -141,6 +144,8 @@ uv run python -c "from pathlib import Path; from oracle.web.app import serve; se
 ```
 
 For another port, pass it: `serve(Path('data'), port=8123)`.
+
+`uv run oracle export-static site` writes a read-only static copy of the dashboard (every recorded run, binder, PDF and trace in compressed bundles, about 45 MB) that any static host serves. `.github/workflows/pages.yml` publishes it to GitHub Pages on every push to `main`.
 
 No model, key or CLI is needed to browse. Live chat offers Claude Haiku through the Anthropic API when `ANTHROPIC_API_KEY` is set, and the Claude or Codex CLI option when `claude` or `codex` is on `PATH`; restart the server after changing either. With none of them, chat still opens: the example conversations load read-only from the history menu and the composer says to set `ANTHROPIC_API_KEY`.
 

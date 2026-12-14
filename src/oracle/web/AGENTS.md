@@ -14,6 +14,8 @@ uv run python tests/ui/serve.py --port 8770 --no-models   # real chat with no ke
 node tests/ui/journeys.mjs http://127.0.0.1:8770 no-models   # examples read-only, composer disabled
 ```
 
+`uv run oracle export-static site` writes the read-only static copy published to GitHub Pages: `static_export.py` saves every GET response the UI can request into gzip bundles, and `static/static_mode.js` answers `/api/` fetches from them when `window.ORACLE_STATIC` is set. A new route or query the UI requests needs a matching line in `static_export.collect`.
+
 Open http://127.0.0.1:8000. There is no build step. Edit files in `static/` and reload the page.
 
 ## Structure
