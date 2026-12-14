@@ -259,8 +259,17 @@ try {
   await send("Page.reload", { ignoreCache: true });
   await waitFor("document.querySelector('.ev-case .case')", "Evaluation case deep link did not restore");
   assert.equal(await evaluate("location.hash"), caseLink);
-  await evaluate("(() => { const picker = document.querySelector('.ev-dataset-select'); picker.value = 'v2'; picker.dispatchEvent(new Event('change', {bubbles:true})); })()");
-  await waitFor("document.querySelector('.ev-dataset-select')?.value === 'v2' && document.querySelector('.ev-page .notice')?.textContent.includes('No graded runs')", "Dataset switch did not show the new empty split");
+  const heights = await evaluate("['.ev-dataset .select-menu .chat-menu-button', '.ev-dataset .segmented'].map((q) => document.querySelector(q).getBoundingClientRect().height)");
+  assert.equal(heights[0], heights[1], "Dataset menu matches the split toggle height");
+  await evaluate("document.querySelector('.ev-dataset .select-menu .chat-menu-button').focus()");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown", windowsVirtualKeyCode: 40 });
+  await waitFor("document.querySelector('.ev-dataset .chat-menu-list:not([hidden])') && document.activeElement.classList.contains('chat-menu-list')", "Dataset menu did not open from the keyboard");
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await waitFor("document.querySelector('.ev-dataset .chat-menu-list').hidden", "Escape did not close the dataset menu");
+  await click(".ev-dataset .select-menu .chat-menu-button");
+  await waitFor("document.querySelector('.ev-dataset .chat-menu-list:not([hidden])')", "Dataset menu did not open");
+  await evaluate("[...document.querySelectorAll('.ev-dataset .chat-menu-option')].find((o) => o.textContent.startsWith('Dataset v2')).click()");
+  await waitFor("document.querySelector('.ev-dataset .select-menu .chat-menu-current')?.textContent === 'Dataset v2' && document.querySelector('.ev-page .notice')?.textContent.includes('No graded runs')", "Dataset switch did not show the new empty split");
   assert.deepEqual(errors, [], "Browser exceptions");
   console.log("Passed binder keyboard navigation, search, PDF, live activity, chat persistence, citations, follow-up, retry, trace, new chat, evaluation drill-down, dataset switching, and narrow layouts.");
 } finally {
