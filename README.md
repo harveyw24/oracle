@@ -47,7 +47,7 @@ There are two verifiers behind the same report:
 | Path | Responsibility |
 |---|---|
 | `src/oracle/documents.py` | Typed fact model per document type. Shared by the generator (truth) and the extractor (LLM output). |
-| `src/oracle/extract.py`, `llm.py` | PDF text, classification and typed extraction with a cache. `LLM` adapters for the Anthropic API, the Claude CLI and the Codex CLI, with strict JSON schemas. |
+| `src/oracle/extract.py`, `llm.py` | PDF text, classification and typed extraction with a cache. `LLM` adapters for the Anthropic API, the Claude CLI, the Codex CLI and, optionally, local Ollama, with strict JSON schemas. |
 | `src/oracle/binder.py`, `context.py` | Resolve documents into a binder: people, labs, version comparison, PI by majority vote. Audit and activation dates, and expiry classification. |
 | `src/oracle/checks/`, `findings.py` | Rule verifier, check registry, tiers and ranking. |
 | `src/oracle/graph/` | Graph verifier: requirement profiles, projection, rule patterns, profile selection. |
@@ -137,6 +137,20 @@ uv run python -c "from pathlib import Path; from oracle.web.app import serve; se
 
 No model, key or CLI is needed to browse. Live chat offers Claude Haiku through the Anthropic API when `ANTHROPIC_API_KEY` is set, and the Claude or Codex CLI option when `claude` or `codex` is on `PATH`; restart the server after changing either. With none of them, chat still opens: the example conversations load read-only from the history menu and the composer says to set `ANTHROPIC_API_KEY`.
 
+### Local models with Ollama (optional)
+
+Nothing here needs Ollama: the server, the tests and the dashboard start without it, and the hosted providers cover every workflow. Install it only to run chat, extraction or agent evals on a local model for free, or to author corpus passages locally.
+
+```sh
+# install from https://ollama.com, then
+ollama pull qwen3:8b          # the chat model; ollama pull qwen3.5:9b for the second option
+ollama serve                  # skip if it already runs as a service
+```
+
+- Live chat lists Qwen3 8B and Qwen3.5 9B once the server answers on `OLLAMA_HOST` (default `http://localhost:11434`) and has the model pulled; reload the page after pulling. They are not hosted, so the spend box is not needed. A local agent turn takes minutes because Ollama serves one request at a time.
+- The agent loop runs on a derived tag such as `qwen3:8b-oracle-ctx32k` that Oracle creates on first use with `num_ctx` 32768 (no extra weights). Ollama's OpenAI-compatible endpoint otherwise cuts prompts to about 2,048 tokens. A 32k context needs a few GB of extra memory; raise or lower `AGENT_NUM_CTX` in `harness.py` to fit.
+- Extraction and agent-version eval arms take `ollama:<model>` specs (`uv run oracle audit ... --model ollama:qwen3:8b`; arm `agent-v5.6:ollama:qwen3:8b`). The old whole-binder native mode for Ollama is not restored, and `uv run python -m oracle.synth.corpus --model ollama:qwen3.5:9b` authors missing corpus passages. Dataset generation never calls a model; it reads the committed `corpus/*.json`.
+
 Audit a binder with Claude extraction (`--model`, default `claude:claude-haiku-5-5`, needs the Claude CLI), with the rules or with the graph verifier:
 
 ```sh
@@ -154,4 +168,4 @@ uv run oracle eval --system graph --split dev
 uv run python -m oracle.calibrate --split dev --binders d10,d11,d14 --models claude:claude-haiku-5-5 --run-dir runs/my-run
 ```
 
-Model specs are `provider:model`, for example `anthropic:claude-haiku-5-5` (API, needs `ANTHROPIC_API_KEY`), `claude:claude-haiku-5-5` or `codex:gpt-5.6-luna`. See the [evaluation runbook](docs/project/eval-runbook.md) for costs, resuming runs and debugging one binder.
+Model specs are `provider:model`, for example `anthropic:claude-haiku-5-5` (API, needs `ANTHROPIC_API_KEY`), `claude:claude-haiku-5-5`, `codex:gpt-5.6-luna` or `ollama:qwen3:8b` (optional, below). See the [evaluation runbook](docs/project/eval-runbook.md) for costs, resuming runs and debugging one binder.
