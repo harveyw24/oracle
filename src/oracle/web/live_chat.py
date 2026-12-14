@@ -3,11 +3,12 @@
 A conversation is one run folder `live-<time>-<binder>` under the runs root. Turn 1 is saved as
 `<binder>.session.json`; turn n is saved as `<binder>.t<n>.session.json`. Every turn runs the agent version with
 CHAT_PREAMBLE before its instructions, so the agent answers, looks something up or runs the audit as the message needs.
-Follow-ups continue the session: the Claude CLI resumes its saved session, and PydanticAI models (Ollama and Codex)
-take the prior messages.
+Follow-ups continue the session: the Claude CLI resumes its saved session, and PydanticAI models (Anthropic API and
+Codex) take the prior messages.
 Only the binder's PDFs, the dates and the profile reach the model. The answer key is never read.
 """
 
+import os
 import shutil
 import statistics
 import tempfile
@@ -31,36 +32,33 @@ from oracle.session_log import SIDECAR_SUFFIX, ActivityCallback, ActivityKind
 from oracle.synth.dataset import binder_dirs, load_truth
 from oracle.web.runs import arm_identity, child, paths_with_suffix, read_object
 
-DEFAULT_MODEL = "ollama:qwen3:8b"
 MODELS = [
     {
-        "id": DEFAULT_MODEL,
-        "name": "Qwen3 8B",
-        "detail": "Local on Ollama · free",
-        "label": "Ollama qwen3:8b, local",
-        "hosted": False,
-    },
-    {
-        "id": "ollama:qwen3.5:9b",
-        "name": "Qwen3.5 9B",
-        "detail": "Local on Ollama · free · may not finish",
-        "label": "Ollama qwen3.5:9b, local",
-        "hosted": False,
-        "note": "qwen3.5:9b reasons without a limit in the tool loop and can fail before answering. Prefer qwen3:8b.",
+        "id": "anthropic:claude-haiku-5-5",
+        "name": "Claude Haiku 5.5",
+        "detail": "Anthropic API · billed per turn",
+        "label": "Claude Haiku 5.5 on the Anthropic API, hosted and billed",
+        "hosted": True,
+        "needs": "ANTHROPIC_API_KEY",
+        "enable": "Set ANTHROPIC_API_KEY and restart.",
     },
     {
         "id": "claude:claude-haiku-5-5",
-        "name": "Claude Haiku 5.5",
-        "detail": "Hosted · billed per turn",
-        "label": "Claude Haiku 5.5, hosted and billed",
+        "name": "Claude Haiku 5.5 (CLI)",
+        "detail": "Claude CLI · billed per turn",
+        "label": "Claude Haiku 5.5 through the Claude CLI, hosted and billed",
         "hosted": True,
+        "needs": "claude",
+        "enable": "Install the Claude CLI and restart.",
     },
     {
         "id": "codex:gpt-5.6-terra@medium",
         "name": "Codex Terra",
-        "detail": "Hosted · plan credits",
+        "detail": "Codex CLI · plan credits",
         "label": "Codex Terra, hosted on plan credits",
         "hosted": True,
+        "needs": "codex",
+        "enable": "Install the Codex CLI and restart.",
     },
 ]
 CITATION_PROMPT = (
@@ -132,6 +130,11 @@ class ChatJob:
             "elapsed_seconds": round(time.monotonic() - self.started, 2),
             **self.outcome,
         }
+
+
+def usable(option: dict) -> bool:
+    need = option["needs"]
+    return bool(os.environ.get(need)) if need.isupper() else shutil.which(need) is not None
 
 
 def model_option(model: str) -> dict:
@@ -222,9 +225,10 @@ class LiveChat:
                     "activation": truth.activation_date.isoformat(),
                 }
             )
+        models = [{**option, "available": usable(option)} for option in MODELS]
         return {
-            "models": MODELS,
-            "default_model": DEFAULT_MODEL,
+            "models": models,
+            "default_model": next((row["id"] for row in models if row["available"]), models[0]["id"]),
             "versions": [
                 {"id": name, "title": AGENTS[name].title, "production": name == PRODUCTION} for name in reversed(AGENTS)
             ],
@@ -260,10 +264,8 @@ class LiveChat:
         return sorted(rows, key=lambda row: row["updated"], reverse=True)
 
     def estimate(self, model: str, kind: str, version: str | None = None) -> dict:
-        option = model_option(model)
+        model_option(model)
         version = agent_version(version)
-        if not option["hosted"]:
-            return {"usd": 0.0, "basis": "Runs locally on Ollama. No charge.", "samples": 0}
         if model.startswith("codex:"):
             return {"usd": None, "basis": "Codex turns are not metered here. They use plan credits.", "samples": 0}
         audits, follow_ups = saved_costs(self.runs_root, model, version)
@@ -319,6 +321,8 @@ class LiveChat:
     ) -> dict:
         option = model_option(model)
         version = agent_version(version)
+        if not usable(option):
+            raise ChatError(400, f"{option['name']} is unavailable. {option['enable']}")
         if option["hosted"] and not allow_hosted:
             raise ChatError(403, f"{option['label']} spends money or credits. Tick the hosted spend box to use it.")
         if conversation is None:
@@ -436,7 +440,6 @@ class LiveChat:
             raise ChatError(404, "The conversation's saved audit folder is missing")
         folder = next(d for d in binder_dirs(self.data_root, "dev") if d.name == state["binder"])
         truth = load_truth(folder)
-        hosted = model_option(state["model"])["hosted"]
         resume = None
         if turn > 1:
             previous = read_object(arm, f"{case_id(state['binder'], turn - 1)}.session.json")
@@ -470,8 +473,7 @@ class LiveChat:
         if job.abandoned:
             raise ChatError(504, "The turn ran past its time limit")
         activity("status", "Saving the turn")
-        metered = state["model"].startswith("claude:") or not hosted
-        actual = session["cost_usd"] if metered else None
+        actual = None if state["model"].startswith("codex:") else session["cost_usd"]
         results = session.pop("tool_results_full", None)
         session.update(binder=state["binder"], model=state["model"], turn=turn, input_mode="agent_tools")
         session["findings_returned"] = len(session["findings"])

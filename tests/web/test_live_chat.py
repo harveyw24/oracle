@@ -3,20 +3,28 @@ import time
 from pathlib import Path
 from threading import Event
 
+import pytest
 from fastapi.testclient import TestClient
 
 from oracle.calibrate import TASK
 from oracle.web.app import create_app
-from oracle.web.live_chat import CHAT_MESSAGE, CHAT_PREAMBLE, DEFAULT_MODEL, LiveChat, seed_examples
+from oracle.web.live_chat import CHAT_MESSAGE, CHAT_PREAMBLE, LiveChat, seed_examples
 
 DATA = Path(__file__).parents[2] / "data"
 HAIKU = "claude:claude-haiku-5-5"
+DEFAULT_MODEL = "anthropic:claude-haiku-5-5"
 FINDING = {
     "title": "Expired license",
     "severity": "blocker",
     "documents": ["license.pdf"],
     "evidence": [{"path": "license.pdf", "page": 1, "quote": "Expires February 14, 2026"}],
 }
+
+
+@pytest.fixture(autouse=True)
+def every_model_available(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    monkeypatch.setattr("oracle.web.live_chat.shutil.which", lambda name: f"/usr/bin/{name}")
 
 
 class FakeRunner:
@@ -33,7 +41,7 @@ class FakeRunner:
             "corrections": [{"path": "a.pdf", "field": "f", "new": 1}],
             "claude_session_id": "sess-1",
             "messages": [{"kind": "request"}],
-            "cost_usd": 0.03 if model.startswith("claude:") else 0.0,
+            "cost_usd": 0.03 if model.startswith(("claude:", "anthropic:")) else 0.0,
             "wall_seconds": 2.0,
             "model_calls": [{"input_tokens": 100, "output_tokens": 10, "tools": []}],
             "tool_calls": [],
@@ -58,33 +66,53 @@ def finish(http, started):
 
 
 def ask(http, **body):
-    response = http.post("/api/agent/chat/turns", json={"binder": "d11", "model": DEFAULT_MODEL, **body})
+    response = http.post(
+        "/api/agent/chat/turns", json={"binder": "d11", "model": DEFAULT_MODEL, "allow_hosted": True, **body}
+    )
     return response
 
 
-def test_options_default_to_local_ollama_with_hosted_models_listed_as_opt_ins(tmp_path):
+def test_options_default_to_the_first_available_model_and_flag_the_rest(tmp_path, monkeypatch):
     http, _ = client(tmp_path)
     options = http.get("/api/agent/chat/options").json()
-    assert options["default_model"] == "ollama:qwen3:8b"
+    assert options["default_model"] == DEFAULT_MODEL
     assert options["agent_version"] == "v5.6"
     versions = [(v["id"], v["production"]) for v in options["versions"]]
     assert versions[0] == ("v5.6", True) and ("v4.2", False) in versions and versions[-1] == ("v1", False)
-    assert [(m["id"], m["hosted"]) for m in options["models"]] == [
-        ("ollama:qwen3:8b", False),
-        ("ollama:qwen3.5:9b", False),
-        ("claude:claude-haiku-5-5", True),
-        ("codex:gpt-5.6-terra@medium", True),
+    assert [(m["id"], m["hosted"], m["available"]) for m in options["models"]] == [
+        (DEFAULT_MODEL, True, True),
+        (HAIKU, True, True),
+        ("codex:gpt-5.6-terra@medium", True, True),
     ]
     assert any(b["id"] == "d11" and "findings_by_tier" not in b for b in options["binders"])
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    monkeypatch.setattr("oracle.web.live_chat.shutil.which", lambda name: "/usr/bin/codex" if name == "codex" else None)
+    options = http.get("/api/agent/chat/options").json()
+    assert options["default_model"] == "codex:gpt-5.6-terra@medium"
+    assert [m["available"] for m in options["models"]] == [False, False, True]
+    assert options["models"][0]["enable"] == "Set ANTHROPIC_API_KEY and restart."
+
+
+def test_with_no_usable_model_options_still_load_and_a_turn_is_refused(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    monkeypatch.setattr("oracle.web.live_chat.shutil.which", lambda name: None)
+    runner = FakeRunner()
+    http, _ = client(tmp_path, runner)
+    options = http.get("/api/agent/chat/options").json()
+    assert not any(m["available"] for m in options["models"]) and options["default_model"] == DEFAULT_MODEL
+    refused = ask(http, allow_hosted=True)
+    assert refused.status_code == 400 and "ANTHROPIC_API_KEY" in refused.json()["detail"]
+    assert runner.calls == []
 
 
 def test_hosted_models_need_an_explicit_opt_in_and_never_run_without_it(tmp_path):
     runner = FakeRunner()
     http, _ = client(tmp_path, runner)
-    for model in (HAIKU, "codex:gpt-5.6-terra@medium"):
-        assert ask(http, model=model).status_code == 403
+    for model in (DEFAULT_MODEL, HAIKU, "codex:gpt-5.6-terra@medium"):
+        assert ask(http, model=model, allow_hosted=False).status_code == 403
     assert ask(http, model="gpt-9").status_code == 400
-    assert ask(http, binder="nope").status_code == 404
+    assert ask(http, binder="nope", allow_hosted=True).status_code == 404
     assert runner.calls == [] and list(tmp_path.iterdir()) == []
 
 
@@ -257,9 +285,8 @@ def test_the_model_sees_only_the_binder_pdfs_dates_and_task_never_the_answer_key
     assert call["binder"].extraction_model == DEFAULT_MODEL
 
 
-def test_estimates_are_free_for_ollama_unmetered_for_codex_and_from_saved_sessions_for_claude(tmp_path):
+def test_estimates_are_unmetered_for_codex_and_from_saved_sessions_for_claude(tmp_path):
     http, chat = client(tmp_path)
-    assert http.get("/api/agent/chat/estimate", params={"model": DEFAULT_MODEL}).json()["usd"] == 0.0
     codex = http.get("/api/agent/chat/estimate", params={"model": "codex:gpt-5.6-terra@medium"}).json()
     assert codex["usd"] is None and "credits" in codex["basis"]
     assert http.get("/api/agent/chat/estimate", params={"model": HAIKU}).json()["usd"] is None
