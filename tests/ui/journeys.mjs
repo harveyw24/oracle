@@ -132,6 +132,12 @@ try {
   await evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
   await waitFor("document.activeElement.matches('.chat-menu-button[aria-label^=Model]') && document.querySelector('.chat-menu-list[aria-label=Models]').hidden",
     "Escape did not close the model menu");
+  const modelLabel = await evaluate("document.querySelector('.chat-menu-button[aria-label^=Model]').getAttribute('aria-label')");
+  await click(".chat-menu-button[aria-label^=Model]");
+  await waitFor("document.querySelector('.chat-menu-list[aria-label=Models]:not([hidden])')", "Model menu did not open");
+  await evaluate("[...document.querySelectorAll('.chat-menu-list[aria-label=Models] .chat-menu-option')].find((item) => item.getAttribute('aria-selected') === 'false' && item.getAttribute('aria-disabled') !== 'true')?.click()");
+  await waitFor("document.querySelector('.chat-menu-button[aria-label^=Model]').getAttribute('aria-label') !== " + JSON.stringify(modelLabel),
+    "A different model could not be chosen");
   await type(".chat-box textarea", "Which issue blocks activation?");
   await click(".chat-binder-chip");
   await waitFor("document.querySelector('.chat-binder-preview[open] .chat-binder-file')", "Binder documents did not open in Chat");
@@ -167,7 +173,7 @@ try {
   await click(".sections a[data-section=chat]");
   await waitFor("document.querySelector('.chat-thread')?.textContent.includes('Which issue blocks activation?')", "Pending turn was lost");
   await waitFor("document.querySelector('.chat-markdown h3')?.textContent.includes('Activation readiness')", "Answer was not restored");
-  assert.equal(await evaluate("(() => { const agent = document.querySelector('.chat-menu-button[aria-label^=Agent]'); return agent.disabled && agent.textContent; })()"),
+  assert.equal(await evaluate("(() => { const agent = document.querySelector('.chat-menu-button[aria-label^=Agent]'); return !agent.disabled && agent.textContent; })()"),
     "Agent v7", "The conversation did not keep its agent version");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-markdown ol'))"), true, "Ordered list missing");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-markdown img, .chat-markdown a[href^=\"javascript:\"]'))"), false, "Unsafe markup was rendered");
@@ -218,16 +224,36 @@ try {
   await evaluate(`[...document.querySelectorAll("${historyRows}")].find((row) => row.textContent.includes("Which issue blocks activation?")).click()`);
   await waitFor("document.querySelectorAll('.chat-markdown h3').length === 2", "Chat history did not reopen the conversation");
   assert.equal(await evaluate("location.hash"), current, "Chat history opened the wrong conversation");
+  const savedModel = await evaluate("document.querySelector('.chat-menu-button[aria-label^=Model]').getAttribute('aria-label')");
+  await click(".chat-menu-button[aria-label^=Model]");
+  await waitFor("document.querySelector('.chat-menu-list[aria-label=Models]:not([hidden])')", "Model menu is locked in a saved conversation");
+  await evaluate("[...document.querySelectorAll('.chat-menu-list[aria-label=Models] .chat-menu-option')].find((item) => item.getAttribute('aria-selected') === 'false' && item.getAttribute('aria-disabled') !== 'true')?.click()");
+  await waitFor("document.querySelector('.chat-empty:not([hidden])') && document.querySelector('.chat-menu-button[aria-label^=Model]').getAttribute('aria-label') !== " + JSON.stringify(savedModel),
+    "Choosing another model in a saved conversation did not start a new chat with it");
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-binder-chip:not([hidden])'))"), true, "Changing model dropped the binder");
   await click(".chat-new");
-  await waitFor("document.querySelector('.chat-empty:not([hidden])')", "New chat did not start a fresh thread");
+  await waitFor("document.querySelector('.chat-empty:not([hidden])') && !document.querySelector('.chat-binder-chip:not([hidden])')", "New chat did not start a fresh thread");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-binder-chip:not([hidden])'))"), false, "New chat inherited the previous binder");
   await type(".chat-box textarea", "Ready to audit?");
   assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "Message without a binder can be sent");
+  assert.match(await evaluate("document.querySelector('.chat-hint:not([hidden])')?.textContent ?? ''"), /Choose a binder to start the audit/,
+    "No binder hint beside the composer");
+  await capture("chat-no-binder");
   await click(".chat-add-binder");
   await waitFor("document.activeElement.matches('.chat-binder-picker input[type=search]')", "Binder picker did not focus its search input");
   await type(".chat-binder-picker input[type=search]", binder.id);
   await click(`.chat-binder-picker [data-binder="${binder.id}"]`);
   await waitFor(binderChosen + " && !document.querySelector('.chat-binder-picker[open]')", "Binder selection did not attach to Chat");
+  assert.equal(await evaluate("Boolean(document.querySelector('.chat-hint:not([hidden])'))"), false, "Hint stays after choosing a binder");
+  await capture("chat-binder-selected");
+  await click(".chat-binder-clear");
+  await waitFor("!document.querySelector('.chat-binder-chip:not([hidden])') && document.querySelector('.chat-hint:not([hidden])')", "Remove binder did not clear the selection");
+  assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "Send is enabled after removing the binder");
+  await click(".chat-add-binder");
+  await waitFor("document.activeElement.matches('.chat-binder-picker input[type=search]')", "Binder picker did not reopen");
+  await type(".chat-binder-picker input[type=search]", binder.id);
+  await click(`.chat-binder-picker [data-binder="${binder.id}"]`);
+  await waitFor(binderChosen + " && !document.querySelector('.chat-binder-picker[open]')", "Binder could not be chosen again");
   assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "Send ignored the hosted spend box");
   await click("#chat-hosted");
   assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), false, "A binder and message did not enable Send");

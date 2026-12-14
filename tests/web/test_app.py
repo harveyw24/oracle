@@ -15,6 +15,13 @@ def client() -> TestClient:
     return TestClient(create_app(DATA, dataset="v1"))
 
 
+def test_static_files_are_revalidated_on_every_load(client):
+    for path in ["/", "/static/app.js", "/static/base.css"]:
+        response = client.get(path)
+        assert response.headers["cache-control"] == "no-cache"
+        assert response.headers["etag"] if path != "/" else True
+
+
 def test_binder_list_spans_both_splits(client):
     binders = {b["id"]: b["split"] for b in client.get("/api/binders").json()}
     assert binders["d01"] == "dev"
