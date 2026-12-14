@@ -211,7 +211,7 @@ def arm_identity(model: str, manifest: dict) -> dict:
         }
     provider, _, name = model.partition(":")
     plugin = name.endswith("+oracle")
-    cli = {"claude": "Native Claude", "codex": "Native Codex", "ollama": "Ollama"}.get(provider, provider)
+    cli = {"claude": "Native Claude", "codex": "Native Codex", "anthropic": "Native API"}.get(provider, provider)
     return {
         "kind": "plugin" if plugin else "native",
         "version": None,

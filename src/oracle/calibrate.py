@@ -1,7 +1,7 @@
 """Uninformed-LLM calibration: how much of each binder's expected findings does a frontier model find unaided?
 
 Each model gets a contextual review brief and the case dates. Codex and Claude start in a binder copy.
-Ollama uses a whole-binder text mode. A separate judge matches predictions to the answer key.
+A separate judge matches predictions to the answer key.
 
     uv run python -m oracle.calibrate --models haiku,sonnet,opus --split dev [--run-dir runs/calibration-...]
 """
@@ -16,7 +16,6 @@ import threading
 import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -42,14 +41,11 @@ from oracle.llm import (
     LLM,
     ClaudeCli,
     CodexCli,
-    GenerationLimitExceeded,
     Metered,
-    Ollama,
     codex_usd,
     connect,
     strict_schema,
 )
-from oracle.naive import binder_text
 from oracle.session_log import SIDECAR_SUFFIX
 from oracle.synth import freeze
 from oracle.synth.dataset import SPLITS, Truth, binder_dirs, load_truth, load_world, truth_path
@@ -58,7 +54,6 @@ MAX_SESSION_USD = 3.0
 TOOL_RESULT_CHARS = 2000
 MAX_SESSION_SECONDS = 15 * 60
 CONCURRENCY = 4
-LOCAL_OUTPUT_BUDGETS = ((2400, 16384), (4800, 24576), (9600, 32768))
 MAX_FINDINGS = 20
 NATIVE_MAX_ISSUES = 40
 
@@ -260,31 +255,6 @@ def read_stream(stdout: str) -> tuple[dict, list[dict]]:
     return payload, calls
 
 
-def generate_local(
-    llm: Ollama, system: str, prompt: str, schema: dict, *, trace: list[ModelTurn] | None = None, stage: str = "Auditor"
-) -> tuple[dict, int, int]:
-    for output_budget, context in LOCAL_OUTPUT_BUDGETS:
-        attempt = replace(llm, num_predict=output_budget, num_ctx=context)
-        request = {
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
-            "format": strict_schema(schema),
-            "options": {"temperature": attempt.temperature, "num_ctx": context, "num_predict": output_budget},
-            "think": False,
-        }
-        try:
-            response = attempt.generate(system, prompt, schema)
-        except GenerationLimitExceeded:
-            if trace is not None:
-                trace.append(captured_turn(stage, attempt.name, request, {"error": "Output limit reached"}))
-            if output_budget == LOCAL_OUTPUT_BUDGETS[-1][0]:
-                raise
-            print(f"retry {llm.name}: output cap {output_budget} reached", flush=True)
-        else:
-            if trace is not None:
-                trace.append(captured_turn(stage, attempt.name, request, response))
-            return response, output_budget, context
-
-
 CODEX_READER = """\
 import sys
 from pathlib import Path
@@ -448,35 +418,6 @@ def run_session(
     source = binder_dir / "binder"
     if parse_spec(model):
         return run_agent_session(model, binder_dir, truth, max_usd)
-    if model.startswith("ollama:"):
-        full_prompt = f"{prompt}\n\nBINDER CONTENTS\n\n{binder_text(source)}"
-        llm = Ollama(model.removeprefix("ollama:"))
-        system = "Review the supplied binder records and return the requested report."
-        trace: list[ModelTurn] = []
-        try:
-            response, output_budget, context = generate_local(llm, system, full_prompt, FINDINGS_SCHEMA, trace=trace)
-        except ValueError as error:
-            if isinstance(error, GenerationLimitExceeded):
-                raise
-            llm.temperature = 0.2
-            response, output_budget, context = generate_local(llm, system, full_prompt, FINDINGS_SCHEMA, trace=trace)
-        findings = response["findings"]
-        if any(row["severity"] not in SEVERITY_CLASS for row in findings):
-            raise ValueError("auditor returned an unknown severity")
-        return {
-            "binder": binder_dir.name,
-            "model": model,
-            "prompt": prompt,
-            "input_mode": "pdf_text",
-            "temperature": llm.temperature,
-            "max_output_tokens": output_budget,
-            "context_tokens": context,
-            "wall_seconds": round(time.monotonic() - started, 1),
-            "cost_usd": 0,
-            "findings": findings,
-            "trace": trace,
-        }
-
     if model.startswith("codex:"):
         prompt = f"{prompt}\n\n{CODEX_DIRECTORY_INPUT}"
         try:
@@ -598,8 +539,6 @@ def run_judge(
 
     def generate(system: str, prompt: str, schema: dict) -> dict:
         stage = "Label matching" if system == MATCH_SYSTEM else "Extra findings review"
-        if isinstance(judge, Ollama):
-            return generate_local(judge, system, prompt, schema, trace=trace, stage=stage)[0]
         nonlocal cost
         if isinstance(judge, ClaudeCli):
             result, turn_cost = judge.run(system, prompt, schema)
@@ -951,7 +890,7 @@ def main() -> None:
         action="store_true",
         help="judge unmatched findings against the full binder; otherwise they count as false positives",
     )
-    parser.add_argument("--workers", type=int, help="concurrent calls; defaults to one when using local Ollama")
+    parser.add_argument("--workers", type=int, help="concurrent calls")
     parser.add_argument("--keys-only", action="store_true", help="write the selected answer keys without model calls")
     parser.add_argument(
         "--max-usd",
@@ -985,10 +924,9 @@ def main() -> None:
         parser.error(str(error))
     if isinstance(judge, CodexCli):
         judge.isolated = True
-    local = any(model.startswith("ollama:") for model in [*models, args.judge])
     if args.workers is not None and args.workers < 1:
         parser.error("--workers must be positive")
-    workers = args.workers or (1 if local else CONCURRENCY)
+    workers = args.workers or CONCURRENCY
     run_dir = args.run_dir or Path("runs") / f"calibration-{args.split}-{datetime.now():%Y%m%d-%H%M%S}"
     if args.split == "holdout" and "holdout" not in run_dir.name:
         raise SystemExit("A holdout run directory's name must contain 'holdout', so the dev-only roles cannot open it.")
@@ -1008,7 +946,6 @@ def main() -> None:
         "max_issues": args.max_issues,
         **({"plugin_conditions": conditions} if conditions else {}),
         **({"agents": agents} if (agents := agent_manifest(models)) else {}),
-        "local_output_budgets": [list(setting) for setting in LOCAL_OUTPUT_BUDGETS],
         "prompt_sha256": sha256(json.dumps(prompt_contract).encode()).hexdigest(),
         "answer_key_sha256": sha256(json.dumps(keys).encode()).hexdigest(),
         "binders": {

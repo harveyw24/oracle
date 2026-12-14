@@ -9,8 +9,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
-import httpx
-
 
 class LLM(Protocol):
     name: str
@@ -45,46 +43,48 @@ class GenerationLimitExceeded(ValueError):
 
 
 @dataclass
-class Ollama:
+class AnthropicApi:
     model: str
-    url: str = "http://localhost:11434"
-    num_ctx: int = 16384
-    # Without a cap a looping structured answer keeps generating past the context window and holds Ollama's only slot.
-    num_predict: int | None = 8192
-    temperature: float = 0
+    max_tokens: int = 16384
 
     @property
     def name(self) -> str:
-        return f"ollama:{self.model}"
+        return f"anthropic:{self.model}"
 
     def generate(self, system: str, prompt: str, schema: dict, effort: str | None = None) -> dict:
-        options = {"temperature": self.temperature, "num_ctx": self.num_ctx}
-        if self.num_predict is not None:
-            options["num_predict"] = self.num_predict
-        response = httpx.post(
-            f"{self.url}/api/chat",
-            json={
-                "model": self.model,
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
-                "format": strict_schema(schema),
-                "stream": False,
-                "think": False,
-                "options": options,
-            },
-            timeout=600,
+        return self.run(system, prompt, schema)[0]
+
+    def run(self, system: str, prompt: str, schema: dict) -> tuple[dict, float]:
+        from anthropic import Anthropic
+
+        reply = Anthropic().messages.create(
+            model=self.model,
+            max_tokens=self.max_tokens,
+            system=system,
+            messages=[{"role": "user", "content": prompt}],
+            tools=[{"name": "answer", "description": "Return the answer.", "input_schema": schema}],
+            tool_choice={"type": "tool", "name": "answer"},
         )
-        response.raise_for_status()
-        payload = response.json()
-        if self.num_predict is not None and payload.get("done_reason") == "length":
+        if reply.stop_reason == "max_tokens":
             raise GenerationLimitExceeded(f"{self.name} reached its generation limit")
-        try:
-            return json.loads(payload["message"]["content"])
-        except json.JSONDecodeError as error:
-            if payload.get("done_reason") == "length":
-                raise GenerationLimitExceeded(
-                    f"{self.name} reached its generation limit before returning JSON"
-                ) from error
-            raise
+        answer = next(block.input for block in reply.content if block.type == "tool_use")
+        return answer, api_usd(self.model, reply.usage.input_tokens, reply.usage.output_tokens)
+
+
+def api_usd(model: str, input_tokens: int, output_tokens: int, cache_read: int = 0, cache_write: int = 0) -> float:
+    """API list price of a call; input_tokens counts cached tokens too."""
+    from genai_prices import Usage, calc_price
+
+    try:
+        usage = Usage(
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            cache_read_tokens=cache_read,
+            cache_write_tokens=cache_write,
+        )
+        return float(calc_price(usage, model, provider_id="anthropic").total_price)
+    except LookupError:
+        return 0.0
 
 
 @dataclass
@@ -237,7 +237,7 @@ def codex_usd(model: str, usage: dict | None) -> float | None:
 
 @dataclass
 class Metered:
-    """Sums the cost of the calls the wrapped model reports. Local models report none."""
+    """Sums the cost of the calls the wrapped model reports. Codex reports none."""
 
     llm: LLM
     cost_usd: float = 0.0
@@ -258,6 +258,8 @@ class Metered:
         extra = {"effort": effort} if effort else {}
         if isinstance(self.llm, ClaudeCli):
             answer, cost = self.llm.run(system, prompt, schema, **extra)
+        elif isinstance(self.llm, AnthropicApi):
+            answer, cost = self.llm.run(system, prompt, schema)
         else:
             answer, cost = self.llm.generate(system, prompt, schema, **extra), 0.0
         self._last.cost = cost
@@ -267,7 +269,7 @@ class Metered:
         return answer
 
 
-PROVIDERS = {"ollama": Ollama, "claude": ClaudeCli, "codex": CodexCli}
+PROVIDERS = {"anthropic": AnthropicApi, "claude": ClaudeCli, "codex": CodexCli}
 
 
 def connect(spec: str) -> LLM:

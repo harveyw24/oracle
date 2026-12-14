@@ -9,7 +9,6 @@ from oracle.calibrate import (
     PLUGIN_TOOLS,
     Budget,
     check_judgment,
-    generate_local,
     plugin_conditions,
     run_session,
     session_command,
@@ -19,7 +18,7 @@ from oracle.calibrate import (
 )
 from oracle.calibration_grading import SEVERITIES, answer_key, check_matches, expected_rows, grade
 from oracle.isolation import REPO
-from oracle.llm import CodexCli, GenerationLimitExceeded, Ollama, strict_schema
+from oracle.llm import CodexCli, strict_schema
 from oracle.synth.dataset import load_truth
 
 
@@ -86,18 +85,7 @@ def test_codex_auditor_starts_in_a_pdf_only_copy(tmp_path, monkeypatch):
     assert report["input_mode"] == "pdf_directory"
 
 
-def test_local_cap_retry_increases_the_output_budget(monkeypatch):
-    attempts = []
-
-    def generate(self, system, prompt, schema):
-        attempts.append((self.num_predict, self.num_ctx))
-        if len(attempts) == 1:
-            raise GenerationLimitExceeded("first cap")
-        return {"findings": []}
-
-    monkeypatch.setattr(Ollama, "generate", generate)
-    assert generate_local(Ollama("local"), "system", "prompt", FINDINGS_SCHEMA) == ({"findings": []}, 4800, 24576)
-    assert attempts == [(2400, 16384), (4800, 24576)]
+def test_findings_schema_is_strict_with_every_field_required():
     fields = strict_schema(FINDINGS_SCHEMA)["properties"]["findings"]["items"]
     assert "title" in fields["properties"] and "title" in fields["required"]
 

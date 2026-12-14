@@ -1,7 +1,7 @@
 """Our own audit agent: our instructions and tools over a binder, with the checks ranking what they find.
 
-The tools are defined once. Ollama and Codex models run in a PydanticAI loop; Claude models run in the Claude CLI
-with the same tools served over MCP, because Claude is reached through the CLI login, not an API key.
+The tools are defined once. Anthropic API and Codex models run in a PydanticAI loop; claude: models run in the Claude
+CLI with the same tools served over MCP, reached through the CLI login rather than an API key.
 """
 
 import argparse
@@ -35,7 +35,7 @@ from oracle.generic_record import GenericRecord
 from oracle.graph.profiles import ProfileId
 from oracle.graph.workflow import verify_binder
 from oracle.isolation import REPO, auditor_workspace, outside
-from oracle.llm import Metered, connect
+from oracle.llm import Metered, api_usd, connect
 from oracle.notes import NOTES_NOTE, Note
 from oracle.ontology import lookup
 from oracle.session_log import (
@@ -595,19 +595,17 @@ def pydantic_model(spec: str, effort: str | None):
 
     provider, _, name = spec.partition(":")
     settings = ModelSettings(thinking=effort) if effort else ModelSettings()
-    if provider == "ollama":
-        from pydantic_ai.models.openai import OpenAIChatModel
-        from pydantic_ai.providers.ollama import OllamaProvider
+    if provider == "anthropic":
+        from pydantic_ai.models.anthropic import AnthropicModel
 
-        base = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
-        return OpenAIChatModel(name, provider=OllamaProvider(base_url=f"{base}/v1")), settings
+        return AnthropicModel(name), settings
     if provider == "codex":
         from pydantic_ai.models.openai_codex import OpenAICodexModel
 
         name, _, suffix = name.partition("@")
         effort = effort or suffix or None
         return OpenAICodexModel(name), ModelSettings(thinking=effort) if effort else ModelSettings()
-    raise ValueError(f"the PydanticAI loop takes ollama: or codex: models, got {spec!r}")
+    raise ValueError(f"the PydanticAI loop takes anthropic: or codex: models, got {spec!r}")
 
 
 def run_pydantic(
@@ -684,10 +682,28 @@ def run_pydantic(
         "model_calls": model_calls,
         "num_turns": usage.requests if usage else None,
         "model_usage": usage and pydantic_usage(model_calls),
-        "session_cost_usd": 0.0,
+        "session_cost_usd": api_session_usd(model, model_calls),
         "state": binder.state(),
         "messages": ModelMessagesTypeAdapter.dump_python(result.all_messages() if result else captured, mode="json"),
     }
+
+
+def api_session_usd(spec, model_calls: list[dict]) -> float:
+    if not (isinstance(spec, str) and spec.startswith("anthropic:")):
+        return 0.0
+    return round(
+        sum(
+            api_usd(
+                spec.removeprefix("anthropic:"),
+                call["input_tokens"] or 0,
+                call["output_tokens"] or 0,
+                call["cache_read_tokens"] or 0,
+                call["cache_write_tokens"] or 0,
+            )
+            for call in model_calls
+        ),
+        4,
+    )
 
 
 def pydantic_usage(model_calls: list[dict]) -> dict:

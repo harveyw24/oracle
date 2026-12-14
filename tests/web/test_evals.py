@@ -153,3 +153,14 @@ def test_agent_cost_and_latency_count_a_full_extraction_when_the_session_hit_the
     (arm / "d01.session.json").write_text(json.dumps(cached))
     usd, seconds = session_totals(arm, model, ["d01"], "dev")
     assert (round(usd, 3), seconds) == (0.07, 69.5)
+
+
+def test_a_saved_arm_from_the_removed_ollama_provider_still_gets_an_identity_and_label():
+    from oracle.web.evals import arm_key
+    from oracle.web.runs import arm_identity
+
+    for model in ("ollama:qwen3.5:9b", "agent-v4.2:ollama:qwen3:8b"):
+        identity = arm_identity(model, {})
+        key, label, harness = arm_key(model, identity)
+        assert key and label and harness
+    assert arm_identity("ollama:qwen3.5:9b", {})["label"] == "qwen3.5:9b (ollama)"

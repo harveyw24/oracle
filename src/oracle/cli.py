@@ -27,7 +27,7 @@ def audit(
     binder: Annotated[Path, typer.Argument(exists=True, file_okay=False, readable=True)],
     activation_date: Annotated[str, typer.Option(help="Planned site activation date (YYYY-MM-DD).")],
     as_of: Annotated[str | None, typer.Option(help="Audit date (YYYY-MM-DD). Defaults to today.")] = None,
-    model: Annotated[str, typer.Option(help="Extraction model in provider:model format.")] = "ollama:qwen3.5:9b",
+    model: Annotated[str, typer.Option(help="Extraction model in provider:model format.")] = "claude:claude-haiku-5-5",
     workers: Annotated[int, typer.Option(min=1, help="Concurrent extraction workers.")] = 4,
     json_output: Annotated[bool, typer.Option("--json", help="Output a JSON report.")] = False,
     profile: Annotated[ProfileId | None, typer.Option(help="Run graph verification with a study profile.")] = None,

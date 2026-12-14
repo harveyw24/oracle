@@ -7,23 +7,38 @@ def test_codex_turns_are_priced_at_the_api_list_price_with_cached_input_discount
     assert codex_usd("codex:other", usage) is None
 
 
-def test_ollama_caps_its_output_so_a_looping_answer_fails_instead_of_holding_the_model(monkeypatch):
-    import httpx
+def test_the_anthropic_api_adapter_forces_a_schema_tool_and_prices_the_call(monkeypatch):
+    from types import SimpleNamespace
+
+    import anthropic
     import pytest
 
-    from oracle.llm import GenerationLimitExceeded, Ollama
+    from oracle.llm import AnthropicApi, GenerationLimitExceeded
 
     sent = {}
 
-    def post(url, json, timeout):
-        sent.update(json["options"])
-        return httpx.Response(200, json={"message": {"content": '{"a": "' + "x" * 50}, "done_reason": "length"},
-                              request=httpx.Request("POST", url))  # fmt: skip
+    def reply(stop_reason):
+        block = SimpleNamespace(type="tool_use", input={"a": 1})
+        return SimpleNamespace(
+            content=[block], stop_reason=stop_reason, usage=SimpleNamespace(input_tokens=1_000_000, output_tokens=0)
+        )
 
-    monkeypatch.setattr(httpx, "post", post)
+    class Messages:
+        stop = "tool_use"
+
+        def create(self, **arguments):
+            sent.update(arguments)
+            return reply(self.stop)
+
+    messages = Messages()
+    monkeypatch.setattr(anthropic, "Anthropic", lambda: SimpleNamespace(messages=messages))
+    schema = {"type": "object", "properties": {"a": {"type": "integer"}}}
+    answer, cost = AnthropicApi("claude-haiku-5-5").run("system", "prompt", schema)
+    assert answer == {"a": 1} and cost > 0
+    assert sent["tool_choice"] == {"type": "tool", "name": "answer"} and sent["tools"][0]["input_schema"] == schema
+    messages.stop = "max_tokens"
     with pytest.raises(GenerationLimitExceeded):
-        Ollama("qwen3:8b").generate("system", "prompt", {"type": "object", "properties": {}})
-    assert sent["num_predict"] == 8192
+        AnthropicApi("claude-haiku-5-5").generate("system", "prompt", schema)
 
 
 def test_a_document_whose_answer_hits_the_output_cap_becomes_a_read_error():
@@ -31,12 +46,12 @@ def test_a_document_whose_answer_hits_the_output_cap_becomes_a_read_error():
     from oracle.llm import GenerationLimitExceeded
 
     class Looping:
-        name = "ollama:qwen3:8b"
+        name = "claude:claude-haiku-5-5"
 
         def generate(self, system, prompt, schema, effort=None):
             if "doc_type" in schema.get("properties", {}) and len(schema["properties"]) == 1:
                 return {"doc_type": "cv"}
-            raise GenerationLimitExceeded("ollama:qwen3:8b reached its generation limit")
+            raise GenerationLimitExceeded("claude:claude-haiku-5-5 reached its generation limit")
 
     read = read_one(Looping(), "cv.pdf", "TEXT", VARIANTS["v5"])
     assert read.document is None and "generation limit" in read.error

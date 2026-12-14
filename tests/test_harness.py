@@ -133,13 +133,14 @@ def test_follow_up_turn_resumes_the_prior_messages_and_answers_with_a_reply():
     assert follow["answer_schema"]["title"] == "Reply"
 
 
-def test_codex_and_ollama_chat_models_are_built_without_calling_them():
+def test_codex_and_anthropic_chat_models_are_built_without_calling_them(monkeypatch):
     from oracle.harness import pydantic_model
 
     codex, settings = pydantic_model("codex:gpt-5.6-terra@medium", None)
     assert codex.model_name == "gpt-5.6-terra" and settings["thinking"] == "medium"
-    local, _ = pydantic_model("ollama:qwen3:8b", None)
-    assert local.model_name == "qwen3:8b"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    hosted, _ = pydantic_model("anthropic:claude-haiku-5-5", None)
+    assert hosted.model_name == "claude-haiku-5-5"
 
 
 def test_chat_findings_come_only_from_a_turn_that_ran_the_checks():

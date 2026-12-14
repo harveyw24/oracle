@@ -16,7 +16,7 @@ from oracle.graph.trace import build_trace
 from oracle.llm import Metered, connect
 
 PROTOCOL_VERSION = "2024-11-05"
-DEFAULT_EXTRACTION_MODEL = "ollama:qwen3.5:9b"
+DEFAULT_EXTRACTION_MODEL = "claude:claude-haiku-5-5"
 HOSTED_WORKERS = 8
 TOOL = {
     "name": "audit_binder",
@@ -47,8 +47,7 @@ def audit_binder(root: Path, arguments: dict) -> dict:
     profile = ProfileId(arguments.get("profile", ProfileId.AUTO))
     model = os.environ.get("ORACLE_EXTRACTION_MODEL", DEFAULT_EXTRACTION_MODEL)
     llm = Metered(connect(model))
-    workers = 4 if model.startswith("ollama:") else HOSTED_WORKERS
-    report = run_audit(root, context, llm, workers=workers, profile=profile)
+    report = run_audit(root, context, llm, workers=HOSTED_WORKERS, profile=profile)
     if trace_file := os.environ.get("ORACLE_TRACE_FILE"):
         write_trace(Path(trace_file), report, profile, llm)
     return {

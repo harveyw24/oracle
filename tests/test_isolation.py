@@ -94,4 +94,4 @@ def test_agent_harness_pydantic_session_sees_an_isolated_copy(monkeypatch):
         return {"error": None, "issues": [], "tool_calls": [], "session_cost_usd": 0.0, "state": {}}
 
     monkeypatch.setattr(harness, "run_pydantic", run_pydantic)
-    assert harness.run_session(binder(), "ollama:unused", calibrate.TASK)["findings"] == []
+    assert harness.run_session(binder(), "anthropic:unused", calibrate.TASK)["findings"] == []
