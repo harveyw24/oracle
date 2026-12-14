@@ -42,6 +42,8 @@ def test_runs_of_one_arm_average_into_one_point_and_retired_binders_are_left_out
         "false_positives_per_binder": 1.0,
         "usd_per_binder": 0.3,
         "seconds_per_binder": 100.0,
+        "tokens_per_binder": None,
+        "cache_read_tokens_per_binder": None,
     }
     first = arm["runs"][0]
     assert (first["model"], [c["binder"] for c in first["cases"]]) == ("claude:claude-haiku-5-5", HOLDOUT)
@@ -251,3 +253,19 @@ def test_runs_on_an_earlier_build_are_a_separate_group_under_their_current_versi
 
 def test_a_current_run_has_no_earlier_group(tmp_path):
     assert build_with_run(tmp_path)["earlier_builds"] == []
+
+
+def test_tokens_come_from_claude_usage_or_codex_usage_and_are_none_when_unrecorded(tmp_path):
+    from oracle.web.evals import mean_tokens, session_tokens
+
+    claude = {
+        "model_usage": {
+            "m": {"inputTokens": 10, "cacheCreationInputTokens": 90, "outputTokens": 400, "cacheReadInputTokens": 5000}
+        }
+    }
+    codex = {"usage": {"input_tokens": 1000, "cached_input_tokens": 800, "output_tokens": 50}}
+    assert session_tokens(claude) == (500, 5000)
+    assert session_tokens(codex) == (250, 800)
+    assert session_tokens({"cost_usd": 1.0}) is None
+    assert mean_tokens({"a": claude, "b": codex}, ["a", "b"]) == (375, 2900)
+    assert mean_tokens({"a": claude, "b": {}}, ["a", "b"]) == (None, None)

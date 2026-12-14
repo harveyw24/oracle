@@ -34,6 +34,8 @@ METRICS = (
     "false_positives_per_binder",
     "usd_per_binder",
     "seconds_per_binder",
+    "tokens_per_binder",
+    "cache_read_tokens_per_binder",
 )
 BASELINE = "claude:claude-haiku-5-5"
 MODEL_NAMES = {
@@ -106,6 +108,31 @@ def binder_totals(model: str, manifest: dict, binder: str, split: str, session: 
     if cost is None and model.startswith("codex:"):
         cost = codex_usd(model, session.get("usage"))
     return cost, wall
+
+
+def session_tokens(session: dict) -> tuple[int, int] | None:
+    """(input plus output tokens, cache-read tokens) of what the session itself read and wrote, or None when the session
+    recorded no usage. Cache reads are counted apart. An Oracle agent session omits its extraction calls, whose
+    tokens are not recorded."""
+    usage = session.get("usage")
+    if isinstance(usage, dict) and "input_tokens" in usage:
+        cached = usage.get("cached_input_tokens") or 0
+        return usage["input_tokens"] - cached + (usage.get("output_tokens") or 0), cached
+    per_model = session.get("model_usage")
+    if isinstance(per_model, dict) and per_model:
+        rows = [row for row in per_model.values() if isinstance(row, dict)]
+        fresh = sum((row.get("inputTokens") or 0) + (row.get("cacheCreationInputTokens") or 0) for row in rows)
+        return fresh + sum(row.get("outputTokens") or 0 for row in rows), sum(
+            row.get("cacheReadInputTokens") or 0 for row in rows
+        )
+    return None
+
+
+def mean_tokens(sessions: dict[str, dict], binders: list[str]) -> tuple[float | None, float | None]:
+    counted = [session_tokens(sessions[b]) for b in binders]
+    if not counted or None in counted:
+        return None, None
+    return round(sum(c[0] for c in counted) / len(counted)), round(sum(c[1] for c in counted) / len(counted))
 
 
 def sum_totals(rows: list[tuple[float | None, float]]) -> tuple[float | None, float]:
@@ -260,6 +287,7 @@ def run_points(
         digest, sessions = saved
         totals = [binder_totals(model, manifest, b, split, sessions[b]) for b in binders]
         usd, seconds = sum_totals(totals)
+        tokens, cache_reads = mean_tokens(sessions, binders)
         key, label, harness = arm_key(model, identity)
         found, expected, false_positives = head.get("found"), head.get("expected"), head.get("false_positives") or 0
         points.append(
@@ -291,6 +319,8 @@ def run_points(
                 "false_positives_per_binder": round(false_positives / len(binders), 2),
                 "usd_per_binder": round(usd / len(binders), 4) if usd is not None else None,
                 "seconds_per_binder": round(seconds / len(binders), 1),
+                "tokens_per_binder": tokens,
+                "cache_read_tokens_per_binder": cache_reads,
             }
         )
     return points

@@ -388,6 +388,29 @@ try {
   await send("Page.reload", { ignoreCache: true });
   await waitFor("document.querySelector('.ev-case .case')", "Evaluation case deep link did not restore");
   assert.equal(await evaluate("location.hash"), caseLink);
+  for (const width of [1280, 1700]) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
+    await visit("#/runs", "document.querySelector('.ev-grid-metrics .ev-metric')");
+    await waitFor("document.querySelector('.ev-grid-wide .ev-metric')", "Efficiency charts did not render");
+    const layout = await evaluate(`(() => {
+      const columns = (query) => new Set([...document.querySelectorAll(query + ' > .ev-metric')].map((card) => Math.round(card.getBoundingClientRect().left))).size;
+      const rows = (query) => new Set([...document.querySelectorAll(query + ' > .ev-metric')].map((card) => Math.round(card.getBoundingClientRect().top))).size;
+      const scale = (query) => { const chart = document.querySelector(query + ' .ev-chart'); return chart.getBoundingClientRect().width / chart.viewBox.baseVal.width; };
+      const px = (query, selector) => parseFloat(getComputedStyle(document.querySelector(query + ' ' + selector)).fontSize) * scale(query);
+      return { metricCount: document.querySelectorAll('.ev-grid-metrics > .ev-metric').length, metricColumns: columns('.ev-grid-metrics'), metricRows: rows('.ev-grid-metrics'), effColumns: columns('.ev-grid-wide'), effCount: document.querySelectorAll('.ev-grid-wide > .ev-metric').length,
+        heading: [...document.querySelectorAll('h2.ev-section')].map((n) => n.textContent),
+        scales: [scale('.ev-grid-metrics'), scale('.ev-grid-wide')], tick: [px('.ev-grid-metrics', '.ev-axis-label'), px('.ev-grid-wide', '.ev-axis-label')],
+        label: [px('.ev-grid-metrics', '.ev-baseline-label, .ev-value'), px('.ev-grid-wide', '.ev-point-label')] };
+    })()`);
+    assert.equal(layout.metricColumns, Math.min(3, layout.metricCount), `Metric charts are not three across at ${width}: ` + JSON.stringify(layout));
+    assert.equal(layout.metricRows, Math.ceil(layout.metricCount / 3), `Metric charts are not two rows at ${width}: ` + JSON.stringify(layout));
+    assert.ok(layout.heading.includes("Efficiency") && !layout.heading.includes("Cost and latency"), "Efficiency section is not labelled: " + layout.heading);
+    assert.equal(layout.effColumns, layout.effCount, `Efficiency charts are not one row at ${width}: ` + JSON.stringify(layout));
+    assert.ok(Math.abs(layout.scales[0] - layout.scales[1]) < 0.01, "Efficiency charts are scaled differently from the metric charts: " + JSON.stringify(layout.scales));
+    assert.ok(Math.abs(layout.tick[0] - layout.tick[1]) < 0.1 && layout.tick[1] >= 10, "Efficiency tick font differs or is too small: " + JSON.stringify(layout.tick));
+    assert.equal(await evaluate("[...document.querySelectorAll('.ev-grid-wide h3')].some((n) => n.textContent.includes('tokens')) || document.querySelectorAll('.ev-grid-wide .ev-metric').length < 3"), true, "No tokens chart");
+  }
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   const heights = await evaluate("['.ev-dataset .select-menu .chat-menu-button', '.ev-dataset .segmented'].map((q) => document.querySelector(q).getBoundingClientRect().height)");
   assert.equal(heights[0], heights[1], "Dataset menu matches the split toggle height");
   await evaluate("document.querySelector('.ev-dataset .select-menu .chat-menu-button').focus()");
