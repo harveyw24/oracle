@@ -393,7 +393,7 @@ def price_extraction(binder_dir: Path, backend: str, variant: str) -> dict:
 
 def price(argv: list[str]) -> None:
     parser = argparse.ArgumentParser(prog="python -m oracle.calibrate price", description=price_extraction.__doc__)
-    parser.add_argument("model", help="an agent spec, for example agent-v4.2:claude:claude-haiku-5-5")
+    parser.add_argument("model", help="an agent spec, for example agent-v7:claude:claude-haiku-5-5")
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--split", default="holdout", choices=SPLITS)
     parser.add_argument("--binders", default="", help="comma-separated binder ids; default all in the split")

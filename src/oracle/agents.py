@@ -34,7 +34,7 @@ LATER_FIELDS = {
 
 @dataclass(frozen=True)
 class AgentVersion:
-    """A limit left as None takes the caller's default, as every version before v5 did; a set limit is a ceiling."""
+    """A limit left as None takes the caller's default, as every version before v6.1 did; a set limit is a ceiling."""
 
     name: str
     prompt: str
@@ -79,7 +79,7 @@ class AgentVersion:
         return f"{text}\n\n{render(catalog=self.catalog)}"
 
     def manifest(self) -> dict:
-        """JSON-shaped, so it compares equal to the copy a run directory stored. Fields added after v4.2 appear only
+        """JSON-shaped, so it compares equal to the copy a run directory stored. Fields added after v6 appear only
         when set, so earlier versions' manifests are unchanged."""
         return {
             **{
@@ -87,6 +87,7 @@ class AgentVersion:
                 for key, value in asdict(self).items()
                 if key != "base" and not (key in LATER_FIELDS and value is None)
             },
+            "names": SCHEME,
             "parent": self.parent,
             "models": dict(self.models),
             "prompt_sha256": sha256((PROMPTS / self.prompt).read_bytes()).hexdigest(),
@@ -190,10 +191,10 @@ V4 = AgentVersion(
     ),
 )
 
-V4_1 = AgentVersion(
-    name="v4.1",
+V5 = AgentVersion(
+    name="v5",
     title="Reads scanned pages, accepts only refuting rejections",
-    prompt="auditor-v4.1.md",
+    prompt="auditor-v5.md",
     world_model=True,
     tools=V3.tools,
     skills=V3.skills,
@@ -208,15 +209,15 @@ V4_1 = AgentVersion(
         " sees them; temperature and usage logs are described as other, not calibration. Own extraction cache.",
         "A rejection is accepted only if its quote is on the cited page, names the finding's subject (or its topic for"
         " a study-level finding) and, for a dated finding, shows a date.",
-        "Prompt v4.1: tells the agent what a rejection quote must show.",
+        "Prompt v5: tells the agent what a rejection quote must show.",
     ),
 )
 
-V4_2 = AgentVersion(
-    name="v4.2",
-    base="v4.1",
+V6 = AgentVersion(
+    name="v6",
+    base="v5",
     title="Reads sponsor rules and reconciles ledgers",
-    prompt="auditor-v4.2.md",
+    prompt="auditor-v6.md",
     world_model=True,
     tools=V3.tools,
     skills=V3.skills,
@@ -234,16 +235,16 @@ V4_2 = AgentVersion(
         " in the binder does not allow.",
         "Checks ip.accountability_balance_mismatch and ip.accountability_receipt_mismatch: each ledger balance follows"
         " from the previous balance and the quantities in and out, and units received match the IP shipment receipts.",
-        "Prompt v4.2: the guided review reads sponsor documents and other-typed documents as requirements to check the"
+        "Prompt v6: the guided review reads sponsor documents and other-typed documents as requirements to check the"
         " binder against, and checks the arithmetic of logs with quantities.",
     ),
 )
 
-V5 = AgentVersion(
-    name="v5",
-    base="v4.2",
+V6_1 = AgentVersion(
+    name="v6.1",
+    base="v6",
     title="One prioritized report, scoped to anything that slows or endangers the trial",
-    prompt="auditor-v5.md",
+    prompt="auditor-v6.1.md",
     world_model=True,
     catalog=False,
     toolset=2,
@@ -261,7 +262,7 @@ V5 = AgentVersion(
     request_limit=60,
     timeout_seconds=900,
     changes=(
-        "Prompt v5: scope is anything that would block, slow or endanger the trial, such as a credential expiring"
+        "Prompt v6.1: scope is anything that would block, slow or endanger the trial, such as a credential expiring"
         " during the study, most severe first. Skills are renamed workflows; the guided review becomes a method (read"
         " sponsor and other-typed documents as rules, look up requirements with get_requirements and inspect_entity,"
         " compare). Per-document requirement facts, the conditional-requirements principle and uncited conventions are"
@@ -281,16 +282,16 @@ V5 = AgentVersion(
     ),
 )
 
-V5_1 = AgentVersion(
-    name="v5.1",
-    base="v5",
+V6_2 = AgentVersion(
+    name="v6.2",
+    base="v6.1",
     title="World model with the requirement catalog",
-    prompt="auditor-v5.md",
+    prompt="auditor-v6.1.md",
     world_model=True,
     catalog=True,
     toolset=2,
-    tools=V5.tools,
-    skills=V5.skills,
+    tools=V6_1.tools,
+    skills=V6_1.skills,
     verify="in-loop",
     cite=True,
     extraction="v4",
@@ -305,16 +306,16 @@ V5_1 = AgentVersion(
     changes=("World model: render(catalog=True), which adds the requirement catalog to the rendered ontology.",),
 )
 
-V5_2 = AgentVersion(
-    name="v5.2",
-    base="v5",
+V6_3 = AgentVersion(
+    name="v6.3",
+    base="v6.1",
     title="Extraction v5: fields by meaning, core fields flagged, generic records",
-    prompt="auditor-v5.md",
+    prompt="auditor-v6.1.md",
     world_model=True,
     catalog=False,
     toolset=2,
-    tools=V5.tools,
-    skills=V5.skills,
+    tools=V6_1.tools,
+    skills=V6_1.skills,
     verify="in-loop",
     cite=True,
     extraction="v5",
@@ -349,10 +350,10 @@ V5_2 = AgentVersion(
     ),
 )
 
-V5_3 = replace(
-    V5_1,
-    name="v5.3",
-    base="v5.1",
+V6_4 = replace(
+    V6_2,
+    name="v6.4",
+    base="v6.2",
     title="Catalog world model with batched classification",
     extraction="v5.1",
     changes=(
@@ -361,10 +362,10 @@ V5_3 = replace(
     ),
 )
 
-V5_4 = replace(
-    V5_3,
-    name="v5.4",
-    base="v5.3",
+V6_5 = replace(
+    V6_4,
+    name="v6.5",
+    base="v6.4",
     title="Catalog world model that joins deviation and IRB logs",
     extraction="v5.2",
     changes=(
@@ -378,10 +379,10 @@ V5_4 = replace(
     ),
 )
 
-V5_5 = replace(
-    V5_4,
-    name="v5.5",
-    base="v5.4",
+V6_6 = replace(
+    V6_5,
+    name="v6.6",
+    base="v6.5",
     title="Catalog world model that joins staff credentials and task logs to the delegation log",
     extraction="v5.3",
     changes=(
@@ -397,10 +398,10 @@ V5_5 = replace(
     ),
 )
 
-V5_6 = replace(
-    V5_5,
-    name="v5.6",
-    base="v5.5",
+V7 = replace(
+    V6_6,
+    name="v7",
+    base="v6.6",
     title="Catalog world model with consent components, task log titles read as tasks and credential gaps at P2",
     extraction="v5.4",
     changes=(
@@ -415,23 +416,46 @@ V5_6 = replace(
 )
 
 AGENTS = {
-    version.name: version
-    for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2, V5_3, V5_4, V5_5, V5_6)
+    version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V5, V6, V6_1, V6_2, V6_3, V6_4, V6_5, V6_6, V7)
 }
-RENAMED = {"v3-pass": "v3.2"}
-PROMOTED = ("v1", "v2", "v3", "v4", "v4.1", "v4.2", "v5.6")
+SCHEME = 2
+SPEC_ALIASES = {"v3-pass": "v3.2"}
+RENAMED = {
+    **SPEC_ALIASES,
+    "v4.1": "v5",
+    "v4.2": "v6",
+    "v5": "v6.1",
+    "v5.1": "v6.2",
+    "v5.2": "v6.3",
+    "v5.3": "v6.4",
+    "v5.4": "v6.5",
+    "v5.5": "v6.6",
+    "v5.6": "v7",
+}
+PROMOTED = ("v1", "v2", "v3", "v4", "v5", "v6", "v7")
 PRODUCTION = PROMOTED[-1]
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}
 
 
-def parse_spec(spec: str) -> tuple[AgentVersion, str] | None:
-    """agent:<model> is v1, agent+onto:<model> is v2, agent-<version>:<model> names any version."""
+def is_legacy(recorded: dict | None) -> bool:
+    """A record without the naming scheme was written before the 2026-12-13 rename, so its names are the old ones."""
+    return not recorded or recorded.get("names") != SCHEME
+
+
+def current_name(name: str, recorded: dict | None) -> str:
+    return RENAMED.get(name, name) if is_legacy(recorded) else name
+
+
+def parse_spec(spec: str, recorded: dict | None = None, stored: bool = False) -> tuple[AgentVersion, str] | None:
+    """agent:<model> is v1, agent+onto:<model> is v2, agent-<version>:<model> names any version. A spec read back from
+    a run folder is stored=True, with the manifest entry that recorded it, and its version name goes through RENAMED
+    unless that entry carries the current naming scheme."""
     for prefix, name in LEGACY_PREFIXES.items():
         if spec.startswith(prefix):
             return AGENTS[name], spec.removeprefix(prefix)
     if spec.startswith("agent-"):
         name, _, backend = spec.removeprefix("agent-").partition(":")
-        name = RENAMED.get(name, name)
+        name = current_name(name, recorded) if stored else SPEC_ALIASES.get(name, name)
         if name in AGENTS and backend:
             return AGENTS[name], backend
     return None

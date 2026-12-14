@@ -124,8 +124,8 @@ try {
   assert.match(await evaluate("document.querySelector('.chat-menu-option[aria-selected=true]').textContent"), /Production/,
     "Production agent is not the default");
   await capture("chat-agent-menu");
-  await evaluate("[...document.querySelectorAll('.chat-menu-option')].find((item) => item.textContent.startsWith('v5.6')).click()");
-  await waitFor("document.querySelector('.chat-menu-button[aria-label^=Agent]').textContent === 'Agent v5.6'", "Agent version was not chosen");
+  await evaluate("[...document.querySelectorAll('.chat-menu-option')].find((item) => item.textContent.startsWith('v7')).click()");
+  await waitFor("document.querySelector('.chat-menu-button[aria-label^=Agent]').textContent === 'Agent v7'", "Agent version was not chosen");
   await evaluate("document.querySelector('.chat-menu-button[aria-label^=Model]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))");
   await waitFor("document.activeElement.matches('.chat-menu-list[aria-label=Models]')", "Model menu did not open from the keyboard");
   await capture("chat-model-menu");
@@ -168,7 +168,7 @@ try {
   await waitFor("document.querySelector('.chat-thread')?.textContent.includes('Which issue blocks activation?')", "Pending turn was lost");
   await waitFor("document.querySelector('.chat-markdown h3')?.textContent.includes('Activation readiness')", "Answer was not restored");
   assert.equal(await evaluate("(() => { const agent = document.querySelector('.chat-menu-button[aria-label^=Agent]'); return agent.disabled && agent.textContent; })()"),
-    "Agent v5.6", "The conversation did not keep its agent version");
+    "Agent v7", "The conversation did not keep its agent version");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-markdown ol'))"), true, "Ordered list missing");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-markdown img, .chat-markdown a[href^=\"javascript:\"]'))"), false, "Unsafe markup was rendered");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-answer a[href^=\"#/trace/\"]'))"), true, "Trace link missing");

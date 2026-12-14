@@ -131,7 +131,7 @@ Further reading:
   understates it. Before comparing versions, price each binder's extraction from a cold cache:
 
   ```sh
-  uv run python -m oracle.calibrate price agent-v4.2:claude:claude-haiku-5-5 --data data/v3 --split holdout
+  uv run python -m oracle.calibrate price agent-v6:claude:claude-haiku-5-5 --data data/v3 --split holdout
   ```
 
   This writes `.cache/extract-cost/<split>-<binder>-<backend>-<variant>.json` with dollars and seconds (about $0.15
@@ -159,7 +159,7 @@ uv run python -m oracle.synth.v3                                          # rege
 # one arm on dev half A, Sonnet judge (the default)
 uv run python -m oracle.calibrate --data data/v3 --split dev \
   --binders k02,k05,k08,k11,k14,k17 \
-  --models agent-v4.2:claude:claude-haiku-5-5@medium \
+  --models agent-v6:claude:claude-haiku-5-5@medium \
   --run-dir runs/hc-v43-v3-dev-a --max-usd 3
 
 # holdout, once per candidate

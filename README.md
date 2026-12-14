@@ -149,7 +149,7 @@ ollama serve                  # skip if it already runs as a service
 
 - Live chat lists Qwen3 8B and Qwen3.5 9B once the server answers on `OLLAMA_HOST` (default `http://localhost:11434`) and has the model pulled; reload the page after pulling. They are not hosted, so the spend box is not needed. A local agent turn takes minutes because Ollama serves one request at a time.
 - The agent loop runs on a derived tag such as `qwen3:8b-oracle-ctx32k` that Oracle creates on first use with `num_ctx` 32768 (no extra weights). Ollama's OpenAI-compatible endpoint otherwise cuts prompts to about 2,048 tokens. A 32k context needs a few GB of extra memory; raise or lower `AGENT_NUM_CTX` in `harness.py` to fit.
-- Extraction and agent-version eval arms take `ollama:<model>` specs (`uv run oracle audit ... --model ollama:qwen3:8b`; arm `agent-v5.6:ollama:qwen3:8b`). The old whole-binder native mode for Ollama is not restored, and `uv run python -m oracle.synth.corpus --model ollama:qwen3.5:9b` authors missing corpus passages. Dataset generation never calls a model; it reads the committed `corpus/*.json`.
+- Extraction and agent-version eval arms take `ollama:<model>` specs (`uv run oracle audit ... --model ollama:qwen3:8b`; arm `agent-v7:ollama:qwen3:8b`). The old whole-binder native mode for Ollama is not restored, and `uv run python -m oracle.synth.corpus --model ollama:qwen3.5:9b` authors missing corpus passages. Dataset generation never calls a model; it reads the committed `corpus/*.json`.
 
 Audit a binder with Claude extraction (`--model`, default `claude:claude-haiku-5-5`, needs the Claude CLI), with the rules or with the graph verifier:
 

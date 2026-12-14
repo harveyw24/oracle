@@ -4,7 +4,7 @@ import time
 from hashlib import sha256
 from pathlib import Path
 
-from oracle.agents import RENAMED, parse_spec
+from oracle.agents import current_name, parse_spec
 from oracle.calibration_grading import answer_key
 from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
@@ -198,9 +198,9 @@ def list_runs(root: Path, data_root: Path | None = None) -> list[dict]:
 def arm_identity(model: str, manifest: dict) -> dict:
     """Which agent version or native baseline an arm is. New runs record the version; older ones are inferred."""
     recorded = manifest.get("agents", {}).get(model)
-    parsed = parse_spec(model)
+    parsed = parse_spec(model, recorded, stored=True)
     if recorded or parsed:
-        name = RENAMED.get(recorded["name"], recorded["name"]) if recorded else parsed[0].name
+        name = current_name(recorded["name"], recorded) if recorded else parsed[0].name
         backend = recorded["backend"] if recorded else parsed[1]
         return {
             "kind": "agent",

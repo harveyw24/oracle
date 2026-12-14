@@ -21,7 +21,7 @@ from oracle.harness import (
     tool_definitions,
 )
 
-V5 = AGENTS["v5"]
+V6_1 = AGENTS["v6.1"]
 
 
 def check_of(tier: str) -> str:
@@ -50,26 +50,26 @@ def binder(tmp_path: Path) -> Binder:
     )
 
 
-def test_versions_before_v5_keep_their_manifest_fields():
-    for name in ("v1", "v4.2"):
+def test_versions_before_v6_1_keep_their_manifest_fields():
+    for name in ("v1", "v6"):
         assert not LATER_FIELDS & set(AGENTS[name].manifest())
-    stated = V5.manifest()
+    stated = V6_1.manifest()
     assert stated["max_issues"] == 40 and stated["max_session_usd"] == 3.0 and stated["timeout_seconds"] == 900
-    assert AGENTS["v5"].parent == "v4.2" and AGENTS["v5.1"].parent == "v5"
+    assert AGENTS["v6.1"].parent == "v6" and AGENTS["v6.2"].parent == "v6.1"
 
 
-def test_the_v5_prompt_takes_its_issue_limit_from_the_version():
-    text = V5.instructions()
+def test_the_v6_1_prompt_takes_its_issue_limit_from_the_version():
+    text = V6_1.instructions()
     assert "{max_issues}" not in text and "at most 40," in text
     assert "20" not in text.split("WORLD MODEL")[0]
 
 
 def test_the_v5_answer_has_an_overview_a_count_and_tiered_issues():
-    schema = answer_type(V5).model_json_schema()
+    schema = answer_type(V6_1).model_json_schema()
     assert {"overview", "total_found", "truncated"} <= set(schema["required"])
     assert schema["properties"]["issues"]["maxItems"] == 40
     assert schema["$defs"]["TieredIssue"]["properties"]["tier"]["enum"] == ["P0", "P1", "P2", "P3"]
-    review = next(tool for tool in tool_definitions(V5) if tool["name"] == "review_issues")
+    review = next(tool for tool in tool_definitions(V6_1) if tool["name"] == "review_issues")
     assert "TieredIssue" in str(review["parameters"])
 
 
@@ -112,7 +112,7 @@ def test_a_failed_session_falls_back_to_the_ranked_checks(tmp_path):
     def broken(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         raise RuntimeError("no answer")
 
-    session = run_session(binder(tmp_path), FunctionModel(broken), "task", version=V5)
+    session = run_session(binder(tmp_path), FunctionModel(broken), "task", version=V6_1)
     assert session["error"] and session["report"]["agent_incomplete"]
     assert session["report"]["agent_error"] == session["error"]
     assert session["findings"] and all(f["check"] in CHECKS for f in session["findings"])
@@ -128,7 +128,7 @@ def test_a_v5_session_reports_overview_count_and_reinstated_checks(tmp_path):
         output = {"overview": "Nothing is filed.", "issues": [], "total_found": 0, "truncated": False}
         return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, output)])
 
-    session = run_session(binder(tmp_path), FunctionModel(scripted), "task", version=V5)
+    session = run_session(binder(tmp_path), FunctionModel(scripted), "task", version=V6_1)
     assert session["error"] is None and session["report"]["overview"] == "Nothing is filed."
     assert not session["report"]["agent_incomplete"]
     assert session["findings"] and session["report"]["total_found"] >= len(session["findings"])

@@ -189,7 +189,7 @@ def test_pydantic_reports_model_requests_and_executed_tools(tmp_path):
 
 
 def test_only_question_audits_require_a_direct_reply_alongside_findings():
-    version = AGENTS["v4.2"]
+    version = AGENTS["v6"]
     audit = answer_type(version).model_json_schema()
     asked = answer_type(version, audit_reply=True).model_json_schema()
     reply = asked["properties"].pop("reply")

@@ -57,10 +57,10 @@ def test_runs_of_one_arm_average_into_one_point_and_retired_binders_are_left_out
     }
     assert bench["baseline"]["metrics"]["score"] == 0.6 and arm["severity_matched"] == 20
     assert [v["name"] for v in bench["versions"]] == [
-        "v1", "v2", "v3", "v3.1", "v3.2", "v4", "v4.1", "v4.2", "v5", "v5.1", "v5.2", "v5.3", "v5.4", "v5.5", "v5.6"
+        "v1", "v2", "v3", "v3.1", "v3.2", "v4", "v5", "v6", "v6.1", "v6.2", "v6.3", "v6.4", "v6.5", "v6.6", "v7"
     ]  # fmt: skip
     assert [v["parent"] for v in bench["versions"]] == [
-        None, "v1", "v2", "v3", "v3", "v3", "v4", "v4.1", "v4.2", "v5", "v5", "v5.1", "v5.3", "v5.4", "v5.5"
+        None, "v1", "v2", "v3", "v3", "v3", "v4", "v5", "v6", "v6.1", "v6.1", "v6.2", "v6.4", "v6.5", "v6.6"
     ]  # fmt: skip
 
 
@@ -88,6 +88,22 @@ def test_missing_run_artifacts_are_visible_after_they_are_saved(tmp_path):
     session.write_text(payload)
     [arm] = benchmark(root, DATA, "dev")["arms"]
     assert (arm["metrics"]["score"], arm["runs"][0]["cases"][0]["binder"]) == (0.5, "d03")
+
+
+def test_runs_recorded_before_the_rename_resolve_to_the_new_names():
+    from oracle.agents import AGENTS
+    from oracle.web.runs import arm_identity
+
+    def version(spec, name, **extra):
+        recorded = {"agents": {spec: {"name": name, "backend": "claude:claude-haiku-5-5", **extra}}}
+        return arm_identity(spec, recorded)["version"]
+
+    old = {"v4.1": "v5", "v4.2": "v6", "v5": "v6.1", "v5.1": "v6.2", "v5.4": "v6.5", "v5.6": "v7", "v4": "v4"}
+    for before, after in old.items():
+        assert version(f"agent-{before}:claude:claude-haiku-5-5", before) == after
+        assert version(f"agent-{after}:claude:claude-haiku-5-5", after, names=2) == after
+    assert arm_identity("agent-v5:claude:claude-haiku-5-5", {})["version"] == "v6.1"
+    assert set(old.values()) <= set(AGENTS)
 
 
 def test_an_old_run_of_v3_pass_counts_as_v3_2():
@@ -151,7 +167,7 @@ def test_agent_cost_and_latency_count_a_full_extraction_when_the_session_hit_the
     arm.mkdir()
     cached = {"cost_usd": 0.01, "tool_cost_usd": 0.0, "wall_seconds": 30.0, "tool_seconds": 0.5}
     (arm / "d01.session.json").write_text(json.dumps(cached))
-    usd, seconds = session_totals(arm, model, ["d01"], "dev")
+    usd, seconds = session_totals(arm, model, {}, ["d01"], "dev")
     assert (round(usd, 3), seconds) == (0.07, 69.5)
 
 
@@ -159,7 +175,7 @@ def test_a_saved_arm_from_the_removed_ollama_provider_still_gets_an_identity_and
     from oracle.web.evals import arm_key
     from oracle.web.runs import arm_identity
 
-    for model in ("ollama:qwen3.5:9b", "agent-v4.2:ollama:qwen3:8b"):
+    for model in ("ollama:qwen3.5:9b", "agent-v6:ollama:qwen3:8b"):
         identity = arm_identity(model, {})
         key, label, harness = arm_key(model, identity)
         assert key and label and harness

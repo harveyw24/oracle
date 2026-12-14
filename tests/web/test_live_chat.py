@@ -77,9 +77,9 @@ def test_options_default_to_the_first_available_model_and_flag_the_rest(tmp_path
     http, _ = client(tmp_path)
     options = http.get("/api/agent/chat/options").json()
     assert options["default_model"] == DEFAULT_MODEL
-    assert options["agent_version"] == "v5.6"
+    assert options["agent_version"] == "v7"
     versions = [(v["id"], v["production"]) for v in options["versions"]]
-    assert versions[0] == ("v5.6", True) and ("v4.2", False) in versions and versions[-1] == ("v1", False)
+    assert versions[0] == ("v7", True) and ("v6", False) in versions and versions[-1] == ("v1", False)
     assert [(m["id"], m["hosted"], m["available"]) for m in options["models"]] == [
         (DEFAULT_MODEL, True, True),
         (HAIKU, True, True),
@@ -329,7 +329,7 @@ def test_saved_conversations_are_listed_newest_first_with_their_first_question(t
         (second["conversation"], "Activation audit", 1, "d11", False),
         (first["conversation"], "What blocks activation?", 1, "d11", False),
     ]
-    assert (rows[1]["model"], rows[1]["agent_version"]) == (HAIKU, "v5.6")
+    assert (rows[1]["model"], rows[1]["agent_version"]) == (HAIKU, "v7")
 
 
 def test_example_conversations_are_copied_once_and_never_overwrite_a_saved_one(tmp_path):

@@ -152,7 +152,7 @@ def check_catalog() -> list[str]:
 
 
 def render(*, catalog: bool | None = None) -> str:
-    """The world model text. catalog=None is the frozen text agent versions before v5 ran with."""
+    """The world model text. catalog=None is the frozen text agent versions before v6.1 ran with."""
     if catalog is None:
         return LEGACY.read_text().rstrip("\n")
     sections = header() + tiers() + edges() + roles() + precedence() + check_index()

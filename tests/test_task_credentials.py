@@ -272,8 +272,8 @@ def test_agent_v5_5_uses_extraction_v5_3_over_v5_4():
 
     from oracle.agents import AGENTS
 
-    new, old = AGENTS["v5.5"], AGENTS["v5.4"]
-    assert (new.base, new.extraction) == ("v5.4", "v5.3")
+    new, old = AGENTS["v6.6"], AGENTS["v6.5"]
+    assert (new.base, new.extraction) == ("v6.5", "v5.3")
     assert (
         replace(new, name=old.name, base=old.base, title=old.title, extraction=old.extraction, changes=old.changes)
         == old

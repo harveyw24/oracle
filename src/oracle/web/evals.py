@@ -82,10 +82,10 @@ def estimated_extraction_usd(session: dict, extraction: str) -> float | None:
     return None if mean is None else meter["full_usd"] + unpriced * mean
 
 
-def binder_totals(model: str, binder: str, split: str, session: dict) -> tuple[float | None, float]:
+def binder_totals(model: str, manifest: dict, binder: str, split: str, session: dict) -> tuple[float | None, float]:
     """Agent cost and latency count a full extraction even when the session read it from the cache. With no known
     full price the cost is unknown, since a partly cached session paid only part of it."""
-    parsed = parse_spec(model)
+    parsed = parse_spec(model, manifest.get("agents", {}).get(model), stored=True)
     backend = parsed[1].partition("@")[0] if parsed else None
     cost, wall = session.get("cost_usd"), session.get("wall_seconds") or 0
     if backend:
@@ -112,8 +112,10 @@ def sum_totals(rows: list[tuple[float | None, float]]) -> tuple[float | None, fl
     return (None if None in costs else sum(costs)), sum(wall for _, wall in rows)
 
 
-def session_totals(arm: Path, model: str, binders: list[str], split: str) -> tuple[float | None, float]:
-    return sum_totals([binder_totals(model, b, split, read_object(arm, f"{b}.session.json")) for b in binders])
+def session_totals(arm: Path, model: str, manifest: dict, binders: list[str], split: str) -> tuple[float | None, float]:
+    return sum_totals(
+        [binder_totals(model, manifest, b, split, read_object(arm, f"{b}.session.json")) for b in binders]
+    )
 
 
 def read_sessions(arm: Path, binders: list[str]) -> tuple[str, dict[str, dict]] | None:
@@ -217,7 +219,7 @@ def run_points(
         if saved is None:
             continue
         digest, sessions = saved
-        totals = [binder_totals(model, b, split, sessions[b]) for b in binders]
+        totals = [binder_totals(model, manifest, b, split, sessions[b]) for b in binders]
         usd, seconds = sum_totals(totals)
         key, label, harness = arm_key(model, identity)
         found, expected, false_positives = head.get("found"), head.get("expected"), head.get("false_positives") or 0

@@ -1,4 +1,4 @@
-"""The document and lookup tools as agent versions v1 to v4.2 ran them, kept so those versions replay unchanged."""
+"""The document and lookup tools as agent versions v1 to v6 ran them, kept so those versions replay unchanged."""
 
 import re
 from typing import Any

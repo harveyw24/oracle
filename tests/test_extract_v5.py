@@ -232,8 +232,8 @@ def test_inspect_entity_links_generic_records_and_flags_core_gaps():
 
 
 def test_v5_2_reads_with_extraction_v5():
-    version = AGENTS["v5.2"]
-    assert (version.parent, version.extraction, version.toolset, version.prompt) == ("v5", "v5", 2, "auditor-v5.md")
+    version = AGENTS["v6.3"]
+    assert (version.parent, version.extraction, version.toolset, version.prompt) == ("v6.1", "v5", 2, "auditor-v6.1.md")
     assert version.manifest()["extraction"] == "v5"
 
 

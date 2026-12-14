@@ -128,13 +128,13 @@ def test_v5_4_asks_for_component_and_language_and_changes_nothing_else():
     )
 
 
-def test_agent_v5_6():
+def test_agent_v7():
     from dataclasses import replace
 
     from oracle.agents import AGENTS
 
-    new, old = AGENTS["v5.6"], AGENTS["v5.5"]
-    assert (new.base, new.extraction, len(new.changes)) == ("v5.5", "v5.4", 3)
+    new, old = AGENTS["v7"], AGENTS["v6.6"]
+    assert (new.base, new.extraction, len(new.changes)) == ("v6.6", "v5.4", 3)
     assert (
         replace(new, name=old.name, base=old.base, title=old.title, extraction=old.extraction, changes=old.changes)
         == old

@@ -172,7 +172,7 @@ def test_chat_findings_come_only_from_a_turn_that_ran_the_checks():
             call.args = {"reply": "Fix the delegation first.", "issues": []}
         return response
 
-    version = AGENTS["v5.6"]
+    version = AGENTS["v7"]
     hello = run_session(binder(), FunctionModel(greet), "The coordinator says: Hi", version=version, chat="<chat/>")
     assert hello["error"] is None and hello["reply"] == "Hello." and hello["findings"] == []
     assert hello["system_prompt"] == f"<chat/>\n\n{version.instructions()}"

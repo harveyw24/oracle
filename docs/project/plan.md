@@ -8,6 +8,19 @@ Benchmark dataset v1 (generator refresh v5) is frozen: 18 dev and 6 holdout bind
 
 Dataset v2 (branch `dataset-v2`, [benchmark-v2.md](benchmark-v2.md)) sits under `data/v2` beside v1: 18 dev and 6 holdout binders (e01-e18, g01-g06) with larger teams, longer documents, 7-13 issues per defect binder and renewal look-alikes. Use `--data data/v2` for eval and calibrate.
 
+## Version rename (2026-12-13)
+
+Agent versions were renamed so that promoted versions are whole numbers and variants hang under them. Production is v7. Records written before the rename (decisions.tsv, results.md, earlier sections here and in learnings.md) keep the old names; read them through this table. Extraction variants are a separate namespace and keep their names (v1 to v5.4).
+
+| Old | New | | Old | New |
+|---|---|---|---|---|
+| v1, v2, v3, v4 | unchanged | | v5.2 | v6.3 |
+| v3.1, v3.2 | unchanged | | v5.3 | v6.4 |
+| v4.1 | v5 (promoted) | | v5.4 | v6.5 |
+| v4.2 | v6 (promoted) | | v5.5 | v6.6 |
+| v5 | v6.1 | | v5.6 | v7 (promoted, production) |
+| v5.1 | v6.2 | | | |
+
 ## Product
 
 Oracle is a conversational agent for a site regulatory coordinator. The coordinator selects an eBinder folder and supplies the planned activation date. Oracle returns what is missing, expired or expiring soon, and inconsistent, ranked by what will block activation first. Follow-up questions can inspect evidence, explain a finding or priority, or rerun a workflow against the binder. The first profile is a US single-site interventional drug study under an IND, with a non-IND variant to exercise conditional requirements.

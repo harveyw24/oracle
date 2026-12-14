@@ -40,5 +40,5 @@ def test_versions_before_toolset_2_keep_the_tools_they_ran_with():
             if t["name"] in ("read_document", "get_requirements")
         }
 
-    assert parameters("v4.2") == {"get_requirements": ["topic"], "read_document": ["path", "page"]}
-    assert parameters("v5") == {"get_requirements": ["query", "offset"], "read_document": ["path", "pages"]}
+    assert parameters("v6") == {"get_requirements": ["topic"], "read_document": ["path", "page"]}
+    assert parameters("v6.1") == {"get_requirements": ["query", "offset"], "read_document": ["path", "pages"]}

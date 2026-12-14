@@ -270,7 +270,7 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
             "verification": None,
         }
     recorded = manifest.get("agents", {}).get(model)
-    parsed = parse_spec(model)
+    parsed = parse_spec(model, recorded, stored=True)
     version = recorded or (parsed[0].manifest() if parsed else {})
     system_text = session.get("system_prompt") or command_value(command or [], "--system-prompt") or ""
     saved_tools = session.get("tool_definitions")
