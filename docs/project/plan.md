@@ -68,6 +68,15 @@ Backlog for this stage:
 
 - A knowledge-cutoff note in the prompt (Haiku 5.5 was trained on data to June 2026) that points the agent at the world model and get_requirements for current rules. Candidate v3.3, prompt only.
 - Web search as an auditor tool, with its own cost and a reproducibility plan, since answers would depend on the live web.
+- Ambiguity: a `needs_confirmation` flag on an issue the page leaves unclear, and in chat, asking the coordinator
+  instead of guessing. Not scored in evals yet.
+- Persisted memory per site (site notes, sponsor rules, coordinator preferences). Off in every benchmark run: memory
+  carried across binders is tuning on the test set.
+- Anthropic API access for extraction. Today every extraction call is a `claude -p` process (no API key). The API
+  would remove per-call process start-up, allow explicit prompt caching of the shared type list and schemas, and the
+  Batch API (half price, results within hours) for benchmark reruns, though not for interactive audits.
+- Issue cap: passed in by the harness, returned with `total_found` and `truncated`, raised above the largest answer
+  key but kept as a cost guard (native Haiku returned 50+ issues uncapped).
 
 ## Policy questions
 

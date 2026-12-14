@@ -3,7 +3,10 @@ from datetime import date, timedelta
 
 from oracle.binder import (
     Binder,
+    credential_gaps,
+    known_people,
     lab_key,
+    late_deviation_reports,
     ledger_break,
     person_key,
     protocol_key,
@@ -15,6 +18,7 @@ from oracle.binder import (
     sponsor_task_roles,
     system_duties,
     tasks_outside_sponsor_matrix,
+    undelegated_entries,
     version_key,
 )
 from oracle.clia import ranges_gaps, waiver_gaps
@@ -22,9 +26,10 @@ from oracle.context import AuditContext, months_before
 from oracle.documents import (
     INVESTIGATOR_ROLES,
     INVESTIGATOR_TASKS,
-    ConsentForm,
+    ActivityLog,
     CurriculumVitae,
     DelegationTaskMatrix,
+    DeviationLog,
     Document,
     EquipmentCalibration,
     EquipmentInventory,
@@ -33,6 +38,7 @@ from oracle.documents import (
     InvestigatorBrochure,
     IpAccountabilityLog,
     IpLabel,
+    IrbCorrespondenceLog,
     IrbDetermination,
     IrbLetter,
     IrbReview,
@@ -47,7 +53,7 @@ from oracle.documents import (
     UnblindingProcedure,
 )
 from oracle.graph.contract import Record, fact
-from oracle.sponsor import apply_sponsor
+from oracle.sponsor import apply_sponsor, credential_requirements, deviation_window
 
 
 def version(raw: str | None) -> str | None:
@@ -93,7 +99,7 @@ def study_records(binder: Binder) -> Iterator[Record]:
         )
     for doc, _ in binder.of(InvestigatorBrochure):
         yield fact("ib", path=doc.path)
-    consents = binder.of(ConsentForm)
+    consents = binder.consents
     if consents:
         doc, consent = max(consents, key=lambda pair: version_key(pair[1].version))
         yield fact(
@@ -427,6 +433,52 @@ def accountability_records(binder: Binder) -> Iterator[Record]:
             yield fact("receipt_gap", path=doc.path, recorded=gap[0], shipped=gap[1])
 
 
+def deviation_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
+    window = deviation_window(binder.documents)
+    logs = binder.of(DeviationLog)
+    if not window or not logs:
+        return
+    correspondence = binder.of(IrbCorrespondenceLog)
+    for late in late_deviation_reports([log for _, log in logs], [log for _, log in correspondence], window, ctx.as_of):
+        yield fact(
+            "late_deviation_report",
+            subject=f"deviation:{late.reference}",
+            reference=late.reference,
+            message=late.message,
+            path=logs[0][0].path,
+            related=(correspondence[0][0] if correspondence else logs[0][0]).path,
+        )
+
+
+def credential_records(binder: Binder, ctx: AuditContext) -> Iterator[Record]:
+    if not binder.delegation_log:
+        return
+    for gap in credential_gaps(binder.documents, credential_requirements(binder.documents), ctx.activation_date):
+        yield fact(
+            "task_credential_gap",
+            subject=f"person:{gap.key}",
+            message=gap.message,
+            path=binder.delegation_log[0].path,
+            related=gap.path or binder.delegation_log[0].path,
+        )
+
+
+def activity_log_records(binder: Binder) -> Iterator[Record]:
+    logs = binder.of(ActivityLog)
+    if not logs or not binder.delegation_log:
+        return
+    matrices = [matrix for _, matrix in binder.of(DelegationTaskMatrix)]
+    for found in undelegated_entries(logs, binder.delegation_log[1], matrices, known_people(binder.documents)):
+        yield fact(
+            "undelegated_log_entry",
+            subject=f"person:{found.key}",
+            message=found.message,
+            on=found.first,
+            path=found.log_path,
+            related=binder.delegation_log[0].path,
+        )
+
+
 def project(documents: list[Document], ctx: AuditContext) -> list[Record]:
     ctx = apply_sponsor(documents, ctx)
     binder = Binder(documents)
@@ -448,4 +500,7 @@ def project(documents: list[Document], ctx: AuditContext) -> list[Record]:
         *start_up_records(binder, ctx),
         *sponsor_matrix_records(binder, ctx),
         *accountability_records(binder),
+        *deviation_records(binder, ctx),
+        *credential_records(binder, ctx),
+        *activity_log_records(binder),
     ]

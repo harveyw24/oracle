@@ -346,6 +346,9 @@ class Board:
         }
 
 
+STUDY_EVENTS = ("deviation:",)
+
+
 class Verdicts:
     def __init__(self, graph: dict) -> None:
         self.bad: dict[tuple[str, str], list[dict]] = {}
@@ -354,6 +357,8 @@ class Verdicts:
             if not e["source"].startswith("req:"):
                 continue
             check = e["source"].removeprefix("req:")
+            if e["target"].startswith(STUDY_EVENTS):
+                e = {**e, "target": "study"}
             if e["rel"] == "satisfied_for":
                 self.ok.add((check, e["target"]))
             elif e["rel"] == "violated_by":

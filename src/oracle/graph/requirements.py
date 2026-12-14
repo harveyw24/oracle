@@ -44,6 +44,8 @@ on = Var("on")
 recorded = Var("recorded")
 expected = Var("expected")
 shipped = Var("shipped")
+reference = Var("reference")
+detail = Var("detail")
 
 study = match("study")
 investigator = match("investigator", subject=subject, name=name)
@@ -555,5 +557,36 @@ RULES = (
         (path,),
         message="IP accountability record does not reconcile: received {recorded} on the record, {shipped} on the "
         "shipment receipts",
+    ),
+    Rule(
+        "deviation.irb_submission_overdue",
+        subject,
+        (
+            match(
+                "late_deviation_report",
+                subject=subject,
+                reference=reference,
+                message=detail,
+                path=path,
+                related=related,
+            ),
+        ),
+        (path, related),
+        message="{detail}",
+    ),
+    Rule(
+        "training.task_credential_lapsed",
+        subject,
+        (match("task_credential_gap", subject=subject, message=detail, path=path, related=related),),
+        (path, related),
+        message="{detail}",
+    ),
+    Rule(
+        "delegation.log_entry_not_delegated",
+        subject,
+        (match("undelegated_log_entry", subject=subject, message=detail, on=on, path=path, related=related),),
+        (related, path),
+        message="{detail}",
+        blocks_on=on,
     ),
 )

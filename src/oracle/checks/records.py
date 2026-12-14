@@ -5,6 +5,9 @@ from collections.abc import Iterator
 
 from oracle.binder import (
     Binder,
+    credential_gaps,
+    known_people,
+    late_deviation_reports,
     ledger_break,
     person_key,
     receipt_gap,
@@ -12,17 +15,22 @@ from oracle.binder import (
     sponsor_task_roles,
     system_duties,
     tasks_outside_sponsor_matrix,
+    undelegated_entries,
 )
 from oracle.context import AuditContext
 from oracle.documents import (
+    ActivityLog,
     DelegationTaskMatrix,
+    DeviationLog,
     IpAccountabilityLog,
     IpLabel,
+    IrbCorrespondenceLog,
     ShipmentRecord,
     SystemTrainingLog,
     UnblindingProcedure,
 )
 from oracle.findings import Finding
+from oracle.sponsor import credential_requirements, deviation_window
 
 STUDY = "study"
 
@@ -36,6 +44,9 @@ def check(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
     yield from _label(b)
     yield from _sponsor_matrix(b, ctx)
     yield from _accountability(b)
+    yield from _deviation_reports(b, ctx)
+    yield from _task_credentials(b, ctx)
+    yield from _activity_logs(b)
 
 
 def _irb_roster(b: Binder) -> Iterator[Finding]:
@@ -177,3 +188,45 @@ def _accountability(b: Binder) -> Iterator[Finding]:
                 "the shipment receipts",
                 evidence=[doc.path],
             )
+
+
+def _deviation_reports(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
+    window = deviation_window(b.documents)
+    logs = b.of(DeviationLog)
+    if not window or not logs:
+        return
+    correspondence = b.of(IrbCorrespondenceLog)
+    for late in late_deviation_reports([log for _, log in logs], [log for _, log in correspondence], window, ctx.as_of):
+        yield Finding(
+            check="deviation.irb_submission_overdue",
+            subject=f"deviation:{late.reference}",
+            message=late.message,
+            evidence=[logs[0][0].path, (correspondence or logs)[0][0].path],
+        )
+
+
+def _task_credentials(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
+    if not b.delegation_log:
+        return
+    for gap in credential_gaps(b.documents, credential_requirements(b.documents), ctx.activation_date):
+        yield Finding(
+            check="training.task_credential_lapsed",
+            subject=f"person:{gap.key}",
+            message=gap.message,
+            evidence=[b.delegation_log[0].path, gap.path or b.delegation_log[0].path],
+        )
+
+
+def _activity_logs(b: Binder) -> Iterator[Finding]:
+    logs = b.of(ActivityLog)
+    if not logs or not b.delegation_log:
+        return
+    matrices = [matrix for _, matrix in b.of(DelegationTaskMatrix)]
+    for found in undelegated_entries(logs, b.delegation_log[1], matrices, known_people(b.documents)):
+        yield Finding(
+            check="delegation.log_entry_not_delegated",
+            subject=f"person:{found.key}",
+            message=found.message,
+            evidence=[found.log_path, b.delegation_log[0].path],
+            blocks_on=found.first,
+        )

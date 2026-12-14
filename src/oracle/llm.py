@@ -15,7 +15,7 @@ import httpx
 class LLM(Protocol):
     name: str
 
-    def generate(self, system: str, prompt: str, schema: dict) -> dict: ...
+    def generate(self, system: str, prompt: str, schema: dict, effort: str | None = None) -> dict: ...
 
 
 def strict_schema(schema: dict) -> dict:
@@ -56,7 +56,7 @@ class Ollama:
     def name(self) -> str:
         return f"ollama:{self.model}"
 
-    def generate(self, system: str, prompt: str, schema: dict) -> dict:
+    def generate(self, system: str, prompt: str, schema: dict, effort: str | None = None) -> dict:
         options = {"temperature": self.temperature, "num_ctx": self.num_ctx}
         if self.num_predict is not None:
             options["num_predict"] = self.num_predict
@@ -94,10 +94,10 @@ class ClaudeCli:
     def name(self) -> str:
         return f"claude:{self.model}"
 
-    def generate(self, system: str, prompt: str, schema: dict) -> dict:
-        return self.run(system, prompt, schema)[0]
+    def generate(self, system: str, prompt: str, schema: dict, effort: str | None = None) -> dict:
+        return self.run(system, prompt, schema, effort)[0]
 
-    def run(self, system: str, prompt: str, schema: dict) -> tuple[dict, float]:
+    def run(self, system: str, prompt: str, schema: dict, effort: str | None = None) -> tuple[dict, float]:
         with tempfile.TemporaryDirectory() as cwd:
             result = subprocess.run(
                 [
@@ -111,6 +111,7 @@ class ClaudeCli:
                     "--no-session-persistence",
                     "--model",
                     self.model,
+                    *(["--effort", effort] if effort else []),
                     "--output-format",
                     "json",
                     "--tools",
@@ -142,12 +143,14 @@ class CodexCli:
     def name(self) -> str:
         return f"codex:{self.model}"
 
-    def generate(self, system: str, prompt: str, schema: dict) -> dict:
+    def generate(self, system: str, prompt: str, schema: dict, effort: str | None = None) -> dict:
         with tempfile.TemporaryDirectory() as cwd:
-            answer, _ = self.run_at(Path(cwd), f"{system}\n\n{prompt}", schema)
+            answer, _ = self.run_at(Path(cwd), f"{system}\n\n{prompt}", schema, effort=effort)
             return answer
 
-    def run_at(self, cwd: Path, prompt: str, schema: dict, *, timeout: int = 1800) -> tuple[dict, dict]:
+    def run_at(
+        self, cwd: Path, prompt: str, schema: dict, *, timeout: int = 1800, effort: str | None = None
+    ) -> tuple[dict, dict]:
         with tempfile.TemporaryDirectory(prefix="oracle-codex-output-") as output_dir:
             schema_file, out_file = Path(output_dir, "schema.json"), Path(output_dir, "out.json")
             schema_file.write_text(json.dumps(strict_schema(schema)))
@@ -163,7 +166,8 @@ class CodexCli:
                 if self.isolated
                 else []
             )
-            model, _, effort = self.model.partition("@")
+            model, _, suffix = self.model.partition("@")
+            effort = effort or suffix
             reasoning = ["-c", f'model_reasoning_effort="{effort}"'] if effort else []
             result = subprocess.run(
                 [
@@ -249,11 +253,12 @@ class Metered:
     def name(self) -> str:
         return self.llm.name
 
-    def generate(self, system: str, prompt: str, schema: dict) -> dict:
+    def generate(self, system: str, prompt: str, schema: dict, effort: str | None = None) -> dict:
+        extra = {"effort": effort} if effort else {}
         if isinstance(self.llm, ClaudeCli):
-            answer, cost = self.llm.run(system, prompt, schema)
+            answer, cost = self.llm.run(system, prompt, schema, **extra)
         else:
-            answer, cost = self.llm.generate(system, prompt, schema), 0.0
+            answer, cost = self.llm.generate(system, prompt, schema, **extra), 0.0
         self._last.cost = cost
         with self._lock:
             self.cost_usd += cost

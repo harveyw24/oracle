@@ -56,8 +56,12 @@ def test_runs_of_one_arm_average_into_one_point_and_retired_binders_are_left_out
         "seconds": 100.0,
     }
     assert bench["baseline"]["metrics"]["score"] == 0.6 and arm["severity_matched"] == 20
-    assert [v["name"] for v in bench["versions"]] == ["v1", "v2", "v3", "v3.1", "v3.2", "v4", "v4.1", "v4.2"]
-    assert [v["parent"] for v in bench["versions"]] == [None, "v1", "v2", "v3", "v3", "v3", "v4", "v4.1"]
+    assert [v["name"] for v in bench["versions"]] == [
+        "v1", "v2", "v3", "v3.1", "v3.2", "v4", "v4.1", "v4.2", "v5", "v5.1", "v5.2", "v5.3", "v5.4", "v5.5", "v5.6"
+    ]  # fmt: skip
+    assert [v["parent"] for v in bench["versions"]] == [
+        None, "v1", "v2", "v3", "v3", "v3", "v4", "v4.1", "v4.2", "v5", "v5", "v5.1", "v5.3", "v5.4", "v5.5"
+    ]  # fmt: skip
 
 
 def test_a_summary_without_precision_derives_it_from_the_counts(tmp_path):

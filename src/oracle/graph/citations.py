@@ -173,3 +173,41 @@ CTMB_DARF = Citation(
     "https://dctd.cancer.gov/research/ctep-trials/for-sites/quality-assurance/nctn-auditing-guidelines-changes.pdf",
 )
 IP_ACCOUNTABILITY = appendix_c("Investigational product(s) accountability at investigator site")
+PROMPT_IRB_REPORT = cfr(
+    21,
+    "312.66",
+    "investigator promptly reports to the IRB all changes in the research activity and all unanticipated problems",
+)
+IRB_NONCOMPLIANCE = cfr(
+    21,
+    "56.108(b)",
+    "IRB procedures for prompt reporting of unanticipated problems and serious or continuing noncompliance",
+)
+E6_PROMPT_REPORT = e6(
+    "1.4.8 and 2.5.3: the investigator documents all protocol deviations and promptly reports those the IRB/IEC names"
+)
+FDA_INVESTIGATOR_RESPONSIBILITIES = "FDA Guidance for Industry: Investigator Responsibilities (Oct 2009)"
+FDA_INVESTIGATOR_URL = "https://www.fda.gov/media/77765/download"
+DELEGATE_QUALIFIED = Citation(
+    "guideline",
+    FDA_INVESTIGATOR_RESPONSIBILITIES,
+    "III.A.1: the investigator ensures any individual to whom a task is delegated is qualified by education, training "
+    "and experience to perform it",
+    FDA_INVESTIGATOR_URL,
+)
+SPONSOR_TRAINING_RECEIVED = Citation(
+    "guideline",
+    FDA_INVESTIGATOR_RESPONSIBILITIES,
+    "III.A.2: the investigator ensures staff receive the sponsor's training pertinent to their role",
+    FDA_INVESTIGATOR_URL,
+)
+E6_DELEGATED_QUALIFIED = e6(
+    "2.3.2: persons delegated trial-related activities are appropriately qualified and adequately informed"
+)
+E6_DELEGATION_RECORD = e6("2.3.3: a record is maintained of the persons to whom trial-related activities are delegated")
+E6_IP_MANAGEMENT = e6("2.10.1: responsibility for investigational product management rests with the investigator")
+SUPERVISED_DRUG_USE = cfr(
+    21,
+    "312.61",
+    "the drug is administered only under the investigator's supervision and supplied only to persons authorized",
+)

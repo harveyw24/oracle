@@ -1,11 +1,14 @@
-"""Stage diagnosis. Without --extract, run the graph verifier on truth documents and attribute each miss and extra.
+"""Stage diagnosis. With `quality` as the first argument, run the extraction quality monitor instead.
+Without --extract, run the graph verifier on truth documents and attribute each miss and extra.
 With --extract, also extract the binder with that model and attribute each difference to ingestion."""
 
 import argparse
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
+from oracle import extraction_quality
 from oracle.context import AuditContext
 from oracle.extract import Cached, extract_binder
 from oracle.graph.profiles import PROFILES, ProfileId
@@ -47,8 +50,8 @@ def ingestion(binder: Path, model: str, cache: Path, workers: int, variant: str 
     truth = load_truth(binder)
     context = AuditContext(as_of=truth.as_of, activation_date=truth.activation_date)
     profile = ProfileId.US_IND if truth.spec.under_ind else ProfileId.US_NON_IND
-    llm = Metered(Cached(connect(model), cache))
-    extracted = extract_binder(llm, binder / "binder", workers=workers, variant=variant)
+    meter = Metered(connect(model))
+    extracted = extract_binder(Cached(meter, cache), binder / "binder", workers=workers, variant=variant)
     diff = diff_traces(
         build_trace(truth.documents, context, profile),
         build_trace(extracted.documents, context, profile, complete=not extracted.errors),
@@ -58,8 +61,8 @@ def ingestion(binder: Path, model: str, cache: Path, workers: int, variant: str 
     return {
         "binder": binder.name,
         "model": model,
-        "calls": llm.calls,
-        "cost_usd": round(llm.cost_usd, 4),
+        "calls": meter.calls,
+        "cost_usd": round(meter.cost_usd, 4),
         "errors": extracted.errors,
         "retyped": diff["documents"]["retyped"],
         "changed_documents": diff["documents"]["changed"],
@@ -84,6 +87,9 @@ def ingestion(binder: Path, model: str, cache: Path, workers: int, variant: str 
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["quality"]:
+        extraction_quality.main(sys.argv[2:])
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", default="dev", choices=SPLITS)
     parser.add_argument("--data", type=Path, default=Path("data"))

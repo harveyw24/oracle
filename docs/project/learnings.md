@@ -37,7 +37,7 @@
 - **Extraction misses protocol requirements, not credentials.** On hard-02, Haiku extracted all 61 documents with the right types. The losses that changed outcomes were in the protocol's required-equipment list, which came back as a BP monitor instead of a centrifuge, ECG, freezer and refrigerator. One wrong list both hid a real finding and created a false one. Requirements that the protocol creates need their own targeted extraction.
 - **A recorded gotcha is not a fix.** The 12,000-character extraction cap was logged here before, and it still caused the calibration miss for both Haiku and Terra on hard-02. The cap is now 80,000. Turn a gotcha into a code change or a test when you log it.
 - **Models return the legend text for coded delegation tasks.** Terra wrote "Prescribe study drug" where the log printed "E", so the investigator-only task rule could not match. `binder.task_code` maps legend text back to codes.
-- **LinkML optional lists generate as `Optional[list] = None`.** `documents.py` uses `default_factory=list`, so the generated delegation and training models match field for field but cannot replace them without changing behaviour. `tests/test_ontology.py` pins the one allowed difference. Regenerate `src/oracle/ontology/models.py` with `write_models()` after editing `ontology/oracle.yaml`.
+- **The world model has one source, `graph/concepts.py`.** Classes, relations, date rules, duties and sponsor overrides live there; `ontology/render.py` and `ontology/lookup.py` only read it. The LinkML slice (`ontology/oracle.yaml`) was folded in and deleted. `render()` with no argument returns the frozen text agent versions before v5 ran with (`world-model-v2.txt`).
 - **A LinkML enum or attribute description changes nothing until it is on a generated field.** The extraction prompt reads field descriptions, so adding one to an ontology attribute that `documents.py` lacks would change extraction. The equivalence test compares descriptions.
 - **A symlinked `.cache` in a worktree shows as untracked** because `.gitignore` lists `.cache/` as a directory. Do not commit it.
 - **The calibrate budget reserves each session's full cap up front.** With 4 workers and `--session-usd 0.5`, a `--max-usd 1.2` run stops before its third session, even though Haiku agent sessions cost about $0.01. Keep `workers x session-usd` at or below `max-usd`, and remember the 0.5 minimum per session (`Budget.MIN_SESSION_USD`).
@@ -135,3 +135,27 @@ Extraction guidance is part of the agent version (`AgentVersion.extraction`, var
 - **A calibrate run whose reservations exceed the cap stops instead of waiting.** With four workers at $0.35 each
   and a $2 cap, the fifth session printed STOP and the invocation judged nothing. Resume with the same arguments and
   a cap of spent plus workers x session cap.
+
+- **A world model rendered with the catalog follows the live definitions.** Agent versions with `catalog=True` render
+  the requirement catalog from `definitions.py` at run time, so adding a check changes the system prompt of every
+  released catalog version (v5.1, v5.3). Calibrate's manifest notices and refuses to resume a run directory started
+  before the change. Run a candidate and its parent in one run directory after the change, so both see the same text.
+- **Codex's workspace guard must allow the standard streams.** Terra piped the PDF helper into `grep ... /dev/stdin`
+  and the guard rejected the session as leaving the binder. `/dev/stdin`, `/dev/stdout` and `/dev/stderr` are now
+  allowed beside `/dev/null`.
+- **Do not build the next version in the worktree an eval is running from.** Each agent session starts a fresh
+  harness process that imports the live code and renders the world model from the live definitions, so a commit
+  landing mid-run can change the prompt and checks of the remaining sessions. Compare `system_prompt` hashes across a
+  run's sessions, and give a builder subagent its own worktree while an eval runs.
+
+## Agent v5.6 (2026-12-14)
+
+- **A log title is matched to the legend by shared words, and the legend abbreviates.** "Investigational product handling log" shares no word with "IP receipt, storage and accountability", so `delegation.log_entry_not_delegated` judged nothing on six binders even though the log was typed `activity_log` with entries and initials that each resolved to one person. When a check never fires, run the cached extraction and print each link of the chain (type, entries, task codes, people) before touching the prompt.
+- **Pickled extractions go stale when a fact model gains a field.** Re-extract from the cache (no model calls) rather than reusing a pickle.
+- **A consent component is not a consent.** A parental permission page, assent form or translation inherits the version of the main consent; only main forms are judged for version, date and IRB approval, and a translation that prints its own version is not the consent in use while a main form exists.
+- **Fact-model fields drift into older datasets' truth files.** Adding a field to `documents.py` (v5.4-v5.6 added
+  sponsor windows, credential rules and consent components) makes a regeneration of data, v2 and v3 write the new
+  null fields into 15+ truth.json files, with no PDF or expected-finding change. Committing that would change every
+  truth.json hash, and the Evaluations page hides runs graded on a different truth.json, so all v1-v3 history would
+  vanish. Those files are left as they were; before regenerating them, make the stale-run test compare expected
+  findings instead of file bytes.

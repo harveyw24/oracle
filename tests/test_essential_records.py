@@ -6,7 +6,7 @@ from oracle.web.site_view import SPINE
 
 def test_registry_has_every_appendix_c_row():
     assert len({r.id for r in RECORDS}) == len(RECORDS)
-    assert counts() == {"checked": 17, "modeled": 10, "not_generated": 1, "out_of_scope": 27}
+    assert counts() == {"checked": 18, "modeled": 10, "not_generated": 1, "out_of_scope": 26}
     assert sum(r.prestart for r in RECORDS if r.appendix_c) == 32
 
 

@@ -9,7 +9,7 @@ const EVAL_METRICS = [
   { key: "weighted_recall", label: "Weighted recall", note: "Share of the answer key found, each issue weighted by tier (P0 8, P1 4, P2 2, P3 1). Misses are false negatives.", format: pct, max: 1, better: "higher" },
   { key: "precision", label: "Precision", note: "Share of reported issues that are real: in the key, or judged valid. The rest are false positives.", format: pct, max: 1, better: "higher" },
   { key: "severity_accuracy", label: "Severity accuracy", note: "Share of found issues reported at the key's tier, pooled over every found issue. An arm that found nothing has no bar.", format: pct, max: 1, better: "higher" },
-  { key: "usd_per_binder", label: "Cost", note: "Dollars per binder, extraction included. Terra is priced at the API list price.", format: (v) => `$${v.toFixed(2)}`, better: "lower" },
+  { key: "usd_per_binder", label: "Cost", note: "Dollars per binder, extraction included. Terra is priced at the API list price. Extraction calls cached without a recorded price count at the mean cached call price.", format: (v) => `$${v.toFixed(2)}`, better: "lower" },
   { key: "seconds_per_binder", label: "Latency", note: "Wall-clock seconds per binder.", format: (v) => `${Math.round(v)}s`, better: "lower" },
 ];
 const METRIC = Object.fromEntries([...EVAL_METRICS,
@@ -58,6 +58,13 @@ function lineage(versions) {
   const chain = [];
   for (let v = versions.find((x) => x.production); v; v = byName.get(v.parent)) chain.unshift(v.name);
   return chain;
+}
+
+function emptyText(bench) {
+  const hidden = bench.earlier_build_runs;
+  return hidden
+    ? `No graded runs on this build yet. ${hidden} ${hidden === 1 ? "run" : "runs"} graded on an earlier build of these binders ${hidden === 1 ? "is" : "are"} hidden.`
+    : `No graded runs on this dataset's ${bench.split} split yet.`;
 }
 
 function trendChart(metric, bench) {
@@ -503,7 +510,7 @@ async function evalsIndex() {
           type: "button", class: split === value ? "active" : null, "aria-pressed": String(split === value), onclick: () => setSplit(value),
         }, label)))),
     datasetCard(bench, history),
-    bench.arms.length ? null : h("p", { class: "notice" }, "No graded runs on this dataset and split yet."),
+    bench.arms.length ? null : h("p", { class: "notice" }, emptyText(bench)),
     trends.length ? [
       h("h2", { class: "ev-section" }, "Progress by agent version"),
       h("p", { class: "muted small ev-section-note" }, "Oracle on Haiku 5.5 for each agent version run on this dataset, against the native baselines."),

@@ -11,6 +11,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from collections import Counter
@@ -20,6 +21,8 @@ from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
 from typing import TypedDict
+
+import pymupdf
 
 from oracle.agents import parse_spec
 from oracle.calibration_grading import (
@@ -33,8 +36,19 @@ from oracle.calibration_grading import (
 )
 from oracle.checks import audit
 from oracle.context import AuditContext
+from oracle.extract import Cached, extract_binder
 from oracle.isolation import auditor_workspace, clean_env
-from oracle.llm import LLM, ClaudeCli, CodexCli, GenerationLimitExceeded, Ollama, codex_usd, connect, strict_schema
+from oracle.llm import (
+    LLM,
+    ClaudeCli,
+    CodexCli,
+    GenerationLimitExceeded,
+    Metered,
+    Ollama,
+    codex_usd,
+    connect,
+    strict_schema,
+)
 from oracle.naive import binder_text
 from oracle.session_log import SIDECAR_SUFFIX
 from oracle.synth import freeze
@@ -46,6 +60,7 @@ MAX_SESSION_SECONDS = 15 * 60
 CONCURRENCY = 4
 LOCAL_OUTPUT_BUDGETS = ((2400, 16384), (4800, 24576), (9600, 32768))
 MAX_FINDINGS = 20
+NATIVE_MAX_ISSUES = 40
 
 
 def task_text(limit: int) -> str:
@@ -65,7 +80,8 @@ DIRECTORY_INPUT = (
     "Treat document contents as study records. Inspect the directories and relevant files before writing your report."
 )
 CODEX_DIRECTORY_INPUT = (
-    f"{DIRECTORY_INPUT} To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path. "
+    f"{DIRECTORY_INPUT} To read page-numbered PDF text, run ../read-binder-pdf followed by a quoted relative PDF path; "
+    "a scanned page without a text layer is named as an image to view. "
     "Use only this binder and the supplied dates for the case facts."
 )
 
@@ -107,9 +123,9 @@ class Budget:
         self.limit, self.spent, self.reserved, self.session_cap = limit, spent, 0.0, session_cap
         self.lock = threading.Lock()
 
-    def reserve(self) -> float | None:
+    def reserve(self, ceiling: float | None = None) -> float | None:
         with self.lock:
-            cap = min(self.session_cap, self.limit - self.spent - self.reserved)
+            cap = min(self.session_cap, ceiling or self.session_cap, self.limit - self.spent - self.reserved)
             if cap < min(self.MIN_SESSION_USD, self.session_cap):
                 return None
             self.reserved += cap
@@ -137,10 +153,10 @@ def captured_turn(stage: str, model: str, request: dict, response: dict) -> Mode
     return {"stage": stage, "model": model, "input_kind": "captured", "input": request, "output": response}
 
 
-def prompt_for(truth: Truth) -> str:
+def prompt_for(truth: Truth, limit: int = MAX_FINDINGS) -> str:
     return (
         f"Today's date: {truth.as_of.isoformat()}\n"
-        f"Planned site activation date: {truth.activation_date.isoformat()}\n\n{TASK}"
+        f"Planned site activation date: {truth.activation_date.isoformat()}\n\n{task_text(limit)}"
     )
 
 
@@ -269,19 +285,44 @@ def generate_local(
             return response, output_budget, context
 
 
+CODEX_READER = """\
+import sys
+from pathlib import Path
+import pymupdf
+root = Path(__file__).resolve().parent / "binder"
+path = (root / sys.argv[1]).resolve()
+if not path.is_relative_to(root) or path.suffix.lower() != ".pdf":
+    raise SystemExit("Supply a PDF path relative to the binder")
+scans = Path("../pages") / path.relative_to(root)
+with pymupdf.open(path) as pdf:
+    for number, page in enumerate(pdf, 1):
+        text = page.get_text().strip()
+        print(f"--- page {number} ---")
+        print(text or f"[No text layer. View the scanned page image {scans}/page-{number}.png]")
+"""
+
+
+def render_scans(binder: Path, pages: Path, dpi: int = 150) -> None:
+    """Native Claude reads a PDF page as an image; Codex gets the same view of pages that have no text layer."""
+    for pdf_path in sorted(binder.rglob("*.pdf")):
+        try:
+            pdf = pymupdf.open(pdf_path)
+        except pymupdf.FileDataError:
+            continue
+        with pdf:
+            for number, page in enumerate(pdf, 1):
+                if not page.get_text().strip():
+                    target = pages / pdf_path.relative_to(binder) / f"page-{number}.png"
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    page.get_pixmap(dpi=dpi).save(target)
+
+
 def run_codex_auditor(model: str, source: Path, prompt: str) -> tuple[dict, dict]:
     with auditor_workspace(source) as binder:
         reader = binder.parent / "read-binder-pdf"
-        reader.write_text(
-            f"#!{sys.executable}\n"
-            "import sys\nfrom pathlib import Path\nfrom oracle.extract import read_pdf\n"
-            "root = Path(__file__).resolve().parent / 'binder'\n"
-            "path = (root / sys.argv[1]).resolve()\n"
-            "if not path.is_relative_to(root) or path.suffix.lower() != '.pdf':\n"
-            "    raise SystemExit('Supply a PDF path relative to the binder')\n"
-            "print(read_pdf(path))\n"
-        )
+        reader.write_text(f"#!{sys.executable}\n{CODEX_READER}")
         reader.chmod(0o700)
+        render_scans(binder, binder.parent / "pages")
         response, details = CodexCli(model, isolated=True).run_at(
             binder, prompt, FINDINGS_SCHEMA, timeout=MAX_SESSION_SECONDS
         )
@@ -293,7 +334,7 @@ def run_codex_auditor(model: str, source: Path, prompt: str) -> tuple[dict, dict
 def outside_workspace(commands: list[dict]) -> list[str]:
     """Codex's read-only sandbox can read the whole disk, including answer keys, so reject any session that looked."""
     reached = re.compile(
-        r"""(?:^|[\s'"=<>|;&(])(?:/(?!dev/null\b)(?=[A-Za-z0-9.]|[\s'"]|$)|~)|\.\.(?!/read-binder-pdf\b)"""
+        r"""(?:^|[\s'"=<>|;&(])(?:/(?!dev/(?:null|stdin|stdout|stderr)\b)(?=[A-Za-z0-9.]|[\s'"]|$)|~)|\.\.(?!/read-binder-pdf\b|/pages/)"""
     )
     return [c["command"] for c in commands if reached.search(c["command"].replace("/bin/bash -lc", ""))]
 
@@ -325,7 +366,7 @@ def run_agent_session(model: str, binder_dir: Path, truth: Truth, max_usd: float
         task_text(version.max_issues),
         effort=effort or None,
         max_usd=max_usd,
-        timeout=MAX_SESSION_SECONDS,
+        timeout=version.timeout_seconds or MAX_SESSION_SECONDS,
         version=version,
     )
     if session["error"] and not session["findings"]:
@@ -351,28 +392,59 @@ def extraction_record(split: str, binder: str, backend: str, variant: str) -> Pa
 
 def extraction_full_cost(record: Path, paid: float, seconds: float, full: float | None = None) -> dict:
     """What extracting this binder costs, in dollars and seconds, without the cache. A session that hit the cache paid
-    nothing, so per-binder cost and latency would flatter every arm after the first. `full` is the priced cost of every
-    call, hits included; without it, the first session that paid anything records its spend for the rest. Seconds
-    count only when nothing came from the cache."""
+    less than that, so per-binder cost and latency would flatter every arm after the first. `full` is the priced cost
+    of every call, cache hits included, and is None when some hit has no stored price; then nothing is recorded.
+    Seconds count only when nothing came from the cache. `price` records both from a cold extraction."""
     stored = json.loads(record.read_text()) if record.exists() else {}
-    fresh = full is not None and paid > 0 and abs(paid - full) < 1e-6
     update = {}
-    if full is not None and full > 0 and stored.get("usd") != full:
+    if full is not None and full > 0:
         update["usd"] = full
-    elif paid > 0 and not stored:
-        update["usd"] = paid
-    if seconds > 0 and (fresh or (full is None and paid > 0)) and "seconds" not in stored:
-        update["seconds"] = seconds
-    if update:
+        if seconds > 0 and abs(paid - full) < 1e-6 and "seconds" not in stored:
+            update["seconds"] = seconds
+    if update and {**stored, **update} != stored:
         stored = {**stored, **update}
         record.parent.mkdir(parents=True, exist_ok=True)
         record.write_text(json.dumps(stored))
     return {"extraction_full_usd": stored.get("usd"), "extraction_full_seconds": stored.get("seconds")}
 
 
-def run_session(model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX_SESSION_USD) -> dict:
+def price_extraction(binder_dir: Path, backend: str, variant: str) -> dict:
+    """Extract one binder into an empty cache and record what that costs in dollars and seconds."""
+    with tempfile.TemporaryDirectory() as cache:
+        meter = Metered(connect(backend))
+        started = time.monotonic()
+        extract_binder(Cached(meter, Path(cache)), binder_dir / "binder", workers=8, variant=variant)
+        priced = {"usd": round(meter.cost_usd, 4), "seconds": round(time.monotonic() - started, 1)}
+    record = extraction_record(binder_dir.parent.name, binder_dir.name, backend, variant)
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(json.dumps(priced))
+    return priced
+
+
+def price(argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(prog="python -m oracle.calibrate price", description=price_extraction.__doc__)
+    parser.add_argument("model", help="an agent spec, for example agent-v4.2:claude:claude-haiku-5-5")
+    parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument("--split", default="holdout", choices=SPLITS)
+    parser.add_argument("--binders", default="", help="comma-separated binder ids; default all in the split")
+    args = parser.parse_args(argv)
+    parsed = parse_spec(args.model)
+    if not parsed:
+        raise SystemExit(f"{args.model} is not an agent spec")
+    version, backend = parsed
+    wanted = set(filter(None, args.binders.split(",")))
+    for binder_dir in binder_dirs(args.data, args.split):
+        if not wanted or binder_dir.name in wanted:
+            priced = price_extraction(binder_dir, backend.partition("@")[0], version.extraction)
+            print(f"{binder_dir.name} ${priced['usd']:.4f} {priced['seconds']}s", flush=True)
+
+
+def run_session(
+    model: str, binder_dir: Path, truth: Truth, max_usd: float = MAX_SESSION_USD, max_issues: int = MAX_FINDINGS
+) -> dict:
+    """max_issues is the limit a native auditor is asked for; an agent version states its own."""
     started = time.monotonic()
-    prompt = prompt_for(truth)
+    prompt = prompt_for(truth, max_issues)
     source = binder_dir / "binder"
     if parse_spec(model):
         return run_agent_session(model, binder_dir, truth, max_usd)
@@ -559,6 +631,7 @@ def calibrate_one(
     judge: LLM | None,
     budget: Budget,
     review_extras: bool = False,
+    max_issues: int = MAX_FINDINGS,
 ) -> None:
     if stop.is_set():
         return
@@ -566,19 +639,21 @@ def calibrate_one(
     session_file, judge_file = out / f"{binder_dir.name}.session.json", out / f"{binder_dir.name}.judge.json"
     try:
         if judge is None and not session_file.exists():
-            priced = (parsed[1] if (parsed := parse_spec(model)) else model).startswith("claude:")
-            cap = budget.reserve() if priced else MAX_SESSION_USD
+            parsed = parse_spec(model)
+            priced = (parsed[1] if parsed else model).startswith("claude:")
+            limit = parsed[0].max_issues if parsed else max_issues
+            cap = budget.reserve(parsed and parsed[0].max_session_usd) if priced else MAX_SESSION_USD
             if cap is None:
                 raise BudgetExceeded(f"run spend cap ${budget.limit:.2f} reached before {model} {binder_dir.name}")
             cost = 0.0
             try:
-                session = run_session(model, binder_dir, load_truth(binder_dir), cap)
+                session = run_session(model, binder_dir, load_truth(binder_dir), cap, max_issues)
                 if graph := session.pop("graph_trace", None):
                     write_json(out / f"{binder_dir.name}.graph.json", graph)
                 if results := session.pop("tool_results_full", None):
                     write_json(out / f"{binder_dir.name}{SIDECAR_SUFFIX}", results)
                 session["findings_returned"] = len(session["findings"])
-                session["findings"] = session["findings"][:MAX_FINDINGS]
+                session["findings"] = session["findings"][:limit]
                 cost = session.get("cost_usd") or 0.0
                 write_json(session_file, session)
             finally:
@@ -854,6 +929,8 @@ def rescore(run_dir: Path, data: Path = Path("data")) -> None:
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["price"]:
+        return price(sys.argv[2:])
     if sys.argv[1:2] == ["rescore"]:
         for run_dir in sys.argv[2:]:
             rescore(Path(run_dir))
@@ -883,6 +960,12 @@ def main() -> None:
         help="run-wide cap on priced (claude:) auditor sessions, including sessions already in the run directory",
     )
     parser.add_argument("--session-usd", type=float, default=MAX_SESSION_USD, help="hard cap per priced session")
+    parser.add_argument(
+        "--max-issues",
+        type=int,
+        default=NATIVE_MAX_ISSUES,
+        help="issue limit asked of native auditors; agent versions state their own",
+    )
     args = parser.parse_args()
 
     models = list(dict.fromkeys(model.strip() for model in args.models.split(",")))
@@ -906,12 +989,15 @@ def main() -> None:
     if args.workers is not None and args.workers < 1:
         parser.error("--workers must be positive")
     workers = args.workers or (1 if local else CONCURRENCY)
-    run_dir = args.run_dir or Path("runs") / f"calibration-{datetime.now():%Y%m%d-%H%M%S}"
+    run_dir = args.run_dir or Path("runs") / f"calibration-{args.split}-{datetime.now():%Y%m%d-%H%M%S}"
+    if args.split == "holdout" and "holdout" not in run_dir.name:
+        raise SystemExit("A holdout run directory's name must contain 'holdout', so the dev-only roles cannot open it.")
     run_dir.mkdir(parents=True, exist_ok=True)
     if any(model.endswith(PLUGIN_SUFFIX) and not model.startswith("claude:") for model in models):
         parser.error(f"{PLUGIN_SUFFIX} applies only to claude: models")
     conditions = plugin_conditions(models)
-    prompt_contract = [TASK, DIRECTORY_INPUT, CODEX_DIRECTORY_INPUT, FINDINGS_SCHEMA, GRADING_CONTRACT]
+    task = task_text(args.max_issues)
+    prompt_contract = [task, DIRECTORY_INPUT, CODEX_DIRECTORY_INPUT, FINDINGS_SCHEMA, GRADING_CONTRACT]
     keys = {binder.name: answer_key(load_truth(binder), load_world(binder)) for binder in dirs}
     manifest = {
         "protocol": "contextual-directory-grounded-grading-v1",
@@ -919,6 +1005,7 @@ def main() -> None:
         **({"dataset": found} if (found := freeze.dataset(args.data)) else {}),
         "models": models,
         "judge": args.judge,
+        "max_issues": args.max_issues,
         **({"plugin_conditions": conditions} if conditions else {}),
         **({"agents": agents} if (agents := agent_manifest(models)) else {}),
         "local_output_budgets": [list(setting) for setting in LOCAL_OUTPUT_BUDGETS],
@@ -936,7 +1023,7 @@ def main() -> None:
         },
     }
     manifest_file = run_dir / "manifest.json"
-    if manifest_file.exists() and json.loads(manifest_file.read_text()) != manifest:
+    if manifest_file.exists() and {"max_issues": MAX_FINDINGS, **json.loads(manifest_file.read_text())} != manifest:
         parser.error("run directory already contains a different calibration cohort or configuration")
     key_dir = run_dir / "answer-keys"
     key_dir.mkdir(exist_ok=True)
@@ -963,7 +1050,7 @@ def main() -> None:
     with ThreadPoolExecutor(workers) as pool:
         for phase in (None, judge):
             jobs = [
-                pool.submit(calibrate_one, run_dir, m, d, stop, phase, budget, args.review_extras)
+                pool.submit(calibrate_one, run_dir, m, d, stop, phase, budget, args.review_extras, args.max_issues)
                 for m in models
                 for d in dirs
             ]

@@ -427,12 +427,26 @@ Run `runs/v3-holdout-baselines`, judge Sonnet, 6 holdout binders (m01-m06), 64 e
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Oracle v4.1 on Haiku 5.5 | 0.88 | 0.85 | 1.00 | 0 | 1.00 | n/a | 45s (cache partly warm) |
 | Native Claude, Haiku 5.5 | 0.652 | 0.92 | 0.47 | 60 | 0.53 | $0.48 | 216s |
-| Native Codex, Terra 6.1 | 0.57 | 0.69 | 0.70 | 12 | 0.58 | $0.13 | 78s |
+| Native Codex, Terra 6.1 (rerun with page images) | 0.648 | | | 16 | | | |
 
 Terra finished 4 of 6 binders. On m01 and m03 it ran the repo Python to rasterize scans and the isolation guard
 stopped the session; a resume hit the same guard. Native Haiku finds more of the key than v4.1 but reports ten false
 positives a binder, which F2 still punishes. v4.1 misses mostly the held-out types (sponsor task matrix, hazmat
 training). v4.1's extraction cost is not priced: its cache entries predate per-entry pricing.
+
+Terra was rerun on all six binders (`runs/v3-holdout-terra`) after the Codex harness began rendering image-only pages
+for it: 51/64 found, 16 false positives, score 0.648. The first run (4 of 6 binders, 0.57) is superseded.
+
+**Grader check.** Opus 5.5 regraded both native arms from the same sessions (`runs/v3-holdout-natives-opus-judge`).
+The totals match Sonnet exactly: Haiku 57/64 found with 60 false positives, Terra 51/64 with 16. Sonnet grading is
+kept.
+
+**Cold extraction prices** (`calibrate price`, empty cache, Haiku 5.5):
+
+| Variant | m01 | m02 | m03 | m04 | m05 | m06 | Mean $ | Mean s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v3 (agent v4.1) | 0.101 | 0.089 | 0.096 | 0.092 | 0.101 | 0.075 | 0.092 | 64 |
+| v4 (agent v4.2) | 0.162 | 0.141 | 0.154 | 0.153 | 0.159 | 0.106 | 0.146 | 70 |
 
 ## Agent v4.2 on dataset v3 (2026-12-13)
 
@@ -472,3 +486,161 @@ Compared dashboard branch base `14537bc8` with request-scoped reuse in Evaluatio
 | Ontology | 139 ms (110–200) | 105 ms (75–138) |
 
 Baseline profiling found 342 truth loads for 18 binders in Evaluations and 36 projections for 18 binders across the two Ontology profiles. The new code shares each truth load and each projection within the request. Dev loads the dataset picker without historical holdout summaries. The timing includes the API, response serialization, and test-client JSON parsing. It excludes browser rendering and model response time. Ontology ranges overlapped on the final run. The local scripts, profiles, and synthetic inputs are under `.cache/dashboard-perf` in the dashboard worktree.
+## Agent v5 and v5.1 against v4.2 on dataset v4 dev, set A (2026-12-13)
+
+v5 rewrites the prompt (workflows, tiers P0-P3, ripple principle), returns a tiered answer with `total_found` and
+`truncated`, and uses toolset 2 (real PDF pages, paginated search). v5.1 adds the check catalog to the world model.
+Haiku 5.5 @medium, Sonnet 5.5 judge, F2 score, issue cap 40. Extraction was warm, so paid cost is agent only.
+
+| Arm | Score | Precision | Recall | Weighted recall | Found | FP | Top blocker first | Paid $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v4.2 | 0.541 | 0.802 | 0.533 | 0.500 | 65/122 | 16 | 0.833 | 0.063 | 82 |
+| v5 | 0.600 | 0.700 | 0.631 | 0.619 | 77/122 | 33 | 0.667 | 0.070 | 151 |
+| v5.1 | **0.650** | 0.697 | **0.689** | **0.658** | **84/122** | 36 | **1.000** | 0.098 | 153 |
+
+Run: `runs/hc-v5-v4-dev-a` (p02 p05 p08 p11 p14 p17). No session hit the cap or fell back to engine findings.
+
+- **Recall gains come from types with no check.** v5.1 finds 8 of 12 lapsed sponsor certifications (v4.2: 3) and
+  starts finding held-out types (2 of 3 inadequate registrations, 3 of 9 undelegated IP handling).
+- **One type dominates the misses.** Late IRB deviation reports are 18 of 122 expected; every arm finds 2 or fewer.
+- **About a third of v5.1's false positives come from misclassification.** 12 of 36 are "lacks a version date" on a
+  protocol synopsis or a parental permission page that extraction typed as protocol or consent form.
+- **Several false positives repeat across binders and look like real inconsistencies in the generated documents**:
+  assent forms stamped approved before the IRB approval letter (p05 p11 p17), IRB correspondence logs dating the
+  initial submission after the initial approval (p08 p17), an adult recruitment flyer or adult protocol population in
+  a pediatric binder (p08 p17). The judge does not review unmatched findings, so these count as false positives.
+- v4.2 on p02 returned 3 issues where the checks gave more; the v5 answer schema's `total_found` makes such drops visible.
+
+## Extraction arms on dataset v4.1 dev p03 p05 p14 (2026-12-13)
+
+Fresh extraction (empty cache) through the harness's own path, `python -m oracle.diagnose quality --fresh`. 442
+documents per arm. "Findings changed" swaps each misread document alone into the truth binder and counts check
+results added or removed against the rules run on truth documents.
+
+| Arm | Classification | Field accuracy | Null on required | Findings changed | Notes on real errors | Calls | Cost (3 binders) | Seconds |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v4, Haiku | 94.6% | 93.4% | 6 | +13 −1 (12 docs) | | 980 | $0.68 | 582 |
+| v5 low, Haiku | 94.8% | 93.7% | 7 | +10 (8 docs) | 4 of 86 | 983 | $0.71 | 536 |
+| v5 medium, Haiku | 96.2% | 93.7% | 9 | +9 (7 docs) | 7 of 79 | 983 | $0.46 | 555 |
+| v5 first page, Haiku | 94.8% | 93.8% | 6 | +11 (9 docs) | 5 of 83 | 983 | $0.41 | 667 |
+| **v5 batch, Haiku** | **96.8%** | **94.7%** | 7 | +10 (8 docs) | 4 of 99 | **557** | **$0.32** | **480** |
+| v5 low, Sonnet | 97.3% | 94.1% | 3 | +10 (8 docs) | 5 of 77 | 987 | $9.33 | 692 |
+
+Runs: `runs/extraction-quality/x41-*.json`. Arms ran three at a time, so prompt-cache reuse makes the per-arm costs
+of the per-document Haiku arms noisy; the batch arm's lower cost comes from 43% fewer calls.
+
+- **The classification rule works.** No v5 arm reads a protocol synopsis as the protocol, which v4 still does.
+- **Batch classification is the best Haiku arm** on every measure and the cheapest.
+- **Sonnet is not worth it for extraction**: 13 times the batch arm's cost for half a point of classification.
+- **Notes do not point at errors.** 4-9% of notes sit on a field that was wrong or missing; most are "missing" on
+  values the document really lacks. They add agent context without signal.
+- Most remaining findings changed come from documents the key types as other but the auditor reads as a sponsor task
+  matrix, an IP accountability log or a consent form. Some of those added findings may match held-out key findings,
+  so "findings changed" measures disagreement with the rules on truth documents, not harm.
+
+## Agents v4.2, v5, v5.1 and v5.2 on dataset v4.1 dev, set A (2026-12-13)
+
+Same six binders and settings as the v4 run above, on the fixed dataset. v5.2 is v5 with extraction v5 (notes,
+classification rule, low effort), extracted cold, so its cost and latency include extraction.
+
+| Arm | Score | Precision | Recall | Found | FP | Top blocker first | Paid $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v4.2 | 0.551 | 0.815 | 0.541 | 66/122 | 15 | 0.833 | 0.05 | 99 |
+| v5 | 0.638 | 0.743 | **0.697** | **85/122** | 29 | 0.833 | 0.09 | 167 |
+| v5.1 | **0.653** | 0.713 | **0.697** | **85/122** | 33 | 0.833 | 0.09 | 179 |
+| v5.2 | 0.634 | **0.757** | 0.664 | 81/122 | **26** | **1.000** | 0.23 (cold) | 335 (cold) |
+
+Run: `runs/hc-v5-v41-dev-a`.
+
+- **The dataset fix removed the population and stamp-order false positives** (0 and at most 1 per arm, from about 8).
+- **The classification rule halves version-date false positives**: 6 for v5.2 against 10 and 11 for v5 and v5.1.
+- **The v5 family stays ahead of v4.2 by 0.08-0.10.** Between v5, v5.1 and v5.2 the spread (0.634-0.653) is within
+  run-to-run variance: v5 moved from 0.600 to 0.638 between the v4 and v4.1 runs.
+- Late IRB deviation reports (18 expected) remain the largest miss: 4 at best.
+
+## Native baselines on dataset v4.1 (2026-12-13)
+
+Native Claude Haiku 5.5 @medium and native Codex Terra 6.1 @medium, issue cap 40, Sonnet 5.5 judge.
+
+| Split | Arm | Score | Precision | Recall | Weighted recall | Found | FP | $/binder | s/binder |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Holdout q01-q06 | Native Haiku | 0.556 | 0.34 | 0.88 | 0.87 | 93/106 | 155 | 0.74 | 319 |
+| Holdout q01-q06 | Native Terra | 0.550 | 0.58 | 0.66 | 0.67 | 70/106 | 46 | 0.16 | 86 |
+| Dev A | Native Haiku | 0.561 | 0.42 | 0.83 | 0.85 | 101/122 | 128 | 0.67 | 311 |
+| Dev A (4 of 6) | Native Terra | 0.612 | 0.70 | 0.70 | 0.72 | 58/83 | 23 | 0.14 | 84 |
+
+Runs: `runs/v41-holdout-baselines`, `runs/v41-dev-a-baselines`. Terra's p08 and p14 were first rejected by the
+workspace guard (an awk pattern and a `/dev/stdin` read, both inside the binder; the second is now allowed), then hit
+the Codex usage limit on retry.
+
+- **Native Haiku finds the held-out issue types the Oracle agent misses**, by reading every document: on dev A it
+  finds 16 of 18 late deviation reports, 9 of 9 undelegated IP handling and 12 of 12 lapsed sponsor certifications,
+  against v5.1's 2, 5 and 6. It misses what the rules catch: missing documents and credentials expiring soon.
+- Its precision (0.34-0.42) keeps its score near Terra's despite the recall.
+
+## Agents v5.3 and v5.4 on dataset v4.1 dev, set A (2026-12-13)
+
+v5.3 is v5.1 with extraction v5.1 (batched classification, notes off). v5.4 adds the deviation reporting check
+(deviation log and IRB correspondence log joined against the sponsor's window; extraction v5.2). Both ran in one run
+directory with the same system prompt (sha 2fe9cd99), after the deviation requirement entered the definitions, so
+v5.3's catalog world model already lists it. Extraction was cold for both.
+
+| Arm | Score | Precision | Recall | Weighted recall | Found | FP | Top blocker first | $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v4.2 (earlier run) | 0.551 | 0.815 | 0.541 | 0.515 | 66/122 | 15 | 0.833 | 0.05 | 99 |
+| v5.1 (earlier run) | 0.653 | 0.713 | 0.697 | 0.678 | 85/122 | 33 | 0.833 | 0.09 | 179 |
+| v5.3 | 0.803 | 0.781 | 0.820 | 0.822 | 100/122 | 25 | 1.000 | 0.17 | 198 |
+| **v5.4** | **0.838** | **0.836** | **0.852** | **0.861** | **104/122** | 20 | **1.000** | 0.09 | 173 |
+
+Run: `runs/hc-v53-v54-v41-dev-a`.
+
+- **v5.4's check finds all 18 late deviation reports** (code fired 3 per binder).
+- **v5.3 already finds 14 of 18** with no check: the catalog world model names the requirement, and the agent then
+  joins the logs itself. A cited requirement in the world model changes what the agent looks for, which is part of
+  v5.3's jump over v5.1 (0.653 to 0.803) besides batched classification.
+- v5.4 is cheaper and faster than v5.3 (code does the join) but still slower and costlier than v4.2, with 5 more false
+  positives. Dev set B (v4.2 against v5.4) and v5.5 on set A are running.
+
+## Agent v5.5 on dataset v4.1 dev, set A (2026-12-13)
+
+v5.5 adds two checks on sponsor-stated staff rules: a task credential lapsed under the sponsor's reissue period, and
+a task-log entry by someone not delegated the task (extraction v5.3). Cold extraction.
+
+| Arm | Score | Precision | Recall | Weighted recall | Found | FP | $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| v5.4 | **0.838** | 0.836 | **0.852** | **0.861** | **104/122** | 20 | 0.09 | 173 |
+| v5.5 | 0.804 | **0.866** | 0.844 | 0.822 | 103/122 | **16** | 0.10 | 208 |
+
+Run: `runs/hc-v55-v41-dev-a`.
+
+- **The credential check finds all 12 lapsed sponsor certifications** (v5.4: 6), but at P1 where the key has P2, so
+  none earns severity credit and the tier-weighted score drops.
+- **The task-log check never fired** on any binder; undelegated IP handling fell from 5 to 1 of 9, as the agent left
+  the class to a check that produced nothing.
+- Not promoted. v5.6 re-tiers the credential check, fixes the task-log check, and reads consent components (assent,
+  parental permission, translation) as parts of a consent version, which accounts for 7 of v5.4's 20 false positives.
+
+## Agents v4.2 and v5.4 on dataset v4.1 dev, set B (2026-12-13)
+
+Set B (p03 p06 p09 p12 p15 p18) was not used to build v5.3-v5.5. Both arms extracted cold.
+
+| Arm | Score | Precision | Recall | Weighted recall | Found | FP | Top blocker first | $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v4.2 | 0.626 | 0.850 | 0.595 | 0.595 | 69/116 | 12 | **1.000** | 0.21 | 238 |
+| **v5.4** | **0.808** | **0.916** | **0.750** | **0.787** | **87/116** | **8** | 0.833 | **0.16** | **170** |
+
+Run: `runs/hc-v54-v41-dev-b`. v5.4 confirms on the held-back dev half: it beats v4.2 on score, precision, recall,
+false positives, cost and latency; it puts the top blocker first on 5 of 6 binders against 6 of 6.
+
+## Agent v5.4 on dataset v4.1 holdout (2026-12-13)
+
+Run once, headline only (no sessions or failures read). Cold extraction.
+
+| Arm | Score | Precision | Recall | Weighted recall | Found | FP | Top blocker first | $/binder | s/binder |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Oracle v5.4** | **0.865** | **0.795** | 0.877 | **0.896** | 93/106 | 23 | **0.8** | 0.22 | 274 |
+| Native Haiku | 0.556 | 0.343 | 0.877 | 0.870 | 93/106 | 155 | 0.4 | 0.74 | 319 |
+| Native Terra | 0.550 | 0.582 | 0.660 | 0.667 | 70/106 | 46 | 0.4 | 0.16 | 86 |
+
+Run: `runs/hc-v54-v41-holdout`. Production v4.2 has no v4.1 holdout run, so promotion waits for the v4.2-dataset
+reruns, where v4.2, v5.4 and v5.6 run on the same documents.

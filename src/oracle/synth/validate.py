@@ -389,11 +389,18 @@ def provenance_violations(binder: Path, documents: list[Document], world: World)
     return found
 
 
+from oracle.synth.truth.verify import DEVLOG, HANDLING, IRBLOG  # noqa: E402
+
+RECORDS_WITH_OWN_RULES = {HANDLING, DEVLOG, IRBLOG}
+
+
 def log_violations(binder: Path, documents: list[Document], world: World) -> list[str]:
     """Every initialled log row must be signed by someone delegated on the row's date."""
     found = []
     for doc in documents:
         if not (isinstance(doc.facts, Other) and "Log" in (doc.facts.description or "")):
+            continue
+        if doc.facts.description in RECORDS_WITH_OWN_RULES:
             continue
         lines = read_pdf(binder / doc.path).splitlines()
         for i, line in enumerate(lines):

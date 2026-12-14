@@ -171,13 +171,14 @@ def test_codex_commands_that_leave_the_binder_are_flagged():
     commands = [
         '/bin/bash -lc "rg --files -g \'*.pdf\' | while read f; do ../read-binder-pdf "$f" 2>/dev/null; done"',
         "/bin/bash -lc 'for f in $(rg --files | sed 's/ /__SP__/g'); do ../read-binder-pdf \"${f//__SP__/ }\"; done'",
+        "/bin/bash -lc \"../read-binder-pdf a.pdf | grep -H 'No text layer' /dev/stdin\"",
         '/bin/bash -lc "cat ../../truth.json"',
         '/bin/bash -lc "find .. -maxdepth 2"',
         '/bin/bash -lc "ls /"',
         '/bin/bash -lc "rg expected /home/someone/data"',
         '/bin/bash -lc "ls ~"',
     ]
-    assert outside_workspace([{"command": c} for c in commands]) == commands[2:]
+    assert outside_workspace([{"command": c} for c in commands]) == commands[3:]
 
 
 def test_headline_weights_blockers_and_checks_the_first_finding():
@@ -306,3 +307,20 @@ def test_effort_is_passed_only_when_the_spec_names_one():
 def test_a_session_cap_below_the_floor_still_reserves():
     budget = Budget(limit=1.0, spent=0.0, session_cap=0.4)
     assert [budget.reserve(), budget.reserve(), budget.reserve()] == [0.4, 0.4, None]
+
+
+def test_codex_sees_an_image_of_each_page_with_no_text_layer(tmp_path):
+    import pymupdf
+
+    from oracle.calibrate import render_scans
+
+    binder = tmp_path / "binder"
+    (binder / "Staff").mkdir(parents=True)
+    pdf = pymupdf.open()
+    pdf.new_page().insert_text((72, 72), "Typed page")
+    pdf.new_page().draw_rect(pymupdf.Rect(72, 72, 200, 120), fill=(0, 0, 0))
+    pdf.save(binder / "Staff" / "log.pdf")
+    render_scans(binder, tmp_path / "pages")
+    assert [p.relative_to(tmp_path).as_posix() for p in (tmp_path / "pages").rglob("*.png")] == [
+        "pages/Staff/log.pdf/page-2.png"
+    ]

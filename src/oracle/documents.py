@@ -48,6 +48,10 @@ class DocType(StrEnum):
     OTHER = "other"
     DELEGATION_TASK_MATRIX = "delegation_task_matrix"
     IP_ACCOUNTABILITY_LOG = "ip_accountability_log"
+    DEVIATION_LOG = "deviation_log"
+    IRB_CORRESPONDENCE_LOG = "irb_correspondence_log"
+    TASK_CREDENTIAL = "task_credential"
+    ACTIVITY_LOG = "activity_log"
 
 
 class Role(StrEnum):
@@ -188,6 +192,13 @@ class ConsentForm(BaseModel):
     version: str | None = None
     version_date: date | None = None
     irb_approval_stamp_date: date | None = None
+    component: Literal["main", "assent", "parental_permission", "translation", "short_form"] | None = Field(
+        None,
+        description="Which part of a consent version this document is: main (the full adult informed consent form), "
+        "assent (a form for a child or minor), parental_permission (the parent or guardian's permission form or its "
+        "signature page), translation (the consent in another language) or short_form; null when unclear",
+    )
+    language: str | None = Field(None, description="Language the document is written in, e.g. English or Spanish")
 
 
 class Form1572(BaseModel):
@@ -309,6 +320,18 @@ class EquipmentCalibration(BaseModel):
     passed: bool | None = None
 
 
+class CredentialRule(BaseModel):
+    credential: str | None = Field(
+        None,
+        description="Credential the sponsor requires for staff, as the document names it, e.g. central laboratory "
+        "processing certificate",
+    )
+    task: str | None = Field(
+        None, description="The delegated task or role the credential is required for, as worded; null when not stated"
+    )
+    reissue_months: int | None = Field(None, description="Months after which the credential is reissued; null if none")
+
+
 class SponsorRequirements(BaseModel):
     doc_type: Literal[DocType.SPONSOR_REQUIREMENTS] = DocType.SPONSOR_REQUIREMENTS
     sponsor: str | None = None
@@ -318,6 +341,23 @@ class SponsorRequirements(BaseModel):
     )
     gcp_validity_months: int | None = Field(
         None, description="Months a GCP certificate with no printed expiration stays valid from completion"
+    )
+    deviation_report_days: int | None = Field(
+        None, description="Days within which the site must report protocol deviations of the category below to the IRB"
+    )
+    deviation_report_day_basis: Literal["working", "calendar"] | None = Field(
+        None, description="working for working or business days, calendar for calendar days or when unstated"
+    )
+    deviation_report_category: str | None = Field(
+        None, description="Category of deviation the window covers, as the document words it, e.g. major, important"
+    )
+    deviation_report_from: Literal["awareness", "occurrence"] | None = Field(
+        None, description="Whether the window runs from the site becoming aware of the deviation or from its occurrence"
+    )
+    credential_rules: list[CredentialRule] = Field(
+        default_factory=list,
+        description="Credentials the sponsor requires of staff who perform a task, each with the months after which it "
+        "is reissued",
     )
 
 
@@ -530,6 +570,62 @@ class IpAccountabilityLog(BaseModel):
     entries: list[AccountabilityEntry] = Field(default_factory=list)
 
 
+class DeviationEntry(BaseModel):
+    reference: str | None = Field(None, description="Deviation reference as printed, e.g. DV-001")
+    occurred: date | None = None
+    aware: date | None = Field(None, description="Date the site became aware of the deviation")
+    description: str | None = None
+    category: str | None = Field(None, description="Classification as printed, e.g. Major or Minor")
+    irb_reference: str | None = Field(
+        None, description="Reference of the IRB submission that reported it; null when blank or a dash"
+    )
+
+
+class DeviationLog(BaseModel):
+    doc_type: Literal[DocType.DEVIATION_LOG] = DocType.DEVIATION_LOG
+    protocol_number: str | None = None
+    entries: list[DeviationEntry] = Field(default_factory=list)
+
+
+class IrbSubmission(BaseModel):
+    reference: str | None = Field(None, description="Submission reference as printed, e.g. IRB-S1140")
+    submitted: date | None = None
+    type: str | None = Field(None, description="Type of submission as printed, e.g. Protocol deviation report")
+    summary: str | None = Field(None, description="Summary as printed, including any deviation reference it names")
+
+
+class IrbCorrespondenceLog(BaseModel):
+    doc_type: Literal[DocType.IRB_CORRESPONDENCE_LOG] = DocType.IRB_CORRESPONDENCE_LOG
+    protocol_number: str | None = None
+    entries: list[IrbSubmission] = Field(default_factory=list)
+
+
+class TaskCredential(BaseModel):
+    doc_type: Literal[DocType.TASK_CREDENTIAL] = DocType.TASK_CREDENTIAL
+    person_name: str | None = None
+    credential: str | None = Field(None, description="Credential or certification title as printed")
+    scope: str | None = Field(None, description="Task, module or procedure the credential covers, as printed")
+    issuer: str | None = None
+    issued_date: date | None = None
+    expiration_date: date | None = Field(None, description="Date it expires, if one is printed; otherwise null")
+
+
+class ActivityEntry(BaseModel):
+    entry_date: date | None = None
+    performed_by: str | None = Field(
+        None, description="Who did it, as printed: initials or a name. Not the verifier or reviewer"
+    )
+    activity: str | None = None
+
+
+class ActivityLog(BaseModel):
+    doc_type: Literal[DocType.ACTIVITY_LOG] = DocType.ACTIVITY_LOG
+    log_kind: str | None = Field(None, description="What the log records, from its title, e.g. IP handling log")
+    task: str | None = Field(None, description="The study task the log records, when it names one")
+    protocol_number: str | None = None
+    entries: list[ActivityEntry] = Field(default_factory=list)
+
+
 class Other(BaseModel):
     doc_type: Literal[DocType.OTHER] = DocType.OTHER
     description: str | None = None
@@ -571,7 +667,11 @@ Facts = Annotated[
     | CertificateOfAnalysis
     | Other
     | DelegationTaskMatrix
-    | IpAccountabilityLog,
+    | IpAccountabilityLog
+    | DeviationLog
+    | IrbCorrespondenceLog
+    | TaskCredential
+    | ActivityLog,
     Field(discriminator="doc_type"),
 ]
 

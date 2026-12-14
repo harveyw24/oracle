@@ -4,7 +4,7 @@ A run records the version's config in its manifest. A version's parent follows f
 v3 follows v2) unless it names a base, and it lists exactly what changed.
 """
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 
@@ -21,8 +21,21 @@ BASE_TOOLS = (
 )
 
 
+LATER_FIELDS = {
+    "toolset",
+    "catalog",
+    "report",
+    "max_session_usd",
+    "max_corrections",
+    "request_limit",
+    "timeout_seconds",
+}
+
+
 @dataclass(frozen=True)
 class AgentVersion:
+    """A limit left as None takes the caller's default, as every version before v5 did; a set limit is a ceiling."""
+
     name: str
     prompt: str
     world_model: bool
@@ -39,6 +52,13 @@ class AgentVersion:
     changes: tuple[str, ...] = ()
     title: str = ""
     base: str | None = None
+    toolset: int | None = None
+    catalog: bool | None = None
+    report: str | None = None
+    max_session_usd: float | None = None
+    max_corrections: int | None = None
+    request_limit: int | None = None
+    timeout_seconds: int | None = None
 
     @property
     def parent(self) -> str | None:
@@ -51,20 +71,21 @@ class AgentVersion:
         return f"v{number - 1}" if number > 1 else None
 
     def instructions(self) -> str:
-        text = (PROMPTS / self.prompt).read_text().strip()
+        text = (PROMPTS / self.prompt).read_text().strip().replace("{max_issues}", str(self.max_issues))
         if not self.world_model:
             return text
         from oracle.ontology.render import render
 
-        return f"{text}\n\n{render()}"
+        return f"{text}\n\n{render(catalog=self.catalog)}"
 
     def manifest(self) -> dict:
-        """JSON-shaped, so it compares equal to the copy a run directory stored."""
+        """JSON-shaped, so it compares equal to the copy a run directory stored. Fields added after v4.2 appear only
+        when set, so earlier versions' manifests are unchanged."""
         return {
             **{
                 key: list(value) if isinstance(value, tuple) else value
                 for key, value in asdict(self).items()
-                if key != "base"
+                if key != "base" and not (key in LATER_FIELDS and value is None)
             },
             "parent": self.parent,
             "models": dict(self.models),
@@ -218,7 +239,185 @@ V4_2 = AgentVersion(
     ),
 )
 
-AGENTS = {version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2)}
+V5 = AgentVersion(
+    name="v5",
+    base="v4.2",
+    title="One prioritized report, scoped to anything that slows or endangers the trial",
+    prompt="auditor-v5.md",
+    world_model=True,
+    catalog=False,
+    toolset=2,
+    tools=V3.tools,
+    skills=("triage", "correct-extraction", "review", "prioritize", "verify-draft", "cite-evidence"),
+    verify="in-loop",
+    cite=True,
+    extraction="v4",
+    max_issues=40,
+    reinstate=True,
+    strict_rejections=True,
+    report="prioritized",
+    max_session_usd=3.0,
+    max_corrections=12,
+    request_limit=60,
+    timeout_seconds=900,
+    changes=(
+        "Prompt v5: scope is anything that would block, slow or endanger the trial, such as a credential expiring"
+        " during the study, most severe first. Skills are renamed workflows; the guided review becomes a method (read"
+        " sponsor and other-typed documents as rules, look up requirements with get_requirements and inspect_entity,"
+        " compare). Per-document requirement facts, the conditional-requirements principle and uncited conventions are"
+        " removed; a ripple-effect principle asks for the root cause and the downstream issues it causes.",
+        "World model: render(catalog=False), the new ontology render without the requirement catalog.",
+        "Toolset 2: read_document reads PDF pages by range and names the next range; search_documents returns page"
+        " numbers, a total and next_offset; inspect_entity shows an entity's role, tasks, duties, connections, check"
+        " status (passed, violated, not evaluated) and dependency paths; get_requirements looks up by check id,"
+        " requirement, document type, role, person or topic, with paging.",
+        "One prioritized report: the agent tiers its own issues P0-P3 by the world model's criteria and orders check"
+        " findings and its own issues together. Code orders by tier (check findings keep their catalog tier), keeps the"
+        " agent's order within a tier, puts reinstated findings at the end of their tier, and caps from the bottom.",
+        "Answer schema adds overview, total_found and truncated; issues carry a tier instead of a severity. Up to 40.",
+        "A failed session (budget, timeout, invalid or missing output) falls back to the ranked run_checks findings,"
+        " marked agent_incomplete with the error.",
+        "Limits on the version: $3 per session, 12 corrections, 60 model requests, 900 s.",
+    ),
+)
+
+V5_1 = AgentVersion(
+    name="v5.1",
+    base="v5",
+    title="World model with the requirement catalog",
+    prompt="auditor-v5.md",
+    world_model=True,
+    catalog=True,
+    toolset=2,
+    tools=V5.tools,
+    skills=V5.skills,
+    verify="in-loop",
+    cite=True,
+    extraction="v4",
+    max_issues=40,
+    reinstate=True,
+    strict_rejections=True,
+    report="prioritized",
+    max_session_usd=3.0,
+    max_corrections=12,
+    request_limit=60,
+    timeout_seconds=900,
+    changes=("World model: render(catalog=True), which adds the requirement catalog to the rendered ontology.",),
+)
+
+V5_2 = AgentVersion(
+    name="v5.2",
+    base="v5",
+    title="Extraction v5: fields by meaning, core fields flagged, generic records",
+    prompt="auditor-v5.md",
+    world_model=True,
+    catalog=False,
+    toolset=2,
+    tools=V5.tools,
+    skills=V5.skills,
+    verify="in-loop",
+    cite=True,
+    extraction="v5",
+    max_issues=40,
+    reinstate=True,
+    strict_rejections=True,
+    report="prioritized",
+    max_session_usd=3.0,
+    max_corrections=12,
+    request_limit=60,
+    timeout_seconds=900,
+    changes=(
+        "Extraction v5 system prompt: says why a wrong value is worse than null, that one document type looks different"
+        " across institutions so fields are found by meaning, how to choose among several dates, how to read tables,"
+        " and never to infer.",
+        'Extraction v5 document prompt names the type and what it is instead of "Extract the fields of this ...".',
+        'Core fields: the fields the checks read, computed by projecting probe documents, are marked "Needed by the'
+        ' checks" in the extraction schema.',
+        "A core field extracted as null is flagged in get_facts and in inspect_entity's documents as core_fields_null,"
+        " to re-read the page: a misread or a real gap. No new check.",
+        "A document classified as other is read into a generic record (title, issuer, document date, people and"
+        " organizations with roles, labelled dates, signatures, stated requirements); its facts stay Other with the"
+        " title as description. get_facts shows the record, and inspect_entity lists the records that name the entity"
+        " under named_in_other_documents.",
+        "The extractor may add notes (missing, illegible, ambiguous, unexpected_format, with a quote) where it could"
+        " not read a value cleanly; get_facts and inspect_entity's documents show them as extractor_notes beside"
+        " core_fields_null. No rule reads them.",
+        "The v5 classification prompt classifies by what a document is, not what it is about: a synopsis, log, plan,"
+        " summary or correspondence about a protocol, approval, training or requirement is other.",
+        "Extraction effort is part of the variant and passed to the Claude CLI: low for v5 (v5-medium for comparison);"
+        " cached answers are keyed by effort.",
+    ),
+)
+
+V5_3 = replace(
+    V5_1,
+    name="v5.3",
+    base="v5.1",
+    title="Catalog world model with batched classification",
+    extraction="v5.1",
+    changes=(
+        "Extraction v5.1: the v5 extraction prompt, fields and classification rule, with classification batched 40"
+        " documents to a call (path and first 1,500 characters each) and extractor notes off.",
+    ),
+)
+
+V5_4 = replace(
+    V5_3,
+    name="v5.4",
+    base="v5.3",
+    title="Catalog world model that joins deviation and IRB logs",
+    extraction="v5.2",
+    changes=(
+        "Extraction v5.2: the v5.1 variant plus two document types, a protocol deviation log and an IRB correspondence"
+        " log, and sponsor requirements fields for the window in which deviations are reported to the IRB (days,"
+        " working or calendar, category, counted from awareness or occurrence). Documents typed other may be reread as"
+        " sponsor requirements when they state such a window.",
+        "Check deviation.irb_submission_overdue (P1): a major deviation whose IRB submission is dated after the"
+        " window from awareness, or that has none once the window has passed. With no sponsor window in the binder"
+        " the check does not run.",
+    ),
+)
+
+V5_5 = replace(
+    V5_4,
+    name="v5.5",
+    base="v5.4",
+    title="Catalog world model that joins staff credentials and task logs to the delegation log",
+    extraction="v5.3",
+    changes=(
+        "Extraction v5.3: the v5.2 variant plus two document types, a task credential (person, credential, scope,"
+        " issuer, issued, expires) and an activity log (log kind, task, dated entries with who did each), and sponsor"
+        " requirements credential rules (credential, task, months until reissue).",
+        "Check training.task_credential_lapsed (P1): staff delegated the task a sponsor ties to a credential have no"
+        " credential issued within the sponsor's reissue period at activation. No credential rule in the binder, no"
+        " check.",
+        "Check delegation.log_entry_not_delegated (P1): an activity-log entry made by a person (named, or initials"
+        " that fit exactly one known person) who does not hold the log's task on the delegation log on the entry's"
+        " date. Initials that fit nobody or several people are not judged.",
+    ),
+)
+
+V5_6 = replace(
+    V5_5,
+    name="v5.6",
+    base="v5.5",
+    title="Catalog world model with consent components, task log titles read as tasks and credential gaps at P2",
+    extraction="v5.4",
+    changes=(
+        "Check training.task_credential_lapsed is P2: a lapsed task credential stops that person doing the task, which"
+        " blocks enrollment work, not site activation.",
+        "Activity log titles that spell out investigational product (or IMP, investigational drug) resolve to the IP"
+        " task of the delegation legend, so delegation.log_entry_not_delegated judges IP handling logs.",
+        "Extraction v5.4: the v5.3 variant plus a consent component (main, assent, parental permission, translation,"
+        " short form) and language; components inherit the parent consent version and are not judged as standalone"
+        " consents for version and date checks, and appear in get_facts and the consent version node.",
+    ),
+)
+
+AGENTS = {
+    version.name: version
+    for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2, V5_3, V5_4, V5_5, V5_6)
+}
 RENAMED = {"v3-pass": "v3.2"}
 PRODUCTION = "v4.2"
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}

@@ -335,14 +335,21 @@ class World(BaseModel):
     held_out: HeldOutRecords | None = Field(
         None, description="Records only held-out issue types read (dataset v3)", exclude_if=lambda value: value is None
     )
+    pediatric: bool = Field(
+        False, description="The trial enrolls ages 8 to 17 (dataset v4.1)", exclude_if=lambda value: not value
+    )
     faker: Faker | None = Field(None, exclude=True, repr=False)
 
     @property
     def title(self) -> str:
         return (
             f"A Phase {self.phase}, Randomized, Double-Blind, Placebo-Controlled Study of {self.product} "
-            f"in Adults with {self.indication.capitalize()}"
+            f"in {'Children and Adolescents' if self.pediatric else 'Adults'} with {self.indication.capitalize()}"
         )
+
+    @property
+    def population(self) -> str:
+        return "children and adolescents" if self.pediatric else "adults"
 
     @property
     def pi(self) -> Person:
@@ -552,7 +559,7 @@ def generate(
         + [Role.PHARMACIST]
         + [Role.LAB_TECHNICIAN] * rng.randint(1, 2)
     )
-    if staffing == "large":
+    if staffing in ("large", "xlarge"):
         extra = random.Random(f"{seed}:staffing")
         roles += (
             [Role.SUB_INVESTIGATOR] * extra.randint(1, 2)
@@ -561,6 +568,14 @@ def generate(
             + [Role.PHARMACIST]
             + [Role.LAB_TECHNICIAN]
         )
+        if staffing == "xlarge":
+            roles += (
+                [Role.SUB_INVESTIGATOR]
+                + [Role.COORDINATOR] * extra.randint(1, 2)
+                + [Role.NURSE] * extra.randint(3, 4)
+                + [Role.PHARMACIST]
+                + [Role.LAB_TECHNICIAN] * extra.randint(1, 2)
+            )
         roles.sort(key=list(Role).index)
     local_lab = Lab(
         name=f"{city} {rng.choice(['Medical Center', 'University Hospital', 'Regional'])} Clinical Laboratory",
@@ -740,12 +755,12 @@ def generate(
         faker=fake,
         long_documents=long_documents,
     )
-    if staffing == "large":
-        _staff_history(world, initial)
+    if staffing in ("large", "xlarge"):
+        _staff_history(world, initial, 6 if staffing == "xlarge" else 3)
     return world
 
 
-def _staff_history(w: World, initial: date) -> None:
+def _staff_history(w: World, initial: date, joiners: int = 3) -> None:
     """A larger team trains in waves: investigators at the investigator meeting on version 1.0, and some staff join
     after the initiation visit, so the delegation and training logs carry real history."""
     rng = random.Random(f"{w.seed}:history")
@@ -753,7 +768,7 @@ def _staff_history(w: World, initial: date) -> None:
     for p in w.investigators:
         p.trainings = [("1.0", meeting), *p.trainings]
     late = [p for p in w.people if not p.is_investigator and p.role != Role.PHARMACIST]
-    for p in rng.sample(late, k=min(3, len(late))):
+    for p in rng.sample(late, k=min(joiners, len(late))):
         if (w.as_of - w.siv_date).days < 6:
             break
         start = w.siv_date + timedelta(days=rng.randint(3, (w.as_of - w.siv_date).days - 1))

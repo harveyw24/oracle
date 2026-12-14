@@ -13,6 +13,8 @@ from oracle.graph.profiles import ProfileId
 from oracle.harness import Binder, answer_type, run_claude, run_session, tool_definitions
 from oracle.session_log import RESULT_INLINE, externalize_results, parse_stream
 
+RUN_CHECKS = "mcp__oracle__run_checks"
+
 
 def usage(inp, out, read=0, write=0):
     return {
@@ -39,12 +41,7 @@ BIG = "x" * 5000
 EVENTS = [
     (1.0, {"type": "system", "subtype": "init", "tools": ["mcp__oracle__run_checks"], "session_id": "s1"}),
     (3.0, assistant("m1", [{"type": "text", "text": "ok"}], usage(10, 1))),
-    (
-        3.5,
-        assistant(
-            "m1", [{"type": "tool_use", "id": "t1", "name": "mcp__oracle__run_checks", "input": {}}], usage(10, 7)
-        ),
-    ),
+    (3.5, assistant("m1", [{"type": "tool_use", "id": "t1", "name": RUN_CHECKS, "input": {}}], usage(10, 7))),
     (4.0, tool_result("t1", BIG)),
     (
         6.0,

@@ -5,15 +5,18 @@ has one number per metric.
 """
 
 import json
+from functools import cache
 from hashlib import sha256
 from pathlib import Path
 from stat import S_ISDIR
 
 from oracle.agents import AGENTS, PRODUCTION, parse_spec
 from oracle.calibrate import extraction_record, f_beta, headline, load_adjudications
+from oracle.extract import VARIANTS
+from oracle.extraction_quality import CACHE as EXTRACT_CACHE
 from oracle.llm import codex_usd
 from oracle.synth import freeze
-from oracle.synth.dataset import Truth, binder_dirs, load_truth
+from oracle.synth.dataset import Truth, binder_dirs, load_truth, truth_path
 from oracle.web.runs import arm_identity, child, current_binders, is_legacy, read_object
 
 METRICS = (
@@ -62,6 +65,22 @@ def arm_key(model: str, identity: dict) -> tuple[str, str, str]:
     return model.split("@")[0], f"{harness} · {model_name(model)}", harness
 
 
+@cache
+def mean_call_usd(namespace: Path) -> float | None:
+    prices = [float(p.read_text()) for p in namespace.glob("*.usd")]
+    return sum(prices) / len(prices) if prices else None
+
+
+def estimated_extraction_usd(session: dict, extraction: str) -> float | None:
+    """Calls cached by a run that recorded no price count at the mean price of the calls in the same cache."""
+    meter = session.get("extraction") or {}
+    if meter.get("full_usd") is None:
+        return None
+    unpriced = meter.get("unpriced_hits") or 0
+    mean = mean_call_usd(EXTRACT_CACHE / VARIANTS[extraction].cache_namespace) if unpriced else 0.0
+    return None if mean is None else meter["full_usd"] + unpriced * mean
+
+
 def binder_totals(model: str, binder: str, split: str, session: dict) -> tuple[float | None, float]:
     """Agent cost and latency count a full extraction even when the session read it from the cache. With no known
     full price the cost is unknown, since a partly cached session paid only part of it."""
@@ -71,7 +90,12 @@ def binder_totals(model: str, binder: str, split: str, session: dict) -> tuple[f
     if backend:
         path = extraction_record(split, binder, backend, parsed[0].extraction)
         record = read_object(path.parent, path.name)
-        full = session.get("tool_full_usd") or record.get("usd") or session.get("extraction_full_usd")
+        full = (
+            session.get("tool_full_usd")
+            or record.get("usd")
+            or session.get("extraction_full_usd")
+            or estimated_extraction_usd(session, parsed[0].extraction)
+        )
         if cost is not None:
             cost = None if full is None else cost - (session.get("tool_cost_usd") or 0.0) + full
         full_seconds = record.get("seconds") or session.get("extraction_full_seconds")
@@ -159,9 +183,19 @@ def run_cases(
     return cases
 
 
-def run_points(path: Path, split: str, current: set[str], truths: dict[str, Truth], reviewed: dict) -> list[dict]:
+def graded_on_other_keys(manifest: dict, hashes: dict[str, str]) -> bool:
+    """A run graded against an earlier build of a binder that kept its name, such as a regenerated dataset."""
+    return any(
+        name in hashes and files.get("truth.json") != hashes[name]
+        for name, files in manifest.get("binders", {}).items()
+    )
+
+
+def run_points(
+    path: Path, split: str, current: set[str], truths: dict[str, Truth], hashes: dict[str, str], reviewed: dict
+) -> list[dict]:
     manifest = read_object(path, "manifest.json")
-    if manifest.get("split") != split:
+    if manifest.get("split") != split or graded_on_other_keys(manifest, hashes):
         return []
     summary = read_object(path, "summary.json")
     points = []
@@ -249,7 +283,9 @@ def mean(values: list) -> float | None:
 
 
 def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
-    truths = {path.name: load_truth(path) for path in binder_dirs(data_root, split)}
+    dirs = binder_dirs(data_root, split)
+    truths = {path.name: load_truth(path) for path in dirs}
+    hashes = {path.name: sha256(truth_path(path).read_bytes()).hexdigest() for path in dirs}
     current = current_binders(data_root) or set()
     folders = []
     for path in root.glob("*"):
@@ -261,7 +297,7 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
             folders.append((info.st_mtime, path))
     reviewed = load_adjudications()
     points = regrades_resolved(
-        [point for _, path in sorted(folders) for point in run_points(path, split, current, truths, reviewed)]
+        [point for _, path in sorted(folders) for point in run_points(path, split, current, truths, hashes, reviewed)]
     )
     arms: dict[str, dict] = {}
     for point in points:
@@ -295,8 +331,10 @@ def benchmark(root: Path, data_root: Path, split: str = "holdout") -> dict:
         key=lambda a: (a["kind"] != "agent", order.index(a["version"]) if a["version"] in order else 99, a["label"]),
     )
     baseline = arms.get(BASELINE)
+    manifests = [read_object(path, "manifest.json") for _, path in folders]
     return {
         "split": split,
+        "earlier_build_runs": sum(m.get("split") == split and graded_on_other_keys(m, hashes) for m in manifests),
         "binders": len(truths),
         "expected": sum(len(truth.expected) for truth in truths.values()),
         "dataset": freeze.dataset(data_root),
