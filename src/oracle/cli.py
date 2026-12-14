@@ -185,3 +185,20 @@ def backfill_graphs_command(
         typer.echo(f"{key}: {len(names)}")
     for name in result["missed"]:
         typer.echo(f"not cached, skipped: {name}", err=True)
+
+
+@app.command("export-static")
+def export_static_command(
+    out: Annotated[Path, typer.Argument(help="Folder to write the static site into; replaced if it exists")],
+    data: Annotated[Path, typer.Option(help="Dataset root")] = Path("data"),
+    runs: Annotated[Path | None, typer.Option(help="Runs root (default: <data>/../runs)")] = None,
+) -> None:
+    """Write a read-only static copy of the dashboard: page, scripts and every API response in compressed bundles."""
+    from oracle.web.static_export import export_static
+
+    stats = export_static(data, out, runs)
+    typer.echo(
+        f"{stats['files']} files, {stats['bytes'] / 2**20:.1f} MiB, largest {stats['largest'] / 2**20:.1f} MiB -> {out}"
+    )
+    for line in stats["missing"]:
+        typer.echo(f"not exported: {line}")

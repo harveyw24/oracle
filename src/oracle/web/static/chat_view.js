@@ -576,6 +576,7 @@ async function chatPage() {
     unavailable.hidden = ready;
     unavailable.textContent = ready ? "" : options.models.some((row) => row.available)
       ? `${model?.name ?? "This model"} is unavailable. ${model?.enable ?? "Choose another model."}`
+      : window.ORACLE_STATIC ? "Chat needs the local server."
       : "No chat model is available. Set ANTHROPIC_API_KEY and restart to chat. Saved examples are read-only.";
     page.querySelectorAll(".chat-suggestions button").forEach((button) => { button.disabled = !ready; });
     input.disabled = conversationUnavailable || !ready;
