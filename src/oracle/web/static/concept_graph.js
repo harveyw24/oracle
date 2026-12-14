@@ -687,6 +687,13 @@ function field(label, control) {
   return h("label", { class: "cg-field" }, h("span", { class: "cg-field-label" }, label), control);
 }
 
+const CATEGORY_NAMES = {
+  cv: "CVs", delegation: "Delegation", deviation: "Deviations", document: "Documents", equipment: "Equipment", financial_disclosure: "Financial disclosure",
+  form1572: "Form 1572", ib: "Investigator's brochure", identity: "Identity", ip: "Investigational product", ip_label: "IP label", irb: "IRB",
+  lab: "Laboratories", license: "Licenses", pi: "Principal investigator", training: "Training", consent: "Consent", protocol: "Protocol",
+  advertisement: "Advertisements", agreement: "Agreements", blinding: "Blinding",
+};
+
 function binderPage(binders, runs, route, navigate) {
   const options = binders.slice().sort((a, b) => a.split.localeCompare(b.split) || a.id.localeCompare(b.id));
   const chosen = options.find((b) => b.id === (route.binder ?? "d11")) ?? options[0];
@@ -699,7 +706,7 @@ function binderPage(binders, runs, route, navigate) {
   const ui = { ...defaultUi(), focus: route.focus || null, selected: route.focus || null };
   const truthNote = h("p", { class: "cg-scenario muted cg-truth-note", hidden: true },
     "Generator truth: records of held-out types have no typed facts here. They are untyped Other documents, so checks that read them show as not applicable or satisfied. Switch to what Oracle extracted to see those checks fire.");
-  const body = h("div", {}), seg = h("div", { class: "segmented hidden" }), facts = h("div", { class: "cg-facts" });
+  const body = h("div", {}), facts = h("div", { class: "cg-facts" });
   const url = source === "truth" ? `/api/data/${chosen.split}/${chosen.id}/concepts` : (() => { const [, run, ...model] = source.split(":"); return `/api/runs/${encodeURIComponent(run)}/models/${encodeURIComponent(model.join(":"))}/binders/${encodeURIComponent(chosen.id)}/concepts`; })();
   const sync = () => history.replaceState(null, "", `#/ontology/binder/${encodeURIComponent(chosen.id)}/${encodeURIComponent(source)}/${ui.focus?.startsWith("person:") ? encodeURIComponent(ui.focus) : ""}`);
   const issues = h("section", { class: "cg-issues" });
@@ -707,16 +714,33 @@ function binderPage(binders, runs, route, navigate) {
     const bad = board.chips.filter((c) => c.status === "violated" && c.checks.includes(e.check));
     return bad.find((c) => c.nodes.includes(e.subject_id) || c.concerns.includes(e.subject_id)) ?? bad[0];
   };
-  const drawIssues = (board, host) => issues.replaceChildren(
-    h("span", { class: "cg-issues-label" }, chosen.expected.length ? `Answer key · ${chosen.expected.length} issue${chosen.expected.length === 1 ? "" : "s"}` : "Answer key · clean"),
-    ...(chosen.expected.length ? (() => {
-      const rows = chosen.expected.map((e) => [e, matchChip(board, e)]);
-      const pill = ([e, chip]) => h("button", { type: "button", class: "cg-issue", disabled: !chip, title: chip ? `${e.subject}. Click to find it on the graph.` : "This issue has no check on the graph",
-        onclick: () => { ui.selected = null; host.hooks.chip(chip.id); host.zoom.reveal(chip.home); } }, tierBadge(e.tier), h("span", { class: "cg-issue-title" }, e.title));
-      const off = rows.filter(([, chip]) => !chip);
-      return [...rows.filter(([, chip]) => chip).map(pill),
-        off.length ? h("details", { class: "cg-issues-off" }, h("summary", {}, `${off.length} more with no check on the graph`), h("div", { class: "cg-issues" }, off.map(pill))) : null];
-    })() : [h("span", { class: "muted small" }, "A correct audit reports nothing, so every check that applies should pass.")]));
+  const drawIssues = (board, host) => {
+    const key = chosen.expected;
+    if (!key.length) return issues.replaceChildren(h("span", { class: "cg-issues-label" }, "Answer key · clean"),
+      h("span", { class: "muted small" }, "A correct audit reports nothing, so every check that applies should pass."));
+    const rows = key.map((e) => [e, matchChip(board, e)]);
+    const pill = ([e, chip]) => h("button", { type: "button", class: "cg-issue", disabled: !chip, title: chip ? `${e.subject}. Click to find it on the graph.` : "This issue has no check on the graph",
+      onclick: () => { ui.selected = null; host.hooks.chip(chip.id); host.zoom.reveal(chip.home); } }, tierBadge(e.tier), h("span", { class: "cg-issue-title" }, e.title));
+    const groups = new Map();
+    for (const row of rows) {
+      const category = row[0].check.split(".")[0];
+      if (!groups.has(category)) groups.set(category, []);
+      groups.get(category).push(row);
+    }
+    const worst = (items) => Math.min(...items.map(([e]) => TIERS.indexOf(e.tier)));
+    const ordered = [...groups].sort(([, x], [, y]) => worst(x) - worst(y) || y.length - x.length);
+    const tiers = TIERS.map((t) => [t, key.filter((e) => e.tier === t).length]).filter(([, count]) => count);
+    const off = rows.filter(([, chip]) => !chip).length;
+    issues.replaceChildren(
+      h("div", { class: "cg-issues-summary" },
+        h("span", { class: "cg-issues-label" }, `Answer key · ${key.length} issue${key.length === 1 ? "" : "s"}`),
+        tiers.map(([t, count]) => h("span", { class: "cg-issues-tier", title: TIER_INFO[t].note }, tierBadge(t), `${count} ${TIER_INFO[t].name.toLowerCase()}`)),
+        off ? h("span", { class: "muted small" }, `${off} with no check on the graph`) : null),
+      h("div", { class: "cg-issue-groups" }, ordered.map(([category, items]) => h("details", { class: "cg-issue-group" },
+        h("summary", {}, h("span", { class: "cg-issue-group-name" }, CATEGORY_NAMES[category] ?? humanize(category)), h("span", { class: "count" }, items.length),
+          h("span", { class: "cg-issue-group-dots" }, TIERS.filter((t) => items.some(([e]) => e.tier === t)).map((t) => h("span", { class: `dot dot-${t}`, title: t })))),
+        h("div", { class: "cg-issues-list" }, items.map(pill))))));
+  };
   const show = (graph) => {
     const bad = new Set(graph.board.chips.filter((c) => c.status === "violated").flatMap((c) => c.findings.map((f) => `${f.check} ${f.message}`))).size;
     facts.replaceChildren(h("span", {}, "Audit ", h("strong", {}, graph.context.as_of)), h("span", {}, "Activation ", h("strong", {}, graph.context.activation)),
@@ -727,14 +751,9 @@ function binderPage(binders, runs, route, navigate) {
   };
   fetchJson(url).then((result) => {
     if (result.extracted) {
-      seg.classList.remove("hidden");
-      seg.replaceChildren(...["extracted", "truth"].map((side) => h("button", { type: "button", class: side === "extracted" ? "active" : "", onclick: (ev) => {
-        ui.focus = ui.selected = null;
-        show(result[side] ?? result.extracted);
-        truthNote.hidden = side !== "truth";
-        seg.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === ev.currentTarget));
-      } }, side === "extracted" ? `What ${made?.name ?? "the agent"} extracted` : "Generator truth")));
-      show(result.extracted);
+      const side = made ? "extracted" : "truth";
+      truthNote.hidden = side !== "truth";
+      show(result[side] ?? result.extracted);
     } else {
       truthNote.hidden = false;
       show(result);
@@ -743,12 +762,20 @@ function binderPage(binders, runs, route, navigate) {
   const go = (patch) => navigate({ binder: chosen.id, source, focus: null, ...patch });
   const binderSelect = selectMenu({ label: "Binder", value: chosen.id, className: "cg-binder-select", onChange: (value) => go({ binder: value, source: "" }),
     options: options.map((b) => ({ value: b.id, label: `${b.id} · ${b.title}`, badge: b.split === "holdout" ? "holdout" : null })) });
-  const sourceControl = sources.length > 1
-    ? selectMenu({ label: "Built from", value: source, className: "cg-source", onChange: (value) => go({ source: value }),
-      options: sources.map(([id, label]) => ({ value: id, label: id === "truth" ? "Generator truth (answer-key documents)" : `What ${label.replace(" · ", " extracted · ")}` })) })
-    : null;
+  const run = made ?? extracted.find((e) => e.production) ?? extracted[0];
+  const factsFrom = extracted.length
+    ? h("div", { class: "cg-facts-from" },
+      h("span", { class: "cg-field-label" }, "Facts from:"),
+      h("div", { class: "segmented", role: "group", "aria-label": "Facts from" },
+        [[run.id, `${run.name} extraction`, `The documents ${run.name} read from the PDFs, with every check run on them.`, Boolean(made)],
+          ["truth", "Answer-key documents", "The generator's own facts for this binder, before any extraction. Held-out record types have no typed facts here.", !made]].map(([id, label, tip, on]) =>
+          h("button", { type: "button", class: on ? "active" : "", title: tip, "aria-pressed": String(on), onclick: () => { if (!on) go({ source: id }); } }, label))),
+      extracted.length > 1 ? field("Run", selectMenu({ label: "Run", value: run.id, className: "cg-source", onChange: (value) => go({ source: value }),
+        options: extracted.map((e) => ({ value: e.id, label: e.label })) })) : h("span", { class: "muted small" }, run.label.split(" · ").slice(1).join(" · ")))
+    : h("div", { class: "cg-facts-from" }, h("span", { class: "cg-field-label" }, "Facts from:"), h("span", {}, "Answer-key documents"),
+      h("span", { class: "muted small" }, "No run has extracted this binder yet."));
   return h("div", { class: "cg-binder" },
-    h("div", { class: "cg-toolbar" }, binderSelect, sourceControl, seg, facts,
+    h("div", { class: "cg-toolbar" }, binderSelect, factsFrom, facts,
       h("a", { href: `#/binders/${encodeURIComponent(chosen.id)}`, class: "btn" }, "Open binder →")),
     chosen.blurb ? h("p", { class: "cg-scenario muted" }, chosen.blurb) : null,
     truthNote,

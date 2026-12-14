@@ -362,6 +362,12 @@ try {
   await visit("#/ontology/binder/" + binder.id + "/truth/", "document.querySelector('.ontology h1')");
   await waitFor("document.querySelector('.cg-truth-note:not([hidden])')", "Truth view has no held-out note");
   assert.match(await evaluate("document.querySelector('.cg-truth-note').textContent"), /held-out types have no typed facts/, "Truth note wording");
+  const facts = await evaluate(`({ label: document.querySelector('.cg-facts-from .cg-field-label')?.textContent, selects: document.querySelectorAll('.cg-toolbar .select-menu').length,
+    groups: document.querySelectorAll('.cg-issue-group').length, open: document.querySelectorAll('.cg-issue-group[open]').length, pills: document.querySelectorAll('.cg-issues > .cg-issue').length,
+    summary: document.querySelector('.cg-issues-summary')?.textContent ?? '' })`);
+  assert.equal(facts.label, "Facts from:", "Facts-from control is unlabelled");
+  assert.equal(facts.selects, 1, "Ontology Binder has selectors besides the binder menu: " + JSON.stringify(facts));
+  assert.ok(facts.open === 0 && facts.pills === 0 && (binder.expected.length === 0 || (facts.groups > 0 && /P\d/.test(facts.summary))), "Answer key preview is not grouped: " + JSON.stringify(facts));
   await visit("#/ontology/binder/" + binder.id, "document.querySelector('.cg-binder .cg-source, .cg-binder .cg-binder-select')");
   const source = await evaluate("document.querySelector('.cg-binder-select ~ .cg-source, .cg-source')?.textContent ?? 'none'");
   assert.ok(/Generator truth|extracted/.test(source) || source === "none", "Default source label: " + source);
