@@ -2,12 +2,13 @@ const CHAT_PROMPTS = {
   audit: [
     "What must we fix before activation?",
     "Which documents expire soon?",
-    "Who needs protocol training?",
+    "Who is the principal investigator?",
+    "Which protocol version did the IRB approve?",
   ],
   followUp: [
-    "What did you check before activation?",
-    "Show me the supporting documents.",
     "What should we do first?",
+    "Show me the supporting documents.",
+    "Who is on the delegation log?",
   ],
 };
 
@@ -392,8 +393,8 @@ async function chatPage() {
   const followUp = chatPrompts(CHAT_PROMPTS.followUp, "Suggested follow-up questions");
   const empty = h("div", { class: "chat-empty" }, chatAvatar(),
     h("h2", {}, "Ask about a binder"),
-    h("p", {}, "Choose a binder and ask about activation, expiring documents, or missing records."),
-    chatPrompts(CHAT_PROMPTS.audit, "Suggested audit questions"));
+    h("p", {}, "Choose a binder and ask about activation readiness or anything in its documents."),
+    chatPrompts(CHAT_PROMPTS.audit, "Suggested questions"));
   const historyList = h("div", { class: "chat-history" });
   const pendingList = h("div", { class: "chat-pending" });
   const thread = h("div", { class: "chat-thread", "aria-label": "Conversation", tabindex: 0 },

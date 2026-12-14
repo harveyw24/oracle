@@ -1,8 +1,10 @@
 """Live chat over a binder: the audit harness with follow-up turns, every turn saved like an evaluation run.
 
-A conversation is one run folder `live-<time>-<binder>` under the runs root. Turn 1 is the audit, saved as
-`<binder>.session.json`; turn n is saved as `<binder>.t<n>.session.json`. Follow-ups continue the audit session:
-the Claude CLI resumes its saved session, and PydanticAI models (Ollama and Codex) take the prior messages.
+A conversation is one run folder `live-<time>-<binder>` under the runs root. Turn 1 is saved as
+`<binder>.session.json`; turn n is saved as `<binder>.t<n>.session.json`. Every turn runs the agent version with
+CHAT_PREAMBLE before its instructions, so the agent answers, looks something up or runs the audit as the message needs.
+Follow-ups continue the session: the Claude CLI resumes its saved session, and PydanticAI models (Ollama and Codex)
+take the prior messages.
 Only the binder's PDFs, the dates and the profile reach the model. The answer key is never read.
 """
 
@@ -65,10 +67,21 @@ CITATION_PROMPT = (
     "Cite supporting PDFs with Markdown links to exact binder-relative file paths, for example "
     "[approval letter](IRB/approval.pdf#page=2). Include #page=N when you know the page and encode spaces as %20."
 )
-FOLLOW_UP_PROMPT = (
-    "Follow-up question from the coordinator about the same binder and audit. Answer in the reply field. "
-    "Use the tools if you need to check the binder, and name the relevant check ids. "
-    f"Do not produce a new issue list unless asked. {CITATION_PROMPT}\n\n"
+CHAT_PREAMBLE = f"""<chat>
+You are chatting with the site's regulatory coordinator about one binder. These chat rules come before the
+instructions that follow. Read each message and do only what it needs:
+- A greeting, thanks or general question: answer in the reply field without calling tools.
+- A question about something in the binder, such as a person, a date, a document or a log entry: find it with
+  list_documents, search_documents and read_document, and answer from what the pages say. Do not call run_checks,
+  get_facts, inspect_entity or review_issues for it: they read the whole binder and can take minutes.
+- A question about readiness, problems or what to fix, or a request for an audit: do the audit that the instructions
+  describe, starting with run_checks, and fill in the issues. The task is: {TASK}
+Leave the issues empty unless you ran the audit for this message. Keep the reply short and plain, and explain any
+check you mention in words. {CITATION_PROMPT}
+</chat>"""
+CHAT_MESSAGE = (
+    "The coordinator says: {message}\n\nAnswer only this message, as the chat rules say: reply directly, look it up "
+    "in the pages, or run the audit if it asks about readiness, problems or what to fix."
 )
 
 
@@ -440,25 +453,19 @@ class LiveChat:
             cache=self.cache,
             corrections=list(state["corrections"]),
         )
-        audit_reply = turn == 1 and message is not None
-        task = TASK
-        if audit_reply:
-            task += (
-                "\n\nComplete the activation audit and answer the coordinator's question concisely in the reply field. "
-                f"{CITATION_PROMPT}\n\nThe coordinator asks: {message}"
-            )
+        said = CHAT_MESSAGE.format(message=message) if message else None
         session = self.runner(
             binder,
             state["model"],
-            task,
+            said or TASK,
             version=AGENTS.get(state["agent_version"], AGENTS[PRODUCTION]),
             max_usd=self.cap_usd,
-            follow_up=FOLLOW_UP_PROMPT + message if turn > 1 and message else None,
+            follow_up=said if turn > 1 else None,
             resume=resume,
             persist=True,
             retries=3,
             activity=activity,
-            audit_reply=audit_reply,
+            chat=CHAT_PREAMBLE if said else None,
         )
         if job.abandoned:
             raise ChatError(504, "The turn ran past its time limit")
