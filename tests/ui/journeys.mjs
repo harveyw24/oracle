@@ -417,7 +417,6 @@ try {
     assert.equal(layout.effColumns, layout.effCount, `Efficiency charts are not one row at ${width}: ` + JSON.stringify(layout));
     assert.ok(Math.abs(layout.scales[0] - layout.scales[1]) < 0.01, "Efficiency charts are scaled differently from the metric charts: " + JSON.stringify(layout.scales));
     assert.ok(Math.abs(layout.tick[0] - layout.tick[1]) < 0.1 && layout.tick[1] >= 10, "Efficiency tick font differs or is too small: " + JSON.stringify(layout.tick));
-    assert.equal(await evaluate("document.querySelectorAll('.ev-point.earlier, .ev-trend-point.earlier').length === 0 || (document.querySelectorAll('.ev-footnote').length >= 1 && /earlier build/.test(document.querySelector('.ev-footnote').textContent))"), true, "Earlier-build marks have no footnote");
     assert.equal(await evaluate("[...document.querySelectorAll('.ev-grid-wide h3')].some((n) => n.textContent.includes('tokens')) || document.querySelectorAll('.ev-grid-wide .ev-metric').length < 3"), true, "No tokens chart");
   }
   await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
