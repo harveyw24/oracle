@@ -8,7 +8,7 @@ Read `docs/project/plan.md` first (status and next steps), then `docs/project/de
 - **LLMs read, code decides.** Extraction is the only LLM step within the binder audit workflow. Applicability, dates, versions, identity, severity and ranking are deterministic. Chat calls the workflow and explains its results. Fix messy LLM values with normalizers in `binder.py`, not prompt text.
 - **One definition per requirement** (`src/oracle/definitions.py`). Tier, title, next step, statement, window, applicability, sources and board chip are written there once; `CHECKS`, the catalog, citations, chips and recommendations are read from it. Never hard-code a tier or a requirement fact elsewhere.
 - **Defects declare their findings.** A new defect in `synth/defects.py` returns the `Expected` findings it causes. After any change to checks or defects, rules run on truth documents must reproduce every binder's expected findings with zero disagreements. A defect that changes a fact (an expiry, an approval, a delegation) is a `world_defect` and edits the manifest in `synth/world.py` before documents are built; one that loses, unsigns or contradicts a record is a `defect` on the built documents. Every clean manifest must pass `clean_world_violations`.
-- **Holdout is for milestones.** Tune on `data/dev`. Do not read holdout results while iterating.
+- **Holdout is for milestones.** Tune on the current dataset's dev split (`data/v4/dev`). Do not read holdout results while iterating.
 - **Requirements are conditional.** 1572, IB and financial disclosure apply only to IND studies. CVs, licenses and disclosures apply to investigators. Training applies to staff currently on the delegation log. Do not add universal requirements without a cited source in `docs/research/verified/`.
 - Code is readable without comments. Keep a comment only for a non-obvious why.
 
@@ -39,12 +39,15 @@ the agent runs: definitions, rules, extraction, harness, prompts, agent versions
 ## Commands
 
 ```bash
+uv sync && tar xzf artifacts/extract-cache.tar.gz   # once after cloning: the extraction cache
 uv run pytest -q
-uv run oracle eval --system oracle --split dev
+uv run oracle eval --system oracle --split dev --data data/v4
 uv run ruff check src && uv run ruff format src
 uv run python -c "from pathlib import Path; from oracle.synth.dataset import SPECS, write; [write(s, Path('data')) for s in SPECS]"
-uv run python -m oracle.synth.v2   # dataset v2 under data/v2; eval and calibrate take --data data/v2
+uv run python -m oracle.synth.v2   # likewise oracle.synth.v3 and oracle.synth.v4, under data/v2 to data/v4
 ```
+
+The first generation command writes dataset v1 (`data/dev`, `data/holdout`). Dataset v4 is the current benchmark. `runs/` holds every recorded eval run and is committed; run logs record absolute paths, so scrub them to `<repo>` and `~` before committing new runs.
 
 Ollama is an optional provider (`ollama:<model>`, setup in the README); nothing required to start the server or run tests depends on it, and dataset generation reads the committed `synth/corpus/*.json` without a model (`python -m oracle.synth.corpus --model ...` authors missing passages). Generation is deterministic. Regenerating with no code change leaves `git status` clean.
 
