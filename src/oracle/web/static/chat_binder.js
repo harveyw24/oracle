@@ -18,25 +18,54 @@ function chatBinderDialog({ opener, className, title, body }) {
   return dialog;
 }
 
+function binderCategories(summary, limit = 4) {
+  const counts = new Map();
+  for (const finding of summary.expected) {
+    const key = finding.check.split(".")[0];
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([key, count]) => `${window.CATEGORY_NAMES?.[key] ?? humanize(key)} ${count}`);
+}
+
 function openChatBinderPicker({ binders, selected, onSelect, opener }) {
-  const query = h("input", { type: "search", placeholder: "Search binders", "aria-label": "Search binders" });
+  const query = h("input", { type: "search", placeholder: "Search binders, issues or categories", "aria-label": "Search binders" });
   const list = h("ul", { class: "chat-binder-options" });
   const status = h("p", { class: "chat-binder-picker-status muted small", role: "status", hidden: true });
   const dialog = chatBinderDialog({ opener, className: "chat-binder-picker", title: "Choose a binder",
     body: h("div", { class: "chat-binder-picker-body" }, query, list, status) });
+  let details = new Map();
 
-  function draw() {
-    const needle = query.value.trim().toLowerCase();
-    const matches = binders.filter((binder) => `${chatBinderLabel(binder)} ${binder.activation}`.toLowerCase().includes(needle));
-    list.replaceChildren(...matches.map((binder) => h("li", {}, h("button", {
+  function row(binder) {
+    const info = details.get(binder.id);
+    const tiers = info ? TIERS.map((t) => [t, info.expected.filter((f) => f.tier === t).length]).filter(([, count]) => count) : [];
+    const categories = info ? binderCategories(info) : [];
+    return h("li", {}, h("button", {
       type: "button", class: "chat-binder-option", "data-binder": binder.id,
       "aria-current": binder.id === selected ? "true" : null,
       onclick: () => {
         onSelect(binder.id);
         dialog.close();
       },
-    }, h("strong", {}, chatBinderLabel(binder)),
-    h("span", { class: "muted small" }, binder.activation ? `Planned activation ${binder.activation}` : "")))));
+    },
+    h("span", { class: "chat-binder-option-main" },
+      h("span", { class: "chat-binder-option-id mono" }, binder.id),
+      h("span", { class: "chat-binder-option-name" }, info?.title ?? chatBinderLabel(binder)),
+      info ? h("span", { class: "badge badge-outline" }, info.under_ind ? "IND" : "Non-IND") : null),
+    h("span", { class: "chat-binder-option-key" }, info
+      ? (info.expected.length
+        ? [h("strong", {}, `${info.expected.length} issues`), tiers.map(([t, count]) => h("span", { class: "chat-binder-tier", title: `${count} ${TIER_INFO[t].name}` }, h("span", { class: `dot dot-${t}` }), `${t} ${count}`))]
+        : h("span", { class: "badge badge-good" }, "Clean"))
+      : h("span", { class: "muted small" }, "…")),
+    h("span", { class: "chat-binder-option-cats muted small" }, categories.length ? categories.join(" · ") : (binder.activation ? `Planned activation ${binder.activation}` : ""))));
+  }
+
+  function draw() {
+    const needle = query.value.trim().toLowerCase();
+    const matches = binders.filter((binder) => {
+      const info = details.get(binder.id);
+      return `${chatBinderLabel(binder)} ${binder.activation} ${info?.title ?? ""} ${info ? binderCategories(info, 99).join(" ") : ""} ${info?.expected.map((f) => f.title).join(" ") ?? ""}`.toLowerCase().includes(needle);
+    });
+    list.replaceChildren(...matches.map(row));
     status.textContent = matches.length ? "" : "No binders match that search.";
     status.hidden = matches.length > 0;
   }
@@ -44,6 +73,11 @@ function openChatBinderPicker({ binders, selected, onSelect, opener }) {
   query.addEventListener("input", draw);
   draw();
   query.focus();
+  api.binders().then((rows) => {
+    if (!dialog.isConnected) return;
+    details = new Map(rows.map((summary) => [summary.id, summary]));
+    draw();
+  }, () => {});
 }
 
 function chatBinderEntries(folder, select) {
@@ -66,13 +100,15 @@ function chatAnswerKey(truth, openDocument) {
     h("p", { class: "muted small" }, expected.length
       ? "A good audit of this binder reports these issues, most severe first. Use them to judge the chat's answer."
       : "A correct audit reports nothing. Any issue the chat reports is a false positive."),
-    expected.length ? keyGroups(expected, { tag: "ol", class: "chat-binder-key-list" }, (finding) => h("li", {},
+    expected.length ? h("ol", { class: "chat-binder-key-list" }, expected.map((finding) => h("li", {},
       h("div", { class: "chat-binder-key-top" }, tierBadge(finding.tier), h("strong", {}, finding.title)),
       h("div", { class: "muted small" }, `${TIER_INFO[finding.tier].name} · ${finding.subject_label}`),
       finding.documents.length ? h("div", { class: "chat-binder-key-docs" }, finding.documents.map((path) => h("button", {
         type: "button", class: "doc-chip", title: path, onclick: () => openDocument(path),
-      }, h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }), basename(path)))) : null)) : null,
-    truth.traps.length ? keyTraps(truth.traps, (trap) => h("li", {}, trap.label || humanize(trap.name)), "These look wrong but are fine.") : null);
+      }, h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }), basename(path)))) : null))) : null,
+    truth.traps.length ? h("p", { class: "muted small chat-binder-key-traps" },
+      `${truth.traps.length} ${truth.traps.length === 1 ? "trap looks" : "traps look"} wrong but ${truth.traps.length === 1 ? "is" : "are"} fine: `,
+      truth.traps.map((trap) => trap.label || humanize(trap.name)).join(", "), ".") : null);
 }
 
 function openChatBinderPreview({ binder, opener }) {

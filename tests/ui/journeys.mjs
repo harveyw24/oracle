@@ -117,10 +117,6 @@ try {
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
   await waitFor("document.querySelector('.explorer-search')", "Binder search missing");
-  if (binder.expected.length) {
-    const panel = await evaluate("({ groups: document.querySelectorAll('.truth .key-group').length, open: document.querySelectorAll('.truth .key-group[open]').length, items: document.querySelectorAll('.truth .key-item').length, tiers: document.querySelector('.truth .key-tier-counts')?.textContent ?? '' })");
-    assert.ok(panel.groups > 0 && panel.open === 0 && panel.items === binder.expected.length && /P\d|\d/.test(panel.tiers), "Truth panel groups: " + JSON.stringify(panel));
-  }
   assert.equal(await type(".explorer-search", "not-in-this-binder-zzzzz"), true);
   await waitFor("document.querySelector('.explorer-scroll')?.textContent.includes('No files')", "Search empty state missing");
   await type(".explorer-search", "PROTOCOL");
@@ -174,9 +170,6 @@ try {
   await waitFor("document.querySelector('.chat-binder-preview .chat-binder-key h3')", "Answer key is not the binder preview's first view");
   assert.equal(await evaluate("document.querySelectorAll('.chat-binder-key-list > li').length"), binder.expected.length,
     "Binder preview answer key does not list every expected issue");
-  assert.equal(await evaluate("document.querySelectorAll('.chat-binder-key .key-group[open]').length"), 0, "Answer key groups are not collapsed by default");
-  assert.ok(await evaluate("document.querySelectorAll('.chat-binder-key .key-group').length") > 0 || binder.expected.length === 0, "Answer key has no category groups");
-  assert.match(await evaluate("document.querySelector('.chat-binder-key .key-tier-counts')?.textContent ?? ''"), binder.expected.length ? /P\d/ : /^$|categor/, "Answer key lacks tier counts");
   await capture("chat-binder-key");
   if (await evaluate("Boolean(document.querySelector('.chat-binder-key-docs .doc-chip'))")) {
     await click(".chat-binder-key-docs .doc-chip");
@@ -297,9 +290,10 @@ try {
       chip: Boolean(document.querySelector('.chat-binder-chip:not([hidden])')) };
   })()`);
   assert.match(required.text, /Choose a binder/, "Binder control is not labelled");
-  assert.match(required.text, /Required/, "Binder control is not marked required");
+  assert.doesNotMatch(required.text, /Required/i, "Required text is back on the binder control");
   assert.equal(required.shown && !required.chip, true, "Required binder control is not shown before selection");
-  assert.equal(required.color, "rgb(220, 38, 38)", "Required binder control is not in the error colour: " + required.color);
+  assert.equal(required.border, "rgb(220, 38, 38)", "Required binder control has no red outline: " + required.border);
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.chat-hint')).color !== getComputedStyle(document.querySelector('.chat-binder-required')).borderColor"), true, "The foot hint is red as well");
   assert.match(await evaluate("document.querySelector('.chat-send-wrap').title"), /Choose a binder to start/, "Disabled Send does not explain itself on hover");
   assert.match(await evaluate("document.getElementById(document.querySelector('.chat-send').getAttribute('aria-describedby')).textContent"), /Choose a binder to start/,
     "Disabled Send has no accessible reason");
@@ -307,6 +301,10 @@ try {
   await capture("chat-no-binder");
   await click(".chat-binder-required");
   await waitFor("document.activeElement.matches('.chat-binder-picker input[type=search]')", "Binder picker did not focus its search input");
+  await waitFor("document.querySelector('.chat-binder-picker .chat-binder-option-key strong, .chat-binder-picker .chat-binder-option-key .badge-good')", "Binder picker rows carry no issue counts");
+  const picker = await evaluate(`(() => { const row = document.querySelector('.chat-binder-picker .chat-binder-option');
+    return { type: /IND/.test(row.textContent), tiers: row.querySelectorAll('.chat-binder-tier .dot').length, weight: getComputedStyle(row.querySelector('.chat-binder-option-name')).fontWeight, rows: document.querySelectorAll('.chat-binder-picker .chat-binder-option').length }; })()`);
+  assert.ok(picker.type && picker.rows > 1 && Number(picker.weight) <= 500, "Picker row details: " + JSON.stringify(picker));
   await type(".chat-binder-picker input[type=search]", binder.id);
   await click(`.chat-binder-picker [data-binder="${binder.id}"]`);
   await waitFor(binderChosen + " && !document.querySelector('.chat-binder-picker[open]')", "Binder selection did not attach to Chat");
@@ -369,6 +367,12 @@ try {
   await visit("#/ontology/binder/" + binder.id + "/truth/", "document.querySelector('.ontology h1')");
   await waitFor("document.querySelector('.cg-truth-note:not([hidden])')", "Truth view has no held-out note");
   assert.match(await evaluate("document.querySelector('.cg-truth-note').textContent"), /held-out types have no typed facts/, "Truth note wording");
+  const facts = await evaluate(`({ label: document.querySelector('.cg-facts-from .cg-field-label')?.textContent, selects: document.querySelectorAll('.cg-toolbar .select-menu').length,
+    groups: document.querySelectorAll('.cg-issue-group').length, open: document.querySelectorAll('.cg-issue-group[open]').length, pills: document.querySelectorAll('.cg-issues > .cg-issue').length,
+    summary: document.querySelector('.cg-issues-summary')?.textContent ?? '' })`);
+  assert.equal(facts.label, "Facts from:", "Facts-from control is unlabelled");
+  assert.equal(facts.selects, 1, "Ontology Binder has selectors besides the binder menu: " + JSON.stringify(facts));
+  assert.ok(facts.open === 0 && facts.pills === 0 && (binder.expected.length === 0 || (facts.groups > 0 && /P\d/.test(facts.summary))), "Answer key preview is not grouped: " + JSON.stringify(facts));
   await visit("#/ontology/binder/" + binder.id, "document.querySelector('.cg-binder .cg-source, .cg-binder .cg-binder-select')");
   const source = await evaluate("document.querySelector('.cg-binder-select ~ .cg-source, .cg-source')?.textContent ?? 'none'");
   assert.ok(/Generator truth|extracted/.test(source) || source === "none", "Default source label: " + source);
@@ -413,6 +417,7 @@ try {
     assert.equal(layout.effColumns, layout.effCount, `Efficiency charts are not one row at ${width}: ` + JSON.stringify(layout));
     assert.ok(Math.abs(layout.scales[0] - layout.scales[1]) < 0.01, "Efficiency charts are scaled differently from the metric charts: " + JSON.stringify(layout.scales));
     assert.ok(Math.abs(layout.tick[0] - layout.tick[1]) < 0.1 && layout.tick[1] >= 10, "Efficiency tick font differs or is too small: " + JSON.stringify(layout.tick));
+    assert.equal(await evaluate("document.querySelectorAll('.ev-point.earlier, .ev-trend-point.earlier').length === 0 || (document.querySelectorAll('.ev-footnote').length >= 1 && /earlier build/.test(document.querySelector('.ev-footnote').textContent))"), true, "Earlier-build marks have no footnote");
     assert.equal(await evaluate("[...document.querySelectorAll('.ev-grid-wide h3')].some((n) => n.textContent.includes('tokens')) || document.querySelectorAll('.ev-grid-wide .ev-metric').length < 3"), true, "No tokens chart");
   }
   await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
