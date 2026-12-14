@@ -188,3 +188,51 @@ def test_chat_findings_come_only_from_a_turn_that_ran_the_checks():
     assert run_session(binder(), FunctionModel(scripted), TASK, version=version)["system_prompt"] == (
         version.instructions()
     )
+
+
+def ocr_binder(root: Path, scanned: bool) -> Binder:
+    import pymupdf
+
+    from oracle.synth.scan import rasterize
+
+    source = pymupdf.open()
+    source.new_page().insert_text((72, 100), "CERTIFICATE OF CALIBRATION\nAsset ID FRZ-659", fontsize=18)
+    path = root / "doc.pdf"
+    source.save(path)
+    if scanned:
+        rasterize(path)
+    truth = load_truth(D11)
+    return Binder(
+        root=root,
+        context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
+        profile=ProfileId.US_IND,
+        extraction_model="unused",
+        cache=root.parent / "cache",
+    )
+
+
+def statuses(binder: Binder, monkeypatch) -> list[str]:
+    import pytest
+
+    from oracle import harness
+    from oracle.agents import AGENTS
+    from oracle.extract import VARIANTS
+
+    def stop(*args, **kwargs):
+        raise RuntimeError("stop")
+
+    monkeypatch.setattr(harness, "run_pydantic", stop)
+    seen: list[str] = []
+    version = next(v for v in AGENTS.values() if VARIANTS[v.extraction].ocr)
+    with pytest.raises(RuntimeError, match="stop"):
+        harness.run_session(binder, "ollama:x", TASK, version=version, activity=lambda kind, label: seen.append(label))
+    return seen
+
+
+def test_searchable_pdf_status_is_reported_only_when_a_page_needs_a_text_layer(tmp_path, monkeypatch):
+    (tmp_path / "text").mkdir()
+    assert "Preparing searchable PDFs" not in statuses(ocr_binder(tmp_path / "text", scanned=False), monkeypatch)
+    (tmp_path / "scan").mkdir()
+    scan = ocr_binder(tmp_path / "scan", scanned=True)
+    assert statuses(scan, monkeypatch).count("Preparing searchable PDFs") == 1
+    assert "Preparing searchable PDFs" not in statuses(scan, monkeypatch)

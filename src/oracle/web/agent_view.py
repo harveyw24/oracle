@@ -218,6 +218,25 @@ def raw_output(session: dict) -> object:
     return turns[0].get("output", {}).get("result") if turns and isinstance(turns[0], dict) else None
 
 
+def earlier_turns(folder: Path, session: dict) -> list[dict]:
+    """What the conversation held before this turn: each earlier turn's message and reply, from its saved session."""
+    binder, turn = session.get("binder"), session.get("turn") or 1
+    cases = [binder if number == 1 else f"{binder}.t{number}" for number in range(1, turn)]
+    rows = []
+    for number, case in enumerate(cases, start=1):
+        earlier = read_object(folder, f"{case}.session.json")
+        rows.append(
+            {
+                "turn": number,
+                "case": case,
+                "message": earlier.get("prompt"),
+                "reply": earlier.get("reply"),
+                "findings": len(earlier.get("findings") or []),
+            }
+        )
+    return rows
+
+
 def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     run = child(root, run_id)
     folder = child(run, model) if run else None
@@ -293,6 +312,7 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
         "tools_source": "rebuilt" if saved_tools is None else "saved",
         "reply": session.get("reply"),
         "turn": session.get("turn"),
+        "history": earlier_turns(folder, session) if (session.get("turn") or 1) > 1 else [],
         "verification": {
             "mode": version.get("verify", "none"),
             "review_steps": [step["index"] for step in steps if step["tool"] == "review_issues"],

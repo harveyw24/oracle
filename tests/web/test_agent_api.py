@@ -186,3 +186,24 @@ def test_old_sessions_without_logging_fields_still_open(tmp_path):
         trace = client.get(f"/api/agent/runs/agent-run/models/{ARM}/binders/dev-02/trace").json()
     assert trace["usage"]["calls"] == [] and trace["tools_source"] == "rebuilt"
     assert trace["steps"][0]["result"]["truncated"] is False
+
+
+def test_a_follow_up_trace_carries_the_earlier_turns_of_the_conversation(tmp_path):
+    write_session(tmp_path)
+    arm = tmp_path / "agent-run" / ARM
+    first = json.loads((arm / "dev-02.session.json").read_text())
+    (arm / "dev-02.session.json").write_text(json.dumps({**first, "turn": 1, "reply": "Fix the license."}))
+    (arm / "dev-02.t2.session.json").write_text(json.dumps({**first, "turn": 2, "prompt": "Why?", "findings": []}))
+    (arm / "dev-02.t3.session.json").write_text(
+        json.dumps({**first, "turn": 3, "prompt": "And then?", "reply": "Renew it."})
+    )
+    with TestClient(create_app(DATA, tmp_path, dataset="v1")) as client:
+        paths = {t: f"/api/agent/runs/agent-run/models/{ARM}/binders/dev-02{t}/trace" for t in ("", ".t3")}
+        opening = client.get(paths[""]).json()
+        latest = client.get(paths[".t3"]).json()
+    assert opening["history"] == []
+    assert latest["user_message"] == "And then?"
+    assert [(row["turn"], row["message"], row["reply"]) for row in latest["history"]] == [
+        (1, "What do we fix?", "Fix the license."),
+        (2, "Why?", None),
+    ]

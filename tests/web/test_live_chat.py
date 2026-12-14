@@ -342,3 +342,121 @@ def test_example_conversations_are_copied_once_and_never_overwrite_a_saved_one(t
     seed_examples(runs, examples)
     assert sorted(p.name for p in runs.iterdir()) == ["live-1-d11"]
     assert (runs / "live-1-d11" / "conversation.json").read_text() == '{"turns": [1]}'
+
+
+def labels(http, started):
+    return [row["label"] for row in finish(http, started)["activity"]]
+
+
+def test_binder_preparation_is_reported_once_per_conversation(tmp_path, monkeypatch):
+    monkeypatch.setattr("oracle.web.live_chat.LIVE_ROOT", tmp_path / "live")
+    http, _ = client(tmp_path / "runs", FakeRunner())
+    first = ask(http, message="Audit").json()
+    assert "Preparing the binder" in labels(http, first)
+    second = ask(http, conversation=first["conversation"], message="Why?").json()
+    assert "Preparing the binder" not in labels(http, second)
+    other = ask(http, message="Audit again").json()
+    assert "Preparing the binder" in labels(http, other)
+
+
+def test_hosted_consent_is_kept_for_the_conversation_but_a_new_chat_needs_it(tmp_path, monkeypatch):
+    monkeypatch.setattr("oracle.web.live_chat.LIVE_ROOT", tmp_path / "live")
+    http, _ = client(tmp_path / "runs", FakeRunner())
+    assert ask(http, model=HAIKU, allow_hosted=False).status_code == 403
+    first = ask(http, model=HAIKU, allow_hosted=True, message="Audit").json()
+    finish(http, first)
+    assert (
+        ask(http, model=HAIKU, allow_hosted=False, conversation=first["conversation"], message="Why?").status_code
+        == 202
+    )
+    assert ask(http, model=HAIKU, allow_hosted=False, message="Fresh").status_code == 403
+
+
+def saved(tmp_path, monkeypatch):
+    monkeypatch.setattr("oracle.web.live_chat.LIVE_ROOT", tmp_path / "live")
+    http, chat = client(tmp_path / "runs", FakeRunner())
+    conversation = ask(http, message="Audit").json()
+    finish(http, conversation)
+    return http, chat, conversation["conversation"]
+
+
+def test_deleting_a_conversation_removes_its_folder_and_workspace(tmp_path, monkeypatch):
+    http, _, conversation = saved(tmp_path, monkeypatch)
+    keep = tmp_path / "runs" / "keep"
+    keep.mkdir()
+    assert (tmp_path / "live" / conversation).exists()
+    assert http.delete(f"/api/agent/chat/conversations/{conversation}").json() == {"deleted": conversation}
+    assert not (tmp_path / "runs" / conversation).exists() and not (tmp_path / "live" / conversation).exists()
+    assert keep.exists()
+    assert conversation not in [row["id"] for row in http.get("/api/agent/chat/conversations").json()]
+    assert http.delete(f"/api/agent/chat/conversations/{conversation}").status_code == 404
+
+
+@pytest.mark.parametrize("name", ["..", "%2e%2e", "..%2Fkeep", "keep", "live-x/../keep", "live-.."])
+def test_deleting_cannot_leave_the_chat_history_root(tmp_path, monkeypatch, name):
+    http, _, conversation = saved(tmp_path, monkeypatch)
+    keep = tmp_path / "runs" / "keep"
+    keep.mkdir()
+    (keep / "file").write_text("x")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (tmp_path / "runs" / "live-link").symlink_to(outside)
+    assert http.delete(f"/api/agent/chat/conversations/{name}").status_code in {404, 405}
+    assert http.delete("/api/agent/chat/conversations/live-link").status_code == 404
+    assert (keep / "file").exists() and outside.exists() and (tmp_path / "runs" / conversation).exists()
+
+
+def test_a_conversation_with_a_turn_in_progress_cannot_be_deleted(tmp_path, monkeypatch):
+    monkeypatch.setattr("oracle.web.live_chat.LIVE_ROOT", tmp_path / "live")
+    runner, release, working = FakeRunner(), Event(), Event()
+
+    def blocked(binder, model, task, **kwargs):
+        working.set()
+        release.wait(5)
+        return runner(binder, model, task, **kwargs)
+
+    http, _ = client(tmp_path / "runs", blocked)
+    started = ask(http, message="Audit").json()
+    try:
+        assert working.wait(5)
+        refused = http.delete(f"/api/agent/chat/conversations/{started['conversation']}")
+        assert refused.status_code == 409 and "still answering" in refused.json()["detail"]
+        assert (tmp_path / "runs" / started["conversation"]).is_dir()
+    finally:
+        release.set()
+    finish(http, started)
+    assert http.delete(f"/api/agent/chat/conversations/{started['conversation']}").status_code == 200
+
+
+def test_example_conversations_are_read_only(tmp_path, monkeypatch):
+    monkeypatch.setattr("oracle.web.live_chat.LIVE_ROOT", tmp_path / "live")
+    chat = LiveChat(DATA / "v4", tmp_path / "runs", runner=FakeRunner())
+    http = TestClient(create_app(DATA, tmp_path / "runs", chat, dataset="v4"))
+    seed_examples(tmp_path / "runs")
+    example = next(row["id"] for row in http.get("/api/agent/chat/conversations").json() if row["example"])
+    assert http.delete(f"/api/agent/chat/conversations/{example}").status_code == 403
+    assert (tmp_path / "runs" / example).is_dir()
+
+
+def test_selecting_a_binder_warms_a_searchable_copy_that_the_first_turn_reuses(tmp_path, monkeypatch):
+    monkeypatch.setattr("oracle.web.live_chat.LIVE_ROOT", tmp_path / "live")
+    monkeypatch.setattr("oracle.web.live_chat.PREPARED", tmp_path / "live" / "_prepared")
+    monkeypatch.setattr("oracle.web.live_chat.ocr.scanned", lambda root: [root])
+    layered = []
+    monkeypatch.setattr(
+        "oracle.web.live_chat.ocr.add_text_layers",
+        lambda root, cache: layered.append(root) or (root / "OCR").write_text(""),
+    )
+    http, chat = client(tmp_path / "runs", FakeRunner())
+    assert http.post("/api/agent/chat/binders/nope/prepare").status_code == 404
+    assert http.post("/api/agent/chat/binders/d11/prepare").json()["status"] in {"preparing", "ready"}
+    for _ in range(100):
+        if not chat.warming:
+            break
+        time.sleep(0.05)
+    assert len(layered) == 1 and (tmp_path / "live" / "_prepared" / "d11" / "binder" / "OCR").exists()
+    assert http.post("/api/agent/chat/binders/d11/prepare").json()["status"] == "ready"
+    assert len(layered) == 1
+    started = ask(http, message="Audit").json()
+    finish(http, started)
+    assert (tmp_path / "live" / started["conversation"] / "binder" / "OCR").exists()

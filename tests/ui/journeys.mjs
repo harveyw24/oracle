@@ -56,8 +56,25 @@ async function capture(name) {
 }
 
 async function sendHosted() {
-  await evaluate("(() => { const box = document.querySelector('#chat-hosted'); if (!box.checked) box.click(); })()");
   await click(".chat-send");
+}
+
+async function checkBinderBadge(locked) {
+  const badge = await evaluate(`(() => {
+    const clear = document.querySelector('.chat-binder-clear');
+    const chip = document.querySelector('.chat-binder-chip').getBoundingClientRect();
+    const box = clear.getBoundingClientRect();
+    return { hidden: clear.hidden || box.width === 0, width: box.width, height: box.height, title: document.querySelector('.chat-binder-chip').title,
+      overlaps: box.left < chip.right && box.right > chip.right - 24 && box.top < chip.top + 12 && box.bottom > chip.top - 12 };
+  })()`);
+  if (locked) {
+    assert.equal(badge.hidden, true, "Remove binder badge stays visible in a started chat");
+    assert.match(badge.title, /Start a new chat to change binders/, "Chip does not explain how to change binders");
+    return;
+  }
+  assert.equal(badge.hidden, false, "Remove binder badge is hidden");
+  assert.ok(badge.width >= 24 && badge.height >= 24, "Remove binder badge is smaller than 24px");
+  assert.equal(badge.overlaps, true, "Remove binder badge does not overlap the chip's top-right corner");
 }
 
 async function noModelJourney() {
@@ -138,6 +155,15 @@ try {
   await evaluate("[...document.querySelectorAll('.chat-menu-list[aria-label=Models] .chat-menu-option')].find((item) => item.getAttribute('aria-selected') === 'false' && item.getAttribute('aria-disabled') !== 'true')?.click()");
   await waitFor("document.querySelector('.chat-menu-button[aria-label^=Model]').getAttribute('aria-label') !== " + JSON.stringify(modelLabel),
     "A different model could not be chosen");
+  const picked = await evaluate("fetch('/api/agent/chat/options').then((r) => r.json()).then((o) => o.models.find((m) => document.querySelector('.chat-menu-button[aria-label^=Model]').getAttribute('aria-label') === 'Model: ' + m.name))");
+  assert.ok(picked, "Could not identify the chosen model");
+  const toasted = await evaluate("document.querySelector('.toast')?.textContent ?? ''");
+  if (picked.hosted) {
+    assert.match(toasted, /hosted/, "Choosing a hosted model showed no toast");
+    assert.equal(await evaluate("Math.min(...[...document.querySelectorAll('.toast-close')].map((b) => b.getBoundingClientRect().width))"), 24, "Toast close target is not 24px");
+    await click(".toast-close");
+    await waitFor("!document.querySelector('.toast')", "Toast did not dismiss");
+  } else assert.equal(toasted, "", "A local model showed a hosted toast");
   await type(".chat-box textarea", "Which issue blocks activation?");
   await click(".chat-binder-chip");
   await waitFor("document.querySelector('.chat-binder-preview[open] .chat-binder-file')", "Binder documents did not open in Chat");
@@ -168,6 +194,7 @@ try {
   await waitFor("/^Reading the protocol · [12]s$/.test(document.querySelector('.chat-state')?.textContent)",
     "Elapsed time stopped counting while a step was running");
   await capture("chat-activity");
+  await checkBinderBadge(true);
 
   await visit("#/runs", "document.querySelector('.ev-page h1')");
   await click(".sections a[data-section=chat]");
@@ -205,8 +232,26 @@ try {
   await type(".chat-box textarea", "Why does this matter?");
   await sendHosted();
   await waitFor("document.querySelectorAll('.chat-markdown h3').length === 2", "Follow-up answer missing");
-  await click(".chat-answer a[href^='#/trace/']");
+  assert.equal(await evaluate(`[...document.querySelectorAll('.chat-answer[aria-label="Assistant reply"]')].every((answer) => {
+    const activity = answer.querySelector('.chat-activity');
+    const reply = answer.querySelector('.chat-markdown');
+    return !activity || !reply || Boolean(activity.compareDocumentPosition(reply) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })`), true, "Oracle's reply is above the activity dropdown");
+  await evaluate("[...document.querySelectorAll(\".chat-answer a[href^='#/trace/']\")].at(-1).click()");
   await waitFor("document.querySelector('.tr-head h1')", "Saved trace did not open");
+  await waitFor("document.querySelector('.tr-inputs')", "Trace inputs did not load");
+  const sections = await evaluate("[...document.querySelectorAll('.tr-section h2')].map((h) => h.textContent.replace(/,? turn \\d+|turn \\d+ /i, '').trim())");
+  const wanted = ["timeline", "Model inputs", "Trajectory", "Final answer"].filter((name) => sections.includes(name));
+  assert.deepEqual(sections.filter((name) => wanted.includes(name)), wanted, "Trace sections are out of order: " + sections);
+  assert.ok(sections.includes("Model inputs") && sections.at(-1) === "Final answer", "Final answer is not last: " + sections);
+  assert.equal(await evaluate("document.querySelector('.tr-inputs-full').open"), false, "Model inputs start expanded");
+  assert.match(await evaluate("document.querySelector('.tr-turn-input').textContent"), /Why does this matter\?/, "The turn's own message is not shown with inputs collapsed");
+  assert.match(await evaluate("document.querySelector('.tr-head .tr-turn')?.textContent ?? ''"), /Turn 2/, "The trace does not name its turn");
+  await click(".tr-inputs-full > summary");
+  await click(".tr-inputs [role=tab]");
+  assert.match(await evaluate("document.querySelector('.tr-tab-body').textContent"), /Which issue blocks activation\?|Activation/, "Earlier turns are missing from the full inputs");
+  assert.ok(await evaluate("document.querySelector('.tr-tab-body').getBoundingClientRect().top - document.querySelector('.tr-inputs .segmented').getBoundingClientRect().bottom") >= 12, "Model inputs box sits tight under the selectors");
+  await checkViewport("Trace with inputs open");
   await click(".sections a[data-section=chat]");
   await waitFor("document.querySelectorAll('.chat-markdown h3').length === 2", "Chat did not reopen after trace inspection");
   await checkNewChatPlacement();
@@ -246,6 +291,12 @@ try {
   await waitFor(binderChosen + " && !document.querySelector('.chat-binder-picker[open]')", "Binder selection did not attach to Chat");
   assert.equal(await evaluate("Boolean(document.querySelector('.chat-hint:not([hidden])'))"), false, "Hint stays after choosing a binder");
   await capture("chat-binder-selected");
+  await checkBinderBadge(false);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+  await evaluate("document.querySelector('.chat-binder-clear').focus()");
+  const ring = await evaluate("[document.activeElement.className, document.activeElement.matches(':focus-visible'), getComputedStyle(document.querySelector('.chat-binder-clear span')).outlineStyle].join()");
+  assert.match(ring, /,true,solid$/, "Remove binder badge has no focus ring: " + ring);
   await click(".chat-binder-clear");
   await waitFor("!document.querySelector('.chat-binder-chip:not([hidden])') && document.querySelector('.chat-hint:not([hidden])')", "Remove binder did not clear the selection");
   assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "Send is enabled after removing the binder");
@@ -254,11 +305,31 @@ try {
   await type(".chat-binder-picker input[type=search]", binder.id);
   await click(`.chat-binder-picker [data-binder="${binder.id}"]`);
   await waitFor(binderChosen + " && !document.querySelector('.chat-binder-picker[open]')", "Binder could not be chosen again");
-  assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "Send ignored the hosted spend box");
-  await click("#chat-hosted");
+  assert.equal(await evaluate("Boolean(document.querySelector('#chat-hosted'))"), false, "The per-turn hosted checkbox is back");
   assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), false, "A binder and message did not enable Send");
   await visit("#/chat/new/unavailable-fixture", "document.querySelector('.chat-error-box:not([hidden])')?.textContent.includes('unavailable')");
   assert.equal(await evaluate("document.querySelector('.chat-send').disabled"), true, "An unknown binder can be sent to the runner");
+
+  await visit("#/chat", "document.querySelector('.chat-actions [aria-label=\\'Chat history\\']')");
+  const rows = ".chat-menu-list[aria-label='Chat history']:not([hidden]) .chat-menu-option";
+  const deletable = "[...document.querySelectorAll(\"" + rows + "\")].find((row) => row.querySelector('.chat-menu-delete'))";
+  await click(".chat-actions [aria-label='Chat history']");
+  await waitFor(deletable, "No saved chat offers a delete control");
+  const before = await evaluate("fetch('/api/agent/chat/conversations').then((r) => r.json()).then((rows) => rows.length)");
+  assert.equal(await evaluate("Boolean([...document.querySelectorAll(\"" + rows + "\")].find((row) => row.querySelector('.badge, .chat-menu-badge')?.textContent === 'Example')?.querySelector('.chat-menu-delete'))"),
+    false, "An example chat offers delete");
+  assert.ok(await evaluate(deletable + ".querySelector('.chat-menu-delete').getBoundingClientRect().width") >= 24, "Delete target is under 24px");
+  await evaluate(deletable + ".querySelector('.chat-menu-delete').click()");
+  await waitFor("document.querySelector('.chat-menu-confirm')", "Delete did not ask for confirmation");
+  await evaluate("[...document.querySelectorAll('.chat-menu-confirm button')].find((b) => b.textContent === 'Cancel').click()");
+  assert.equal(await evaluate("fetch('/api/agent/chat/conversations').then((r) => r.json()).then((rows) => rows.length)"), before, "Cancel deleted the chat");
+  await evaluate(deletable + ".querySelector('.chat-menu-delete').click()");
+  await waitFor("document.querySelector('.chat-menu-confirm')", "Delete did not ask for confirmation again");
+  await checkViewport("Chat history with delete confirmation");
+  await evaluate("document.querySelector('.chat-menu-confirm-yes').click()");
+  await waitFor("fetch('/api/agent/chat/conversations').then((r) => r.json()).then((rows) => rows.length === " + (before - 1) + ")", "The chat was not deleted");
+  await send("Page.reload", { ignoreCache: true });
+  await waitFor("document.querySelector('.chat-box textarea')", "Chat did not reload");
 
   await send("Emulation.setDeviceMetricsOverride", { width: 430, height: 900, deviceScaleFactor: 1, mobile: false });
   await visit("#/binders", "document.querySelector('.binder-table')");
@@ -272,11 +343,19 @@ try {
   await checkViewport("Mobile binder preview");
   await click(".chat-binder-preview header button");
   await visit("#/ontology/binder/" + binder.id + "/truth/", "document.querySelector('.ontology h1')");
+  await evaluate("window.slowFetch = window.fetch; window.fetch = (url, init) => String(url).includes('/api/evals') ? new Promise((resolve) => setTimeout(() => resolve(window.slowFetch(url, init)), 1500)) : window.slowFetch(url, init)");
   await visit("#/runs", "document.querySelector('.ev-page h1')");
+  assert.ok(await evaluate("document.querySelectorAll('.ev-page .skel').length") > 0, "Evaluations showed no placeholders while loading");
+  await checkViewport("Evaluations placeholders");
+  await waitFor("document.querySelector('.ev-dataset .segmented') && !document.querySelector('.ev-page .skel')", "Evaluations did not replace its placeholders");
+  await evaluate("window.fetch = window.slowFetch");
+  await visit("#/runs", "document.querySelector('.ev-dataset .segmented')");
   await evaluate("[...document.querySelectorAll('button')].find(el => el.textContent.trim() === 'Dev')?.click()");
   await waitFor("document.querySelector('.ev-dataset')?.textContent.includes('tuned on')", "Evaluations dev split did not load");
   await checkViewport("Mobile Evaluations");
   await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  await waitFor("document.querySelector('.ev-arm-head')", "Evaluation arms did not load");
+  assert.equal(await evaluate("document.querySelectorAll('.skel').length"), 0, "Skeletons remain after the evaluation data loaded");
   await click(".ev-arm-head");
   await waitFor("document.querySelector('.ev-case-row')", "Evaluation arm did not open");
   await click(".ev-case-row");

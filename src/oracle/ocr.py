@@ -40,6 +40,16 @@ def read_page(page: pymupdf.Page, cache: Path) -> list[list]:
     return lines
 
 
+def needs_text_layer(path: Path) -> bool:
+    with pymupdf.open(path) as pdf:
+        return not pdf.needs_pass and is_image_only(pdf)
+
+
+def scanned(root: Path) -> list[Path]:
+    """The PDFs under root that still have no text layer."""
+    return [pdf for pdf in sorted(root.rglob("*.pdf")) if pdf.is_file() and needs_text_layer(pdf)]
+
+
 def add_text_layer(path: Path, cache: Path) -> bool:
     """Rewrite one PDF in place with OCR text hidden under its page images; False if it already has text."""
     with pymupdf.open(path) as pdf:
