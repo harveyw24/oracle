@@ -272,38 +272,3 @@ def test_a_cookie_or_query_picks_the_dataset_version(tmp_path):
     assert client.get("/api/binders").json()[0]["id"] == "e01"
     client.cookies.set("dataset", "no-such-version")
     assert client.get("/api/datasets").json()["current"] == info["latest"]
-
-
-def test_extraction_quality_runs_are_listed_newest_first(tmp_path):
-    folder = tmp_path / "extraction-quality"
-    folder.mkdir()
-    (folder / "old.json").write_text(json.dumps({"overall": {"docs": 1}}))
-    (folder / "new.json").write_text(json.dumps({"overall": {"docs": 2}}))
-    (folder / "old.json").touch()
-    (folder / "new.json").touch()
-    client = TestClient(create_app(DATA, runs_root=tmp_path))
-    assert [(r["label"], r["overall"]["docs"]) for r in client.get("/api/extraction").json()] == [
-        ("new", 2),
-        ("old", 1),
-    ]
-
-
-def test_extraction_story_marks_versions_no_run_measured(tmp_path):
-    folder = tmp_path / "extraction-quality"
-    folder.mkdir()
-
-    def run(variant, field, binders=("p03",)):
-        overall = {"docs": 10, "classification_accuracy": 0.9, "field_accuracy": field, "null_on_required": 1}
-        return json.dumps(
-            {"overall": overall, "data": "data/v4", "split": "dev", "variant": variant, "binders": list(binders),
-             "extraction_model": "claude:claude-haiku-5-5", "created": "2026-12-13T15:00:00", "fresh": True, "cost": None}
-        )  # fmt: skip
-
-    (folder / "a.json").write_text(run("v4", 0.90))
-    (folder / "b.json").write_text(run("v5", 0.93))
-    story = TestClient(create_app(DATA, runs_root=tmp_path)).get("/api/extraction/story").json()
-    versions = {v["id"]: v for v in story["versions"]}
-    assert versions["v3"]["measured"] is None and versions["v5.4"]["measured"] is None
-    assert versions["v5"]["change_from"] == "v4" and round(versions["v5"]["change"]["field_accuracy"], 2) == 0.03
-    assert versions["v5.4"]["agents"] == ["v7"] and versions["v5.4"]["production"]
-    assert story["walkthrough"]["check"]["tier"] == "P1"

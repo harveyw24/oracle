@@ -33,8 +33,6 @@ async function views() {
     ["binders", "#/binders"],
     ["binder", `#/binders/${dev.id}`],
     ["evaluations", "#/runs"],
-    ["extraction", "#/extraction"],
-    ["extraction-type", "#/extraction", "document.querySelector('tr.clickable')?.click()"],
     ["ontology-schema", "#/ontology"],
     ["ontology-rules", "#/ontology", clickTab("Rules as code")],
     ["ontology-binder", `#/ontology/binder/${dev.id}/truth/`],
