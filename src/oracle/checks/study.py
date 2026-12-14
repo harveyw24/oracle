@@ -6,7 +6,6 @@ from datetime import date
 from oracle.binder import Binder, person_key, protocol_key, same_lab_name, same_site_name, same_version, version_key
 from oracle.context import AuditContext
 from oracle.documents import (
-    ConsentForm,
     InvestigatorBrochure,
     IrbDetermination,
     IrbLetter,
@@ -73,7 +72,7 @@ def _irb(b: Binder, ctx: AuditContext) -> Iterator[Finding]:
             message=f"Current protocol is version {version}; IRB approved version(s) {approved}",
             evidence=[b.protocol[0].path, *approval_paths],
         )
-    consents = b.of(ConsentForm)
+    consents = b.consents
     if consents:
         consent_doc, consent = max(consents, key=lambda pair: version_key(pair[1].version))
         approved_consents = [v for _, f in approvals for v in f.approved_consent_versions]

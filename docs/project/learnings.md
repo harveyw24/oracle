@@ -147,3 +147,9 @@ Extraction guidance is part of the agent version (`AgentVersion.extraction`, var
   harness process that imports the live code and renders the world model from the live definitions, so a commit
   landing mid-run can change the prompt and checks of the remaining sessions. Compare `system_prompt` hashes across a
   run's sessions, and give a builder subagent its own worktree while an eval runs.
+
+## Agent v5.6 (2026-12-14)
+
+- **A log title is matched to the legend by shared words, and the legend abbreviates.** "Investigational product handling log" shares no word with "IP receipt, storage and accountability", so `delegation.log_entry_not_delegated` judged nothing on six binders even though the log was typed `activity_log` with entries and initials that each resolved to one person. When a check never fires, run the cached extraction and print each link of the chain (type, entries, task codes, people) before touching the prompt.
+- **Pickled extractions go stale when a fact model gains a field.** Re-extract from the cache (no model calls) rather than reusing a pickle.
+- **A consent component is not a consent.** A parental permission page, assent form or translation inherits the version of the main consent; only main forms are judged for version, date and IRB approval, and a translation that prints its own version is not the consent in use while a main form exists.

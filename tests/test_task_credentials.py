@@ -206,6 +206,36 @@ def test_the_log_may_name_its_task_by_code_and_a_sponsor_matrix_names_it_by_word
     assert len(found(docs, NOT_DELEGATED)) == 1
 
 
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Investigational product handling log",
+        "INVESTIGATIONAL PRODUCT HANDLING LOG",
+        "Investigational Drug Accountability Log",
+        "Investigational Medicinal Products log",
+        "IMP handling log",
+    ],
+)
+def test_a_log_title_that_spells_out_investigational_product_names_the_ip_task(title):
+    from oracle.binder import codes_for_activity
+    from oracle.documents import TASKS
+
+    assert codes_for_activity(title, TASKS) == {"M"}
+
+
+def test_spelled_out_investigational_product_log_is_judged():
+    docs = binder(STAFF, [ip_log((date(2026, 10, 26), "JRH"), kind="Investigational product handling log")])
+    assert [s for s, _ in found(docs, NOT_DELEGATED)] == ["person:joseph-hernandez"]
+
+
+def test_other_logs_still_name_no_task():
+    from oracle.binder import codes_for_activity
+    from oracle.documents import TASKS
+
+    assert codes_for_activity("Temperature log: pharmacy refrigerator (2-8 C)", TASKS) == frozenset()
+    assert codes_for_activity("Visitor log", TASKS) == frozenset()
+
+
 def test_no_delegation_log_no_check():
     assert found([ip_log((date(2026, 10, 26), "JRH"))], NOT_DELEGATED) == []
 
@@ -213,7 +243,8 @@ def test_no_delegation_log_no_check():
 def test_definitions():
     from oracle.definitions import CHECKS, Tier
 
-    assert CHECKS[LAPSED].tier == CHECKS[NOT_DELEGATED].tier == Tier.P1
+    assert CHECKS[LAPSED].tier == Tier.P2
+    assert CHECKS[NOT_DELEGATED].tier == Tier.P1
     assert CHECKS[LAPSED].title == "Staff delegated a task have no sponsor-required credential current at activation"
     assert CHECKS[NOT_DELEGATED].title == "Task log entry made by someone not delegated the task"
 

@@ -204,6 +204,7 @@ class Variant:
     first_page: bool = False
     deviation_window: bool = False
     credential_rules: bool = False
+    consent_parts: bool = False
 
     def described(self, doc_type: DocType) -> str:
         return {**DESCRIPTIONS, **self.descriptions, **self.refinements}[doc_type]
@@ -265,6 +266,12 @@ V5_3_REFINEMENTS = {
     "report protocol deviations to the IRB, or a credential staff must hold for a task and the months after which "
     "it is reissued",
 }
+V5_4_REFINEMENTS = {
+    **V5_3_REFINEMENTS,
+    DocType.CONSENT_FORM: "Informed consent form, or a part of one: the main consent, an assent form, a parental "
+    "permission form or its signature page, a translation, or a short form, with its version and version date as "
+    "printed on that document",
+}
 BATCH_SIZE = 40
 BATCH_CHARS = 1500
 CLASSIFY_CHARS = 3000
@@ -282,6 +289,7 @@ VARIANTS = {
 }
 VARIANTS["v5.2"] = replace(VARIANTS["v5.1"], refinements=V5_2_REFINEMENTS, deviation_window=True)
 VARIANTS["v5.3"] = replace(VARIANTS["v5.2"], refinements=V5_3_REFINEMENTS, credential_rules=True)
+VARIANTS["v5.4"] = replace(VARIANTS["v5.3"], refinements=V5_4_REFINEMENTS, consent_parts=True)
 
 
 class Classification(BaseModel):
@@ -387,6 +395,9 @@ def fact_schema(doc_type: DocType, variant: Variant = VARIANTS["v1"]) -> dict:
         schema.get("$defs", {}).pop("CredentialRule", None)
         if not schema.get("$defs", True):
             del schema["$defs"]
+    if not variant.consent_parts and doc_type == DocType.CONSENT_FORM:
+        schema["properties"].pop("component", None)
+        schema["properties"].pop("language", None)
     for (name, field_name), note in variant.schema_notes.items():
         for owner in (schema, *schema.get("$defs", {}).values()):
             if owner.get("title") == name and field_name in owner.get("properties", {}):

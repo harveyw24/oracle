@@ -22,6 +22,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, create_model
 from pydantic_ai import ModelRetry, RunContext
 
+from oracle import binder as audit_binder
 from oracle import ocr, review, tools_v1
 from oracle.agents import AGENTS, V1, AgentVersion
 from oracle.context import AuditContext
@@ -252,8 +253,15 @@ def get_facts(ctx: RunContext[Binder], path: str) -> dict:
     for document in binder.extracted():
         if document.path == path:
             record = binder.records.get(path)
+            parts = audit_binder.Binder(binder.extracted())
+            part = (
+                {"part_of_consent_version": parts.consent_version(document.facts)}
+                if any(d.path == path for d, _ in parts.consent_components)
+                else {}
+            )
             return {
                 **document.facts.model_dump(mode="json"),
+                **part,
                 **({"record": record.model_dump(mode="json")} if record else {}),
                 **binder.gaps(document),
             }

@@ -397,8 +397,26 @@ V5_5 = replace(
     ),
 )
 
+V5_6 = replace(
+    V5_5,
+    name="v5.6",
+    base="v5.5",
+    title="Catalog world model with consent components, task log titles read as tasks and credential gaps at P2",
+    extraction="v5.4",
+    changes=(
+        "Check training.task_credential_lapsed is P2: a lapsed task credential stops that person doing the task, which"
+        " blocks enrollment work, not site activation.",
+        "Activity log titles that spell out investigational product (or IMP, investigational drug) resolve to the IP"
+        " task of the delegation legend, so delegation.log_entry_not_delegated judges IP handling logs.",
+        "Extraction v5.4: the v5.3 variant plus a consent component (main, assent, parental permission, translation,"
+        " short form) and language; components inherit the parent consent version and are not judged as standalone"
+        " consents for version and date checks, and appear in get_facts and the consent version node.",
+    ),
+)
+
 AGENTS = {
-    version.name: version for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2, V5_3, V5_4, V5_5)
+    version.name: version
+    for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2, V5_3, V5_4, V5_5, V5_6)
 }
 RENAMED = {"v3-pass": "v3.2"}
 PRODUCTION = "v4.2"
