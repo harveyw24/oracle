@@ -61,8 +61,8 @@ function ontologyView(ontology, profileId, route, binders, runs) {
     h("span", { class: "small muted" }, binderTab
       ? "The same schema filled in from one binder: its real people, documents and facilities, with each check passed or failed."
       : "The template every binder is checked against: node and edge types, and the checks that sit on each."),
-    binderTab ? null : h("select", { class: "onto-profile", onchange: (ev) => { location.hash = `#/ontology/${ev.target.value}`; } },
-      ontology.profiles.map((row) => h("option", { value: row.id, selected: row.id === profile.id }, `${row.under_ind ? "IND study" : "Non-IND study"} · ${row.id} v${row.version}`))));
+    binderTab ? null : selectMenu({ label: "Study profile", value: profile.id, className: "onto-profile", onChange: (value) => { location.hash = `#/ontology/${value}`; },
+      options: ontology.profiles.map((row) => ({ value: row.id, label: row.under_ind ? "IND study" : "Non-IND study", short: `${row.under_ind ? "IND study" : "Non-IND study"} · ${row.id}`, detail: `${row.id} v${row.version}` })) }));
   const page = (...children) => h("div", { class: "page ontology" }, h("div", { class: "page-inner" }, head, bar, ...children));
   if (binderTab) {
     const navigate = (next) => { location.hash = `#/ontology/binder/${encodeURIComponent(next.binder)}/${encodeURIComponent(next.source)}/${next.focus ? encodeURIComponent(next.focus) : ""}`; };

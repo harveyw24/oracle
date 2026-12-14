@@ -309,9 +309,8 @@ function datasetCard(bench, info, split, setSplit) {
   const d = bench.dataset;
   const here = info?.versions.find((v) => v.name === info.current);
   const picker = info && info.versions.length > 1
-    ? h("select", { class: "ev-dataset-select", "aria-label": "Benchmark dataset", onchange: (e) => chooseDataset(e.target.value) },
-      info.versions.slice().reverse().map((v) => h("option", { value: v.name, selected: v.name === info.current },
-        [`Dataset ${v.name}`, ...versionTags(v, info).map((t) => (t === "latest" ? "latest" : "saturated"))].join(" · "))))
+    ? selectMenu({ label: "Benchmark dataset", value: info.current, onChange: chooseDataset,
+      options: info.versions.slice().reverse().map((v) => ({ value: v.name, label: `Dataset ${v.name}`, badge: versionTags(v, info).join(" · ") || null, detail: v.summary })) })
     : h("span", { class: "ev-dataset-name" }, d ? `Dataset ${d.name}` : "Not frozen", here ? versionTags(here, info).map((t) => h("span", { class: "badge badge-good" }, t)) : null);
   const toggle = h("div", { class: "segmented", role: "group", "aria-label": "Split" },
     [["holdout", "Holdout"], ["dev", "Dev"]].map(([value, label]) => h("button", {

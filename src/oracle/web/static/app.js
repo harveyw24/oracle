@@ -620,6 +620,14 @@ function runTable(columns, rows) {
   ));
 }
 
+function selectMenu({ label, options, value, onChange, className = "" }) {
+  const menu = chatMenu({ label, name: label, placement: "below", onSelect: onChange,
+    rows: options.map((o) => ({ id: o.value, name: o.label, short: o.short, detail: o.detail, badge: o.badge })) });
+  menu.set(value, false);
+  menu.root.classList.add("select-menu", ...className.split(" ").filter(Boolean));
+  return menu.root;
+}
+
 function chooseDataset(name) {
   document.cookie = `dataset=${encodeURIComponent(name)}; path=/; max-age=31536000; samesite=lax`;
   cache.clear();

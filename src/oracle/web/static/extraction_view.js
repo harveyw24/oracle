@@ -121,8 +121,8 @@ async function extractionIndex(label) {
   const runs = await fetchJson("/api/extraction", true);
   const run = runs.find((r) => r.label === label) ?? runs[0];
   const picker = runs.length > 1
-    ? h("select", { class: "ev-dataset-select", "aria-label": "Quality run", onchange: (e) => { location.hash = `#/extraction/${encodeURIComponent(e.target.value)}`; } },
-      runs.map((r) => h("option", { value: r.label, selected: r === run }, r.label)))
+    ? selectMenu({ label: "Quality run", value: run.label, onChange: (value) => { location.hash = `#/extraction/${encodeURIComponent(value)}`; },
+      options: runs.map((r) => ({ value: r.label, label: r.label })) })
     : null;
   return h("div", { class: "page-inner ev-page" },
     h("header", { class: "page-head ev-head" },

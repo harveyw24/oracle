@@ -749,11 +749,11 @@ function binderPage(binders, runs, route, navigate) {
     } else show(result);
   }).catch((error) => body.replaceChildren(h("p", { class: "muted" }, `No concept graph for this case: ${error.message}`)));
   const go = (patch) => navigate({ binder: chosen.id, source, focus: null, ...patch });
-  const binderSelect = h("select", { class: "cg-binder-select", "aria-label": "Binder", onchange: (ev) => go({ binder: ev.target.value, source: "truth" }) },
-    [...new Set(options.map((b) => b.split))].map((split) => h("optgroup", { label: split === "dev" ? "Dev binders" : "Holdout binders" },
-      options.filter((b) => b.split === split).map((b) => h("option", { value: b.id, selected: b.id === chosen.id }, `${b.id} · ${b.title}`)))));
+  const binderSelect = selectMenu({ label: "Binder", value: chosen.id, className: "cg-binder-select", onChange: (value) => go({ binder: value, source: "truth" }),
+    options: options.map((b) => ({ value: b.id, label: `${b.id} · ${b.title}`, badge: b.split === "holdout" ? "holdout" : null })) });
   const sourceControl = sources.length > 1
-    ? h("select", { class: "cg-source", title: "Documents the graph is built from", onchange: (ev) => go({ source: ev.target.value }) }, sources.map(([id, label]) => h("option", { value: id, selected: id === source }, label === "Truth documents" ? "Built from answer-key documents" : `Built from ${label}`)))
+    ? selectMenu({ label: "Built from", value: source, className: "cg-source", onChange: (value) => go({ source: value }),
+      options: sources.map(([id, label]) => ({ value: id, label: label === "Truth documents" ? "Built from answer-key documents" : `Built from ${label}` })) })
     : null;
   return h("div", { class: "cg-binder" },
     h("div", { class: "cg-toolbar" }, binderSelect, sourceControl, seg, facts,
