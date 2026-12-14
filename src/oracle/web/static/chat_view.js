@@ -280,9 +280,16 @@ function chatFindings(findings, binder) {
   const rows = findings.map((issue, i) => issueRow(issue, i, binder));
   const list = h("ol", { class: "issue-list" }, rows.slice(0, FINDINGS_SHOWN));
   if (rows.length <= FINDINGS_SHOWN) return list;
-  const more = h("button", { type: "button", class: "btn btn-sm chat-findings-more", onclick: () => { list.append(...rows.slice(FINDINGS_SHOWN)); more.remove(); } },
-    `Show ${rows.length - FINDINGS_SHOWN} more`);
-  return h("div", { class: "chat-findings-list" }, list, more);
+  let all = false;
+  const toggle = h("button", { type: "button", class: "btn btn-sm chat-findings-more", "aria-expanded": "false" });
+  const paint = () => {
+    list.replaceChildren(...(all ? rows : rows.slice(0, FINDINGS_SHOWN)));
+    toggle.textContent = all ? "Show less" : `Show ${rows.length - FINDINGS_SHOWN} more`;
+    toggle.setAttribute("aria-expanded", String(all));
+  };
+  toggle.addEventListener("click", () => { all = !all; paint(); if (!all) list.closest(".chat-findings")?.scrollIntoView({ block: "nearest" }); });
+  paint();
+  return h("div", { class: "chat-findings-list" }, list, toggle);
 }
 
 function chatSavedFindings(id, arm, turn, binder, reply) {
