@@ -7,7 +7,7 @@ import random
 from datetime import timedelta
 from pathlib import PurePosixPath
 
-from oracle.documents import Document, Other, Role, ShipmentRecord
+from oracle.documents import Document, IpHandlingInstructions, Other, Role, ShipmentRecord
 from oracle.synth.defects import Bench, Expected, registers, subject
 from oracle.synth.truth.records import (
     Certification,
@@ -208,22 +208,27 @@ MINOR = [
 ]
 MAJOR = [
     "Recruitment flyer posted in the clinic waiting room before the IRB approval stamp date; removed the same day",
-    "Procedure room used for screening before the delegation log line was signed by the investigator; staff retrained",
+    "Procedure room prepared for study visits before the delegation log line was signed by the "
+    "investigator; staff retrained",
     "Informed consent form version 1.0 left in the pre-screening packet after version 2.0 took effect; no participant "
     "consented on it",
-    "Investigational product kit relabeled by a technician outside the pharmacy; kit quarantined and replaced",
-    "Specimen shipping box sent by an uncontracted courier; delivered intact and acknowledged by the central lab",
+    "Investigational product shipping address on the sponsor request form named the former pharmacy "
+    "location; corrected before dispatch",
+    "Central laboratory requisition template filed at the site was an uncontrolled copy; replaced with "
+    "the controlled version",
     "Study phone voicemail instructions described an unapproved payment amount; script corrected",
-    "Equipment used for pre-screening vitals was 3 days past its calibration due date; results voided",
-    "Source worksheet for eligibility screening was a superseded version; worksheet withdrawn",
-    "Consent discussion held with an interpreter whose qualifications were not documented; discussion repeated",
-    "Pre-screening data transcribed into the study database by an uncredentialed system user; access removed",
+    "Equipment staged for study visits was 3 days past its calibration due date; recalibrated before use",
+    "Source worksheet template on file was a superseded version; worksheet withdrawn before use",
+    "Interpreter qualification record for planned consent discussions was not filed; record completed "
+    "before the first visit",
+    "Study database account created for a staff member before the system training record was filed; "
+    "access suspended until filed",
 ]
 HANDLING_ACTIVITIES = [
     "Kit count reconciled to receipt",
     "Storage area inspected; door sealed",
     "Kit labels verified against randomization list",
-    "Kits staged for the first enrollment visit",
+    "Kits shelved in the quarantine area",
     "Temperature monitor downloaded and filed",
     "IRT inventory compared with shelf count",
     "Quarantined kits segregated and tagged",
@@ -261,6 +266,9 @@ def attach_v4(b: Bench, seed: int) -> None:
         certification_months=rng.choice([12, 12, 18]),
     )
     b.docs.append(Document(path=b.path("other", name="Sponsor_Site_Management_Plan"), facts=Other(description=PLAN)))
+    for d in b.docs:
+        if isinstance(d.facts, IpHandlingInstructions):
+            d.facts.storage = "2-8 °C, refrigerated"
 
     receipts = [
         d.facts
@@ -614,6 +622,7 @@ def configured(b: Bench, target: str) -> None:
         assert w.consent_versions[-1][1] + timedelta(days=days) < w.as_of  # keeps the seeds chosen before v4.1
         held.assent_approved_on = _stamped_on(w, held.config.consent_version, days)
         _other(b, "icf", f"{held.config.consent_version}_Assent", ASSENT)
+        held.permission_approved_on = _stamped_on(w, held.config.consent_version, days)
         held.permission_signers = 2 if held.config.risk_category in BOTH_PARENTS else 1
         _other(b, "icf", f"{held.config.consent_version}_Parental_Permission", PERMISSION)
         _other(b, "other", "IRB_Pediatric_Risk_Determination", CHILDREN)

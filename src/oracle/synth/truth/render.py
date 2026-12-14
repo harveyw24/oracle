@@ -128,8 +128,7 @@ def _plan(r: Renderer) -> list:
             f"{w.protocol_number} from site start-up to close-out. It supplements the protocol and does not replace "
             "it. Where this plan is stricter than a regulation or the protocol, the stricter requirement applies at "
             "this site.",
-            "The site keeps this plan in the regulatory binder and records the date each person delegated study "
-            "tasks has read it on the training log.",
+            "The site keeps this plan in the regulatory binder.",
         ),
         (
             "2. Roles",
@@ -302,7 +301,7 @@ def _certification(r: Renderer, name: str) -> list:
 PRODUCT_TEXT = {
     "antibody": (
         "{p} is a recombinant humanized IgG1 monoclonal antibody produced in Chinese hamster ovary cells. It is given "
-        "as a 150 mg subcutaneous injection every four weeks for 52 weeks.",
+        "as a 150 mg subcutaneous injection every four weeks.",
         "Prefilled syringes are stored refrigerated and allowed to reach room temperature for 30 minutes before use.",
     ),
     "opioid": (
@@ -313,13 +312,13 @@ PRODUCT_TEXT = {
     ),
     "benzodiazepine": (
         "{p} is a fixed-dose oral combination of alprazolam extended-release 1 mg with the sponsor's investigational "
-        "agent, given once daily for 12 weeks, compared with alprazolam alone.",
+        "agent, given once daily, compared with alprazolam alone.",
         "Bottles are counted at every dispensing and return visit and kept in a locked, substantially constructed "
         "cabinet in the investigational pharmacy.",
     ),
     "small_molecule": (
-        "{p} is an oral small-molecule inhibitor supplied as 25 mg and 50 mg film-coated tablets, given once daily "
-        "for 52 weeks, compared with matching placebo.",
+        "{p} is an oral small-molecule inhibitor supplied as 25 mg and 50 mg film-coated tablets, given once daily, "
+        "compared with matching placebo.",
         "Bottles are counted at every dispensing and return visit.",
     ),
 }
@@ -465,7 +464,13 @@ def _permission(r: Renderer) -> list:
     return [
         para(w.site_name, H2),
         para("PARENTAL PERMISSION: SIGNATURE PAGE", H1),
-        kv([("Protocol", w.protocol_number), ("Consent version", held.config.consent_version)]),
+        kv(
+            [
+                ("Protocol", w.protocol_number),
+                ("Consent version", held.config.consent_version),
+                ("IRB approved", r.d(held.permission_approved_on)),
+            ]
+        ),
         para(
             "By signing below I give permission for my child to take part in this research study. I have read the "
             "consent form, my questions have been answered, and I will receive a signed copy."
