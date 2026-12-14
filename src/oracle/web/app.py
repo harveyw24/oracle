@@ -159,6 +159,10 @@ def create_app(
     def extraction_quality() -> list[dict]:
         return extraction.quality_runs(run_dir)
 
+    @app.get("/api/extraction/story")
+    def extraction_story() -> dict:
+        return extraction.story(run_dir)
+
     @app.get("/api/runs/{run_id}/models/{model}/binders/{binder_id}")
     def evaluation_case(run_id: str, model: str, binder_id: str) -> dict:
         result = runs.case_detail(run_dir, root(), run_id, model, binder_id)
