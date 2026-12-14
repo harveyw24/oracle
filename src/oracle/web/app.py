@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from oracle.synth.dataset import SPLITS, load_truth
 from oracle.web import agent_view, catalog, concepts_view, evals, extraction, runs
 from oracle.web.catalog import BinderDetail, BinderSummary, GroundTruth
-from oracle.web.live_chat import ChatError, LiveChat
+from oracle.web.live_chat import ChatError, LiveChat, seed_examples
 
 STATIC = Path(__file__).parent / "static"
 
@@ -208,6 +208,10 @@ def create_app(
     def chat_job(job_id: str) -> dict:
         return chatting(lambda: live().job(job_id))
 
+    @app.get("/api/agent/chat/conversations")
+    def chat_conversations() -> list[dict]:
+        return live().conversations()
+
     @app.get("/api/agent/chat/conversations/{conversation_id}")
     def chat_conversation(conversation_id: str) -> dict:
         return chatting(lambda: live().conversation(conversation_id))
@@ -225,4 +229,7 @@ def create_app(
 
 
 def serve(data_root: Path, host: str = "127.0.0.1", port: int = 8000, runs_root: Path | None = None) -> None:
+    runs_root = runs_root if runs_root is not None else data_root.parent / "runs"
+    runs_root.mkdir(parents=True, exist_ok=True)
+    seed_examples(runs_root)
     uvicorn.run(create_app(data_root, runs_root), host=host, port=port)

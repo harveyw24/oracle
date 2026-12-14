@@ -1,0 +1,676 @@
+{
+ "binder": "p11",
+ "model": "claude:claude-haiku-5-5",
+ "turns": [
+  {
+   "turn": 1,
+   "case": "p11",
+   "message": "Is anyone on the delegation log missing training or credentials?",
+   "reply": "Yes, three staff on the delegation log have training or credential gaps, and a fourth has a training-sequence problem. (1) Christopher A. Clark, MLS(ASCP) has no central-lab processing certificate for tasks K and O ([delegation log](Tab%2007%20-%20Delegation%20of%20Authority/Signature%20and%20Delegation%20Log.pdf#page=2)). (2) Kathy A. Lopez, RN's central-lab certificate was issued 2025-12-17 and lapses on 2026-12-17, before activation ([certificate](Tab%2006%20-%20Study%20Personnel/Training/Kathy%20Lopez%20Central_Lab.pdf#page=1)). (3) Bruce B. Walker, RN started delegated duties on 2026-11-14 but his protocol training is dated 2026-11-23 ([training log](Tab%2008%20-%20Protocol%20Training/Training%20Log.pdf#page=1)). (4) Robert N. Winters, CCRC was trained on v2.0 on 2026-09-12, before the IRB approved it on 2026-09-18 ([IRB approval](Tab%2003%20-%20IRB%20Approvals%20and%20Correspondence/2026-09-18%20Amendment_Approval.pdf#page=1)). Robert C. Ward is not missing his certificate; the check that flags him is rejected because his certificate is on file. Sara Fernandez and Sydney Nichols lack the IP-handling delegation (task M) rather than training. Fix the Covalent 1572 listing (form1572.lab_not_listed), Peter Miller's late authorization, and the three late IRB deviation reports before activation.",
+   "issues": 16,
+   "findings": [
+    {
+     "title": "Form FDA 1572 (signed 2026-09-23) omits Covalent Central Laboratories, which the protocol uses for PK analysis, from Section 4.",
+     "tier": "P1",
+     "documents": [
+      "Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf",
+      "Tab 01 - Protocol and Amendments/MBP-332-09 Protocol Version 2.0.pdf"
+     ],
+     "check": "form1572.lab_not_listed",
+     "evidence": [
+      {
+       "path": "Tab 01 - Protocol and Amendments/MBP-332-09 Protocol Version 2.0.pdf",
+       "page": 8,
+       "quote": "PK plasma concentration are analyzed by the central laboratory, Covalent Central Laboratories, according to the laboratory manual. Seated blood pressure and pulse are measured with"
+      },
+      {
+       "path": "Tab 05 - FDA Forms/Form FDA 1572_DRAFT_v2.pdf",
+       "page": 1,
+       "quote": "approval Pinecrest Central IRB 85 Research Park Drive, Cary, NC 27513 6. Names of sub-investigators Peter J. Miller, MD Kelly J. Curry, MD Rebecca A."
+      }
+     ],
+     "severity": "critical",
+     "requirement": {
+      "statement": "Labs named in the protocol are listed on the 1572",
+      "source": "FDA Information Sheet Guidance: FAQ, Statement of Investigator (Form FDA 1572), Section 4: labs \"directly contributing to or supporting the clinical study\" <https://www.fda.gov/media/78830/download>; 21 CFR 312.53(c)(1), sponsor obtains a signed Form FDA 1572 before the investigator participates <https://www.law.cornell.edu/cfr/text/21/312.53>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Peter J. Miller, MD started delegated duties on 2026-11-10 but Jason Giles authorized them on 2026-11-16.",
+     "tier": "P1",
+     "documents": [
+      "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
+     ],
+     "check": "delegation.authorized_after_start",
+     "evidence": [
+      {
+       "path": "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+       "page": 1,
+       "quote": "JCG 2026-11-09 Peter J. Miller, MD Sub Investigator A, B, C, D, E, F 2026-11-10 Peter J. Miller JCG 2026-11-16"
+      }
+     ],
+     "severity": "critical",
+     "requirement": {
+      "statement": "The PI authorized before duties started",
+      "source": "NCI CTMB, NCTN Auditing Guidelines (15 Aug 2025), sections 5.1-5.2.6, delegation of tasks log <https://dctd.cancer.gov/research/ctep-trials/for-sites/nctn-auditing.pdf>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Annex 1, section 2.3: investigator ensures delegated persons are qualified and trained <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Sara M. Fernandez, CCRC made IP handling log entries from 2026-11-10 without being delegated task M.",
+     "tier": "P1",
+     "documents": [
+      "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+      "Tab 14 - Pharmacy/IP_Handling_Log.pdf"
+     ],
+     "check": "delegation.log_entry_not_delegated",
+     "evidence": [
+      {
+       "path": "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+       "page": 1,
+       "quote": "JCG 2026-11-24 Sara A. Murphy, PharmD Pharmacist M, N 2026-11-10 Sara A. Murphy JCG 2026-11-10"
+      },
+      {
+       "path": "Tab 14 - Pharmacy/IP_Handling_Log.pdf",
+       "page": 1,
+       "quote": "Verified by (initials) 2026-11-10 Kits shelved in the quarantine area SMF RDM 2026-11-10"
+      }
+     ],
+     "severity": "critical",
+     "requirement": {
+      "statement": "Entries in a task log are made by people delegated that task on the entry date",
+      "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 2.3.3: a record is maintained of the persons to whom trial-related activities are delegated <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 2.10.1: responsibility for investigational product management rests with the investigator <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; 21 CFR 312.61, the drug is administered only under the investigator's supervision and supplied only to persons authorized <https://www.law.cornell.edu/cfr/text/21/312.61>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Sydney T. Nichols, CCRC made IP handling log entries from 2026-11-10 without being delegated task M.",
+     "tier": "P1",
+     "documents": [
+      "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+      "Tab 14 - Pharmacy/IP_Handling_Log.pdf"
+     ],
+     "check": "delegation.log_entry_not_delegated",
+     "evidence": [
+      {
+       "path": "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+       "page": 1,
+       "quote": "F 2026-11-10 Peter J. Miller JCG 2026-11-16 Kelly J. Curry, MD Sub Investigator"
+      },
+      {
+       "path": "Tab 14 - Pharmacy/IP_Handling_Log.pdf",
+       "page": 1,
+       "quote": "Verified by (initials) 2026-11-10 Kits shelved in the quarantine area SMF RDM 2026-11-10"
+      }
+     ],
+     "severity": "critical",
+     "requirement": {
+      "statement": "Entries in a task log are made by people delegated that task on the entry date",
+      "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 2.3.3: a record is maintained of the persons to whom trial-related activities are delegated <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 2.10.1: responsibility for investigational product management rests with the investigator <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; 21 CFR 312.61, the drug is administered only under the investigator's supervision and supplied only to persons authorized <https://www.law.cornell.edu/cfr/text/21/312.61>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Major deviation DV-003 (uncontrolled requisition template) was reported to the IRB on 2026-09-22, after the sponsor's window closed on 2026-09-18.",
+     "tier": "P1",
+     "documents": [
+      "Tab 11 - Correspondence/Protocol_Deviation_Log.pdf",
+      "Tab 11 - Correspondence/IRB_Correspondence_Log.pdf"
+     ],
+     "check": "deviation.irb_submission_overdue",
+     "evidence": [
+      {
+       "path": "Tab 11 - Correspondence/IRB_Correspondence_Log.pdf",
+       "page": 1,
+       "quote": "IRB-S1084 2026-09-22 Protocol deviation report DV-003: Central laboratory requisition template filed at the site was an uncontrolled copy IRB-S1042"
+      },
+      {
+       "path": "Tab 11 - Correspondence/Protocol_Deviation_Log.pdf",
+       "page": 1,
+       "quote": "- DV-003 2026-09-10 2026-09-12 Central laboratory requisition template filed at the site was"
+      }
+     ],
+     "severity": "critical",
+     "requirement": {
+      "statement": "Each major protocol deviation is reported to the IRB within the window the sponsor sets",
+      "source": "21 CFR 312.66, investigator promptly reports to the IRB all changes in the research activity and all unanticipated problems <https://www.law.cornell.edu/cfr/text/21/312.66>; 21 CFR 56.108(b), IRB procedures for prompt reporting of unanticipated problems and serious or continuing noncompliance <https://www.law.cornell.edu/cfr/text/21/56.108>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 1.4.8 and 2.5.3: the investigator documents all protocol deviations and promptly reports those the IRB/IEC names <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Major deviation DV-008 (procedure room prepared before delegation line was signed) was reported to the IRB on 2026-10-12, after the window closed on 2026-10-08.",
+     "tier": "P1",
+     "documents": [
+      "Tab 11 - Correspondence/Protocol_Deviation_Log.pdf",
+      "Tab 11 - Correspondence/IRB_Correspondence_Log.pdf"
+     ],
+     "check": "deviation.irb_submission_overdue",
+     "evidence": [
+      {
+       "path": "Tab 11 - Correspondence/IRB_Correspondence_Log.pdf",
+       "page": 1,
+       "quote": "IRB-S1084 2026-09-22 Protocol deviation report DV-003: Central laboratory requisition template filed at the site was an uncontrolled copy IRB-S1042"
+      },
+      {
+       "path": "Tab 11 - Correspondence/Protocol_Deviation_Log.pdf",
+       "page": 1,
+       "quote": "- DV-003 2026-09-10 2026-09-12 Central laboratory requisition template filed at the site was"
+      }
+     ],
+     "severity": "critical",
+     "requirement": {
+      "statement": "Each major protocol deviation is reported to the IRB within the window the sponsor sets",
+      "source": "21 CFR 312.66, investigator promptly reports to the IRB all changes in the research activity and all unanticipated problems <https://www.law.cornell.edu/cfr/text/21/312.66>; 21 CFR 56.108(b), IRB procedures for prompt reporting of unanticipated problems and serious or continuing noncompliance <https://www.law.cornell.edu/cfr/text/21/56.108>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 1.4.8 and 2.5.3: the investigator documents all protocol deviations and promptly reports those the IRB/IEC names <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Major deviation DV-010 (interpreter qualification record not filed for consent discussions) has no IRB submission, and the window closed on 2026-10-09.",
+     "tier": "P1",
+     "documents": [
+      "Tab 11 - Correspondence/Protocol_Deviation_Log.pdf",
+      "Tab 11 - Correspondence/IRB_Correspondence_Log.pdf"
+     ],
+     "check": "deviation.irb_submission_overdue",
+     "evidence": [
+      {
+       "path": "Tab 11 - Correspondence/IRB_Correspondence_Log.pdf",
+       "page": 1,
+       "quote": "IRB-S1084 2026-09-22 Protocol deviation report DV-003: Central laboratory requisition template filed at the site was an uncontrolled copy IRB-S1042"
+      },
+      {
+       "path": "Tab 11 - Correspondence/Protocol_Deviation_Log.pdf",
+       "page": 1,
+       "quote": "- DV-003 2026-09-10 2026-09-12 Central laboratory requisition template filed at the site was"
+      }
+     ],
+     "severity": "critical",
+     "requirement": {
+      "statement": "Each major protocol deviation is reported to the IRB within the window the sponsor sets",
+      "source": "21 CFR 312.66, investigator promptly reports to the IRB all changes in the research activity and all unanticipated problems <https://www.law.cornell.edu/cfr/text/21/312.66>; 21 CFR 56.108(b), IRB procedures for prompt reporting of unanticipated problems and serious or continuing noncompliance <https://www.law.cornell.edu/cfr/text/21/56.108>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 1.4.8 and 2.5.3: the investigator documents all protocol deviations and promptly reports those the IRB/IEC names <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Christopher A. Clark, MLS(ASCP) is delegated task K (specimen processing) and O (shipping) but has no central laboratory processing certificate on file.",
+     "tier": "P2",
+     "documents": [
+      "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf"
+     ],
+     "check": "training.task_credential_lapsed",
+     "evidence": [
+      {
+       "path": "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+       "page": 2,
+       "quote": "PI Initials / Date Christopher A. Clark, MLS(ASCP) Lab Technician K, O 2026-11-08 Christopher A. Clark"
+      }
+     ],
+     "severity": "important",
+     "requirement": {
+      "statement": "Staff delegated a task the sponsor ties to a credential hold that credential, reissued within the sponsor's period",
+      "source": "FDA Guidance for Industry: Investigator Responsibilities (Oct 2009), III.A.2: the investigator ensures staff receive the sponsor's training pertinent to their role <https://www.fda.gov/media/77765/download>; FDA Guidance for Industry: Investigator Responsibilities (Oct 2009), III.A.1: the investigator ensures any individual to whom a task is delegated is qualified by education, training and experience to perform it <https://www.fda.gov/media/77765/download>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 2.3.2: persons delegated trial-related activities are appropriately qualified and adequately informed <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Kathy A. Lopez, RN's central laboratory processing certificate (issued 2025-12-17) lapses on 2026-12-17, before the 2026-12-29 activation under the 12-month reissue rule.",
+     "tier": "P2",
+     "documents": [
+      "Tab 06 - Study Personnel/Training/Kathy Lopez Central_Lab.pdf",
+      "Tab 11 - Correspondence/Sponsor_Site_Management_Plan.pdf"
+     ],
+     "check": "training.task_credential_lapsed",
+     "evidence": [
+      {
+       "path": "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+       "page": 2,
+       "quote": "PI Initials / Date Christopher A. Clark, MLS(ASCP) Lab Technician K, O 2026-11-08 Christopher A. Clark"
+      }
+     ],
+     "severity": "important",
+     "requirement": {
+      "statement": "Staff delegated a task the sponsor ties to a credential hold that credential, reissued within the sponsor's period",
+      "source": "FDA Guidance for Industry: Investigator Responsibilities (Oct 2009), III.A.2: the investigator ensures staff receive the sponsor's training pertinent to their role <https://www.fda.gov/media/77765/download>; FDA Guidance for Industry: Investigator Responsibilities (Oct 2009), III.A.1: the investigator ensures any individual to whom a task is delegated is qualified by education, training and experience to perform it <https://www.fda.gov/media/77765/download>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), 2.3.2: persons delegated trial-related activities are appropriately qualified and adequately informed <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Bruce B. Walker, RN began delegated duties on 2026-11-14 but his first protocol v2.0 training is dated 2026-11-23.",
+     "tier": "P2",
+     "documents": [
+      "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+      "Tab 08 - Protocol Training/Training Log.pdf"
+     ],
+     "check": "training.after_delegation_start",
+     "evidence": [
+      {
+       "path": "Tab 07 - Delegation of Authority/Signature and Delegation Log.pdf",
+       "page": 1,
+       "quote": "A, G, H, I 2026-11-23 Thomas A. Swanson JCG 2026-11-23 Bruce B. Walker, RN Nurse J, K, L 2026-11-14"
+      },
+      {
+       "path": "Tab 08 - Protocol Training/Training Log.pdf",
+       "page": 1,
+       "quote": "training) 2026-11-23 Thomas Swanson Bruce Walker Protocol v2.0 training (site training) 2026-11-23 Bruce Walker"
+      }
+     ],
+     "severity": "important",
+     "requirement": {
+      "statement": "Training precedes delegated duties",
+      "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Annex 1, section 2.3: investigator ensures delegated persons are qualified and trained <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; NCI CTMB, NCTN Auditing Guidelines (15 Aug 2025), sections 5.1-5.2.6, delegation of tasks log <https://dctd.cancer.gov/research/ctep-trials/for-sites/nctn-auditing.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Robert N. Winters, CCRC was trained on protocol v2.0 on 2026-09-12, before the IRB approved v2.0 on 2026-09-18.",
+     "tier": "P2",
+     "documents": [
+      "Tab 03 - IRB Approvals and Correspondence/2026-09-18 Amendment_Approval.pdf",
+      "Tab 08 - Protocol Training/Training Log.pdf"
+     ],
+     "check": "training.before_irb_approval",
+     "evidence": [
+      {
+       "path": "Tab 03 - IRB Approvals and Correspondence/2026-09-18 Amendment_Approval.pdf",
+       "page": 1,
+       "quote": "Date 2026-09-18 Investigator Jason C. Giles, MD Institution Ann Arbor Medical Center Research Unit Protocol"
+      },
+      {
+       "path": "Tab 08 - Protocol Training/Training Log.pdf",
+       "page": 1,
+       "quote": "Richard Lewis Robert Winters Protocol v2.0 training (site training) 2026-09-12 Robert Winters Sara Fernandez"
+      }
+     ],
+     "severity": "important",
+     "requirement": {
+      "statement": "Training on an amendment follows its IRB approval",
+      "source": "21 CFR 312.66, investigator assures IRB review and approval; no changes without IRB approval <https://www.law.cornell.edu/cfr/text/21/312.66>; Advarra, Key Items Auditors Look for When Reviewing an Investigator Site File (2024) <https://www.advarra.com/?p=14705>",
+      "cites": "R1, R13, R16 (FM 2, 19). Applies to versions first approved by an amendment letter. Continuing review of the approval period is held by irb.approval_expiring_soon, whose date is the continuing review due date."
+     }
+    },
+    {
+     "title": "IP accountability record shows 24 kits received from shipment SHP-424630 while the shipment receipt shows 36 kits for LOT-21722.",
+     "tier": "P2",
+     "documents": [
+      "Tab 14 - Pharmacy/IP_Accountability_Record_DARF.pdf",
+      "Tab 14 - Pharmacy/Shipping/IP_Shipment_Receipt.pdf"
+     ],
+     "check": "ip.accountability_receipt_mismatch",
+     "evidence": [],
+     "severity": "important",
+     "requirement": {
+      "statement": "The investigational product accountability record reconciles row by row and with the shipment receipts",
+      "source": "21 CFR 312.62(a), investigator keeps adequate records of the disposition of the drug, including dates, quantity and use by subjects <https://www.law.cornell.edu/cfr/text/21/312.62>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Investigational product(s) accountability at investigator site\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>; NCI CTMB, NCTN Auditing Guidelines, summary of changes (25 Aug 2025), DARFs completely and correctly filled out, protocol- and agent-specific, kept as the primary transaction record <https://dctd.cancer.gov/research/ctep-trials/for-sites/quality-assurance/nctn-auditing-guidelines-changes.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Jason C. Giles, MD's Michigan medical license expires on 2026-12-29, the planned activation day, with no renewal on file.",
+     "tier": "P3",
+     "documents": [
+      "Tab 06 - Study Personnel/Licenses/Jason Giles License.pdf"
+     ],
+     "check": "license.expiring_soon",
+     "evidence": [
+      {
+       "path": "Tab 06 - Study Personnel/Licenses/Jason Giles License.pdf",
+       "page": 1,
+       "quote": "Expiration Date 2026-12-29 Disciplinary Actions None on record Verification generated 2026-11-25 from the Board's online licensee lookup. Page 1 of 1"
+      }
+     ],
+     "severity": "warning",
+     "requirement": {
+      "statement": "The license does not lapse around activation",
+      "source": "Advarra, Key Items Auditors Look for When Reviewing an Investigator Site File (2024) <https://www.advarra.com/?p=14705>; ACRP, Revisiting the Form FDA 1572 (2019) <https://acrpnet.org/2019/04/revisiting-the-form-fda-1572/>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Robert D. Moore, RN's GCP training expires on 2027-01-19, within 90 days after activation.",
+     "tier": "P3",
+     "documents": [
+      "Tab 06 - Study Personnel/Training/Robert Moore GCP.pdf"
+     ],
+     "check": "training.gcp_expiring_soon",
+     "evidence": [
+      {
+       "path": "Tab 06 - Study Personnel/Training/Robert Moore GCP.pdf",
+       "page": 1,
+       "quote": "Expiration Date 2027-01-19 Record ID 59541528. Verify at the provider's website. Page 1 of 1"
+      }
+     ],
+     "severity": "warning",
+     "requirement": {
+      "statement": "GCP training has not lapsed",
+      "source": "NIH NOT-OD-16-148, Policy on Good Clinical Practice Training, refresher at least every three years <https://grants.nih.gov/grants/guide/notice-files/NOT-OD-16-148.html>; TransCelerate GCP mutual recognition (CTTI GCP meeting slides) <https://ctti-clinicaltrials.org/wp-content/uploads/2021/07/CTTI_GCP_Meeting_Jacobsen.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Calibration of centrifuge CFG-957 expires on 2027-01-23, within 90 days after activation.",
+     "tier": "P3",
+     "documents": [
+      "Tab 10 - Equipment/CFG-957 calibration.pdf"
+     ],
+     "check": "equipment.calibration_due_soon",
+     "evidence": [
+      {
+       "path": "Tab 10 - Equipment/CFG-957 calibration.pdf",
+       "page": 1,
+       "quote": "Next Calibration Due 2027-01-23 Result PASS \u2014 within tolerance Calibration performed with NIST-traceable standards. Technician Angela Allen"
+      }
+     ],
+     "severity": "warning",
+     "requirement": {
+      "statement": "Calibration is not overdue at activation",
+      "source": "ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Records demonstrating fitness for purpose (e.g., maintenance and calibration) for equipment\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    },
+    {
+     "title": "Ann Arbor University Hospital Clinical Laboratory's CLIA certificate expires on 2027-02-22, within 90 days after activation.",
+     "tier": "P3",
+     "documents": [
+      "Tab 09 - Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory CLIA.pdf"
+     ],
+     "check": "lab.certificate_expiring_soon",
+     "evidence": [
+      {
+       "path": "Tab 09 - Laboratory/Ann_Arbor_University_Hospital_Clinical_Laboratory CLIA.pdf",
+       "page": 1,
+       "quote": "Laboratory Name and Address Ann Arbor University Hospital Clinical Laboratory 1593 Murphy Glen, Ann Arbor, MI 48109 CLIA ID Number 23D5295241 Effective Date 2025-02-23 Expiration"
+      }
+     ],
+     "severity": "warning",
+     "requirement": {
+      "statement": "The certificate covers activation",
+      "source": "CMS, CLIA Certification Quick Start Guide (42 CFR 493), certificates are valid for two years <https://www.cms.gov/files/document/clia-certification-quick-start-guide.pdf>; ICH E6(R3) Good Clinical Practice (consolidated, 16 Jun 2026), Appendix C, Essential Records Table, pp. 79-81: \"Certification or accreditation or other documentation ... to confirm the suitability of ... tests\" <https://database.ich.org/sites/default/files/ICH%20E6(R3)_Step4_FinalConsolidatedGuideline_2026_0616_.pdf>",
+      "cites": null
+     }
+    }
+   ],
+   "error": null,
+   "estimated_usd": null,
+   "estimate_basis": "No saved v5.6 sessions on claude:claude-haiku-5-5 to estimate from.",
+   "actual_usd": 0.0251,
+   "wall_seconds": 89.3,
+   "model_calls": 10,
+   "input_tokens": 20,
+   "output_tokens": 65,
+   "activity": [
+    {
+     "id": 1,
+     "kind": "status",
+     "label": "Preparing the binder",
+     "elapsed_seconds": 0.0
+    },
+    {
+     "id": 2,
+     "kind": "status",
+     "label": "Preparing searchable PDFs",
+     "elapsed_seconds": 0.06
+    },
+    {
+     "id": 3,
+     "kind": "status",
+     "label": "Claude session initialized",
+     "elapsed_seconds": 5.01
+    },
+    {
+     "id": 4,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 5.74
+    },
+    {
+     "id": 5,
+     "kind": "tool",
+     "label": "Running binder checks",
+     "elapsed_seconds": 6.3
+    },
+    {
+     "id": 6,
+     "kind": "tool",
+     "label": "Listing binder documents",
+     "elapsed_seconds": 6.36
+    },
+    {
+     "id": 7,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 11.41
+    },
+    {
+     "id": 8,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 12.96
+    },
+    {
+     "id": 9,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 13.15
+    },
+    {
+     "id": 10,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 13.34
+    },
+    {
+     "id": 11,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 13.99
+    },
+    {
+     "id": 12,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 23.59
+    },
+    {
+     "id": 13,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 23.81
+    },
+    {
+     "id": 14,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 24.05
+    },
+    {
+     "id": 15,
+     "kind": "tool",
+     "label": "Searching binder documents",
+     "elapsed_seconds": 24.24
+    },
+    {
+     "id": 16,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 25.36
+    },
+    {
+     "id": 17,
+     "kind": "tool",
+     "label": "Searching binder documents",
+     "elapsed_seconds": 27.77
+    },
+    {
+     "id": 18,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 28.04
+    },
+    {
+     "id": 19,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 28.19
+    },
+    {
+     "id": 20,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 28.88
+    },
+    {
+     "id": 21,
+     "kind": "tool",
+     "label": "Searching binder documents",
+     "elapsed_seconds": 34.88
+    },
+    {
+     "id": 22,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 35.14
+    },
+    {
+     "id": 23,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 35.27
+    },
+    {
+     "id": 24,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 35.89
+    },
+    {
+     "id": 25,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 38.95
+    },
+    {
+     "id": 26,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 39.14
+    },
+    {
+     "id": 27,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 39.92
+    },
+    {
+     "id": 28,
+     "kind": "tool",
+     "label": "Searching binder documents",
+     "elapsed_seconds": 45.55
+    },
+    {
+     "id": 29,
+     "kind": "tool",
+     "label": "Inspecting binder records",
+     "elapsed_seconds": 45.62
+    },
+    {
+     "id": 30,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 46.65
+    },
+    {
+     "id": 31,
+     "kind": "tool",
+     "label": "Inspecting binder records",
+     "elapsed_seconds": 54.43
+    },
+    {
+     "id": 32,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 54.6
+    },
+    {
+     "id": 33,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 55.35
+    },
+    {
+     "id": 34,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 61.53
+    },
+    {
+     "id": 35,
+     "kind": "tool",
+     "label": "Reading a binder document",
+     "elapsed_seconds": 61.73
+    },
+    {
+     "id": 36,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 62.19
+    },
+    {
+     "id": 37,
+     "kind": "status",
+     "label": "Saving the turn",
+     "elapsed_seconds": 90.81
+    }
+   ]
+  },
+  {
+   "turn": 2,
+   "case": "p11.t2",
+   "message": "Show me where the delegation log says that.",
+   "reply": "I'm assuming \"that\" means the delegation-log findings from the audit. The log itself shows each one:\n\n- **Sara M. Fernandez, CCRC (check delegation.log_entry_not_delegated):** Her row lists tasks \"A, G, H, I\" only, with start 2026-11-09 and no task M. Her IP handling log entries from 2026-11-10 onward need task M. See [delegation log p.1](Tab%2007%20-%20Delegation%20of%20Authority/Signature%20and%20Delegation%20Log.pdf#page=1) and [IP handling log p.1](Tab%2014%20-%20Pharmacy/IP_Handling_Log.pdf#page=1).\n- **Sydney T. Nichols, CCRC (check delegation.log_entry_not_delegated):** Same pattern. Her row lists \"A, G, H, I\" with start 2026-11-08 and no task M, while she made IP log entries from 2026-11-10. See [delegation log p.1](Tab%2007%20-%20Delegation%20of%20Authority/Signature%20and%20Delegation%20Log.pdf#page=1) and [IP handling log p.1](Tab%2014%20-%20Pharmacy/IP_Handling_Log.pdf#page=1).\n- **Christopher A. Clark, MLS(ASCP) (check training.task_credential_lapsed):** His row lists \"K, O\" with start 2026-11-08. The log does not show a central-lab certificate, and the binder holds none for him. See [delegation log p.2](Tab%2007%20-%20Delegation%20of%20Authority/Signature%20and%20Delegation%20Log.pdf#page=2).\n- **Peter J. Miller, MD (check delegation.authorized_after_start):** His start is 2026-11-10, but the PI initials read \"JCG 2026-11-16\". See [delegation log p.1](Tab%2007%20-%20Delegation%20of%20Authority/Signature%20and%20Delegation%20Log.pdf#page=1).\n\nThe log also has no end dates, which the extraction shows as empty fields. That is a possible extraction gap, so I have not raised it as a defect.",
+   "issues": 0,
+   "findings": [],
+   "error": null,
+   "estimated_usd": 0.0251,
+   "estimate_basis": "Rough: the audit median, as a resumed turn re-sends the audit context. Median of 1 saved audit sessions. Extraction not yet cached costs extra.",
+   "actual_usd": 0.0368,
+   "wall_seconds": 9.2,
+   "model_calls": 1,
+   "input_tokens": 2,
+   "output_tokens": 3,
+   "activity": [
+    {
+     "id": 1,
+     "kind": "status",
+     "label": "Preparing the binder",
+     "elapsed_seconds": 0.0
+    },
+    {
+     "id": 2,
+     "kind": "status",
+     "label": "Preparing searchable PDFs",
+     "elapsed_seconds": 0.0
+    },
+    {
+     "id": 3,
+     "kind": "status",
+     "label": "Claude session initialized",
+     "elapsed_seconds": 1.36
+    },
+    {
+     "id": 4,
+     "kind": "model",
+     "label": "Claude started a response",
+     "elapsed_seconds": 2.62
+    },
+    {
+     "id": 5,
+     "kind": "status",
+     "label": "Saving the turn",
+     "elapsed_seconds": 9.39
+    }
+   ]
+  }
+ ],
+ "corrections": []
+}

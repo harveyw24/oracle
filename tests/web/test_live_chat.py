@@ -6,7 +6,7 @@ from threading import Event
 from fastapi.testclient import TestClient
 
 from oracle.web.app import create_app
-from oracle.web.live_chat import DEFAULT_MODEL, LiveChat
+from oracle.web.live_chat import DEFAULT_MODEL, LiveChat, seed_examples
 
 DATA = Path(__file__).parents[2] / "data"
 HAIKU = "claude:claude-haiku-5-5"
@@ -225,3 +225,28 @@ def test_estimates_are_free_for_ollama_unmetered_for_codex_and_from_saved_sessio
     assert (audit["usd"], audit["samples"]) == (0.04, 3)
     assert http.get("/api/agent/chat/estimate", params={"model": HAIKU, "version": "v9"}).status_code == 400
     assert follow["usd"] == 0.04 and "Rough" in follow["basis"]
+
+
+def test_saved_conversations_are_listed_newest_first_with_their_first_question(tmp_path):
+    http, _ = client(tmp_path)
+    assert http.get("/api/agent/chat/conversations").json() == []
+    first = finish(http, ask(http, model=HAIKU, allow_hosted=True, message="What blocks activation?").json())
+    second = finish(http, ask(http).json())
+    rows = http.get("/api/agent/chat/conversations").json()
+    assert [(row["id"], row["title"], row["turns"], row["binder"], row["example"]) for row in rows] == [
+        (second["conversation"], "Activation audit", 1, "d11", False),
+        (first["conversation"], "What blocks activation?", 1, "d11", False),
+    ]
+    assert (rows[1]["model"], rows[1]["agent_version"]) == (HAIKU, "v4.2")
+
+
+def test_example_conversations_are_copied_once_and_never_overwrite_a_saved_one(tmp_path):
+    examples, runs = tmp_path / "examples", tmp_path / "runs"
+    (examples / "live-1-d11").mkdir(parents=True)
+    (examples / "live-1-d11" / "conversation.json").write_text('{"turns": []}')
+    (examples / "notes.md").write_text("not a conversation")
+    seed_examples(runs, examples)
+    (runs / "live-1-d11" / "conversation.json").write_text('{"turns": [1]}')
+    seed_examples(runs, examples)
+    assert sorted(p.name for p in runs.iterdir()) == ["live-1-d11"]
+    assert (runs / "live-1-d11" / "conversation.json").read_text() == '{"turns": [1]}'

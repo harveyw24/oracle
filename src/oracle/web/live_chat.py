@@ -6,6 +6,7 @@ the Claude CLI resumes its saved session, and PydanticAI models (Ollama and Code
 Only the binder's PDFs, the dates and the profile reach the model. The answer key is never read.
 """
 
+import shutil
 import statistics
 import tempfile
 import threading
@@ -161,6 +162,16 @@ def saved_costs(root: Path, model: str, version: str) -> tuple[list[float], list
     return audits, follow_ups
 
 
+EXAMPLES = Path(__file__).parent / "chat_examples"
+
+
+def seed_examples(runs_root: Path, examples: Path = EXAMPLES) -> None:
+    """Copy the committed example conversations into the runs root once, so a fresh checkout has chat history."""
+    for folder in sorted(examples.glob("live-*")) if examples.is_dir() else []:
+        if not (runs_root / folder.name).exists():
+            shutil.copytree(folder, runs_root / folder.name)
+
+
 class LiveChat:
     def __init__(
         self,
@@ -204,6 +215,32 @@ class LiveChat:
             "binders": binders,
             "cap_usd": self.cap_usd,
         }
+
+    def conversations(self) -> list[dict]:
+        """Saved conversations on this dataset's binders, newest first."""
+        binders = {folder.name for folder in binder_dirs(self.data_root, "dev")}
+        examples = {folder.name for folder in EXAMPLES.glob("live-*")} if EXAMPLES.is_dir() else set()
+        rows = []
+        for folder in self.runs_root.glob("live-*") if self.runs_root.is_dir() else []:
+            state = read_object(folder, "conversation.json")
+            if not state.get("turns") or state.get("binder") not in binders:
+                continue
+            manifest = read_object(folder, "manifest.json")
+            arm = next(iter(manifest.get("models", [])), arm_name(state["model"], PRODUCTION))
+            rows.append(
+                {
+                    "id": folder.name,
+                    "binder": state["binder"],
+                    "model": state["model"],
+                    "agent_version": arm_identity(arm, manifest)["version"],
+                    "title": next((turn["message"] for turn in state["turns"] if turn.get("message")), None)
+                    or "Activation audit",
+                    "turns": len(state["turns"]),
+                    "updated": (folder / "conversation.json").stat().st_mtime,
+                    "example": folder.name in examples,
+                }
+            )
+        return sorted(rows, key=lambda row: row["updated"], reverse=True)
 
     def estimate(self, model: str, kind: str, version: str | None = None) -> dict:
         option = model_option(model)

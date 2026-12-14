@@ -57,6 +57,26 @@ function chatBinderEntries(folder, select) {
     }, h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }), h("span", {}, basename(path))))));
 }
 
+function chatAnswerKey(truth, openDocument) {
+  const expected = truth.expected;
+  return h("div", { class: "chat-binder-key" },
+    h("div", { class: "chat-binder-key-head" },
+      h("h3", {}, expected.length ? `${expected.length} expected ${expected.length === 1 ? "issue" : "issues"}` : "No expected issues"),
+      h("span", { class: "badge badge-warn" }, "never shown to the auditor")),
+    h("p", { class: "muted small" }, expected.length
+      ? "A good audit of this binder reports these issues, most severe first. Use them to judge the chat's answer."
+      : "A correct audit reports nothing. Any issue the chat reports is a false positive."),
+    expected.length ? h("ol", { class: "chat-binder-key-list" }, expected.map((finding) => h("li", {},
+      h("div", { class: "chat-binder-key-top" }, tierBadge(finding.tier), h("strong", {}, finding.title)),
+      h("div", { class: "muted small" }, `${TIER_INFO[finding.tier].name} · ${finding.subject_label}`),
+      finding.documents.length ? h("div", { class: "chat-binder-key-docs" }, finding.documents.map((path) => h("button", {
+        type: "button", class: "doc-chip", title: path, onclick: () => openDocument(path),
+      }, h("span", { class: "file-icon file-icon-pdf", "aria-hidden": "true" }), basename(path)))) : null))) : null,
+    truth.traps.length ? h("p", { class: "muted small chat-binder-key-traps" },
+      `${truth.traps.length} ${truth.traps.length === 1 ? "trap looks" : "traps look"} wrong but ${truth.traps.length === 1 ? "is" : "are"} fine: `,
+      truth.traps.map((trap) => trap.label || humanize(trap.name)).join(", "), ".") : null);
+}
+
 function openChatBinderPreview({ binder, opener }) {
   const body = h("div", { class: "chat-binder-preview-body" });
   const dialog = chatBinderDialog({ opener, className: "chat-binder-preview", title: chatBinderLabel(binder), body });
@@ -64,27 +84,43 @@ function openChatBinderPreview({ binder, opener }) {
   async function load() {
     body.replaceChildren(h("p", { class: "muted small", role: "status" }, "Loading binder documents…"));
     try {
-      const { filed } = await api.binder(binder.id);
+      const [{ filed }, truth] = await Promise.all([api.binder(binder.id), api.truth(binder.id)]);
       if (!dialog.open || !dialog.isConnected) return;
-      if (!filed.folders.length && !filed.documents.length) {
-        body.replaceChildren(h("p", { class: "muted small" }, "This binder has no PDFs."));
-        return;
-      }
-      const viewer = h("section", { class: "chat-binder-viewer", "aria-label": "Document preview" },
-        h("p", { class: "muted small" }, "Choose a PDF to preview it here."));
-      let selectedFile = null;
-      const entries = chatBinderEntries(filed, (path, button) => {
-        if (selectedFile === button) return;
-        selectedFile?.setAttribute("aria-pressed", "false");
+      const viewer = h("section", { class: "chat-binder-viewer", "aria-label": "Binder preview" });
+      const keyButton = h("button", {
+        type: "button", class: "chat-binder-key-button", "aria-pressed": "true", onclick: () => select(keyButton),
+      }, h("span", { class: "chat-binder-key-icon", "aria-hidden": "true" }, "✓"), h("span", {}, "Answer key"),
+      h("span", { class: "count" }, truth.expected.length));
+      let selected = keyButton;
+
+      function select(button, path = null) {
+        selected.setAttribute("aria-pressed", "false");
         button.setAttribute("aria-pressed", "true");
-        selectedFile = button;
+        selected = button;
+        if (!path) {
+          viewer.replaceChildren(chatAnswerKey(truth, (doc) => {
+            const file = [...entries.querySelectorAll(".chat-binder-file")].find((row) => row.title === doc);
+            if (!file) return;
+            for (let parent = file.parentElement; parent && parent !== entries; parent = parent.parentElement) {
+              if (parent.matches("details")) parent.open = true;
+            }
+            select(file, doc);
+            file.scrollIntoView({ block: "nearest" });
+          }));
+          return;
+        }
         const url = api.fileUrl(binder.id, path);
         viewer.replaceChildren(
           h("div", { class: "chat-binder-document" }, h("strong", { title: path }, basename(path)),
             h("a", { href: url, target: "_blank", rel: "noopener" }, "Open PDF ↗")),
           h("iframe", { title: `Preview ${basename(path)}`, src: `${url}#navpanes=0&view=FitH` }));
+      }
+
+      const entries = chatBinderEntries(filed, (path, button) => {
+        if (selected !== button) select(button, path);
       });
-      body.replaceChildren(h("nav", { class: "chat-binder-folders", "aria-label": "Binder documents" }, entries), viewer);
+      body.replaceChildren(h("nav", { class: "chat-binder-folders", "aria-label": "Binder documents" }, keyButton, entries), viewer);
+      select(keyButton);
     } catch {
       if (!dialog.open || !dialog.isConnected) return;
       body.replaceChildren(h("div", { class: "chat-binder-load-error" },

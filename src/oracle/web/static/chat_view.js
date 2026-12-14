@@ -64,21 +64,23 @@ function chatSave(dataset, session) {
   chatStorage(dataset, { id, binder, model, version, draft, pending: job, error });
 }
 
-function chatMenu({ label, name, rows, onSelect }) {
+function chatMenu({ label, name, rows: source, onSelect, icon = null, placement = "above", empty = "Nothing to choose" }) {
   const current = h("span", { class: "chat-menu-current" });
   const button = h("button", {
-    type: "button", class: "chat-menu-button", "aria-haspopup": "listbox", "aria-expanded": "false",
+    type: "button", class: icon ? "chat-icon-button" : "chat-menu-button", "aria-haspopup": "listbox",
+    "aria-expanded": "false", ...(icon ? { "aria-label": label, title: label } : {}),
     onclick: () => (list.hidden ? open() : close()),
     onkeydown: (event) => {
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       event.preventDefault();
       open();
     },
-  }, current, h("span", { class: "chat-menu-caret", "aria-hidden": "true" }));
+  }, icon ?? [current, h("span", { class: "chat-menu-caret", "aria-hidden": "true" })]);
   const list = h("ul", {
-    class: "chat-menu-list", role: "listbox", "aria-label": label, tabindex: -1, hidden: true,
+    class: `chat-menu-list chat-menu-${placement}`, role: "listbox", "aria-label": label, tabindex: -1, hidden: true,
     onkeydown: (event) => {
       const moves = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: rows.length - 1 };
+      if (!rows.length && event.key !== "Escape" && event.key !== "Tab") return event.preventDefault();
       if (event.key in moves) highlight(Math.max(0, Math.min(rows.length - 1, moves[event.key])));
       else if (event.key === "Enter" || event.key === " ") choose(rows[active].id);
       else if (event.key === "Escape") close();
@@ -90,10 +92,15 @@ function chatMenu({ label, name, rows, onSelect }) {
   const root = h("div", { class: "chat-menu", onfocusout: (event) => { if (!root.contains(event.relatedTarget)) close(false); } },
     button, list);
   const idPrefix = `chat-menu-${label.toLowerCase().replace(/\W+/g, "-")}`;
+  let rows = typeof source === "function" ? [] : source;
   let selected = null;
   let active = 0;
 
   function draw() {
+    if (!rows.length) {
+      list.replaceChildren(h("li", { class: "chat-menu-empty", role: "option", "aria-disabled": "true" }, empty));
+      return;
+    }
     list.replaceChildren(...rows.map((row, index) => h("li", {
       id: `${idPrefix}-${index}`, role: "option", class: "chat-menu-option", "aria-selected": String(row.id === selected),
       onmousedown: (event) => event.preventDefault(),
@@ -111,12 +118,19 @@ function chatMenu({ label, name, rows, onSelect }) {
     list.children[index]?.scrollIntoView({ block: "nearest" });
   }
 
-  function open() {
+  async function open() {
     if (button.disabled) return;
+    if (typeof source === "function") {
+      try {
+        rows = await source();
+      } catch {
+        rows = [];
+      }
+    }
     draw();
     list.hidden = false;
     button.setAttribute("aria-expanded", "true");
-    highlight(Math.max(0, rows.findIndex((row) => row.id === selected)));
+    if (rows.length) highlight(Math.max(0, rows.findIndex((row) => row.id === selected)));
     list.focus();
   }
 
@@ -143,7 +157,23 @@ function chatMenu({ label, name, rows, onSelect }) {
       button.title = row ? [row.name, row.detail].filter(Boolean).join(" · ") : `${name} unavailable`;
       if (disabled) close(false);
     },
+    mark(id) {
+      selected = id;
+    },
   };
+}
+
+function chatIcon(paths) {
+  return svg("svg", { viewBox: "0 0 20 20", width: 18, height: 18, fill: "none", stroke: "currentColor", "stroke-width": 1.6,
+    "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, paths.map((d) => svg("path", { d })));
+}
+
+function chatWhen(seconds) {
+  const date = new Date(seconds * 1000);
+  const sameDay = date.toDateString() === new Date().toDateString();
+  return sameDay
+    ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
 function chatAvatar() {
@@ -361,11 +391,23 @@ async function chatPage() {
   const pendingList = h("div", { class: "chat-pending" });
   const thread = h("div", { class: "chat-thread", "aria-label": "Conversation", tabindex: 0 },
     h("div", { class: "chat-stage" }, empty, historyList, pendingList, followUp));
+  const historyMenu = chatMenu({
+    label: "Chat history", name: "Chat", placement: "below", empty: "No saved chats on this dataset yet",
+    icon: chatIcon(["M3.5 10a6.5 6.5 0 1 0 1.9-4.6", "M3.5 3.5v3h3", "M10 6.5V10l2.5 1.5"]),
+    rows: async () => (await request("conversations")).map((row) => ({
+      id: row.id,
+      name: row.title,
+      badge: row.example ? "Example" : null,
+      detail: [`Binder ${row.binder}`, `Agent ${row.agent_version}`, models.get(row.model)?.name ?? row.model,
+        `${row.turns} ${row.turns === 1 ? "turn" : "turns"}`, chatWhen(row.updated)].join(" · "),
+    })),
+    onSelect: (id) => { location.hash = `#/chat/${encodeURIComponent(id)}`; },
+  });
   const newButton = h("button", {
-    type: "button", class: "btn chat-new", "aria-label": "Start a new chat", onclick: () => newChat(),
-  }, "New chat");
+    type: "button", class: "chat-icon-button chat-new", "aria-label": "New chat", title: "New chat", onclick: () => newChat(),
+  }, chatIcon(["M15 10.5V15a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 15V7a1.5 1.5 0 0 1 1.5-1.5H10", "M13.5 3.5l3 3-6 6H7.5v-3z"]));
   const page = h("section", { class: "chat", "aria-label": "Binder chat" },
-    newButton,
+    h("div", { class: "chat-actions" }, historyMenu.root, newButton),
     thread,
     h("div", { class: "chat-composer" }, errorBox,
       h("form", { class: "chat-box", onsubmit: (event) => { event.preventDefault(); send(); } },
@@ -401,6 +443,7 @@ async function chatPage() {
     const model = models.get(session.model);
     const follow = Boolean(session.turns.length);
     const locked = Boolean(session.id || session.pending || conversationUnavailable);
+    historyMenu.mark(session.id);
     versionMenu.set(session.version, locked);
     modelMenu.set(session.model, locked);
     binderPicker.disabled = locked || !options.binders.length;
