@@ -718,39 +718,29 @@ function binderPage(binders, runs, route, navigate) {
     const bad = board.chips.filter((c) => c.status === "violated" && c.checks.includes(e.check));
     return bad.find((c) => c.nodes.includes(e.subject_id) || c.concerns.includes(e.subject_id)) ?? bad[0];
   };
-  const drawIssues = (board, host) => {
+  const drawIssues = (board) => {
     const key = chosen.expected;
     if (!key.length) return issues.replaceChildren(h("span", { class: "cg-issues-label" }, "Answer key · clean"),
       h("span", { class: "muted small" }, "A correct audit reports nothing, so every check that applies should pass."));
-    const rows = key.map((e) => [e, matchChip(board, e)]);
-    const pill = ([e, chip]) => h("button", { type: "button", class: "cg-issue", disabled: !chip, title: chip ? `${e.subject}. Click to find it on the graph.` : "This issue has no check on the graph",
-      onclick: () => { ui.selected = null; host.hooks.chip(chip.id); host.zoom.reveal(chip.home); } }, tierBadge(e.tier), h("span", { class: "cg-issue-title" }, e.title));
-    const groups = new Map();
-    for (const row of rows) {
-      const category = row[0].check.split(".")[0];
-      if (!groups.has(category)) groups.set(category, []);
-      groups.get(category).push(row);
-    }
-    const worst = (items) => Math.min(...items.map(([e]) => TIERS.indexOf(e.tier)));
-    const ordered = [...groups].sort(([, x], [, y]) => worst(x) - worst(y) || y.length - x.length);
     const tiers = TIERS.map((t) => [t, key.filter((e) => e.tier === t).length]).filter(([, count]) => count);
-    const off = rows.filter(([, chip]) => !chip).length;
+    const categories = new Map();
+    for (const e of key) categories.set(e.check.split(".")[0], (categories.get(e.check.split(".")[0]) ?? 0) + 1);
+    const byCategory = [...categories].sort(([, x], [, y]) => y - x);
+    const off = key.filter((e) => !matchChip(board, e)).length;
     issues.replaceChildren(h("details", { class: "cg-issues-box" },
       h("summary", {}, h("span", { class: "cg-issues-label" }, `Answer key · ${key.length} issue${key.length === 1 ? "" : "s"}`), h("span", { class: "muted small" }, "Counts by tier and category")),
       h("div", { class: "cg-issues-summary" },
         tiers.map(([t, count]) => h("span", { class: "cg-issues-tier", title: TIER_INFO[t].note }, tierBadge(t), `${count} ${TIER_INFO[t].name.toLowerCase()}`)),
         off ? h("span", { class: "muted small" }, `${off} with no check on the graph`) : null),
-      h("div", { class: "cg-issue-groups" }, ordered.map(([category, items]) => h("details", { class: "cg-issue-group" },
-        h("summary", {}, h("span", { class: "cg-issue-group-name" }, CATEGORY_NAMES[category] ?? humanize(category)), h("span", { class: "count" }, items.length),
-          h("span", { class: "cg-issue-group-dots" }, TIERS.filter((t) => items.some(([e]) => e.tier === t)).map((t) => h("span", { class: `dot dot-${t}`, title: t })))),
-        h("div", { class: "cg-issues-list" }, items.map(pill)))))));
+      h("div", { class: "cg-issues-summary muted" }, byCategory.map(([category, count]) => h("span", {}, `${CATEGORY_NAMES[category] ?? humanize(category)} ${count}`))),
+      h("ul", { class: "cg-issue-list" }, key.map((e) => h("li", {}, tierBadge(e.tier), h("span", { class: "cg-issue-title" }, e.title), e.subject ? h("span", { class: "muted small" }, e.subject) : null)))));
   };
   const show = (graph) => {
     const bad = new Set(graph.board.chips.filter((c) => c.status === "violated").flatMap((c) => c.findings.map((f) => `${f.check} ${f.message}`))).size;
     facts.replaceChildren(h("span", {}, "Audit ", h("strong", {}, graph.context.as_of)), h("span", {}, "Activation ", h("strong", {}, graph.context.activation)),
       h("span", { class: bad ? "cg-fact-bad" : null }, h("strong", {}, String(bad)), ` failed check${bad === 1 ? "" : "s"}`));
     const host = boardView(graph.board, ui, { sync });
-    drawIssues(graph.board, host);
+    drawIssues(graph.board);
     body.replaceChildren(host);
   };
   fetchJson(url).then((result) => {
@@ -781,12 +771,11 @@ function binderPage(binders, runs, route, navigate) {
   return h("div", { class: "cg-binder" },
     h("section", { class: "card cg-select" },
       h("div", { class: "cg-select-row" }, binderSelect, factsFrom,
-        h("a", { href: `#/binders/${encodeURIComponent(chosen.id)}`, class: "btn btn-primary cg-open" }, "Open binder →")),
+        h("a", { href: `#/binders/${encodeURIComponent(chosen.id)}`, class: "cg-open", title: "Open this binder's documents and answer key" }, "Open binder ↗")),
       chosen.blurb ? h("p", { class: "cg-scenario muted" }, chosen.blurb) : null,
       facts,
-      truthNote,
       issues),
-    body);
+    h("section", { class: "card card-pad cg-graph-card" }, truthNote, body));
 }
 
   window.schemaView = schemaView;

@@ -68,7 +68,7 @@ function ontologyView(ontology, profileId, route, binders, runs) {
   const page = (...children) => h("div", { class: "page ontology" }, h("div", { class: "page-inner" }, head, bar, ...children));
   if (binderTab) {
     const navigate = (next) => { location.hash = `#/ontology/binder/${encodeURIComponent(next.binder)}/${encodeURIComponent(next.source)}/${next.focus ? encodeURIComponent(next.focus) : ""}`; };
-    return page(h("section", { class: "card card-pad" }, binderPage(binders, runs, route, navigate)));
+    return page(binderPage(binders, runs, route, navigate));
   }
   return page(
     h("div", { class: "onto-strip" },
