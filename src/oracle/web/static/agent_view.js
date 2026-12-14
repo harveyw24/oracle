@@ -1,5 +1,5 @@
-// Traces: how any answer was produced, from an evaluation run or a live chat. A browser of saved sessions, then one
-// session's metadata, model inputs, every model call with its reasoning, text, tool calls and raw output, and the answer.
+// Trace: how one answer was produced, opened from a chat turn or an evaluation case. The session's metadata, where
+// the time went, the model's inputs, every step with its reasoning, text and tool calls, and the answer.
 // Data: /api/agent/runs, /api/agent/runs/{run}/models/{model}/binders/{case}/trace.
 
 const agentApi = {
@@ -73,11 +73,15 @@ function severityBadge(severity) {
 }
 
 function issueRow(issue, index, binder, verdict = null) {
+  const quotes = issue.evidence ?? [];
+  const quoted = new Set(quotes.map((cite) => cite.path.replace(/^\.\//, "")));
+  const others = (issue.documents ?? []).filter((path) => !quoted.has(path.replace(/^\.\//, "")));
   return h("li", { class: "issue" },
     h("div", { class: "issue-top" }, h("span", { class: "issue-rank" }, index + 1), severityBadge(issue.severity), h("strong", { class: "issue-title" }, issue.title), verdict),
     issue.description ? h("p", { class: "issue-desc" }, issue.description) : null,
-    (issue.documents ?? []).length ? h("div", { class: "key-docs" }, issue.documents.map((path) => docLink(binder, path))) : null,
-    (issue.evidence ?? []).map((cite) => h("blockquote", { class: "quote" }, `“${cite.quote}”`, docLink(binder, cite.path, cite.page))));
+    quotes.length ? h("div", { class: "tr-quotes" }, h("div", { class: "field-label" }, "Quoted from the binder"),
+      quotes.map((cite) => h("div", { class: "tr-quote" }, docLink(binder, cite.path, cite.page), h("blockquote", { class: "quote" }, `“${cite.quote}”`)))) : null,
+    others.length ? h("div", { class: "key-docs" }, h("span", { class: "field-label" }, quotes.length ? "Also cites" : "Cites"), others.map((path) => docLink(binder, path))) : null);
 }
 
 function armTitle(trace) {
@@ -194,10 +198,40 @@ function inputsCard(trace) {
   };
   paint();
   const total = trace.system_prompt?.text?.length;
-  return h("section", { class: "card card-pad tr-section" },
-    h("div", { class: "card-head" }, h("h2", {}, "Model inputs"),
-      h("p", {}, total ? `Everything the model was given before its first call. The system prompt is ${total.toLocaleString()} characters: the core prompt with the world model and skills inserted.` : "Everything the model was given before its first call.")),
+  const note = [total ? `System prompt ${total.toLocaleString()} characters` : null, trace.tools?.length ? `${trace.tools.length} tools` : null,
+    trace.turn > 1 ? `plus turns 1 to ${trace.turn - 1} of this conversation` : null].filter(Boolean).join(" · ");
+  return h("details", { class: "card card-pad tr-section tr-inputs" },
+    h("summary", { class: "card-head" }, h("h2", {}, "Model inputs"), h("p", {}, note || "What the model was given before its first step")),
+    h("p", { class: "muted small" }, trace.turn > 1
+      ? "The same agent version as turn 1. Each step also sees the earlier turns of the conversation and every tool result so far."
+      : "Given once at the start. Each later step also sees every tool result so far."),
     bar, body);
+}
+
+function waterfall(trace) {
+  const calls = trace.usage.calls;
+  if (!calls.length || calls.every((c) => c.latency_s == null)) return null;
+  const rows = [];
+  let at = 0;
+  calls.forEach((call, i) => {
+    const steps = trace.steps.filter((s) => s.model_call === call.index);
+    rows.push({ label: `${i + 1}`, kind: "model", start: at, width: call.latency_s ?? 0, title: `Step ${i + 1} model turn: ${seconds(call.latency_s)}` });
+    at += call.latency_s ?? 0;
+    const longest = Math.max(0, ...steps.map((s) => s.latency_s ?? 0));
+    steps.forEach((s) => rows.push({ label: "", kind: "tool", start: at, width: s.latency_s ?? 0, title: `${s.tool.replace(/^mcp__\w+__/, "")}: ${seconds(s.latency_s ?? 0)}`, name: s.tool.replace(/^mcp__\w+__/, "") }));
+    at += longest;
+  });
+  const wall = Math.max(trace.usage.wall_seconds ?? at, at);
+  const model = calls.reduce((n, c) => n + (c.latency_s ?? 0), 0), tools = at - model, other = Math.max(0, wall - at);
+  const pctOf = (v) => `${(v / wall) * 100}%`;
+  return h("details", { class: "card card-pad tr-section" },
+    h("summary", { class: "card-head" }, h("h2", {}, "Where the time went"),
+      h("p", {}, [`${seconds(model)} model`, `${seconds(tools)} tools`, other > 1 ? `${seconds(other)} other, such as reading PDFs` : null, `${seconds(wall)} total`].filter(Boolean).join(" · "))),
+    h("div", { class: "tr-wf-legend small muted" }, h("span", {}, h("i", { class: "tr-wf-swatch model" }), "model turn"), h("span", {}, h("i", { class: "tr-wf-swatch tool" }), "tool call"),
+      h("span", {}, "Tools a step asks for are drawn side by side from when the turn ends.")),
+    h("div", { class: "tr-wf" }, rows.map((row) => h("div", { class: "tr-wf-row", title: row.title },
+      h("span", { class: "tr-wf-label mono small" }, row.kind === "model" ? row.label : row.name),
+      h("span", { class: "tr-wf-track" }, h("span", { class: `tr-wf-bar ${row.kind}`, style: `left:${pctOf(row.start)};width:max(2px, ${pctOf(row.width)})` }))))));
 }
 
 function rawView(value) {
@@ -214,20 +248,58 @@ function resultView(step) {
   return expandable(result.text ?? "");
 }
 
+function scalar(value) {
+  return value == null ? "—" : typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+function fieldList(object) {
+  return h("dl", { class: "tr-fields" }, Object.entries(object).flatMap(([key, value]) => [h("dt", {}, humanize(key)),
+    h("dd", {}, Array.isArray(value) && value.every((v) => typeof v !== "object") ? value.join(", ") || "—" : scalar(value))]));
+}
+
+function formattedResult(step) {
+  const result = step.result;
+  if (result?.kind !== "json") return resultView(step);
+  const value = result.value;
+  if (Array.isArray(value) && value.length && value.every((row) => row && typeof row === "object")) {
+    return h("ol", { class: "tr-records" }, value.slice(0, 50).map((row) => h("li", {}, row.message || row.title
+      ? [h("div", {}, row.severity ? severityBadge(row.severity) : null, " ", h("span", {}, row.message ?? row.title)),
+        h("div", { class: "muted small mono" }, [row.check, row.subject, ...(row.documents ?? []).map(basename)].filter(Boolean).join(" · "))]
+      : fieldList(row))), value.length > 50 ? h("li", { class: "muted small" }, `${value.length - 50} more in the raw view`) : null);
+  }
+  if (value && typeof value === "object" && !Array.isArray(value)) return fieldList(value);
+  return resultView(step);
+}
+
 function toolStep(step) {
-  const args = step.input && Object.keys(step.input).length ? JSON.stringify(step.input, null, 2) : null;
+  const hasArgs = Boolean(step.input && typeof step.input === "object" && Object.keys(step.input).length);
+  let raw = false;
+  const body = h("div", { class: "tool-step-body" });
+  const paint = () => body.replaceChildren(
+    h("div", { class: "segmented seg-sm tr-raw-toggle" }, ["Formatted", "Raw"].map((label) => h("button", { type: "button", class: (label === "Raw") === raw ? "active" : null,
+      onclick: (ev) => { ev.preventDefault(); raw = label === "Raw"; paint(); } }, label))),
+    ...(hasArgs ? [h("div", {}, h("div", { class: "field-label" }, "Input"), raw ? expandable(JSON.stringify(step.input, null, 2)) : fieldList(step.input))] : []),
+    h("div", {}, h("div", { class: "field-label" }, "Result"), raw ? resultView(step) : formattedResult(step)));
+  paint();
   return h("details", { class: "tool-step" },
     h("summary", {}, h("span", { class: "tool-icon", "aria-hidden": "true" }), h("span", { class: "mono tool-name" }, step.tool.replace(/^mcp__\w+__/, "")),
       h("span", { class: "tool-summary mono", title: step.summary }, step.summary), step.latency_s != null ? h("span", { class: "muted small" }, seconds(step.latency_s)) : null),
-    h("div", { class: "tool-step-body" }, args ? h("div", {}, h("div", { class: "field-label" }, "Input"), expandable(args)) : null,
-      h("div", {}, h("div", { class: "field-label" }, "Result"), resultView(step))));
+    body);
+}
+
+function stepLabel(call, steps, last) {
+  const names = [...new Set(steps.map((s) => s.tool.replace(/^mcp__\w+__/, "")))];
+  if (names.length) return `Calls ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`;
+  if (call.structured || last) return "Writes the answer";
+  if (call.text) return "Writes a reply";
+  return call.thinking ? "Reasons" : "Model turn";
 }
 
 function callStep(call, steps, number, last) {
   const context = (call.input ?? 0) + (call.cache_read ?? 0) + (call.cache_write ?? 0);
   const quiet = !call.text && !call.thinking && !steps.length && !call.structured;
   return h("li", { class: "tr-step" },
-    h("div", { class: "tr-step-head" }, h("span", { class: "tr-step-n" }, number), h("strong", {}, quiet && last ? "Final answer" : `Model call ${number}`),
+    h("div", { class: "tr-step-head" }, h("span", { class: "tr-step-n" }, number), h("strong", {}, stepLabel(call, steps, last)),
       h("span", { class: "muted small" }, [seconds(call.latency_s), context ? `${count(context)} tokens in` : null, call.output != null ? `${count(call.output)} out` : null].filter(Boolean).join(" · "))),
     h("div", { class: "tr-step-body" },
       call.thinking ? h("details", { class: "thinking" }, h("summary", {}, "Reasoning"), prose(call.thinking)) : null,
@@ -251,7 +323,7 @@ function trajectory(trace) {
   const saved = calls.some((c) => c.text || c.thinking);
   return h("section", { class: "card card-pad tr-section" },
     h("div", { class: "card-head" }, h("h2", {}, "Trajectory"),
-      h("p", {}, calls.length ? `${calls.length} model calls, ${trace.steps.length} tool calls` : `${trace.steps.length} steps`)),
+      h("p", {}, calls.length ? `${calls.length} model turns and ${trace.steps.length} tool calls. Each numbered step is one model turn and the tools it asked for.` : `${trace.steps.length} steps`)),
     calls.length && !saved ? h("p", { class: "notice small" }, "This session predates reasoning and text logging, so each call shows only the tools it asked for.") : null,
     calls.length ? h("ol", { class: "tr-steps" }, calls.map((call, i) => callStep(call, byCall.get(call.index) ?? [], i + 1, i === calls.length - 1)))
       : h("div", { class: "tr-flat" }, trace.steps.map(toolStep)),
@@ -284,7 +356,7 @@ function answerCard(trace) {
     toggle.replaceChildren(h("button", { type: "button", class: raw ? null : "active", onclick: () => { raw = false; paint(); } }, "Parsed"),
       h("button", { type: "button", class: raw ? "active" : null, onclick: () => { raw = true; paint(); } }, "Raw model output"));
     body.replaceChildren(...(raw ? [rawView(trace.output.raw)] : [
-      trace.reply ? h("div", { class: "bubble assistant" }, prose(trace.reply)) : null,
+      trace.reply || trace.output.raw?.overview ? h("div", { class: "bubble assistant" }, renderChatMarkdown(trace.reply || trace.output.raw.overview, trace.binder)) : null,
       issues.length ? h("ol", { class: "issue-list" }, issues.map((issue, i) => issueRow(issue, i, trace.binder))) : h("p", { class: "muted" }, "No issues returned."),
     ].filter(Boolean)));
   };
@@ -298,45 +370,23 @@ function answerCard(trace) {
 
 function traceView(trace) {
   const graded = trace.gradable ? runHash(trace.run, trace.model, trace.case) : null;
+  const back = trace.run.startsWith("live-") ? [`#/chat/${encodeURIComponent(trace.run)}`, "← Back to the chat"] : graded ? [graded, "← Back to Evaluations"] : ["#/runs", "← Evaluations"];
   return h("div", { class: "page-inner tr" },
-    h("a", { href: "#/trace", class: "eyebrow" }, "← All traces"),
+    h("a", { href: back[0], class: "eyebrow" }, back[1]),
     h("header", { class: "tr-head" },
       h("div", {}, h("h1", {}, armTitle(trace), h("span", { class: "muted tr-on" }, ` on ${trace.binder}`)),
         h("p", { class: "muted small mono" }, `${trace.run}${trace.turn > 1 ? ` · turn ${trace.turn}` : ""}`), factLine(trace)),
       h("div", { class: "tr-actions" }, h("a", { class: "btn btn-sm", href: binderHash(trace.binder) }, "Open binder"),
         graded ? h("a", { class: "btn btn-sm btn-primary", href: graded }, "Open in Evaluations") : null)),
-    inputsCard(trace), trajectory(trace), verificationCard(trace), answerCard(trace));
-}
-
-function sessionRows(runs) {
-  const rows = runs.flatMap((run) => run.arms.flatMap((arm) => arm.cases.map((c) => ({ run, arm, c }))));
-  return h("table", { class: "table" },
-    h("thead", {}, h("tr", {}, ["Binder", "Agent", "Run", "Issues", "Cost", "Latency"].map((t, i) => h("th", { class: i > 2 ? "right" : null }, t)))),
-    h("tbody", {}, rows.map(({ run, arm, c }) => h("tr", { class: "clickable", onclick: () => (location.hash = traceHash(run.id, arm.name, c.binder)) },
-      h("td", { class: "mono" }, c.binder_id, c.turn > 1 ? h("span", { class: "muted" }, ` turn ${c.turn}`) : null),
-      h("td", {}, h("span", { class: `kind-dot ${arm.kind}` }), arm.label),
-      h("td", { class: "mono small muted" }, run.id),
-      h("td", { class: "right" }, c.error ? h("span", { class: "badge badge-bad" }, "error") : c.issues),
-      h("td", { class: "right" }, money(c.cost_usd) ?? "n/a"), h("td", { class: "right" }, seconds(c.wall_seconds) ?? "n/a")))));
-}
-
-function traceIndex(runs) {
-  const live = runs.filter((r) => r.live);
-  const archived = runs.filter((r) => !r.live && r.legacy);
-  const sessions = (list) => list.reduce((n, r) => n + r.arms.reduce((m, a) => m + a.cases.length, 0), 0);
-  const group = (title, note, list) => h("section", { class: "tr-group" }, h("div", { class: "card-head" }, h("h2", {}, title), h("p", {}, note)),
-    list.length ? h("div", { class: "card table-card" }, sessionRows(list)) : h("p", { class: "muted small" }, "None yet."));
-  return h("div", { class: "page-inner" },
-    h("header", { class: "page-head" }, h("h1", {}, "Traces"), h("p", { class: "muted" }, "Live chat sessions and archived runs: every model call and tool call, and the final output.")),
-    group("Live chats", "Turns from the Chat page.", live),
-    h("p", { class: "muted small" }, "Evaluation sessions open from their binder on ", h("a", { href: "#/runs" }, "Evaluations"), "."),
-    archived.length ? h("details", { class: "ev-archive" }, h("summary", {}, `Archived sessions on retired binders (${sessions(archived)})`),
-      h("div", { class: "card table-card" }, sessionRows(archived))) : null);
+    answerCard(trace), waterfall(trace), inputsCard(trace), trajectory(trace), verificationCard(trace));
 }
 
 async function tracePage() {
   const [run, model, binder] = routeParts();
-  if (!run || !model || !binder) return h("div", { class: "page" }, traceIndex(await agentApi.runs()));
+  if (!run || !model || !binder) {
+    location.replace("#/chat");
+    return h("div", { class: "page" });
+  }
   const trace = await agentApi.trace(run, model, binder).catch(() => null);
   return h("div", { class: "page" }, trace ? traceView(trace) : h("p", { class: "muted" }, "No saved session matches this link."));
 }

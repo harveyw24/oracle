@@ -163,7 +163,7 @@ try {
     "Elapsed time stopped counting while a step was running");
   await capture("chat-activity");
 
-  await visit("#/trace", "document.querySelector('main h1')?.textContent === 'Traces'");
+  await visit("#/runs", "document.querySelector('.ev-page h1')");
   await click(".sections a[data-section=chat]");
   await waitFor("document.querySelector('.chat-thread')?.textContent.includes('Which issue blocks activation?')", "Pending turn was lost");
   await waitFor("document.querySelector('.chat-markdown h3')?.textContent.includes('Activation readiness')", "Answer was not restored");

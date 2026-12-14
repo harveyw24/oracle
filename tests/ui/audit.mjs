@@ -39,11 +39,10 @@ async function views() {
     ["ontology-rules", "#/ontology", clickTab("Rules as code")],
     ["ontology-binder", `#/ontology/binder/${dev.id}/truth/`],
     ["chat", "#/chat"],
-    ["traces", "#/trace"],
     ...(traceHash ? [
       ["trace", traceHash],
-      ["trace-tools", traceHash, clickTab("Tools")],
-      ["trace-skills", traceHash, clickTab("Skills")],
+      ["trace-tools", traceHash, `document.querySelector('.tr-inputs').open = true; ${clickTab("Tools")}`],
+      ["trace-skills", traceHash, `document.querySelector('.tr-inputs').open = true; ${clickTab("Skills")}`],
     ] : []),
     ...(graded ? [
       ["pick-dataset", "#/runs", `document.cookie = "dataset=${graded.dataset}; path=/"`],

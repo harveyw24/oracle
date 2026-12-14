@@ -318,7 +318,7 @@ async function chatPage() {
       applyConversation(saved);
       if (!session.pending && session.error?.reconnect) session.error = null;
       if (!saved.active_job && session.pending && !session.sending && !session.pending.id) {
-        failTurn("The request was interrupted. Check Traces before retrying the message.");
+        failTurn("The request was interrupted. Reload this chat to see whether the turn finished before you retry.");
       }
     } catch (error) {
       if (viewVersion !== renderVersion) return h("div");
@@ -334,7 +334,7 @@ async function chatPage() {
       }
     }
   } else if (session.pending && !session.sending) {
-    failTurn("The request was interrupted. Check Traces before retrying the message.");
+    failTurn("The request was interrupted. Reload this chat to see whether the turn finished before you retry.");
   }
   if (routeError) session.error = routeError;
   if (!session.id && session.binder && !binders.has(session.binder)) {
