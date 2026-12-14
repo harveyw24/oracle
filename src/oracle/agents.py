@@ -419,7 +419,7 @@ AGENTS = {
     for version in (V1, V2, V3, V3_1, V3_2, V4, V4_1, V4_2, V5, V5_1, V5_2, V5_3, V5_4, V5_5, V5_6)
 }
 RENAMED = {"v3-pass": "v3.2"}
-PRODUCTION = "v4.2"
+PRODUCTION = "v5.6"
 LEGACY_PREFIXES = {"agent:": "v1", "agent+onto:": "v2"}
 
 

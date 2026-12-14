@@ -92,7 +92,16 @@ Every requirement in `definitions.py` has a check. These were removed from the o
 - The lab director's CV is on file, and the director on the CLIA or CAP certificate matches the lab. Needs a generated lab director.
 - The normal ranges on file are the lab's current revision. No verified source says how to tell a newer sheet exists.
 
-## Agent v4.2 is production; dataset v3 is the benchmark (2026-12-13)
+## Agent v5.6 is production; dataset v4.2 is the benchmark (2026-12-13)
+
+v5.6 (catalog world model, batched classification, extraction v5.4 with consent components, deviation, task
+credential and task log checks) scored 0.898 on the v4.2 holdout against v5.4's 0.810 and v4.2's 0.652, with more
+issues found (94/106) and fewer false positives (10), and 0.932 on dev set B. From a cold extraction cache it costs
+$0.151 per binder against v4.2's $0.248 and finishes sooner (results.md). Native Haiku scores 0.544 on the same
+holdout. Next: the native Terra holdout baseline on v4.2, then the consent family (assent, parental permission,
+translation) with cited sources.
+
+## Agent v4.2 was production; dataset v3 was the benchmark (2026-12-13)
 
 v4.1 (extraction variant v3 with local OCR for image-only PDFs, stricter rejections, prompt v4.1) scored 1.000 on the
 v2 holdout against v4's 0.849, so dataset v2 is saturated. Dataset v3 ([benchmark-v3.md](benchmark-v3.md), `data/v3`,

@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pymupdf
 
 from oracle import harness
-from oracle.agents import AGENTS, PRODUCTION
+from oracle.agents import AGENTS
 from oracle.context import AuditContext
 from oracle.core_fields import core_fields, core_gaps
 from oracle.documents import (
@@ -231,11 +231,10 @@ def test_inspect_entity_links_generic_records_and_flags_core_gaps():
     assert all("core_fields_null" not in d for d in plain["documents"])
 
 
-def test_v5_2_reads_with_extraction_v5_and_production_is_unchanged():
+def test_v5_2_reads_with_extraction_v5():
     version = AGENTS["v5.2"]
     assert (version.parent, version.extraction, version.toolset, version.prompt) == ("v5", "v5", 2, "auditor-v5.md")
     assert version.manifest()["extraction"] == "v5"
-    assert PRODUCTION == "v4.2"
 
 
 def test_notes_are_in_the_v5_schema_and_leave_v4_alone():

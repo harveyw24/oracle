@@ -65,9 +65,9 @@ def test_options_default_to_local_ollama_with_hosted_models_listed_as_opt_ins(tm
     http, _ = client(tmp_path)
     options = http.get("/api/agent/chat/options").json()
     assert options["default_model"] == "ollama:qwen3:8b"
-    assert options["agent_version"] == "v4.2"
+    assert options["agent_version"] == "v5.6"
     versions = [(v["id"], v["production"]) for v in options["versions"]]
-    assert versions[0] == ("v5.6", False) and ("v4.2", True) in versions and versions[-1] == ("v1", False)
+    assert versions[0] == ("v5.6", True) and ("v4.2", False) in versions and versions[-1] == ("v1", False)
     assert [(m["id"], m["hosted"]) for m in options["models"]] == [
         ("ollama:qwen3:8b", False),
         ("ollama:qwen3.5:9b", False),
@@ -237,7 +237,7 @@ def test_saved_conversations_are_listed_newest_first_with_their_first_question(t
         (second["conversation"], "Activation audit", 1, "d11", False),
         (first["conversation"], "What blocks activation?", 1, "d11", False),
     ]
-    assert (rows[1]["model"], rows[1]["agent_version"]) == (HAIKU, "v4.2")
+    assert (rows[1]["model"], rows[1]["agent_version"]) == (HAIKU, "v5.6")
 
 
 def test_example_conversations_are_copied_once_and_never_overwrite_a_saved_one(tmp_path):
