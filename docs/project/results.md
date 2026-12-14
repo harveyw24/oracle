@@ -701,4 +701,4 @@ the run-to-run spread of one six-binder run.
 | Native Haiku | 0.544 | 0.411 | 0.783 | 83/106 | 119 | 0.8 | 332 |
 
 Run: `runs/v42-holdout-terra`. All six sessions finished without errors. Terra is faster than the agent and more precise
-than native Haiku, but it misses more issues than either and puts the top blocker first on 2 of 5 binders.
+than native Haiku, but it misses more issues than either and ranks the top blocker first least often (0.4).
