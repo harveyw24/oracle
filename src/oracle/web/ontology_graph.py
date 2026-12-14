@@ -3,9 +3,10 @@
 import re
 
 from oracle.documents import FACT_MODELS, DocType, Role
+from oracle.extract import DESCRIPTIONS
 from oracle.graph.contract import Absent, Compare, Match, Rule, Var
 from oracle.graph.ontology import clause_matches, render_rule
-from oracle.graph.profiles import PROFILES, TMF_TERMS
+from oracle.graph.profiles import PROFILES
 
 STAFF = [Role.COORDINATOR, Role.NURSE, Role.PHARMACIST, Role.LAB_TECHNICIAN]
 ENTITIES = {
@@ -197,7 +198,8 @@ def profile_graph(profile_id: str) -> dict:
                 type="doc",
                 label=DOC_LABELS.get(doc, doc.replace("_", " ").capitalize()),
                 doc_type=doc,
-                tmf_terms=list(TMF_TERMS.get(DocType(doc), ())),
+                description=DESCRIPTIONS.get(DocType(doc)),
+                kinds=sorted(kind for kind, (_, _, docs) in KIND_REL.items() if doc in docs),
                 fields=doc_fields(doc),
                 ind_only=ind_only.get(f"doc:{doc}", False),
             )

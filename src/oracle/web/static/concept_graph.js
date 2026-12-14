@@ -7,10 +7,10 @@ const TIER_CHIPS = {
 };
 const LANE_COLORS = { IRB: "#2f6f9f", Credentials: "#2f7d5b", Delegation: "#c2591b", Equipment: "#6b7a8c" };
 const LANES = Object.keys(LANE_COLORS);
-const COL_W = [172, 176, 160, 160, 160, 160];
-const COL_GAP = [150, 120, 100, 120, 100];
+const COL_W = [172, 240, 160, 160, 160, 160];
+const COL_GAP = [110, 90, 100, 120, 100];
 const COL_X = COL_W.map((_, i) => 24 + COL_W.slice(0, i).reduce((a, b) => a + b, 0) + COL_GAP.slice(0, i).reduce((a, b) => a + b, 0));
-const LANE_SPANS = [["Roles and people", 0, 0], ["Person documents", 1, 1], ["Study spine", 2, 3], ["Facilities", 4, 5]];
+const LANE_SPANS = [["Roles and people", 0, 0], ["Staff records", 1, 1], ["Study spine", 2, 3], ["Facilities", 4, 5]];
 const SPINE_ORDER = ["study", "pv", "consent", "ib", "task", "irba", "f1572", "sigpage", "site", "irb", "lab", "asset", "labcert", "ranges", "cal", "inv"];
 const STUDY_KEYS = new Set(["study", "pv", "consent", "ib", "task", "irba"]);
 const FACILITY_KEYS = new Set(["site", "irb", "lab", "asset"]);
@@ -663,14 +663,14 @@ function boardView(board, ui, options = {}) {
     graphOnly.forEach((el) => el.classList.toggle("hidden", name !== "Graph"));
     code.classList.toggle("hidden", name !== "Rules as code");
   } }, name)));
-  const filters = h("div", { class: "cg-filters cg-float" },
+  const filters = h("div", { class: "cg-filters" },
     search, h("datalist", { id: `cg-names-${board.mode}` }, names.map((n) => h("option", { value: n }))),
     h("button", { type: "button", class: "cg-zoombtn", onclick: hooks.clear }, "Clear focus"),
     board.mode === "binder" ? [toggle("Violations only", ui.violationsOnly, refresh("violationsOnly")), toggle("Passing checks", ui.expand, refresh("expand"))] : null);
-  stage.append(filters, zoom.bar);
+  stage.append(zoom.bar);
   const key = legend(board.mode);
-  const graphOnly = [key, strip, stage];
-  const host = h("div", { class: "og cg-board" }, h("div", { class: "og-controls cg-topline" }, tabs, key), board.mode === "binder" ? strip : null, stage, code);
+  const graphOnly = [key, strip, filters, stage];
+  const host = h("div", { class: "og cg-board" }, h("div", { class: "og-controls cg-topline" }, tabs, key), board.mode === "binder" ? strip : null, filters, stage, code);
   draw();
   host.hooks = hooks;
   host.zoom = zoom;
@@ -680,20 +680,7 @@ function boardView(board, ui, options = {}) {
 const defaultUi = () => ({ violationsOnly: false, expand: false, focus: null, selected: null, pick: null, linked: null, view: null });
 
 function schemaView(profile) {
-  const board = profile.board, d = board.defaults;
-  return h("div", {},
-    howToRead([
-      "Columns run from people on the left, through each person's documents and the study's own documents, to facilities on the right.",
-      "A check about one thing hangs below that thing as a chip. A check that compares two things sits on the line between them, and the ⇄ marker counts them.",
-      "Chip colour is the requirement's tier, from P0 regulatory blocker to P3 follow-up. ◔ marks a check with a time window.",
-      `Windows default to a ${d.warning_days}-day warning before activation, CVs up to ${d.cv_max_age_months} months old and GCP training up to ${d.gcp_validity_months} months old.`,
-      "Click any chip, line or box for the requirement, its rule and its sources.",
-    ]),
-    boardView(board, defaultUi()));
-}
-
-function howToRead(points) {
-  return h("details", { class: "cg-howto small" }, h("summary", {}, "How to read this graph"), h("ul", {}, points.map((text) => h("li", {}, text))));
+  return h("div", {}, boardView(profile.board, defaultUi()));
 }
 
 function field(label, control) {
@@ -730,12 +717,7 @@ function binderPage(binders, runs, route, navigate) {
       h("span", { class: bad ? "cg-fact-bad" : null }, h("strong", {}, String(bad)), ` failed check${bad === 1 ? "" : "s"}`));
     const host = boardView(graph.board, ui, { sync });
     drawIssues(graph.board, host);
-    body.replaceChildren(howToRead([
-      "The same layout as the schema, filled in with this binder's people, documents and facilities.",
-      "Red chips are checks this binder fails, green chips pass, and dashed grey chips do not apply to this study. N/M on a box counts the checks it meets out of those that apply.",
-      "The timeline above the graph has one lane per area. Dots are dated events such as approvals, signatures and training. Diamonds are expiry and due dates. Bars are validity periods.",
-      "Red marks a problem and amber something that expires inside the warning window, the shaded band after activation. Click a red mark to open the check it breaks.",
-    ]), host);
+    body.replaceChildren(host);
   };
   fetchJson(url).then((result) => {
     if (result.extracted) {
