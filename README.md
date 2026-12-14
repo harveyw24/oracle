@@ -47,7 +47,7 @@ There are two verifiers behind the same report:
 | Path | Responsibility |
 |---|---|
 | `src/oracle/documents.py` | Typed fact model per document type. Shared by the generator (truth) and the extractor (LLM output). |
-| `src/oracle/extract.py`, `llm.py` | PDF text, classification and typed extraction with a cache. `LLM` adapters for Ollama, the Claude CLI and the Codex CLI, with strict JSON schemas. |
+| `src/oracle/extract.py`, `llm.py` | PDF text, classification and typed extraction with a cache. `LLM` adapters for the Anthropic API, the Claude CLI and the Codex CLI, with strict JSON schemas. |
 | `src/oracle/binder.py`, `context.py` | Resolve documents into a binder: people, labs, version comparison, PI by majority vote. Audit and activation dates, and expiry classification. |
 | `src/oracle/checks/`, `findings.py` | Rule verifier, check registry, tiers and ranking. |
 | `src/oracle/graph/` | Graph verifier: requirement profiles, projection, rule patterns, profile selection. |
@@ -135,7 +135,9 @@ Browse binders and evaluation runs at http://127.0.0.1:8000:
 uv run python -c "from pathlib import Path; from oracle.web.app import serve; serve(Path('data'))"
 ```
 
-Audit a binder with local Ollama extraction, with the rules or with the graph verifier:
+No model, key or CLI is needed to browse. Live chat offers Claude Haiku through the Anthropic API when `ANTHROPIC_API_KEY` is set, and the Claude or Codex CLI option when `claude` or `codex` is on `PATH`; restart the server after changing either. With none of them, chat still opens: the example conversations load read-only from the history menu and the composer says to set `ANTHROPIC_API_KEY`.
+
+Audit a binder with Claude extraction (`--model`, default `claude:claude-haiku-5-5`, needs the Claude CLI), with the rules or with the graph verifier:
 
 ```sh
 uv run oracle audit data/dev/d09/binder --as-of 2026-11-23 --activation-date 2026-12-18
@@ -152,4 +154,4 @@ uv run oracle eval --system graph --split dev
 uv run python -m oracle.calibrate --split dev --binders d10,d11,d14 --models claude:claude-haiku-5-5 --run-dir runs/my-run
 ```
 
-Model specs are `provider:model`, for example `ollama:qwen3.5:9b`, `claude:claude-haiku-5-5` or `codex:gpt-5.6-luna`. See the [evaluation runbook](docs/project/eval-runbook.md) for costs, resuming runs and debugging one binder.
+Model specs are `provider:model`, for example `anthropic:claude-haiku-5-5` (API, needs `ANTHROPIC_API_KEY`), `claude:claude-haiku-5-5` or `codex:gpt-5.6-luna`. See the [evaluation runbook](docs/project/eval-runbook.md) for costs, resuming runs and debugging one binder.

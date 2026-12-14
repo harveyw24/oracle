@@ -50,4 +50,4 @@ Generation is deterministic. Regenerating with no code change leaves `git status
 
 ## Gotchas
 
-See `docs/project/learnings.md`. The ones that bite most often: Ollama skips optional schema keys unless every key is required (use `strict_schema`), and combining some defects makes one of them unobservable.
+See `docs/project/learnings.md`. The ones that bite most often: some providers skip optional schema keys unless every key is required (use `strict_schema`), and combining some defects makes one of them unobservable.
