@@ -927,7 +927,7 @@ def _session(
     binder.extraction = version.extraction
     binder.max_corrections = version.max_corrections or MAX_CORRECTIONS
     if VARIANTS[version.extraction].ocr:
-        if activity is not None:
+        if activity is not None and ocr.scanned(binder.root):
             activity("status", "Preparing searchable PDFs")
         ocr.add_text_layers(binder.root, binder.cache / "scan-text")
     resume = resume or {}

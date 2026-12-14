@@ -226,6 +226,15 @@ def create_app(
     def chat_conversations() -> list[dict]:
         return live().conversations()
 
+    @app.delete("/api/agent/chat/conversations/{conversation_id}")
+    def chat_delete(conversation_id: str) -> dict:
+        chatting(lambda: live().delete(conversation_id))
+        return {"deleted": conversation_id}
+
+    @app.post("/api/agent/chat/binders/{binder_id}/prepare", status_code=202)
+    def chat_prepare(binder_id: str) -> dict:
+        return chatting(lambda: live().prepare(binder_id))
+
     @app.get("/api/agent/chat/conversations/{conversation_id}")
     def chat_conversation(conversation_id: str) -> dict:
         return chatting(lambda: live().conversation(conversation_id))

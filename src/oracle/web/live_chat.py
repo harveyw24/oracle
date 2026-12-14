@@ -22,9 +22,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
 
+from oracle import ocr
 from oracle.agents import AGENTS, PRODUCTION
 from oracle.calibrate import EXTRACTION_CACHE, TASK, write_json
 from oracle.context import AuditContext
+from oracle.extract import VARIANTS
 from oracle.graph.profiles import ProfileId
 from oracle.harness import TIMEOUT_SECONDS, Binder, run_session
 from oracle.isolation import copy_pdfs
@@ -207,6 +209,8 @@ def saved_costs(root: Path, model: str, version: str) -> tuple[list[float], list
 
 
 EXAMPLES = Path(__file__).parent / "chat_examples"
+LIVE_ROOT = Path(tempfile.gettempdir()) / "oracle-live"
+PREPARED = LIVE_ROOT / "_prepared"
 
 
 def seed_examples(runs_root: Path, examples: Path = EXAMPLES) -> None:
@@ -214,6 +218,14 @@ def seed_examples(runs_root: Path, examples: Path = EXAMPLES) -> None:
     for folder in sorted(examples.glob("live-*")) if examples.is_dir() else []:
         if not (runs_root / folder.name).exists():
             shutil.copytree(folder, runs_root / folder.name)
+
+
+def pdf_signature(folder: Path) -> list:
+    return [
+        [f.relative_to(folder).as_posix(), s.st_size, s.st_mtime_ns]
+        for f in sorted((folder / "binder").rglob("*.pdf"))
+        if (s := f.stat())
+    ]
 
 
 class LiveChat:
@@ -237,6 +249,7 @@ class LiveChat:
         self.timeout = timeout
         self.jobs: dict[str, ChatJob] = {}
         self.active_jobs: dict[str, ChatJob] = {}
+        self.warming: set[str] = set()
         self.lock = threading.Lock()
 
     def options(self) -> dict:
@@ -350,10 +363,10 @@ class LiveChat:
         version = agent_version(version)
         if not usable(option):
             raise ChatError(400, f"{option['name']} is unavailable. {option['enable']}")
-        if option["hosted"] and not allow_hosted:
-            raise ChatError(403, f"{option['label']} spends money or credits. Tick the hosted spend box to use it.")
+        if option["hosted"] and not (allow_hosted or self._consented(conversation)):
+            raise ChatError(403, f"{option['label']} spends money or credits. Choose it as the model to accept that.")
         if conversation is None:
-            conversation = self.create(binder, model, version)
+            conversation = self.create(binder, model, version, consent=option["hosted"])
         question = (message or "").strip() or None
         with self.lock:
             state = self._read_conversation(conversation)
@@ -389,7 +402,61 @@ class LiveChat:
                 raise ChatError(404, f"No job {job}")
             return entry.snapshot()
 
-    def create(self, binder: str, model: str, version: str) -> str:
+    def delete(self, conversation: str) -> None:
+        folder = self.folder(conversation)
+        with self.lock:
+            if conversation in self.active_jobs:
+                raise ChatError(409, "This conversation is still answering a turn. Wait for it to finish.")
+            if (EXAMPLES / conversation).exists():
+                raise ChatError(403, "Example conversations are read-only")
+            shutil.rmtree(folder)
+            self.jobs = {id: job for id, job in self.jobs.items() if job.conversation != conversation}
+        shutil.rmtree(LIVE_ROOT / conversation, ignore_errors=True)
+
+    def prepared(self, folder: Path) -> Path | None:
+        """The warmed copy of a binder with text layers, if it is still current with the source PDFs."""
+        target = PREPARED / folder.name
+        stamp = read_object(target, "stamp.json")
+        current = stamp.get("signature") == pdf_signature(folder)
+        return target / "binder" if current and (target / "binder").is_dir() else None
+
+    def prepare(self, binder: str) -> dict:
+        """Copy the binder and add text layers in the background, so a first turn finds both done."""
+        folder = next((d for d in binder_dirs(self.data_root, "dev") if d.name == binder), None)
+        if folder is None:
+            raise ChatError(404, f"No binder {binder}")
+        with self.lock:
+            if binder in self.warming:
+                return {"binder": binder, "status": "preparing"}
+        if self.prepared(folder) is not None or not ocr.scanned(folder / "binder"):
+            return {"binder": binder, "status": "ready"}
+        with self.lock:
+            if binder in self.warming:
+                return {"binder": binder, "status": "preparing"}
+            self.warming.add(binder)
+        threading.Thread(target=self._warm, args=(folder,), daemon=True).start()
+        return {"binder": binder, "status": "preparing"}
+
+    def _warm(self, folder: Path) -> None:
+        target = PREPARED / folder.name
+        try:
+            shutil.rmtree(target, ignore_errors=True)
+            target.mkdir(parents=True)
+            copy_pdfs(folder / "binder", target / "binder")
+            ocr.add_text_layers(target / "binder", self.cache / "scan-text")
+            write_json(target / "stamp.json", {"signature": pdf_signature(folder)})
+        except Exception:
+            shutil.rmtree(target, ignore_errors=True)
+        finally:
+            with self.lock:
+                self.warming.discard(folder.name)
+
+    def _consented(self, conversation: str | None) -> bool:
+        if conversation is None:
+            return False
+        return bool(read_object(self.folder(conversation), "conversation.json").get("consent"))
+
+    def create(self, binder: str, model: str, version: str, consent: bool = False) -> str:
         folder = next((d for d in binder_dirs(self.data_root, "dev") if d.name == binder), None)
         if folder is None:
             raise ChatError(404, f"No binder {binder}")
@@ -407,7 +474,7 @@ class LiveChat:
                 "binders": {binder: {}},
             },
         )
-        state = {"binder": binder, "model": model, "turns": [], "corrections": []}
+        state = {"binder": binder, "model": model, "turns": [], "corrections": [], "consent": consent}
         write_json(run / "conversation.json", state)
         return name
 
@@ -444,6 +511,7 @@ class LiveChat:
                             "model": state["model"],
                             "turns": [*state["turns"], record],
                             "corrections": corrections,
+                            "consent": state.get("consent", False),
                         },
                     )
                 job.outcome = {
@@ -459,7 +527,6 @@ class LiveChat:
                 del self.active_jobs[job.conversation]
 
     def run_turn(self, job: ChatJob, state: dict, estimate: dict, activity: ActivityCallback) -> tuple[dict, list]:
-        activity("status", "Preparing the binder")
         turn, message = job.turn, job.message
         run = self.folder(job.conversation)
         arm = child(run, state["arm"])
@@ -471,10 +538,15 @@ class LiveChat:
         if turn > 1:
             previous = read_object(arm, f"{case_id(state['binder'], turn - 1)}.session.json")
             resume = {"claude_session_id": previous.get("claude_session_id"), "messages": previous.get("messages")}
-        workspace = Path(tempfile.gettempdir()) / "oracle-live" / job.conversation / "binder"
+        workspace = LIVE_ROOT / job.conversation / "binder"
         if not workspace.exists():
+            activity("status", "Preparing the binder")
             workspace.parent.mkdir(parents=True, exist_ok=True)
-            copy_pdfs(folder / "binder", workspace)
+            ready = self.prepared(folder) if VARIANTS[AGENTS[state["agent_version"]].extraction].ocr else None
+            if ready is not None:
+                shutil.copytree(ready, workspace)
+            else:
+                copy_pdfs(folder / "binder", workspace)
         binder = Binder(
             root=workspace,
             context=AuditContext(as_of=truth.as_of, activation_date=truth.activation_date),
