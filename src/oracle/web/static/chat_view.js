@@ -186,6 +186,11 @@ function chatMessage(text) {
   return h("article", { class: "chat-user", "aria-label": "Your message" }, h("div", { class: "bubble user" }, text));
 }
 
+function duration(value) {
+  const whole = Math.floor(value);
+  return whole < 60 ? `${whole}s` : `${Math.floor(whole / 60)}m ${String(whole % 60).padStart(2, "0")}s`;
+}
+
 function chatActivity() {
   const list = h("ol", { class: "chat-activity-list" });
   const countLabel = h("span", { class: "muted" });
@@ -545,8 +550,9 @@ async function chatPage() {
 
   function paintActivity(pending) {
     const activity = pending.activity ?? [];
+    const step = activity.at(-1)?.label ?? (pending.turn === 1 ? "Auditing the binder…" : "Answering your follow-up…");
     const status = pending.paused ? "Activity updates paused." : !pending.id ? "Starting the request…" :
-      activity.at(-1)?.label ?? (pending.turn === 1 ? "Auditing the binder…" : "Answering your follow-up…");
+      pending.elapsed != null ? `${step} · ${duration(pending.elapsed)}` : step;
     if (stateLine.textContent !== status) {
       stateLine.textContent = status;
       stateLine.classList.toggle("paused", Boolean(pending.paused));
@@ -614,6 +620,7 @@ async function chatPage() {
   async function recordJob(job, pending) {
     pending.turn = job.turn ?? pending.turn;
     pending.activity = job.activity ?? pending.activity;
+    pending.elapsed = job.elapsed_seconds ?? pending.elapsed;
     if (job.status === "running") return;
     if (job.status === "error") {
       failTurn(job.error || "Oracle could not complete this turn.");

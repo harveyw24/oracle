@@ -154,7 +154,8 @@ def test_live_activity_can_be_recovered_and_only_one_turn_can_run_at_a_time(tmp_
         assert working.wait(5)
         state = http.get(f"/api/agent/chat/conversations/{conversation}").json()
         job = http.get(f"/api/agent/chat/jobs/{started['job']}").json()
-        assert state["active_job"] == job
+        assert {**state["active_job"], "elapsed_seconds": None} == {**job, "elapsed_seconds": None}
+        assert job["elapsed_seconds"] >= job["activity"][-1]["elapsed_seconds"]
         assert state["turns"] == []
         assert (job["job"], job["status"], job["turn"], job["message"]) == (
             started["job"],
@@ -184,6 +185,34 @@ def test_live_activity_can_be_recovered_and_only_one_turn_can_run_at_a_time(tmp_
     assert call["audit_reply"] is True and call["follow_up"] is None
     assert "[approval letter](IRB/approval.pdf#page=2)" in call["task"]
     assert call["task"].endswith("The coordinator asks: Audit this binder")
+
+
+def test_a_turn_that_outlasts_its_time_limit_fails_plainly_and_frees_the_conversation(tmp_path):
+    runner, release, returned = FakeRunner(), Event(), Event()
+
+    def stuck_runner(binder, model, task, **kwargs):
+        kwargs["activity"]("model", "Waiting for the model")
+        release.wait(5)
+        try:
+            return runner(binder, model, task, **kwargs)
+        finally:
+            returned.set()
+
+    chat = LiveChat(DATA, tmp_path, runner=stuck_runner, timeout=0.3)
+    http = TestClient(create_app(DATA, tmp_path, chat, dataset="v1"))
+    started = ask(http, message="Hi").json()
+    try:
+        failed = finish(http, started)
+        assert failed["status"] == "error"
+        assert "No answer after 0.3 seconds, the agent's time limit" in failed["error"]
+        conversation = http.get(f"/api/agent/chat/conversations/{started['conversation']}").json()
+        assert conversation["active_job"] is None
+    finally:
+        release.set()
+    assert returned.wait(5)
+    time.sleep(0.1)
+    assert http.get(f"/api/agent/chat/jobs/{started['job']}").json()["status"] == "error"
+    assert http.get(f"/api/agent/chat/conversations/{started['conversation']}").json()["turns"] == []
 
 
 def test_a_conversation_keeps_its_binder_and_model_and_follow_ups_need_text(tmp_path):

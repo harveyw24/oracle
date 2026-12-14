@@ -23,7 +23,7 @@ from oracle.agents import AGENTS, PRODUCTION
 from oracle.calibrate import EXTRACTION_CACHE, TASK, write_json
 from oracle.context import AuditContext
 from oracle.graph.profiles import ProfileId
-from oracle.harness import Binder, run_session
+from oracle.harness import TIMEOUT_SECONDS, Binder, run_session
 from oracle.isolation import copy_pdfs
 from oracle.session_log import SIDECAR_SUFFIX, ActivityCallback, ActivityKind
 from oracle.synth.dataset import binder_dirs, load_truth
@@ -95,6 +95,7 @@ class ChatJob:
     started: float = field(default_factory=time.monotonic)
     activity: deque[ActivityRow] = field(default_factory=lambda: deque(maxlen=40))
     outcome: dict = field(default_factory=dict)
+    abandoned: bool = False
 
     def report(self, kind: ActivityKind, label: str) -> None:
         self.activity.append(
@@ -115,6 +116,7 @@ class ChatJob:
             "message": self.message,
             "estimate": self.estimate,
             "activity": list(self.activity),
+            "elapsed_seconds": round(time.monotonic() - self.started, 2),
             **self.outcome,
         }
 
@@ -181,6 +183,7 @@ class LiveChat:
         cache: Path = EXTRACTION_CACHE,
         cap_usd: float = 0.25,
         runner: Callable[..., dict] = run_session,
+        timeout: float | None = None,
     ) -> None:
         self.data_root, self.runs_root, self.cache, self.cap_usd, self.runner = (
             data_root,
@@ -189,6 +192,7 @@ class LiveChat:
             cap_usd,
             runner,
         )
+        self.timeout = timeout
         self.jobs: dict[str, ChatJob] = {}
         self.active_jobs: dict[str, ChatJob] = {}
         self.lock = threading.Lock()
@@ -324,6 +328,10 @@ class LiveChat:
                 job.estimate = estimate
                 started = job.snapshot()
             threading.Thread(target=self.work, args=(job, state, estimate), daemon=True).start()
+            limit = self.timeout or AGENTS[state["agent_version"]].timeout_seconds or TIMEOUT_SECONDS
+            watchdog = threading.Timer(limit, self.abandon, args=(job, limit))
+            watchdog.daemon = True
+            watchdog.start()
         except Exception:
             with self.lock:
                 del self.active_jobs[job.conversation], self.jobs[job.id]
@@ -359,6 +367,20 @@ class LiveChat:
         write_json(run / "conversation.json", state)
         return name
 
+    def abandon(self, job: ChatJob, limit: float) -> None:
+        """Fail a turn still running at its limit. The worker thread cannot be stopped, so its result is dropped."""
+        with self.lock:
+            if job.outcome:
+                return
+            job.abandoned = True
+            minutes = f"{limit / 60:g} minutes" if limit >= 60 else f"{limit:g} seconds"
+            job.outcome = {
+                "status": "error",
+                "error": f"No answer after {minutes}, the agent's time limit. The model may be busy or stuck. "
+                "Try again, or choose another model.",
+            }
+            del self.active_jobs[job.conversation]
+
     def work(self, job: ChatJob, state: dict, estimate: dict) -> None:
         def report(kind: ActivityKind, label: str) -> None:
             with self.lock:
@@ -367,6 +389,8 @@ class LiveChat:
         try:
             record, corrections = self.run_turn(job, state, estimate, report)
             with self.lock:
+                if job.abandoned:
+                    return
                 record["activity"] = list(job.activity)
                 if not record["error"] or record["findings"] or record["reply"]:
                     write_json(
@@ -385,6 +409,8 @@ class LiveChat:
                 del self.active_jobs[job.conversation]
         except Exception as failure:
             with self.lock:
+                if job.abandoned:
+                    return
                 job.outcome = {"status": "error", "error": f"{type(failure).__name__}: {failure}"}
                 del self.active_jobs[job.conversation]
 
@@ -434,6 +460,8 @@ class LiveChat:
             activity=activity,
             audit_reply=audit_reply,
         )
+        if job.abandoned:
+            raise ChatError(504, "The turn ran past its time limit")
         activity("status", "Saving the turn")
         metered = state["model"].startswith("claude:") or not hosted
         actual = session["cost_usd"] if metered else None

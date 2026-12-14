@@ -125,6 +125,8 @@ try {
   assert.equal(await evaluate("document.querySelector('.chat-box textarea').value"), "Which issue blocks activation?", "Binder preview lost the draft");
   await click(".chat-send");
   await waitFor("document.querySelector('.chat-thread')?.textContent.includes('Reading the protocol')", "Tool activity never appeared");
+  await waitFor("/^Reading the protocol · [12]s$/.test(document.querySelector('.chat-state')?.textContent)",
+    "Elapsed time stopped counting while a step was running");
   await capture("chat-activity");
 
   await visit("#/trace", "document.querySelector('main h1')?.textContent === 'Traces'");
