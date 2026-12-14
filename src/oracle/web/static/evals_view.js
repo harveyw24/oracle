@@ -288,12 +288,13 @@ function versionLanes(versions, earlier = []) {
 
 const unwrap = (text) => text.replace(/([^\n])\n(?!\n|\s*(?:[-*]|\d+\.)\s)/g, "$1 ");
 
-const VERSION_TABS = [["changes", "Changes"], ["prompt", "System prompt"], ["context", "Context"], ["tools", "Tools"], ["skills", "Skills"]];
+const VERSION_TABS = [["changes", "Changes"], ["prompt", "System prompt"], ["context", "Context"], ["tools", "Tools"], ["workflows", "Workflows"]];
+const hasTab = (id, d) => (id === "context" ? Boolean(d.world_model) : id === "workflows" ? d.workflows.length > 0 : true);
 
 function versionTab(tab, d) {
   if (tab === "changes") return h("ul", { class: "ev-changes" }, d.changes.map((c) => h("li", {}, c)));
   if (tab === "prompt") return h("div", { class: "ev-sections" },
-    h("p", { class: "muted small" }, `From prompts/${d.prompt_file}. The world model and skills are part of the same prompt and have their own tabs.`),
+    h("p", { class: "muted small" }, `From prompts/${d.prompt_file}. The world model and workflows are part of the same prompt and have their own tabs.`),
     d.prompt.map((s) => h("section", {}, h("h4", {}, s.title), h("pre", { class: "ev-pre" }, unwrap(s.text)))),
     d.verifier_prompt ? h("section", {}, h("h4", {}, "Verifier prompt (separate call)"), h("pre", { class: "ev-pre" }, unwrap(d.verifier_prompt))) : null);
   if (tab === "context") return d.world_model
@@ -306,9 +307,7 @@ function versionTab(tab, d) {
       h("p", {}, t.description),
       props.length ? h("div", { class: "ev-params" }, props.map(([name, p]) => h("span", { class: "badge badge-outline mono" }, `${name}${required.has(name) ? "" : "?"}: ${p.type ?? "any"}`))) : h("span", { class: "muted small" }, "No arguments"));
   }));
-  return d.skills.length
-    ? h("div", { class: "ev-sections" }, d.skills.map((s) => h("section", {}, h("h4", {}, s.title), h("p", { class: "ev-skill" }, s.text))))
-    : h("p", { class: "muted" }, "No skills in this version.");
+  return h("div", { class: "ev-sections" }, d.workflows.map((s) => h("section", {}, h("h4", {}, s.title), h("p", { class: "ev-workflow" }, s.text))));
 }
 
 async function openVersion(name) {
@@ -330,11 +329,11 @@ async function openVersion(name) {
       h("span", { class: "badge badge-accent", title: "Which extraction variant reads the binder's documents" }, `Extraction ${d.extraction}`),
       h("span", { class: "badge" }, `${d.tools.length} tools`),
       h("span", { class: "badge" }, d.world_model ? "world model" : "no world model"),
-      d.skills.length ? h("span", { class: "badge" }, `${d.skills.length} skills`) : null,
+      d.workflows.length ? h("span", { class: "badge" }, `${d.workflows.length} workflows`) : null,
       h("span", { class: "badge" }, d.verify === "none" ? "no verification" : `verify: ${d.verify}`),
       d.cite ? h("span", { class: "badge" }, "citations") : null,
       h("span", { class: "badge badge-outline" }, `one model for ${steps}`)),
-    h("div", { class: "segmented ev-tabs", role: "tablist" }, VERSION_TABS.map(([id, label]) =>
+    h("div", { class: "segmented ev-tabs", role: "tablist" }, VERSION_TABS.filter(([id]) => hasTab(id, d)).map(([id, label]) =>
       h("button", { type: "button", role: "tab", class: tab === id ? "active" : null, onclick: () => { tab = id; draw(); } }, label))),
     h("div", { class: "ev-dialog-body" }, versionTab(tab, d)));
   draw();
@@ -616,7 +615,7 @@ function evalsIndex() {
     });
     await fill(slots.versions, () => [
       h("h2", { class: "ev-section" }, "Agent versions"),
-      h("p", { class: "muted small ev-section-note" }, "Top row: each promoted version, oldest to production. Below a promoted version: the variants it was chosen over. Numbers are Haiku 5.5 on this split, with the change from the version each one builds on. Open a version for what changed, its prompt, context, tools and skills."),
+      h("p", { class: "muted small ev-section-note" }, "Top row: each promoted version, oldest to production. Below a promoted version: the variants it was chosen over. Numbers are Haiku 5.5 on this split, with the change from the version each one builds on. Open a version for what changed, its prompt, context, tools and workflows."),
       versionLanes(bench.versions, bench.earlier_builds ?? []),
     ]);
     await fill(slots.arms, () => armsSection(bench, route));

@@ -41,7 +41,7 @@ async function views() {
     ...(traceHash ? [
       ["trace", traceHash],
       ["trace-tools", traceHash, `document.querySelector('.tr-inputs').open = true; ${clickTab("Tools")}`],
-      ["trace-skills", traceHash, `document.querySelector('.tr-inputs').open = true; ${clickTab("Skills")}`],
+      ["trace-workflows", traceHash, `document.querySelector('.tr-inputs').open = true; ${clickTab("Workflows")}`],
     ] : []),
     ...(graded ? [
       ["pick-dataset", "#/runs", `document.cookie = "dataset=${graded.dataset}; path=/"`],

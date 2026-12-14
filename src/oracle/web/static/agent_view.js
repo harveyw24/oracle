@@ -143,12 +143,11 @@ function toolsTab(tools) {
   return h("div", { class: "tr-tab-stack" }, h("div", { class: "tr-fold-bar" }, toggle), body);
 }
 
-function skillsTab(skills) {
-  if (!skills.length) return h("p", { class: "muted" }, "No skills in this prompt.");
-  return h("div", { class: "tr-skills" }, skills.map((skill) => h("button", {
-    type: "button", class: "tr-skill",
-    onclick: () => openReader(skill.title, `Skill · ${skill.text.length.toLocaleString()} characters`, h("div", { class: "tr-reader" }, prose(skill.text))),
-  }, h("strong", {}, skill.title), h("span", { class: "tr-skill-text" }, skill.text), h("span", { class: "tr-skill-open small" }, "Read in full →"))));
+function workflowsTab(workflows) {
+  return h("div", { class: "tr-workflows" }, workflows.map((flow) => h("button", {
+    type: "button", class: "tr-workflow",
+    onclick: () => openReader(flow.title, `Workflow · ${flow.text.length.toLocaleString()} characters`, h("div", { class: "tr-reader" }, prose(flow.text))),
+  }, h("strong", {}, flow.title), h("span", { class: "tr-workflow-text" }, flow.text), h("span", { class: "tr-workflow-open small" }, "Read in full →"))));
 }
 
 function corePrompt(sections) {
@@ -182,7 +181,7 @@ function inputTabs(trace) {
     ["context", world ? "World model" : "Context", world
       ? h("div", { class: "tr-tab-stack" }, h("p", { class: "muted small" }, `Inserted after the core prompt: the rendered ontology, ${world.length.toLocaleString()} characters.`), h("pre", { class: "code" }, world))
       : h("p", { class: "muted" }, "No world model. The agent sees only the core prompt and what its tools return.")],
-    ["skills", `Skills (${prompt.skills?.length ?? 0})`, skillsTab(prompt.skills ?? [])],
+    ...(prompt.workflows?.length ? [["workflows", `Workflows (${prompt.workflows.length})`, workflowsTab(prompt.workflows)]] : []),
     ["tools", `Tools (${trace.tools.length})`, toolsTab(trace.tools)],
     ["user", "User message", user],
     ["schema", "Answer schema", schema],
@@ -191,10 +190,14 @@ function inputTabs(trace) {
 
 function historyTab(history) {
   return h("div", { class: "tr-tab-stack" }, h("p", { class: "muted small" }, "Earlier turns of this conversation, which the model sees before this turn's message."),
-    history.map((row) => h("section", { class: "tr-history-turn" },
-      h("h4", {}, `Turn ${row.turn}`),
-      h("div", { class: "bubble user" }, prose(row.message ?? "Not saved.")),
-      row.reply ? h("div", { class: "tr-history-reply" }, prose(row.reply)) : h("p", { class: "muted small" }, `${row.findings} finding${row.findings === 1 ? "" : "s"} returned, no written reply.`))));
+    h("div", { class: "tr-thread" }, history.map((row) => [
+      h("div", { class: "tr-thread-user" }, h("span", { class: "tr-thread-who" }, `You · turn ${row.turn}`), h("div", { class: "bubble user" }, prose(row.message ?? "Not saved."))),
+      h("div", { class: "tr-thread-agent" }, h("span", { class: "tr-thread-who" }, "Oracle"),
+        h("div", { class: "tr-history-reply" },
+          row.reply ? prose(row.reply) : h("p", { class: "muted small" }, `${row.findings} finding${row.findings === 1 ? "" : "s"} returned, no written reply.`),
+          row.tools?.length ? h("details", { class: "tr-thread-tools" }, h("summary", {}, `${row.tools.length} tool call${row.tools.length === 1 ? "" : "s"}`),
+            h("ol", {}, row.tools.map((call) => h("li", {}, h("span", { class: "mono" }, call.tool), call.summary ? h("span", { class: "muted small" }, ` ${call.summary}`) : null)))) : null)),
+    ])));
 }
 
 function inputsCard(trace) {

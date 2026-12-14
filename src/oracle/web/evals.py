@@ -502,7 +502,7 @@ def version_card(name: str, arms: dict) -> dict:
         "headline": version.changes[0],
         "changes": list(version.changes),
         "tools": len(version.tools),
-        "skills": list(version.skills),
+        "workflows": list(version.skills),
         "world_model": version.world_model,
         "verify": version.verify,
         "cite": version.cite,

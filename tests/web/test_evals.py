@@ -118,13 +118,13 @@ def test_an_old_run_of_v3_pass_counts_as_v3_2():
     assert arm_identity("agent-v3-pass:claude:claude-haiku-5-5", {})["version"] == "v3.2"
 
 
-def test_a_version_shows_its_lineage_prompt_context_tools_and_skills():
+def test_a_version_shows_its_lineage_prompt_context_tools_and_workflows():
     from oracle.web.agent_view import version_detail
 
     v1, v32 = version_detail("v1"), version_detail("v3.2")
-    assert (v1["lineage"], v1["world_model"], v1["skills"], len(v1["tools"])) == (["v1"], None, [], 7)
+    assert (v1["lineage"], v1["world_model"], v1["workflows"], len(v1["tools"])) == (["v1"], None, [], 7)
     assert v32["lineage"] == ["v1", "v2", "v3", "v3.2"]
-    assert [s["title"] for s in v32["skills"]][0] == "Triage the checks"
+    assert [s["title"] for s in v32["workflows"]][0] == "Triage the checks"
     assert v32["world_model"].startswith("WORLD MODEL.") and v32["verifier_prompt"]
     assert (v1["extraction"], version_detail("v7")["extraction"]) == ("v1", "v5.4")
     assert version_detail("v9") is None
@@ -295,3 +295,13 @@ def test_older_builds_get_readable_labels_and_stay_out_of_the_charts(tmp_path):
     [group] = bench["earlier_builds"]
     assert (group["build"], group["charted"], group["footnote"]) == ("v4 spot test", False, None)
     assert group["label"] == "Earlier build of dataset v4 (v4 spot test)"
+
+
+def test_a_workflows_prompt_and_its_catalog_world_model_are_parsed():
+    from oracle.web.agent_view import version_detail
+
+    v7 = version_detail("v7")
+    assert [s["title"] for s in v7["workflows"]][:2] == ["Triage the checks", "Correct an extraction"]
+    assert v7["world_model"].startswith("WORLD MODEL")
+    assert "instructions" not in [s["id"] for s in v7["prompt"]]
+    assert "Workflows" not in [s["title"] for s in v7["prompt"]]

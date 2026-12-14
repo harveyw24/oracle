@@ -135,7 +135,7 @@ def test_trace_returns_model_inputs_steps_and_output_without_the_answer_key(tmp_
     prompt = trace["system_prompt"]
     assert [s["id"] for s in prompt["prompt"]] == ["role"]
     assert prompt["world_model"].startswith("WORLD MODEL.")
-    assert prompt["skills"] == [{"title": "Triage", "text": "Call run_checks."}]
+    assert prompt["workflows"] == [{"title": "Triage", "text": "Call run_checks."}]
     assert [t["name"] for t in trace["tools"]] == ["run_checks", "review_issues"]
     assert trace["tools"][0]["parameters"]["type"] == "object"
     assert [s["tool"] for s in trace["steps"]] == ["run_checks", "review_issues"]

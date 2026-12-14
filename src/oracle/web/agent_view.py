@@ -8,13 +8,15 @@ from oracle.web.evals import arm_key
 from oracle.web.runs import arm_identity, child, current_binders, paths_with_suffix, read_object, trace_steps
 
 SECTION = re.compile(r"<(\w+)>\n(.*?)\n</\1>", re.S)
-WORLD_MODEL = "WORLD MODEL."
+WORLD_MODEL = re.compile(r"^WORLD MODEL\b", re.M)
 SECTION_TITLES = {
     "situation": "Situation",
     "role": "Role",
     "tasks": "Tasks",
     "principles": "Principles",
-    "skills": "Skills",
+    "workflows": "Workflows",
+    "skills": "Workflows",
+    "goal": "Goal",
     "answer": "Answer format",
     "task": "Task",
 }
@@ -28,13 +30,14 @@ def split_prompt(text: str) -> list[dict]:
         sections.append({"id": name, "title": SECTION_TITLES.get(name, name.title()), "text": match.group(2)})
         cursor = match.end()
     rest = text[cursor:].strip()
-    if not sections and WORLD_MODEL not in rest:
+    world = WORLD_MODEL.search(rest)
+    if not sections and not world:
         return [{"id": "instructions", "title": "Instructions", "text": rest}]
-    head, marker, world = rest.partition(WORLD_MODEL)
+    head = rest[: world.start()] if world else rest
     if head.strip():
         sections.append({"id": "instructions", "title": "Instructions", "text": head.strip()})
-    if marker:
-        sections.append({"id": "world_model", "title": "World model", "text": f"{marker}{world}".strip()})
+    if world:
+        sections.append({"id": "world_model", "title": "World model", "text": rest[world.start() :].strip()})
     return sections
 
 
@@ -219,7 +222,7 @@ def raw_output(session: dict) -> object:
 
 
 def earlier_turns(folder: Path, session: dict) -> list[dict]:
-    """What the conversation held before this turn: each earlier turn's message and reply, from its saved session."""
+    """What the conversation held before this turn: each earlier turn's message, tool calls and reply."""
     binder, turn = session.get("binder"), session.get("turn") or 1
     cases = [binder if number == 1 else f"{binder}.t{number}" for number in range(1, turn)]
     rows = []
@@ -232,6 +235,7 @@ def earlier_turns(folder: Path, session: dict) -> list[dict]:
                 "message": earlier.get("prompt"),
                 "reply": earlier.get("reply"),
                 "findings": len(earlier.get("findings") or []),
+                "tools": [{"tool": step["tool"], "summary": step["summary"]} for step in trace_steps(earlier)],
             }
         )
     return rows
@@ -302,9 +306,8 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     verifier_prompt = (PROMPTS / "verifier-v1.md").read_text().strip() if "pass" in version.get("verify", "") else None
     return {
         **common,
-        "version": {
-            key: version.get(key) for key in ("name", "parent", "changes", "tools", "skills", "verify", "cite")
-        },
+        "version": {key: version.get(key) for key in ("name", "parent", "changes", "tools", "verify", "cite")}
+        | {"workflows": version.get("skills")},
         "auditor_model": command_value(command, "--model") if command else identity["backend"],
         "system_prompt": {"text": system_text, **prompt_parts(system_text)},
         "answer_schema": json.loads(schema) if isinstance(schema, str) else schema,
@@ -324,28 +327,29 @@ def trace(root: Path, run_id: str, model: str, binder_id: str) -> dict | None:
     }
 
 
-SKILL = re.compile(r"^\*\*(.+?)\.\*\* ", re.M)
+WORKFLOW = re.compile(r"^\*\*(.+?)\.\*\* ", re.M)
 
 
-def skill_list(text: str) -> list[dict]:
-    parts = SKILL.split(text)
+def workflow_list(text: str) -> list[dict]:
+    parts = WORKFLOW.split(text)
     return [{"title": title, "text": body.strip()} for title, body in zip(parts[1::2], parts[2::2], strict=True)]
 
 
 def prompt_parts(text: str) -> dict:
-    """The core prompt sections apart from the context inserted into it: the world model and the skills."""
+    """The core prompt sections apart from the context inserted into it: the world model and the workflows.
+    Prompts before auditor-v6.1 call the workflows section skills."""
     sections = split_prompt(text)
     pick = lambda key: next((s["text"] for s in sections if s["id"] == key), None)
-    skills = pick("skills")
+    workflows = pick("workflows") or pick("skills")
     return {
-        "prompt": [s for s in sections if s["id"] not in ("world_model", "skills")],
+        "prompt": [s for s in sections if s["id"] not in ("world_model", "workflows", "skills")],
         "world_model": pick("world_model"),
-        "skills": skill_list(skills) if skills else [],
+        "workflows": workflow_list(workflows) if workflows else [],
     }
 
 
 def version_detail(name: str) -> dict | None:
-    """Everything an agent version is: its prompt sections, world model, skills, tools and the model for each step."""
+    """Everything an agent version is: its prompt, world model, workflows, tools and the model per step."""
     from oracle.harness import tool_definitions as offered
 
     version = AGENTS.get(name)
