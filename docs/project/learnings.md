@@ -153,3 +153,9 @@ Extraction guidance is part of the agent version (`AgentVersion.extraction`, var
 - **A log title is matched to the legend by shared words, and the legend abbreviates.** "Investigational product handling log" shares no word with "IP receipt, storage and accountability", so `delegation.log_entry_not_delegated` judged nothing on six binders even though the log was typed `activity_log` with entries and initials that each resolved to one person. When a check never fires, run the cached extraction and print each link of the chain (type, entries, task codes, people) before touching the prompt.
 - **Pickled extractions go stale when a fact model gains a field.** Re-extract from the cache (no model calls) rather than reusing a pickle.
 - **A consent component is not a consent.** A parental permission page, assent form or translation inherits the version of the main consent; only main forms are judged for version, date and IRB approval, and a translation that prints its own version is not the consent in use while a main form exists.
+- **Fact-model fields drift into older datasets' truth files.** Adding a field to `documents.py` (v5.4-v5.6 added
+  sponsor windows, credential rules and consent components) makes a regeneration of data, v2 and v3 write the new
+  null fields into 15+ truth.json files, with no PDF or expected-finding change. Committing that would change every
+  truth.json hash, and the Evaluations page hides runs graded on a different truth.json, so all v1-v3 history would
+  vanish. Those files are left as they were; before regenerating them, make the stale-run test compare expected
+  findings instead of file bytes.
