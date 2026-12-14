@@ -55,3 +55,28 @@ def test_a_document_whose_answer_hits_the_output_cap_becomes_a_read_error():
 
     read = read_one(Looping(), "cv.pdf", "TEXT", VARIANTS["v5"])
     assert read.document is None and "generation limit" in read.error
+
+
+def test_ollama_uses_the_native_endpoint_with_its_context_size_and_output_cap(monkeypatch):
+    import httpx
+    import pytest
+
+    from oracle.llm import GenerationLimitExceeded, Ollama
+
+    sent = {}
+
+    def post(url, json, timeout):
+        sent.update(url=url, **json["options"])
+        return httpx.Response(200, json={"message": {"content": '{"a": "' + "x" * 50}, "done_reason": "length"},
+                              request=httpx.Request("POST", url))  # fmt: skip
+
+    monkeypatch.setattr(httpx, "post", post)
+    with pytest.raises(GenerationLimitExceeded):
+        Ollama("qwen3:8b", url="http://host:1").generate("system", "prompt", {"type": "object", "properties": {}})
+    assert sent["url"] == "http://host:1/api/chat" and sent["num_predict"] == 8192 and sent["num_ctx"] == 16384
+
+
+def test_the_ollama_probe_returns_none_when_no_server_answers():
+    from oracle.llm import ollama_models
+
+    assert ollama_models("http://127.0.0.1:1") is None

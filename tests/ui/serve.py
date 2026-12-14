@@ -93,6 +93,7 @@ if __name__ == "__main__":
     if args.no_models:
         os.environ.pop("ANTHROPIC_API_KEY", None)
         os.environ["PATH"] = ""
+        os.environ["OLLAMA_HOST"] = "http://127.0.0.1:1"
     else:
         os.environ["ANTHROPIC_API_KEY"] = "fixture"
     with TemporaryDirectory(prefix="oracle-ui-tests-") as runs:

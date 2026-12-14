@@ -25,6 +25,7 @@ FINDING = {
 def every_model_available(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     monkeypatch.setattr("oracle.web.live_chat.shutil.which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr("oracle.web.live_chat.ollama_models", lambda: ["qwen3:8b", "qwen3.5:9b"])
 
 
 class FakeRunner:
@@ -83,6 +84,8 @@ def test_options_default_to_the_first_available_model_and_flag_the_rest(tmp_path
         (DEFAULT_MODEL, True, True),
         (HAIKU, True, True),
         ("codex:gpt-5.6-terra@medium", True, True),
+        ("ollama:qwen3:8b", False, True),
+        ("ollama:qwen3.5:9b", False, True),
     ]
     assert any(b["id"] == "d11" and "findings_by_tier" not in b for b in options["binders"])
 
@@ -90,13 +93,26 @@ def test_options_default_to_the_first_available_model_and_flag_the_rest(tmp_path
     monkeypatch.setattr("oracle.web.live_chat.shutil.which", lambda name: "/usr/bin/codex" if name == "codex" else None)
     options = http.get("/api/agent/chat/options").json()
     assert options["default_model"] == "codex:gpt-5.6-terra@medium"
-    assert [m["available"] for m in options["models"]] == [False, False, True]
+    assert [m["available"] for m in options["models"]] == [False, False, True, True, True]
     assert options["models"][0]["enable"] == "Set ANTHROPIC_API_KEY and restart."
+
+
+def test_ollama_models_are_available_only_when_the_server_has_pulled_them(tmp_path, monkeypatch):
+    monkeypatch.setattr("oracle.web.live_chat.ollama_models", lambda: ["qwen3:8b:latest"])
+    http, _ = client(tmp_path)
+    models = {m["id"]: m for m in http.get("/api/agent/chat/options").json()["models"]}
+    assert models["ollama:qwen3:8b"]["available"] and not models["ollama:qwen3.5:9b"]["available"]
+    assert "ollama pull qwen3.5:9b" in models["ollama:qwen3.5:9b"]["enable"]
+    monkeypatch.setattr("oracle.web.live_chat.ollama_models", lambda: None)
+    assert not any(m["available"] for m in http.get("/api/agent/chat/options").json()["models"] if m["hosted"] is False)
+    refused = ask(http, model="ollama:qwen3:8b")
+    assert refused.status_code == 400 and "ollama pull qwen3:8b" in refused.json()["detail"]
 
 
 def test_with_no_usable_model_options_still_load_and_a_turn_is_refused(tmp_path, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     monkeypatch.setattr("oracle.web.live_chat.shutil.which", lambda name: None)
+    monkeypatch.setattr("oracle.web.live_chat.ollama_models", lambda: None)
     runner = FakeRunner()
     http, _ = client(tmp_path, runner)
     options = http.get("/api/agent/chat/options").json()
