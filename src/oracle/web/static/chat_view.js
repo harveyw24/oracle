@@ -182,7 +182,7 @@ function chatWhen(seconds) {
 }
 
 function chatAvatar() {
-  return h("span", { class: "chat-avatar", "aria-hidden": "true" }, "O");
+  return h("span", { class: "chat-avatar", "aria-hidden": "true" });
 }
 
 function chatMessage(text) {
@@ -363,6 +363,18 @@ async function chatPage() {
     type: "button", class: "chat-binder-chip", "aria-haspopup": "dialog",
     onclick: () => openChatBinderPreview({ binder: binders.get(session.binder), opener: binderChip }),
   }, h("span", { class: "file-icon file-icon-folder", "aria-hidden": "true" }), binderLabel);
+  const binderClear = h("button", {
+    type: "button", class: "btn chat-binder-clear", "aria-label": "Remove binder", title: "Remove binder",
+    onclick: () => {
+      session.binder = "";
+      session.error = null;
+      save();
+      paintControls();
+      paintError();
+      binderPicker.focus();
+    },
+  }, "×");
+  const binderRow = h("div", { class: "chat-binder-row" }, binderChip, binderClear);
   const versionMenu = chatMenu({
     label: "Agent versions", name: "Agent",
     rows: options.versions.map((row) => ({
@@ -380,6 +392,7 @@ async function chatPage() {
   const consent = h("label", { class: "chat-hosted", for: "chat-hosted" }, hosted, h("span", {}));
   const estimate = h("span", { class: "chat-estimate", hidden: true });
   const unavailable = h("span", { class: "chat-unavailable", role: "status", hidden: true });
+  const binderHint = h("span", { class: "chat-hint", role: "status", hidden: true }, "Choose a binder to start the audit");
   const errorBox = h("div", { class: "chat-error-box", hidden: true });
   const errorText = h("span", { role: "status" });
   const retry = h("button", { type: "button", class: "btn btn-sm", onclick: () => retryTurn() });
@@ -425,9 +438,9 @@ async function chatPage() {
     thread,
     h("div", { class: "chat-composer" }, errorBox,
       h("form", { class: "chat-box", onsubmit: (event) => { event.preventDefault(); send(); } },
-        binderChip, input,
+        binderRow, input,
         h("div", { class: "chat-tools" }, binderPicker, versionMenu.root, modelMenu.root, sendButton)),
-      h("div", { class: "chat-foot" }, activationContext, consent, estimate, unavailable)));
+      h("div", { class: "chat-foot" }, binderHint, activationContext, consent, estimate, unavailable)));
   let lastAnswer = null;
   let renderedTurns = 0;
 
@@ -444,6 +457,14 @@ async function chatPage() {
   }
 
   function choose(change) {
+    if (session.id) {
+      const next = chatSession(dataset, "new", session.binder, options);
+      Object.assign(next, change, { draft: session.draft });
+      chatSave(dataset, next);
+      if (location.hash === "#/chat") render();
+      else location.hash = "#/chat";
+      return;
+    }
     Object.assign(session, change, { error: null });
     hosted.checked = false;
     save();
@@ -457,12 +478,19 @@ async function chatPage() {
     const model = models.get(session.model);
     const follow = Boolean(session.turns.length);
     const locked = Boolean(session.id || session.pending || conversationUnavailable);
+    const frozen = Boolean(session.pending || conversationUnavailable);
     historyMenu.mark(session.id);
-    versionMenu.set(session.version, locked);
-    modelMenu.set(session.model, locked);
+    versionMenu.set(session.version, frozen);
+    modelMenu.set(session.model, frozen);
+    if (session.id && !frozen) {
+      modelMenu.root.firstElementChild.title += " · choosing another starts a new chat";
+      versionMenu.root.firstElementChild.title += " · choosing another starts a new chat";
+    }
     binderPicker.disabled = locked || !options.binders.length;
     binderPicker.title = locked ? "Start a new chat to change binders" : options.binders.length ? "Choose binder" : "No binders available";
+    binderRow.hidden = !binder;
     binderChip.hidden = !binder;
+    binderClear.disabled = locked;
     binderLabel.textContent = binder ? `Binder ${binder.id}` : "";
     binderChip.title = binder ? `Browse documents in ${binderLabel.textContent}` : "";
     activationContext.hidden = !binder?.activation;
@@ -474,6 +502,7 @@ async function chatPage() {
       ? "Allow use of hosted plan credits for this turn"
       : `Allow hosted spend for this turn (cap ${money(options.cap_usd)})`;
     const ready = Boolean(model?.available);
+    binderHint.hidden = Boolean(binder) || Boolean(session.id) || !ready;
     unavailable.hidden = ready;
     unavailable.textContent = ready ? "" : options.models.some((row) => row.available)
       ? `${model?.name ?? "This model"} is unavailable. ${model?.enable ?? "Choose another model."}`
