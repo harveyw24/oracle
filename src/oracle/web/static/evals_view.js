@@ -9,7 +9,7 @@ const EVAL_METRICS = [
   { key: "weighted_recall", label: "Weighted recall", note: "Share of the answer key found, each issue weighted by tier (P0 8, P1 4, P2 2, P3 1). Misses are false negatives.", format: pct, max: 1, better: "higher" },
   { key: "precision", label: "Precision", note: "Share of reported issues that are real: in the key, or judged valid. The rest are false positives.", format: pct, max: 1, better: "higher" },
   { key: "severity_accuracy", label: "Severity accuracy", note: "Share of found issues reported at the key's tier, pooled over every found issue. An arm that found nothing has no bar.", format: pct, max: 1, better: "higher" },
-  { key: "usd_per_binder", label: "Cost", note: "Dollars per binder, extraction included. Terra is priced at the API list price. Extraction calls cached without a recorded price count at the mean cached call price.", format: (v) => `$${v.toFixed(2)}`, better: "lower" },
+  { key: "usd_per_binder", label: "Cost", note: "Dollars per binder, extraction included. Extraction calls cached without a recorded price count at the mean cached call price.", format: (v) => `$${v.toFixed(2)}`, better: "lower" },
   { key: "seconds_per_binder", label: "Latency", note: "Wall-clock seconds per binder.", format: (v) => `${Math.round(v)}s`, better: "lower" },
 ];
 const METRIC = Object.fromEntries([...EVAL_METRICS,
@@ -193,7 +193,7 @@ function tradeoffChart(xKey, arms, extra = []) {
   const missing = scored.filter((arm) => arm.metrics[xKey] == null);
   if (!rows.length) return null;
   const title = `Score against ${xm.label.toLowerCase()}`;
-  const width = CHART_W, height = CHART_H, left = 40, right = 14, top = 14, bottom = 42;
+  const width = CHART_W, height = CHART_H, left = 40, right = 14, top = 26, bottom = 42;
   const values = rows.map((arm) => Math.max(arm.metrics[xKey], 1e-3));
   const lo = Math.log10(Math.min(...values) / 1.6), hi = Math.log10(Math.max(...values) * 1.6);
   const x = (v) => left + ((Math.log10(Math.max(v, 1e-3)) - lo) / (hi - lo)) * (width - left - right);
@@ -218,25 +218,19 @@ function tradeoffChart(xKey, arms, extra = []) {
         svg("circle", { cx: p.cx, cy: p.cy, r: 5.5 }),
         svg("text", { x: p.lx, y: p.ly, class: "ev-point-label", "text-anchor": p.anchor }, p.text))));
   return h("section", { class: "card card-pad ev-metric" },
-    h("div", { class: "ev-metric-head" }, h("h3", {}, title), h("span", { class: "muted small" }, "top left is best")),
-    h("p", { class: "muted small ev-note" }, TRADEOFF_NOTES[xKey]),
-    chart, tradeoffLegend(rows, xm),
+    h("div", { class: "ev-metric-head" }, h("h3", { title: xKey === "tokens_per_binder" ? "Input plus output tokens per binder; cache reads are in each tooltip. Oracle counts the agent session only, not extraction." : null }, title), h("span", { class: "muted small" }, "top left is best")),
+    tradeoffLegend(rows),
+    chart,
     missing.length ? h("p", { class: "muted small ev-unrecorded" }, `Not recorded: ${missing.map(pointLabel).join(", ")}.`) : null);
 }
 
-const TRADEOFF_NOTES = {
-  usd_per_binder: "Each point is one agent or baseline. Cost is dollars per binder on a log scale.",
-  seconds_per_binder: "Each point is one agent or baseline. Latency is wall-clock seconds per binder on a log scale.",
-  tokens_per_binder: "Input plus output tokens per binder, log scale; cache reads are listed in each tooltip. Oracle counts the agent session only, not extraction.",
-};
-
-function tradeoffLegend(rows, xm) {
+function tradeoffLegend(rows) {
   const key = (...marks) => svg("svg", { width: 22, height: 10, viewBox: "0 0 22 10", "aria-hidden": "true" }, ...marks);
   const harnesses = [...new Map(rows.map((arm) => [arm.harness, arm])).values()];
-  return h("div", { class: "ev-legend small muted" },
-    harnesses.map((arm) => h("span", {}, key(svg("g", { class: `ev-point ${harnessClass(arm)}` }, svg("circle", { cx: 11, cy: 5, r: 4.5 }))), arm.harness === "Oracle" ? "Oracle agent" : arm.harness)),
-    rows.some((arm) => arm.earlier) ? h("span", {}, key(svg("g", { class: "ev-point earlier h-oracle" }, svg("circle", { cx: 11, cy: 5, r: 4.5 }))), "* Earlier build (hollow)") : null,
-    h("span", {}, key(svg("path", { d: "M1,8 H11 V2 H21", class: "ev-frontier" })), `Pareto frontier: higher score at lower ${xm.label.toLowerCase()}`));
+  return h("div", { class: "ev-legend ev-legend-compact small muted" },
+    harnesses.map((arm) => h("span", {}, key(svg("g", { class: `ev-point ${harnessClass(arm)}` }, svg("circle", { cx: 11, cy: 5, r: 4.5 }))), arm.harness === "Oracle" ? "Oracle" : arm.harness)),
+    rows.some((arm) => arm.earlier) ? h("span", {}, key(svg("g", { class: "ev-point earlier h-oracle" }, svg("circle", { cx: 11, cy: 5, r: 4.5 }))), "* Earlier build") : null,
+    h("span", {}, key(svg("path", { d: "M1,8 H11 V2 H21", class: "ev-frontier" })), "Pareto frontier"));
 }
 
 function delta(metric, value, parent) {
