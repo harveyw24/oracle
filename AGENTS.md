@@ -1,6 +1,6 @@
 # Agent guide
 
-Read `docs/project/plan.md` first (status and next steps), then `docs/project/decisions.md`. Use `docs/project/eval-runbook.md` to reproduce failures and `docs/project/results.md` to record experiments. Log significant decisions as rows in `docs/project/decisions.tsv` and gotchas in `docs/project/learnings.md`.
+Read `docs/project/plan.md` first (status and next steps), then `docs/project/decisions.md`. `docs/project/key-files.md` lists where every prompt, model and record lives. Use `docs/project/eval-runbook.md` to reproduce failures and `docs/project/results.md` to record experiments. Log significant decisions as rows in `docs/project/decisions.tsv` and gotchas in `docs/project/learnings.md`.
 
 ## Principles
 
